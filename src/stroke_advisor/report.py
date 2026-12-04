@@ -1,0 +1,365 @@
+"""Báo cáo kết quả của một hồ sơ - bản để lưu, in hoặc mang đi khám.
+
+Cùng nội dung với Bước 2 và Bước 3 của ứng dụng, đóng gói thành một tệp đứng độc lập:
+HTML (mở bằng trình duyệt, in ra PDF được) hoặc Markdown.
+
+    report = build_report(engine, profile)
+    Path("bao_cao.html").write_text(report.to_html(), encoding="utf-8")
+
+Báo cáo được dựng hoàn toàn từ mô hình và bảng khuyến cáo trong mã nguồn, không gọi LLM.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import datetime
+from html import escape
+from pathlib import Path
+from typing import Any, Mapping
+
+from . import __version__, guidelines, viz
+from .explanation_engine import METHOD_LABELS, Explanation, plain_language
+from .formatting import in_100, pct, relative_to_average, signed_pp
+from .prediction_engine import (
+    BAND_GUIDANCE,
+    BAND_HIGH,
+    BAND_LABELS,
+    BAND_LOW,
+    BAND_MODERATE,
+    BAND_ORDER,
+    PredictionEngine,
+    RiskAssessment,
+)
+from .schema import FEATURES, describe_profile, format_value, validate_profile
+
+TITLE = "Báo cáo ước tính nguy cơ đột quỵ"
+DISCLAIMER = (
+    "Đây là kết quả của một công cụ học thuật để tham khảo, **không phải chẩn đoán y khoa** và không thay "
+    "thế bác sĩ. Nếu đột ngột **méo miệng, yếu tay chân một bên hoặc nói khó**, hãy gọi cấp cứu **115** ngay."
+)
+LIMITATIONS = (
+    "Mô hình học từ một bộ dữ liệu công khai nhỏ, không rõ nơi và cách thu thập, chưa được thẩm định lâm "
+    "sàng và không đại diện cho người Việt Nam.",
+    "Chỉ dùng 10 thông tin cơ bản; không có trị số huyết áp, mỡ máu, rung nhĩ hay tiền sử gia đình.",
+    "Tác động của từng yếu tố mô tả cách mô hình tính ra con số, không chứng minh quan hệ nhân quả.",
+)
+_DIRECTIONS = {"increase": "Tăng nguy cơ", "decrease": "Giảm nguy cơ", "neutral": "Không đáng kể"}
+_BAND_COLORS = {
+    BAND_LOW: viz.STATUS["good"],
+    BAND_MODERATE: viz.STATUS["warning"],
+    BAND_HIGH: viz.STATUS["critical"],
+}
+
+
+def _vi_date(iso_date: str) -> str:
+    """'2026-12-04' -> '04/12/2026' (giữ nguyên nếu không đúng dạng)."""
+    parts = iso_date.split("-")
+    return "/".join(reversed(parts)) if len(parts) == 3 else iso_date
+
+
+def _inline(markdown: str) -> str:
+    """Markdown một dòng (chỉ có **đậm**) -> HTML an toàn."""
+    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escape(markdown))
+
+
+@dataclass(frozen=True)
+class Report:
+    profile: dict[str, Any]
+    assessment: RiskAssessment
+    explanation: Explanation
+    thresholds: dict[str, float]
+    band_rates: dict[str, float]
+    model_label: str
+    trained_on: str
+    generated_at: datetime
+    label: str = ""          # mã hồ sơ hoặc ghi chú tuỳ ý của người lập
+
+    # --- Nội dung dùng chung cho cả hai định dạng ------------------------------
+    @property
+    def filename_stem(self) -> str:
+        return f"bao_cao_nguy_co_dot_quy_{self.generated_at:%Y%m%d_%H%M}"
+
+    @property
+    def byline(self) -> str:
+        model = self.model_label + (f", huấn luyện {_vi_date(self.trained_on)}" if self.trained_on else "")
+        parts = [f"Lập lúc {self.generated_at:%d/%m/%Y %H:%M}", f"Mô hình {model}",
+                 f"Stroke Risk Explainer {__version__}"]
+        if self.label:
+            parts.insert(0, f"Hồ sơ: {self.label}")
+        return " · ".join(parts)
+
+    @property
+    def facts(self) -> list[tuple[str, str]]:
+        a = self.assessment
+        rows = [
+            ("Nguy cơ ước tính", f"{pct(a.probability)} - {in_100(a.probability)} có hồ sơ tương tự"),
+            ("Nhóm nguy cơ", a.band_label),
+            ("So với mức trung bình", f"{relative_to_average(a.ratio_to_average)} "
+                                      f"(trung bình của quần thể tham chiếu: {pct(a.average_risk)})"),
+            ("Vị trí trong quần thể tham chiếu", f"Cao hơn {a.percentile:.0f}% số hồ sơ"),
+        ]
+        if a.band_observed_rate == a.band_observed_rate:      # không phải NaN
+            rows.append((f"Thực tế ở nhóm \"{a.band_label}\"",
+                         f"{pct(a.band_observed_rate)} số người trong nhóm này thật sự bị đột quỵ "
+                         "(đo trên tập kiểm thử)"))
+        return rows
+
+    @property
+    def band_rows(self) -> list[tuple[str, str, str, bool]]:
+        """(nhóm, khoảng nguy cơ, tần suất thật, có phải nhóm của hồ sơ này không)."""
+        low, high = self.thresholds["screening"], self.thresholds["high"]
+        ranges = {
+            BAND_LOW: f"dưới {pct(low)}",
+            BAND_MODERATE: f"{pct(low)} đến dưới {pct(high)}",
+            BAND_HIGH: f"từ {pct(high)}",
+        }
+        return [
+            (BAND_LABELS[band], ranges[band],
+             pct(float(self.band_rates[band])) if band in self.band_rates else "chưa có số liệu",
+             band == self.assessment.band)
+            for band in BAND_ORDER
+        ]
+
+    @property
+    def advice(self) -> list[str]:
+        return [
+            f"**{FEATURES[name].label} ({format_value(name, self.profile[name])}):** {text}"
+            for name, text in guidelines.advice_for(self.profile)
+        ]
+
+    @property
+    def caveats(self) -> list[str]:
+        """Những chỗ mô hình đi ngược khuyến cáo y khoa ở hồ sơ này - người đọc cần biết."""
+        return [
+            f"**{c.label} ({c.value_text}):** ở yếu tố này mô hình đi ngược hiểu biết y khoa - hãy tin "
+            f"khuyến cáo hơn mô hình. {guidelines.GUIDELINES[c.feature].summary}"
+            for c in self.explanation.contributions
+            if c.concordance == guidelines.INCONSISTENT
+        ]
+
+    @property
+    def sources(self) -> list[tuple[str, str]]:
+        seen: dict[str, str] = {}
+        for guide in guidelines.GUIDELINES.values():
+            if guide.url:
+                seen.setdefault(guide.url, guide.source)
+        return [(source, url) for url, source in seen.items()]
+
+    # --- Markdown --------------------------------------------------------------
+    def to_markdown(self) -> str:
+        title, body = BAND_GUIDANCE[self.assessment.band]
+        lines = [f"# {TITLE}", "", f"*{self.byline}*", "", f"> **Lưu ý quan trọng.** {DISCLAIMER}", "",
+                 "## Kết quả", ""]
+        lines += [f"- **{name}:** {value}" for name, value in self.facts]
+        lines += ["", f"**{title}.** {body}", "", "| Nhóm | Nguy cơ ước tính | Tần suất đột quỵ thật | |",
+                  "|---|---|---|---|"]
+        lines += [f"| {name} | {span} | {rate} | {'← hồ sơ này' if current else ''} |"
+                  for name, span, rate, current in self.band_rows]
+        lines += ["", "## Hồ sơ đã nhập", "", "| Thông tin | Giá trị |", "|---|---|"]
+        lines += [f"| {name} | {value} |" for name, value in describe_profile(self.profile).items()]
+        lines += ["", "## Vì sao mô hình đưa ra con số này", ""]
+        lines += [text for line in plain_language(self.explanation) for text in (line, "")][:-1]
+        lines += ["", "| Yếu tố | Giá trị | Tác động (điểm %) | Hướng | Đối chiếu khuyến cáo |",
+                  "|---|---|---|---|---|"]
+        lines += [
+            f"| {c.label} | {c.value_text} | {signed_pp(c.contribution)} | {_DIRECTIONS[c.direction]} | "
+            f"{guidelines.STATUS_LABELS[c.concordance]} |"
+            for c in self.explanation.contributions
+        ]
+        lines += ["", f"Phương pháp: {METHOD_LABELS[self.explanation.method]}."]
+        if self.caveats:
+            lines += ["", "**Điểm cần thận trọng**", ""] + [f"- {item}" for item in self.caveats]
+        if self.advice:
+            lines += ["", "## Điều có thể trao đổi với bác sĩ", ""] + [f"- {item}" for item in self.advice]
+        lines += ["", "## Giới hạn cần biết", ""] + [f"- {item}" for item in LIMITATIONS]
+        lines += ["", "Nguồn khuyến cáo: " + "; ".join(f"[{name}]({url})" for name, url in self.sources) + "."]
+        return "\n".join(lines) + "\n"
+
+    # --- HTML ------------------------------------------------------------------
+    def to_html(self) -> str:
+        a = self.assessment
+        title, body = BAND_GUIDANCE[a.band]
+        facts = "".join(f"<tr><th scope='row'>{escape(name)}</th><td>{escape(value)}</td></tr>"
+                        for name, value in self.facts[2:])
+        bands = "".join(
+            f"<tr class='{'current' if current else ''}'><th scope='row'>{escape(name)}</th>"
+            f"<td>{escape(span)}</td><td>{escape(rate)}</td><td>{'◀ hồ sơ này' if current else ''}</td></tr>"
+            for name, span, rate, current in self.band_rows
+        )
+        profile = "".join(f"<tr><th scope='row'>{escape(name)}</th><td>{escape(value)}</td></tr>"
+                          for name, value in describe_profile(self.profile).items())
+        largest = max((abs(c.contribution) for c in self.explanation.contributions), default=0.0) or 1.0
+        factors = ""
+        for c in self.explanation.contributions:
+            width = abs(c.contribution) / largest * 50
+            side = "inc" if c.contribution > 0 else "dec"
+            bar = (f"<div class='fill {side}' style='width:{width:.1f}%'></div>"
+                   if c.direction != "neutral" else "")
+            factors += (
+                f"<tr><th scope='row'>{escape(c.label)}</th><td>{escape(c.value_text)}</td>"
+                f"<td class='num'>{escape(signed_pp(c.contribution))}</td>"
+                f"<td class='bar'><div class='track'>{bar}</div></td>"
+                f"<td>{_DIRECTIONS[c.direction]}</td>"
+                f"<td>{escape(guidelines.STATUS_LABELS[c.concordance])}</td></tr>"
+            )
+
+        def bullet_list(items: list[str] | tuple[str, ...]) -> str:
+            return "<ul>" + "".join(f"<li>{_inline(item)}</li>" for item in items) + "</ul>"
+
+        caveats = f"<h3>Điểm cần thận trọng</h3>{bullet_list(self.caveats)}" if self.caveats else ""
+        advice = (f"<section><h2>Điều có thể trao đổi với bác sĩ</h2>{bullet_list(self.advice)}</section>"
+                  if self.advice else "")
+        sources = "; ".join(f"<a href='{escape(url)}'>{escape(name)}</a>" for name, url in self.sources)
+        summary = "".join(f"<p>{_inline(line)}</p>" for line in plain_language(self.explanation))
+        return f"""<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{TITLE}</title>
+<style>
+:root {{ --ink: {viz.INK}; --muted: {viz.INK_MUTED}; --line: #e1e4e8; --band: {_BAND_COLORS[a.band]};
+        --inc: {viz.DIVERGING_POS}; --dec: {viz.DIVERGING_NEG}; }}
+* {{ box-sizing: border-box; }}
+body {{ margin: 0; background: {viz.PAGE}; color: var(--ink); line-height: 1.55;
+       font: 15px/1.55 system-ui, "Segoe UI", Roboto, Arial, sans-serif; }}
+main {{ max-width: 860px; margin: 0 auto; padding: 36px 32px 48px; background: {viz.SURFACE}; }}
+h1 {{ font-size: 26px; margin: 0 0 4px; }}
+h2 {{ font-size: 18px; margin: 32px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }}
+h3 {{ font-size: 15px; margin: 18px 0 6px; }}
+p {{ margin: 6px 0; }}
+.byline, .muted {{ color: var(--muted); font-size: 13px; }}
+.callout {{ margin: 18px 0 0; padding: 12px 16px; border: 1px solid var(--line);
+           border-left: 4px solid {viz.STATUS["warning"]}; border-radius: 4px; }}
+.hero {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 4px 0 2px; }}
+.hero .number {{ font-size: 52px; font-weight: 700; line-height: 1.1; }}
+.band {{ display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 2px; padding: 4px 12px 4px 10px;
+        border: 1px solid var(--line); border-left: 6px solid var(--band); border-radius: 4px; }}
+.care {{ margin: 14px 0; padding: 12px 16px; border: 1px solid var(--line);
+        border-left: 4px solid var(--band); border-radius: 4px; }}
+.care h3 {{ margin: 0 0 4px; }}
+table {{ width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 14px; }}
+th, td {{ text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }}
+thead th {{ color: var(--muted); font-weight: 600; font-size: 13px; }}
+tbody th {{ font-weight: 600; }}
+td.num {{ text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }}
+tr.current {{ background: #f4f6f8; }}
+.track {{ position: relative; width: 150px; height: 12px; }}
+.track::before {{ content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px;
+                 background: {viz.AXIS}; }}
+.fill {{ position: absolute; top: 1px; height: 10px; }}
+.fill.inc {{ left: 50%; background: var(--inc); border-radius: 0 4px 4px 0; }}
+.fill.dec {{ right: 50%; background: var(--dec); border-radius: 4px 0 0 4px; }}
+ul {{ margin: 6px 0; padding-left: 22px; }}
+li {{ margin: 4px 0; }}
+a {{ color: {viz.SEQUENTIAL_BLUE[5]}; }}
+button {{ font: inherit; padding: 6px 14px; border: 1px solid var(--line); border-radius: 4px;
+         background: {viz.SURFACE}; cursor: pointer; }}
+footer {{ margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--line); }}
+.scroll {{ overflow-x: auto; }}
+@media (max-width: 640px) {{
+  main {{ padding: 20px 16px 32px; }}
+  .hero .number {{ font-size: 40px; }}
+  th, td {{ padding: 6px 6px; }}
+  .bar {{ display: none; }}   /* màn hình hẹp: cột chữ "Hướng" và con số đã đủ thông tin */
+}}
+@media print {{
+  body {{ background: #fff; }}
+  main {{ max-width: none; padding: 0; }}
+  .no-print {{ display: none; }}
+  h2 {{ break-after: avoid; }}
+  tr, .care, .callout {{ break-inside: avoid; }}
+  * {{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>{TITLE}</h1>
+<p class="byline">{escape(self.byline)}</p>
+<p class="no-print"><button type="button" onclick="window.print()">In hoặc lưu thành PDF</button></p>
+<div class="callout" role="note"><strong>Lưu ý quan trọng.</strong> {_inline(DISCLAIMER)}</div>
+</header>
+
+<section>
+<h2>Kết quả</h2>
+<div class="hero"><span class="number">{pct(a.probability)}</span>
+<span>Trong 100 người có hồ sơ tương tự, mô hình ước tính
+<strong>{escape(in_100(a.probability).replace(" trong 100 người", ""))} người</strong> bị đột quỵ.</span></div>
+<p class="band">Nhóm nguy cơ: <strong>{escape(a.band_label)}</strong></p>
+<div class="care"><h3>{escape(title)}</h3><p>{escape(body)}</p></div>
+<table><tbody>{facts}</tbody></table>
+<h3>Ba nhóm nguy cơ</h3>
+<table><thead><tr><th>Nhóm</th><th>Nguy cơ ước tính</th><th>Tần suất đột quỵ thật (tập kiểm thử)</th><th></th></tr></thead>
+<tbody>{bands}</tbody></table>
+</section>
+
+<section>
+<h2>Hồ sơ đã nhập</h2>
+<table><tbody>{profile}</tbody></table>
+</section>
+
+<section>
+<h2>Vì sao mô hình đưa ra con số này</h2>
+{summary}
+<div class="scroll"><table><thead><tr><th>Yếu tố</th><th>Giá trị</th><th>Tác động (điểm %)</th>
+<th class="bar">So với mức trung bình</th><th>Hướng</th><th>Đối chiếu khuyến cáo</th></tr></thead>
+<tbody>{factors}</tbody></table></div>
+<p class="muted">Thanh hướng sang phải (đỏ): yếu tố đẩy nguy cơ lên. Thanh hướng sang trái (xanh): yếu tố kéo
+nguy cơ xuống. Phương pháp: {escape(METHOD_LABELS[self.explanation.method])}.</p>
+{caveats}
+</section>
+
+{advice}
+
+<section>
+<h2>Giới hạn cần biết</h2>
+{bullet_list(LIMITATIONS)}
+</section>
+
+<footer class="muted">Nguồn khuyến cáo: {sources}.</footer>
+</main>
+</body>
+</html>
+"""
+
+
+def build_report(
+    engine: PredictionEngine,
+    profile: Mapping[str, Any],
+    *,
+    assessment: RiskAssessment | None = None,
+    explanation: Explanation | None = None,
+    label: str = "",
+    now: datetime | None = None,
+) -> Report:
+    """Gom mọi thứ cần cho báo cáo; tính lại kết quả nếu chưa được truyền vào."""
+    profile = validate_profile(profile)
+    return Report(
+        profile=profile,
+        assessment=assessment or engine.assess(profile),
+        explanation=explanation or engine.explain(profile),
+        thresholds=dict(engine.thresholds),
+        band_rates=dict(engine.band_rates),
+        model_label=str(engine.metadata.get("model_label", "không rõ")),
+        trained_on=str(engine.metadata.get("trained_on", "")),
+        generated_at=now or datetime.now(),
+        label=label.strip(),
+    )
+
+
+def write_report(report: Report, path: str | Path) -> Path:
+    """Ghi báo cáo ra ``path``; định dạng theo phần mở rộng (.html hoặc .md)."""
+    path = Path(path)
+    suffix = path.suffix.lower()
+    if suffix in (".html", ".htm"):
+        text = report.to_html()
+    elif suffix == ".md":
+        text = report.to_markdown()
+    else:
+        raise ValueError(f"Tệp báo cáo phải có đuôi .html hoặc .md, nhận được: '{path.name}'.")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path

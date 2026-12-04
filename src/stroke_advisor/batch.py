@@ -1,0 +1,439 @@
+"""Chấm điểm hàng loạt: một bảng nhiều hồ sơ (CSV/Excel) -> bảng kết quả.
+
+Dùng chung lược đồ, mô hình và phép giải thích với màn hình một hồ sơ, nên cùng một
+hồ sơ cho cùng một con số dù đi qua ứng dụng web, dòng lệnh hay tệp CSV.
+
+    result = score_frame(engine, read_table("ho_so.csv"))
+    write_result(result, "ho_so_ket_qua.xlsx", engine)
+
+Mọi dòng của tệp gốc đều có mặt trong kết quả, đúng thứ tự: dòng hợp lệ có nguy cơ,
+nhóm nguy cơ và các yếu tố ảnh hưởng chính; dòng lỗi có ghi chú nói rõ cần sửa gì.
+Dữ liệu chỉ được xử lý trên máy đang chạy - không có lời gọi mạng nào ở đây.
+"""
+
+from __future__ import annotations
+
+import io
+import zipfile
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Iterable
+
+import numpy as np
+import pandas as pd
+
+from . import __version__, guidelines
+from .formatting import pct, signed_pp
+from .prediction_engine import BAND_LABELS, BAND_ORDER, PredictionEngine, out_of_training_range
+from .schema import (
+    FEATURE_NAMES,
+    FEATURES,
+    SAMPLE_PROFILES,
+    ProfileError,
+    coerce_frame,
+    consistency_issues,
+    fold_text,
+    format_value,
+    parse_value,
+)
+
+MAX_ROWS = 20_000     # giới hạn một lần chấm (phần giải thích mất khoảng 2 ms mỗi hồ sơ)
+TOP_FACTORS = 3       # số yếu tố tăng / giảm được nêu cho mỗi hồ sơ
+
+STATUS_OK, STATUS_ERROR = "ok", "error"
+ID_TEMPLATE_COLUMN = "ma_ho_so"
+
+# Khoá nội bộ của các cột kết quả -> tiêu đề tiếng Việt khi xuất tệp.
+VI_HEADERS = {
+    "row": "Dòng",
+    "risk_percent": "Nguy cơ (%)",
+    "band": "Nhóm nguy cơ",
+    "flagged": "Vượt ngưỡng sàng lọc",
+    "percentile": "Cao hơn (% hồ sơ tham chiếu)",
+    "top_increase": "Yếu tố làm tăng nguy cơ (điểm %)",
+    "top_decrease": "Yếu tố làm giảm nguy cơ (điểm %)",
+    "status": "Trạng thái",
+    "note": "Ghi chú",
+}
+_VI_STATUS = {STATUS_OK: "Đã chấm", STATUS_ERROR: "Lỗi"}
+_VI_FLAG = {True: "Có", False: "Không"}
+
+DISCLAIMER = (
+    "Kết quả do một mô hình học thuật ước tính từ 10 thông tin cơ bản; dùng để tham khảo và sắp xếp "
+    "ưu tiên, không phải chẩn đoán y khoa và không thay thế đánh giá của bác sĩ."
+)
+
+# Tên cột thường gặp ngoài tên gốc của bộ dữ liệu và nhãn tiếng Việt trong lược đồ.
+_EXTRA_ALIASES = {
+    "sex": "gender",
+    "huyet ap": "hypertension",
+    "cao huyet ap": "hypertension",
+    "tim mach": "heart_disease",
+    "hon nhan": "ever_married",
+    "married": "ever_married",
+    "cong viec": "work_type",
+    "nghe nghiep": "work_type",
+    "residence": "Residence_type",
+    "cu tru": "Residence_type",
+    "glucose": "avg_glucose_level",
+    "avg glucose": "avg_glucose_level",
+    "duong huyet": "avg_glucose_level",
+    "chi so bmi": "bmi",
+    "smoking": "smoking_status",
+    "hut thuoc la": "smoking_status",
+}
+_COLUMN_LOOKUP = {
+    **_EXTRA_ALIASES,
+    **{fold_text(feature.label): name for name, feature in FEATURES.items()},
+    **{fold_text(name): name for name in FEATURE_NAMES},
+}
+
+
+class BatchError(ValueError):
+    """Không chấm được cả tệp (sai định dạng, thiếu cột, quá nhiều dòng...)."""
+
+
+# --- Kết quả -----------------------------------------------------------------
+@dataclass(frozen=True)
+class BatchResult:
+    """Bảng kết quả theo đúng thứ tự dòng của tệp gốc; cột kết quả dùng khoá nội bộ."""
+
+    table: pd.DataFrame
+    explained: bool
+
+    @property
+    def scored(self) -> pd.DataFrame:
+        return self.table[self.table["status"] == STATUS_OK]
+
+    @property
+    def errors(self) -> pd.DataFrame:
+        """Các dòng lỗi kèm lý do - đủ để người dùng mở tệp gốc và sửa."""
+        failed = self.table[self.table["status"] == STATUS_ERROR]
+        return failed[["row", "note"]].rename(columns=VI_HEADERS).reset_index(drop=True)
+
+    @property
+    def n_total(self) -> int:
+        return len(self.table)
+
+    @property
+    def n_scored(self) -> int:
+        return len(self.scored)
+
+    @property
+    def n_errors(self) -> int:
+        return self.n_total - self.n_scored
+
+    @property
+    def n_flagged(self) -> int:
+        return int(self.scored["flagged"].astype(bool).sum())
+
+    @property
+    def band_counts(self) -> dict[str, int]:
+        counts = self.scored["band"].value_counts()
+        return {band: int(counts.get(band, 0)) for band in BAND_ORDER}
+
+    @property
+    def mean_risk(self) -> float:
+        """Nguy cơ trung bình (0..1) của các hồ sơ đã chấm; NaN nếu không có hồ sơ nào."""
+        return float(self.scored["risk_percent"].mean() / 100) if self.n_scored else float("nan")
+
+    def export(self, headers: str = "vi", sort: bool = False) -> pd.DataFrame:
+        """Bảng để ghi ra tệp. ``headers="vi"``: tiêu đề và giá trị tiếng Việt cho người đọc;
+        ``headers="en"``: giữ khoá nội bộ (low/moderate/high, True/False) cho máy đọc."""
+        if headers not in ("vi", "en"):
+            raise ValueError("headers phải là 'vi' hoặc 'en'.")
+        frame = self.table.copy()
+        if sort:
+            frame = frame.sort_values("risk_percent", ascending=False, na_position="last", kind="stable")
+        if headers == "vi":
+            frame["band"] = frame["band"].map(BAND_LABELS)
+            frame["flagged"] = frame["flagged"].map(_VI_FLAG)
+            frame["status"] = frame["status"].map(_VI_STATUS)
+            frame = frame.rename(columns=VI_HEADERS)
+        return frame.reset_index(drop=True)
+
+    def summary_lines(self) -> list[str]:
+        """Vài dòng tóm tắt tiếng Việt (dùng cho dòng lệnh và trang ghi chú của tệp Excel)."""
+        lines = [f"Đã chấm {self.n_scored} trên {self.n_total} hồ sơ."]
+        if self.n_scored:
+            counts = self.band_counts
+            lines.append(
+                "Theo nhóm nguy cơ: "
+                + ", ".join(f"{BAND_LABELS[band]} {counts[band]}" for band in reversed(BAND_ORDER))
+                + f". Vượt ngưỡng sàng lọc: {self.n_flagged} hồ sơ."
+            )
+            lines.append(f"Nguy cơ ước tính trung bình: {pct(self.mean_risk)}.")
+        if self.n_errors:
+            lines.append(f"{self.n_errors} dòng không chấm được - xem cột \"{VI_HEADERS['note']}\".")
+        return lines
+
+
+# --- Đọc tệp -----------------------------------------------------------------
+def read_table(source: str | Path | bytes, name: str | None = None) -> pd.DataFrame:
+    """Đọc CSV (tự nhận dấu phân cách , ; hoặc tab) hoặc Excel (.xlsx).
+
+    ``source`` là đường dẫn hoặc nội dung tệp; khi là nội dung, ``name`` cho biết phần mở rộng.
+    """
+    if isinstance(source, (str, Path)):
+        path = Path(source)
+        if not path.is_file():
+            raise BatchError(f"Không tìm thấy tệp: {path}")
+        name, data = path.name, path.read_bytes()
+    else:
+        data = bytes(source)
+    suffix = Path(name or "").suffix.lower()
+    try:
+        if suffix in (".xlsx", ".xlsm"):
+            return pd.read_excel(io.BytesIO(data))
+        if suffix in ("", ".csv", ".txt", ".tsv"):
+            for encoding in ("utf-8-sig", "cp1258", "latin-1"):
+                try:
+                    return pd.read_csv(io.BytesIO(data), sep=None, engine="python", encoding=encoding)
+                except UnicodeDecodeError:
+                    continue
+    except (pd.errors.ParserError, pd.errors.EmptyDataError, ValueError, OSError, KeyError, zipfile.BadZipFile) as error:
+        raise BatchError(f"Không đọc được tệp {name or ''}: {error}") from error
+    raise BatchError(f"Định dạng '{suffix}' chưa được hỗ trợ. Hãy dùng tệp .csv hoặc .xlsx.")
+
+
+def resolve_column(text: Any) -> str | None:
+    """Tên cột / tên yếu tố do người dùng gõ -> tên đặc trưng chuẩn (None nếu không nhận ra)."""
+    return _COLUMN_LOOKUP.get(fold_text(text))
+
+
+def match_columns(columns: Iterable[Any]) -> dict[str, Any]:
+    """Tên đặc trưng -> tên cột thực tế trong tệp (so khớp không phân biệt hoa/thường, dấu)."""
+    mapping: dict[str, Any] = {}
+    for column in columns:
+        feature = resolve_column(column)
+        if feature is not None and feature not in mapping:
+            mapping[feature] = column
+    missing = [name for name in FEATURE_NAMES if name not in mapping]
+    if missing:
+        listed = ", ".join(f"{name} ({FEATURES[name].label})" for name in missing)
+        raise BatchError(
+            f"Tệp thiếu cột: {listed}. Tải tệp mẫu để xem đủ {len(FEATURE_NAMES)} cột cần có."
+        )
+    return mapping
+
+
+# --- Chấm điểm ---------------------------------------------------------------
+def _factor_text(profile: dict[str, Any], contributions: np.ndarray, top_k: int) -> tuple[str, str]:
+    """Các yếu tố đẩy nguy cơ lên / kéo xuống mạnh nhất của một hồ sơ, dạng một dòng chữ."""
+    def describe(index: int) -> str:
+        name = FEATURE_NAMES[index]
+        return f"{FEATURES[name].label} ({format_value(name, profile[name])}): {signed_pp(contributions[index])}"
+
+    order = np.argsort(contributions)
+    up = [i for i in order[::-1] if contributions[i] >= guidelines.NEGLIGIBLE][:top_k]
+    down = [i for i in order if contributions[i] <= -guidelines.NEGLIGIBLE][:top_k]
+    return "; ".join(map(describe, up)), "; ".join(map(describe, down))
+
+
+def _row_note(profile: dict[str, Any]) -> str:
+    notes = []
+    outside = out_of_training_range(profile)
+    if outside:
+        labels = ", ".join(FEATURES[name].label.lower() for name in outside)
+        notes.append(f"Giá trị {labels} nằm ngoài khoảng mô hình đã gặp khi huấn luyện; kết quả kém tin cậy hơn.")
+    if np.isnan(profile["bmi"]):
+        notes.append("BMI bỏ trống: mô hình dùng giá trị trung vị.")
+    return " ".join(notes)
+
+
+def score_frame(
+    engine: PredictionEngine,
+    frame: pd.DataFrame,
+    *,
+    explain: bool = True,
+    top_k: int = TOP_FACTORS,
+) -> BatchResult:
+    """Chấm mọi dòng của ``frame``. Dòng không hợp lệ được giữ lại kèm lý do, không làm hỏng cả tệp."""
+    if frame.empty:
+        raise BatchError("Tệp không có dòng dữ liệu nào.")
+    if len(frame) > MAX_ROWS:
+        raise BatchError(
+            f"Tệp có {len(frame)} dòng, vượt giới hạn {MAX_ROWS} dòng mỗi lần. Hãy tách thành nhiều tệp."
+        )
+    mapping = match_columns(frame.columns)
+    frame = frame.reset_index(drop=True)
+    used = set(mapping.values())
+    reserved = set(VI_HEADERS) | set(VI_HEADERS.values())   # chấm lại tệp kết quả cũ: thay cột kết quả
+    extra = [column for column in frame.columns if column not in used and str(column) not in reserved]
+
+    raw = frame[[mapping[name] for name in FEATURE_NAMES]].to_numpy(dtype=object)
+    profiles: list[dict[str, Any] | None] = []
+    notes: list[str] = []
+    for values in raw:
+        profile, problems = {}, []
+        for name, value in zip(FEATURE_NAMES, values):
+            try:
+                profile[name] = parse_value(name, value)
+            except ProfileError as error:
+                problems.append(str(error))
+        problems = problems or consistency_issues(profile)
+        profiles.append(None if problems else profile)
+        notes.append(" ".join(problems) if problems else _row_note(profile))
+
+    valid = [index for index, profile in enumerate(profiles) if profile is not None]
+    count = len(frame)
+    table = pd.DataFrame({"row": np.arange(2, count + 2)})    # dòng 1 của tệp là tiêu đề
+    for column in extra:
+        table[column] = frame[column].to_numpy()
+    for position, name in enumerate(FEATURE_NAMES):           # dòng hợp lệ: giá trị đã chuẩn hoá
+        table[name] = [raw[i, position] if profiles[i] is None else profiles[i][name] for i in range(count)]
+
+    risk = np.full(count, np.nan)
+    percentile = np.full(count, np.nan)
+    band = np.full(count, None, dtype=object)
+    flagged = np.full(count, None, dtype=object)
+    increase = np.full(count, "", dtype=object)
+    decrease = np.full(count, "", dtype=object)
+    if valid:
+        features = coerce_frame(pd.DataFrame([profiles[i] for i in valid], columns=FEATURE_NAMES))
+        proba = engine.predict_proba_frame(features)
+        risk[valid] = np.round(proba * 100, 1)
+        percentile[valid] = [round(engine.percentile(p)) for p in proba]
+        band[valid] = [engine.risk_band(p) for p in proba]
+        flagged[valid] = [bool(p >= engine.thresholds["screening"]) for p in proba]
+        if explain:
+            contributions, _ = engine.explainer.shap_values(features)
+            for index, row in zip(valid, contributions):
+                increase[index], decrease[index] = _factor_text(profiles[index], row, top_k)
+
+    table["risk_percent"] = risk
+    table["band"] = band
+    table["flagged"] = flagged
+    table["percentile"] = percentile
+    if explain:
+        table["top_increase"] = increase
+        table["top_decrease"] = decrease
+    table["status"] = [STATUS_ERROR if profile is None else STATUS_OK for profile in profiles]
+    table["note"] = notes
+    return BatchResult(table=table, explained=explain)
+
+
+# --- Ghi tệp -----------------------------------------------------------------
+def to_csv_bytes(result: BatchResult, headers: str = "vi", sort: bool = False) -> bytes:
+    """CSV UTF-8 có BOM để Excel hiển thị đúng tiếng Việt."""
+    return result.export(headers, sort).to_csv(index=False).encode("utf-8-sig")
+
+
+def info_rows(result: BatchResult, engine: PredictionEngine, now: datetime | None = None) -> list[tuple[str, str]]:
+    """Ngữ cảnh cần đi kèm một bảng kết quả: mô hình, ngưỡng, ý nghĩa các nhóm, lưu ý."""
+    meta, cuts = engine.metadata, engine.thresholds
+    now = now or datetime.now()
+    rates = engine.band_rates
+    rows = [
+        ("Công cụ", f"Stroke Risk Explainer {__version__}"),
+        ("Mô hình", str(meta.get("model_label", "không rõ"))),
+        ("Ngày huấn luyện", str(meta.get("trained_on", "không rõ"))),
+        ("Thời điểm chấm", now.strftime("%d/%m/%Y %H:%M")),
+        ("Tóm tắt", " ".join(result.summary_lines())),
+        ("Nhóm Thấp", f"Nguy cơ dưới {pct(cuts['screening'])} (dưới ngưỡng sàng lọc)."),
+        ("Nhóm Cần lưu ý", f"Nguy cơ từ {pct(cuts['screening'])} đến dưới {pct(cuts['high'])}."),
+        ("Nhóm Cao", f"Nguy cơ từ {pct(cuts['high'])} trở lên."),
+    ]
+    if all(band in rates for band in BAND_ORDER):
+        rows.append((
+            "Tần suất đột quỵ thật trên tập kiểm thử",
+            "; ".join(f"{BAND_LABELS[band]}: {pct(float(rates[band]))}" for band in BAND_ORDER),
+        ))
+    rows.append((
+        "Cách đọc cột yếu tố",
+        "Mỗi yếu tố kèm số điểm phần trăm mà nó cộng vào (+) hoặc trừ đi (−) so với nguy cơ trung bình "
+        "của nhóm tham chiếu, tính bằng SHAP.",
+    ))
+    rows.append(("Lưu ý", DISCLAIMER))
+    return rows
+
+
+def to_excel_bytes(
+    result: BatchResult,
+    engine: PredictionEngine,
+    headers: str = "vi",
+    sort: bool = False,
+    now: datetime | None = None,
+) -> bytes:
+    """Tệp .xlsx gồm trang "Kết quả" (cố định tiêu đề, có bộ lọc) và trang "Ghi chú"."""
+    from openpyxl.styles import Alignment, Font
+    from openpyxl.utils import get_column_letter
+
+    exported = result.export(headers, sort)
+    info = pd.DataFrame(info_rows(result, engine, now), columns=["Mục", "Nội dung"])
+    buffer = io.BytesIO()
+    with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+        exported.to_excel(writer, sheet_name="Kết quả", index=False)
+        info.to_excel(writer, sheet_name="Ghi chú", index=False)
+        sheet = writer.sheets["Kết quả"]
+        sheet.freeze_panes = "A2"
+        sheet.auto_filter.ref = sheet.dimensions
+        for index, column in enumerate(exported.columns, start=1):
+            longest = max([len(str(column))] + [len(str(value)) for value in exported[column].head(200)])
+            sheet.column_dimensions[get_column_letter(index)].width = min(max(longest + 2, 8), 60)
+        notes = writer.sheets["Ghi chú"]
+        notes.column_dimensions["A"].width = 38
+        notes.column_dimensions["B"].width = 110
+        for row in notes.iter_rows(min_row=2):
+            row[0].font = Font(bold=True)
+            row[1].alignment = Alignment(wrap_text=True, vertical="top")
+    return buffer.getvalue()
+
+
+def write_result(
+    result: BatchResult,
+    path: str | Path,
+    engine: PredictionEngine,
+    headers: str = "vi",
+    sort: bool = False,
+) -> Path:
+    """Ghi kết quả ra ``path``; định dạng theo phần mở rộng (.xlsx hoặc .csv)."""
+    path = Path(path)
+    suffix = path.suffix.lower()
+    if suffix == ".xlsx":
+        data = to_excel_bytes(result, engine, headers, sort)
+    elif suffix == ".csv":
+        data = to_csv_bytes(result, headers, sort)
+    else:
+        raise BatchError(f"Tệp kết quả phải có đuôi .xlsx hoặc .csv, nhận được: '{path.name}'.")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return path
+
+
+# --- Tệp mẫu và hướng dẫn cột --------------------------------------------------
+def template_frame() -> pd.DataFrame:
+    """Tệp mẫu: đủ 10 cột bắt buộc và một cột mã hồ sơ tuỳ ý, điền sẵn ba hồ sơ ví dụ."""
+    frame = pd.DataFrame(list(SAMPLE_PROFILES.values()), columns=FEATURE_NAMES)
+    frame.insert(0, ID_TEMPLATE_COLUMN, [f"HS{index:03d}" for index in range(1, len(frame) + 1)])
+    return frame
+
+
+def template_csv_bytes() -> bytes:
+    return template_frame().to_csv(index=False).encode("utf-8-sig")
+
+
+def column_guide() -> pd.DataFrame:
+    """Bảng tra cứu: mỗi cột nghĩa là gì và nhận những giá trị nào (sinh từ lược đồ)."""
+    rows = []
+    for name, feature in FEATURES.items():
+        if feature.kind == "numeric":
+            allowed = f"Số từ {feature.minimum:g} đến {feature.maximum:g} ({feature.unit})"
+            if feature.nullable:
+                allowed += "; có thể bỏ trống"
+        elif name in ("hypertension", "heart_disease"):
+            allowed = "0 = Không; 1 = Có (cũng nhận Có/Không)"
+        else:
+            allowed = "; ".join(f"{value} = {label}" for value, label in feature.options.items())
+            if name == "smoking_status":
+                allowed += "; bỏ trống = Không rõ"
+        rows.append({"Cột": name, "Ý nghĩa": feature.label, "Giá trị hợp lệ": allowed})
+    return pd.DataFrame(rows)
+
+
+def demo_frame(engine: PredictionEngine, rows: int = 50) -> pd.DataFrame:
+    """Một bảng hồ sơ có sẵn (lấy từ quần thể tham chiếu của mô hình) để xem thử tính năng."""
+    frame = engine.background[FEATURE_NAMES].head(rows).reset_index(drop=True)
+    frame.insert(0, ID_TEMPLATE_COLUMN, [f"MAU{index:03d}" for index in range(1, len(frame) + 1)])
+    return frame

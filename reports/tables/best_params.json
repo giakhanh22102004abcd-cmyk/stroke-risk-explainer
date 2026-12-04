@@ -1,0 +1,43 @@
+{
+  "decision_tree": {
+    "max_depth": 5,
+    "min_samples_leaf": 20
+  },
+  "random_forest": {
+    "n_estimators": 400,
+    "min_samples_leaf": 10,
+    "max_features": "sqrt"
+  },
+  "adaboost": {
+    "n_estimators": 300,
+    "learning_rate": 0.5
+  },
+  "gradient_boosting": {
+    "n_estimators": 150,
+    "learning_rate": 0.02833227970076555,
+    "max_depth": 4,
+    "subsample": 0.9942181532080181,
+    "min_samples_leaf": 31
+  },
+  "xgboost": {
+    "n_estimators": 200,
+    "learning_rate": 0.013413455882681415,
+    "max_depth": 5,
+    "min_child_weight": 5.830427439667197,
+    "subsample": 0.9609603272020287,
+    "colsample_bytree": 0.6344321143600635,
+    "reg_lambda": 1.1187365762106607
+  },
+  "lightgbm": {
+    "n_estimators": 100,
+    "learning_rate": 0.010344726090117563,
+    "num_leaves": 10,
+    "min_child_samples": 66,
+    "subsample": 0.9962126865686087,
+    "colsample_bytree": 0.6159075172165754,
+    "reg_lambda": 3.596411717712714
+  },
+  "logistic_regression": {
+    "C": 1.0
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "strategy": "none",
+  "label": "Giữ nguyên phân bố",
+  "best_auc_pr_strategy": "class_weight",
+  "auc_pr_cutoff": 0.1840412414527603,
+  "shortlist": [
+    "none",
+    "class_weight"
+  ],
+  "reference_model": "LightGBM"
+}

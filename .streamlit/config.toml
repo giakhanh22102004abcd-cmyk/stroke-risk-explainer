@@ -1,0 +1,15 @@
+# Giao diện cố định ở chế độ sáng để màu trạng thái và biểu đồ luôn đúng độ tương phản đã kiểm tra.
+[theme]
+base = "light"
+primaryColor = "#1b64be"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f6f9"
+textColor = "#191919"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = false
+
+[browser]
+gatherUsageStats = false

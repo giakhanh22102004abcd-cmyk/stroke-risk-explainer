@@ -1,0 +1,21 @@
+# Môi trường Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Bí mật - không bao giờ commit
+.env
+.streamlit/secrets.toml
+
+# Sản phẩm sinh ra từ pipeline (tái tạo bằng: python scripts/run_pipeline.py)
+data/processed/
+models/*.joblib
+
+# Hệ điều hành / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

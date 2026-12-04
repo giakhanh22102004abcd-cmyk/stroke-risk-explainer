@@ -1,0 +1,5 @@
+# Lưu mọi tệp văn bản với xuống dòng LF trong repo; Git tự đổi sang kiểu của từng hệ điều hành khi checkout.
+* text=auto
+# Tệp lệnh Windows phải giữ CRLF, nếu không cmd.exe có thể đọc sai các nhãn goto trong run.cmd.
+*.cmd text eol=crlf
+*.bat text eol=crlf

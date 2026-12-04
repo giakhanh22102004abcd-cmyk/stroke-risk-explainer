@@ -1,0 +1,437 @@
+{
+  "Nữ 35 tuổi, không bệnh nền": {
+    "shap": {
+      "predicted_risk": 0.026,
+      "reference_average_risk": 0.0457,
+      "method": "TreeSHAP (can thiệp, không gian xác suất)",
+      "contributions": [
+        {
+          "feature": "age",
+          "label": "Tuổi",
+          "value": "35 tuổi",
+          "contribution": -0.0129,
+          "contribution_percentage_points": -1.29,
+          "direction": "decrease",
+          "guideline_check": "Phù hợp khuyến cáo",
+          "modifiable": false
+        },
+        {
+          "feature": "avg_glucose_level",
+          "label": "Đường huyết trung bình",
+          "value": "85,0 mg/dL",
+          "contribution": -0.0033,
+          "contribution_percentage_points": -0.33,
+          "direction": "decrease",
+          "guideline_check": "Phù hợp khuyến cáo",
+          "modifiable": true
+        },
+        {
+          "feature": "bmi",
+          "label": "Chỉ số khối cơ thể (BMI)",
+          "value": "22,5 kg/m²",
+          "contribution": -0.0028,
+          "contribution_percentage_points": -0.28,
+          "direction": "decrease",
+          "guideline_check": "Phù hợp khuyến cáo",
+          "modifiable": true
+        },
+        {
+          "feature": "ever_married",
+          "label": "Tình trạng hôn nhân",
+          "value": "Đã từng kết hôn",
+          "contribution": 0.0015,
+          "contribution_percentage_points": 0.15,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "hypertension",
+          "label": "Tăng huyết áp",
+          "value": "Không",
+          "contribution": -0.0011,
+          "contribution_percentage_points": -0.11,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "smoking_status",
+          "label": "Hút thuốc",
+          "value": "Chưa bao giờ hút",
+          "contribution": -0.0008,
+          "contribution_percentage_points": -0.08,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": true
+        },
+        {
+          "feature": "work_type",
+          "label": "Loại công việc",
+          "value": "Khu vực tư nhân",
+          "contribution": -0.0002,
+          "contribution_percentage_points": -0.02,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "heart_disease",
+          "label": "Bệnh tim",
+          "value": "Không",
+          "contribution": -0.0001,
+          "contribution_percentage_points": -0.01,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "gender",
+          "label": "Giới tính",
+          "value": "Nữ",
+          "contribution": -0.0,
+          "contribution_percentage_points": -0.0,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "Residence_type",
+          "label": "Nơi cư trú",
+          "value": "Thành thị",
+          "contribution": 0.0,
+          "contribution_percentage_points": 0.0,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        }
+      ]
+    },
+    "lime": [
+      {
+        "Điều kiện": "22.75 < Tuổi <= 43.00",
+        "Trọng số LIME": -0.0175
+      },
+      {
+        "Điều kiện": "Tăng huyết áp=Không",
+        "Trọng số LIME": -0.0142
+      },
+      {
+        "Điều kiện": "Tình trạng hôn nhân=Đã từng kết hôn",
+        "Trọng số LIME": 0.0058
+      },
+      {
+        "Điều kiện": "Bệnh tim=Không",
+        "Trọng số LIME": -0.0049
+      },
+      {
+        "Điều kiện": "77.56 < Đường huyết trung bình <= 90.45",
+        "Trọng số LIME": -0.0049
+      },
+      {
+        "Điều kiện": "Hút thuốc=Chưa bao giờ hút",
+        "Trọng số LIME": -0.0017
+      }
+    ],
+    "anchor": {
+      "rule": [
+        "Tuổi <= 43.00"
+      ],
+      "decision": "Dưới ngưỡng sàng lọc",
+      "precision": 1.0,
+      "coverage": 0.5094
+    }
+  },
+  "Nam 58 tuổi, tăng huyết áp, đang hút thuốc": {
+    "shap": {
+      "predicted_risk": 0.0728,
+      "reference_average_risk": 0.0457,
+      "method": "TreeSHAP (can thiệp, không gian xác suất)",
+      "contributions": [
+        {
+          "feature": "age",
+          "label": "Tuổi",
+          "value": "58 tuổi",
+          "contribution": 0.0176,
+          "contribution_percentage_points": 1.76,
+          "direction": "increase",
+          "guideline_check": "Phù hợp khuyến cáo",
+          "modifiable": false
+        },
+        {
+          "feature": "hypertension",
+          "label": "Tăng huyết áp",
+          "value": "Có",
+          "contribution": 0.0107,
+          "contribution_percentage_points": 1.07,
+          "direction": "increase",
+          "guideline_check": "Phù hợp khuyến cáo",
+          "modifiable": false
+        },
+        {
+          "feature": "avg_glucose_level",
+          "label": "Đường huyết trung bình",
+          "value": "140,0 mg/dL",
+          "contribution": -0.0034,
+          "contribution_percentage_points": -0.34,
+          "direction": "decrease",
+          "guideline_check": "Trái với khuyến cáo",
+          "modifiable": true
+        },
+        {
+          "feature": "bmi",
+          "label": "Chỉ số khối cơ thể (BMI)",
+          "value": "29,5 kg/m²",
+          "contribution": -0.0015,
+          "contribution_percentage_points": -0.15,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": true
+        },
+        {
+          "feature": "smoking_status",
+          "label": "Hút thuốc",
+          "value": "Đang hút",
+          "contribution": 0.0014,
+          "contribution_percentage_points": 0.14,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": true
+        },
+        {
+          "feature": "ever_married",
+          "label": "Tình trạng hôn nhân",
+          "value": "Đã từng kết hôn",
+          "contribution": 0.0013,
+          "contribution_percentage_points": 0.13,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "work_type",
+          "label": "Loại công việc",
+          "value": "Tự kinh doanh",
+          "contribution": 0.0013,
+          "contribution_percentage_points": 0.13,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "heart_disease",
+          "label": "Bệnh tim",
+          "value": "Không",
+          "contribution": -0.0001,
+          "contribution_percentage_points": -0.01,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "Residence_type",
+          "label": "Nơi cư trú",
+          "value": "Nông thôn",
+          "contribution": -0.0001,
+          "contribution_percentage_points": -0.01,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "gender",
+          "label": "Giới tính",
+          "value": "Nam",
+          "contribution": 0.0001,
+          "contribution_percentage_points": 0.01,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        }
+      ]
+    },
+    "lime": [
+      {
+        "Điều kiện": "Tăng huyết áp=Có",
+        "Trọng số LIME": 0.017
+      },
+      {
+        "Điều kiện": "Đường huyết trung bình > 112.38",
+        "Trọng số LIME": 0.0112
+      },
+      {
+        "Điều kiện": "Bệnh tim=Không",
+        "Trọng số LIME": -0.0058
+      },
+      {
+        "Điều kiện": "Tình trạng hôn nhân=Đã từng kết hôn",
+        "Trọng số LIME": 0.0046
+      },
+      {
+        "Điều kiện": "43.00 < Tuổi <= 59.00",
+        "Trọng số LIME": 0.0037
+      },
+      {
+        "Điều kiện": "28.00 < Chỉ số khối cơ thể (BMI) <= 32.20",
+        "Trọng số LIME": 0.0019
+      }
+    ],
+    "anchor": {
+      "rule": [
+        "Tuổi > 43.00",
+        "Tăng huyết áp = Có",
+        "Loại công việc = Tự kinh doanh",
+        "Đường huyết trung bình > 112.38",
+        "Chỉ số khối cơ thể (BMI) > 28.00",
+        "Giới tính = Nam"
+      ],
+      "decision": "Từ ngưỡng sàng lọc trở lên",
+      "precision": 0.9537037037037037,
+      "coverage": 0.0
+    }
+  },
+  "Nam 76 tuổi, bệnh tim, đường huyết cao": {
+    "shap": {
+      "predicted_risk": 0.153,
+      "reference_average_risk": 0.0457,
+      "method": "TreeSHAP (can thiệp, không gian xác suất)",
+      "contributions": [
+        {
+          "feature": "age",
+          "label": "Tuổi",
+          "value": "76 tuổi",
+          "contribution": 0.0615,
+          "contribution_percentage_points": 6.15,
+          "direction": "increase",
+          "guideline_check": "Phù hợp khuyến cáo",
+          "modifiable": false
+        },
+        {
+          "feature": "avg_glucose_level",
+          "label": "Đường huyết trung bình",
+          "value": "228,0 mg/dL",
+          "contribution": 0.0217,
+          "contribution_percentage_points": 2.17,
+          "direction": "increase",
+          "guideline_check": "Phù hợp khuyến cáo",
+          "modifiable": true
+        },
+        {
+          "feature": "hypertension",
+          "label": "Tăng huyết áp",
+          "value": "Có",
+          "contribution": 0.0111,
+          "contribution_percentage_points": 1.11,
+          "direction": "increase",
+          "guideline_check": "Phù hợp khuyến cáo",
+          "modifiable": false
+        },
+        {
+          "feature": "bmi",
+          "label": "Chỉ số khối cơ thể (BMI)",
+          "value": "31,0 kg/m²",
+          "contribution": 0.0056,
+          "contribution_percentage_points": 0.56,
+          "direction": "increase",
+          "guideline_check": "Phù hợp khuyến cáo",
+          "modifiable": true
+        },
+        {
+          "feature": "heart_disease",
+          "label": "Bệnh tim",
+          "value": "Có",
+          "contribution": 0.0035,
+          "contribution_percentage_points": 0.35,
+          "direction": "increase",
+          "guideline_check": "Phù hợp khuyến cáo",
+          "modifiable": false
+        },
+        {
+          "feature": "ever_married",
+          "label": "Tình trạng hôn nhân",
+          "value": "Đã từng kết hôn",
+          "contribution": 0.0019,
+          "contribution_percentage_points": 0.19,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "smoking_status",
+          "label": "Hút thuốc",
+          "value": "Đã bỏ thuốc",
+          "contribution": 0.0018,
+          "contribution_percentage_points": 0.18,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": true
+        },
+        {
+          "feature": "work_type",
+          "label": "Loại công việc",
+          "value": "Khu vực tư nhân",
+          "contribution": 0.0002,
+          "contribution_percentage_points": 0.02,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "gender",
+          "label": "Giới tính",
+          "value": "Nam",
+          "contribution": 0.0001,
+          "contribution_percentage_points": 0.01,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "Residence_type",
+          "label": "Nơi cư trú",
+          "value": "Thành thị",
+          "contribution": 0.0,
+          "contribution_percentage_points": 0.0,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        }
+      ]
+    },
+    "lime": [
+      {
+        "Điều kiện": "Tuổi > 59.00",
+        "Trọng số LIME": 0.0365
+      },
+      {
+        "Điều kiện": "Tăng huyết áp=Có",
+        "Trọng số LIME": 0.0177
+      },
+      {
+        "Điều kiện": "Đường huyết trung bình > 112.38",
+        "Trọng số LIME": 0.0123
+      },
+      {
+        "Điều kiện": "Tình trạng hôn nhân=Đã từng kết hôn",
+        "Trọng số LIME": 0.0061
+      },
+      {
+        "Điều kiện": "28.00 < Chỉ số khối cơ thể (BMI) <= 32.20",
+        "Trọng số LIME": 0.0051
+      },
+      {
+        "Điều kiện": "Hút thuốc=Đã bỏ thuốc",
+        "Trọng số LIME": 0.0034
+      }
+    ],
+    "anchor": {
+      "rule": [
+        "Tuổi > 59.00",
+        "Tăng huyết áp = Có"
+      ],
+      "decision": "Từ ngưỡng sàng lọc trở lên",
+      "precision": 0.916030534351145,
+      "coverage": 0.0438
+    }
+  }
+}

@@ -1,0 +1,7 @@
+stroke,feature,mean,median
+0,age,41.97,43.0
+1,age,67.73,71.0
+0,avg_glucose_level,104.79,91.46
+1,avg_glucose_level,132.54,105.22
+0,bmi,28.82,28.0
+1,bmi,30.47,29.7
