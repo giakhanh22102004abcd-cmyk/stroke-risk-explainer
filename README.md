@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/cover/cover.png" width="100%" alt="Project cover" /></p>
+
 # Stroke Risk Explainer
 
 **Ước tính và giải thích nguy cơ đột quỵ bằng học máy, kèm trợ lý AI trả lời bằng tiếng Việt.**
