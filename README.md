@@ -1,4 +1,85 @@
+<div align="center">
+
 # Stroke Risk Explainer
+
+**Ước tính và giải thích nguy cơ đột quỵ bằng học máy, kèm trợ lý AI tiếng Việt**
+
+[Bài viết đầy đủ trên Notion](https://www.notion.so/42dadf769ce0816cb68bf00b5a2d2890) · [Hồ sơ tác giả](https://github.com/giakhanh22102004abcd-cmyk) · Vai trò: **Trưởng nhóm**
+
+| **80%** | **0,833** | **0,229** | **128** |
+|:---:|:---:|:---:|:---:|
+| Recall ở ngưỡng sàng lọc | ROC-AUC tập kiểm thử | AUC-PR (ngẫu nhiên 0,049) | bài kiểm thử |
+
+</div>
+
+## Tóm tắt
+
+Dự án xây dựng hệ thống hai lớp ước tính và giải thích nguy cơ đột quỵ từ 10 thông tin sức khỏe cơ bản. Lớp mô hình (LightGBM, tinh chỉnh bằng Optuna) ước tính xác suất và giải thích từng dự đoán bằng SHAP; lớp tư vấn (Claude) diễn giải kết quả bằng tiếng Việt và tự gọi lại mô hình để trả lời câu hỏi "nếu thay đổi thì sao". Dữ liệu lệch mạnh (4,87% ca dương tính), nên nhóm chọn AUC-PR làm thước đo chính và xử lý mất cân bằng bằng ngưỡng thay vì lấy mẫu lại.
+
+> **Lưu ý.** Đây là dự án học thuật trên bộ dữ liệu công khai nhỏ. Ứng dụng hỗ trợ hiểu biết, **không phải thiết bị y tế và không thay thế chẩn đoán của bác sĩ**.
+
+## 1. Giới thiệu
+
+**Bài toán.** Từ 10 thông tin sức khỏe (tuổi, giới tính, tăng huyết áp, bệnh tim, hôn nhân, công việc, nơi sống, đường huyết, BMI, hút thuốc), ước tính xác suất đột quỵ và giải thích vì sao. Chỉ 249/5.109 hồ sơ là ca đột quỵ, nên accuracy không dùng được làm thước đo.
+
+**Mục tiêu.**
+
+1. So sánh 5 chiến lược xử lý mất cân bằng bằng số liệu trước khi chọn.
+2. Chọn mô hình theo AUC-PR bằng kiểm định chéo, giữ tập kiểm thử làm đánh giá cuối.
+3. Giải thích từng dự đoán bằng SHAP, đối chứng bằng LIME và Anchor.
+4. Trợ lý LLM chỉ diễn giải, mọi con số truy được về mô hình.
+
+## 2. Phương pháp và kiến trúc
+
+- **Giai đoạn 0 · Dữ liệu:** khám phá, so sánh giữ nguyên phân bố, trọng số lớp, SMOTE, ADASYN, giảm mẫu.
+- **Giai đoạn 1 · Mô hình:** 7 mô hình, LightGBM + Optuna (30 phép thử), chọn ngưỡng theo recall mục tiêu.
+- **Giai đoạn 2 · Giải thích:** SHAP trong không gian xác suất, LIME, Anchor, đối chiếu khuyến cáo y khoa.
+- **Giai đoạn 3 · Trợ lý:** Claude với đúng một công cụ `simulate_risk` chạy cục bộ.
+- **Giai đoạn 4 · Ứng dụng:** Streamlit 5 bước, chấm điểm hàng loạt, báo cáo từng hồ sơ.
+
+## 3. Kết quả
+
+| Hạng mục | Kết quả |
+|---|---|
+| ROC-AUC | 0,833 (0,769–0,885) |
+| AUC-PR | 0,229 (0,167–0,344), mức ngẫu nhiên 0,049 |
+| Brier | 0,0431; nguy cơ dự đoán TB 4,8% so với thật 4,9% |
+| Recall tại ngưỡng 5,6% | 80% (40/50 ca), precision 14% |
+
+## 4. Giới hạn và hướng tiếp theo
+
+**Giới hạn.**
+
+- Dữ liệu Kaggle nhỏ, chưa kiểm định ngoài.
+- Tương quan, không phải nhân quả.
+- Thiếu huyết áp, cholesterol, rung nhĩ.
+- Phần hội thoại mới kiểm thử bằng máy chủ giả lập.
+
+**Hướng tiếp theo.**
+
+1. Kiểm định trên dữ liệu lâm sàng độc lập.
+2. Thử SMOTENC cho biến phân loại.
+3. Đánh giá trợ lý với API thật và người dùng.
+
+## 5. Tài liệu tham khảo
+
+1. Saito T., Rehmsmeier M. (2015). *The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets.* PLOS ONE.
+2. van den Goorbergh R. et al. (2022). *The harm of class imbalance corrections for risk prediction models.* JAMIA.
+3. Ke G. et al. (2017). *LightGBM: A Highly Efficient Gradient Boosting Decision Tree.* NeurIPS.
+4. Akiba T. et al. (2019). *Optuna: A Next-generation Hyperparameter Optimization Framework.* KDD.
+5. Lundberg S. M., Lee S.-I. (2017). *A Unified Approach to Interpreting Model Predictions.* NeurIPS.
+6. Ribeiro M. T. et al. (2016). *"Why Should I Trust You?": Explaining the Predictions of Any Classifier.* KDD.
+7. Collins G. S. et al. (2024). *TRIPOD+AI statement.* BMJ.
+
+Danh mục đầy đủ 31 nguồn có chú giải: [docs/04_tai_lieu_tham_khao.md](docs/04_tai_lieu_tham_khao.md).
+
+---
+
+## 6. Phụ lục kỹ thuật
+
+Cài đặt, cách dùng, cấu trúc mã nguồn và kiểm thử.
+
+### Tổng quan sản phẩm
 
 **Ước tính và giải thích nguy cơ đột quỵ bằng học máy, kèm trợ lý AI trả lời bằng tiếng Việt.**
 
@@ -15,7 +96,7 @@ Người dùng tương tác qua một ứng dụng web Streamlit gồm 5 bước
 
 Dự án trước đây mang tên *AI Stroke Risk Advisor* (tên trong đề cương gốc). Tên mới nói đúng việc công cụ làm: **giải thích** nguy cơ, không đưa lời khuyên y khoa. Lệnh `stroke-advisor` và gói Python `stroke_advisor` giữ tên cũ để các cài đặt có sẵn không bị hỏng.
 
-## Kết quả chính
+### Kết quả chính
 
 Mọi con số dưới đây được sinh từ mã nguồn; bản đầy đủ nằm trong [reports/model_card.md](reports/model_card.md).
 
@@ -41,7 +122,7 @@ Ba nhóm nguy cơ hiển thị trong ứng dụng (tần suất thật trên t�
 
 **Đọc kết quả thế nào cho đúng.** Mô hình xếp hạng nguy cơ tốt hơn ngẫu nhiên khoảng 4-5 lần và cho xác suất sát thực tế, nhưng ở ngưỡng sàng lọc cứ 7 người được gắn cờ thì khoảng 1 người thật sự bị đột quỵ. Với chỉ 50 ca dương tính trong tập kiểm thử, khoảng tin cậy rất rộng; chênh lệch giữa các mô hình boosting nằm trong sai số.
 
-## Trình tự thực hiện
+### Trình tự thực hiện
 
 Dự án đi theo đúng 5 giai đoạn của đề cương ([docs/01_de_cuong_du_an.md](docs/01_de_cuong_du_an.md)). Mỗi giai đoạn có một mô-đun, một lệnh chạy và một sản phẩm đầu ra.
 
@@ -55,7 +136,7 @@ Dự án đi theo đúng 5 giai đoạn của đề cương ([docs/01_de_cuong_d
 
 Ngoài 5 giai đoạn của đề cương, bản 1.1 thêm ba mô-đun tiện ích dùng lại nguyên lớp mô hình (không thêm logic dự đoán): `batch` (chấm điểm hàng loạt), `report` (báo cáo một hồ sơ) và `cli` (lệnh `stroke-advisor`). Bản 1.2 rà soát lại lớp trợ lý trước khi chạy với API thật: lệnh `chat`, tệp `.env`, và cảnh báo khi một mô phỏng đi ngược khuyến cáo y khoa hoặc vượt khỏi dữ liệu mô hình đã học.
 
-## Cài đặt
+### Cài đặt
 
 Yêu cầu Python 3.10 trở lên và Git. Tải mã nguồn về:
 
@@ -84,7 +165,7 @@ Kiểm tra xem mọi thứ đã sẵn sàng chưa (thư viện, dữ liệu, mô
 .\run check
 ```
 
-## Làm việc hằng ngày
+### Làm việc hằng ngày
 
 Tệp `run.cmd` ở thư mục gốc gọi công cụ `stroke-advisor` bằng đúng Python của `.venv`, nên **không cần kích hoạt môi trường**. Khi đã kích hoạt `.venv`, có thể gõ `stroke-advisor ...` (hoặc `python -m stroke_advisor ...`) thay cho `.\run ...`.
 
@@ -107,7 +188,7 @@ Tệp `run.cmd` ở thư mục gốc gọi công cụ `stroke-advisor` bằng đ
 
 Mọi lệnh đều có `--help`. Giá trị gõ vào được hiểu rộng rãi: tiếng Việt có dấu hoặc không dấu (`nam`, `đang hút`, `dang hut`), Có/Không cho bệnh nền, dấu phẩy thập phân (`29,5`).
 
-### Chấm điểm nhiều hồ sơ
+#### Chấm điểm nhiều hồ sơ
 
 Dùng lệnh `score` hoặc chế độ **Nhiều hồ sơ** ở đầu thanh bên của ứng dụng web - hai cách cho cùng một kết quả.
 
@@ -120,11 +201,11 @@ Dùng lệnh `score` hoặc chế độ **Nhiều hồ sơ** ở đầu thanh b�
 
 Danh sách chấm điểm dùng để **sắp xếp ưu tiên tầm soát**, không để kết luận về từng người: ở ngưỡng sàng lọc, khoảng 6 trong 7 người được gắn cờ không bị đột quỵ trong dữ liệu kiểm thử.
 
-### Báo cáo một hồ sơ
+#### Báo cáo một hồ sơ
 
 Nút **Tải báo cáo (HTML)** ở Bước 2 của ứng dụng (hoặc `--report` của lệnh `predict`) tạo một tệp tự chứa gồm kết quả, hồ sơ đã nhập, tác động của từng yếu tố, điều nên trao đổi với bác sĩ và các giới hạn. Mở bằng trình duyệt; muốn có PDF thì chọn In → Lưu thành PDF. Báo cáo được dựng từ mô hình và bảng khuyến cáo trong mã nguồn, không gọi trợ lý AI.
 
-## Chạy từng phần
+### Chạy từng phần
 
 Các lệnh `.\run ...` ở trên là lối tắt của những lệnh gốc sau (dùng khi đã kích hoạt `.venv`, hoặc trên macOS/Linux):
 
@@ -137,7 +218,7 @@ Các lệnh `.\run ...` ở trên là lối tắt của những lệnh gốc sau
 
 Thêm `--trials 10` (hoặc `--quick`, 5 phép thử) cho bước huấn luyện khi chỉ cần chạy thử; cả hai đều ghi đè mô hình và báo cáo bằng bản tinh chỉnh sơ sài hơn, nên hãy chạy lại bản đầy đủ trước khi dùng số liệu để báo cáo.
 
-## Bật trợ lý AI (Bước 5 của ứng dụng)
+### Bật trợ lý AI (Bước 5 của ứng dụng)
 
 Bốn bước đầu của ứng dụng chạy hoàn toàn cục bộ. Riêng phần trò chuyện gọi Claude qua Anthropic API nên cần **một khoá API của riêng bạn**. Khi chưa có khoá, ứng dụng vẫn hoạt động và hiển thị phần tóm tắt cùng gợi ý dựa trên khuyến cáo y khoa thay cho hội thoại.
 
@@ -163,7 +244,7 @@ Lệnh in từng câu trả lời, các lần trợ lý gọi mô phỏng, số 
 
 **Chi phí và dữ liệu.** Mỗi câu hỏi gửi hồ sơ, kết quả và lời giải thích của mô hình tới Anthropic API và được tính phí theo số token. Không có gì được gửi đi trước khi bạn đặt câu hỏi.
 
-## Cấu trúc thư mục
+### Cấu trúc thư mục
 
 ```text
 stroke-risk-explainer/
@@ -204,7 +285,7 @@ stroke-risk-explainer/
 └── docs/                       Đề cương, kiến trúc, thiết kế giao diện, tài liệu tham khảo
 ```
 
-## Tài liệu
+### Tài liệu
 
 | Tài liệu | Nội dung |
 |---|---|
@@ -216,7 +297,7 @@ stroke-risk-explainer/
 | [reports/imbalance_report.md](reports/imbalance_report.md) | Báo cáo chọn chiến lược mất cân bằng |
 | [reports/explanation_report.md](reports/explanation_report.md) | Báo cáo giải thích mô hình |
 
-## Giới hạn
+### Giới hạn
 
 - **Dữ liệu nhỏ và không rõ nguồn gốc lâm sàng.** Bộ dữ liệu Kaggle không công bố quần thể, thời gian theo dõi hay định nghĩa biến; mô hình chưa được kiểm định ngoài.
 - **Tương quan, không phải nhân quả.** Kết quả "thử thay đổi" cho biết mô hình dự đoán gì cho một hồ sơ khác đi, không chứng minh rằng thay đổi đó sẽ làm giảm nguy cơ của một người cụ thể.
@@ -224,6 +305,6 @@ stroke-risk-explainer/
 - **BMI được mô hình xử lý kém nhất quán với y văn** (18% hồ sơ kiểm thử có hướng đóng góp trái khuyến cáo); ứng dụng gắn nhãn cảnh báo cho từng trường hợp.
 - **Phần hội thoại với Claude chưa được chạy thử với API thật.** Máy phát triển chưa có khoá API của chủ dự án nên chưa có lời gọi tính phí nào được thực hiện. Lớp trợ lý đã được kiểm thử bằng chính thư viện `anthropic` nối với một máy chủ giả lập trả về các luồng sự kiện soạn sẵn (gọi công cụ, từ chối, bị cắt, lỗi giữa chừng, mô hình dự phòng) - cách này xác nhận mã xử lý đúng các tình huống đó, nhưng **không** xác nhận được rằng tài khoản của bạn dùng được mô hình mặc định, rằng API thật nhận mọi tham số đang gửi, hay rằng câu trả lời thật tuân thủ lời nhắc hệ thống. Hãy chạy `.\run chat --smoke` một lần trước khi trình diễn.
 
-## Dữ liệu
+### Dữ liệu
 
 Stroke Prediction Dataset (fedesoriano, Kaggle): <https://www.kaggle.com/datasets/fedesoriano/stroke-prediction-dataset>. File gốc được giữ nguyên tại `data/raw/`.
