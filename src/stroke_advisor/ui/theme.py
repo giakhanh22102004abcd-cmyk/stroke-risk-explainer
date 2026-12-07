@@ -121,6 +121,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible {{
   color: {INK}; font-size: .9rem; line-height: 1.5; }}
 .sa-safety .sa-icon {{ margin-top: 2px; }}
 .sa-safety p {{ margin: 0; }}
+.sa-safety .sa-short {{ display: none; }}
 
 /* --- Nút: một hình dạng, phản hồi khi rê chuột và khi bấm ---------------------------------- */
 [data-testid^="stBaseButton"] {{ min-height: 2.75rem; font-weight: 600;
@@ -134,9 +135,27 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible {{
 [data-testid="stBaseButton-tertiary"] {{ min-height: 2.25rem; color: {ACTION}; }}
 
 /* --- Khối nội dung: viền mảnh bao bốn cạnh, bo góc, không đổ bóng màu -------------------- */
-.sa-panel, [data-testid="stForm"], .st-key-profilebar {{ border: 1px solid {BORDER}; border-radius: 14px;
+.sa-panel, .st-key-profile_card, .st-key-profilebar {{ border: 1px solid {BORDER}; border-radius: 14px;
   background: #fff; box-shadow: 0 1px 2px rgba(23, 33, 43, .04), 0 6px 18px -12px rgba(23, 33, 43, .14); }}
-[data-testid="stForm"] {{ padding: 1.5rem 1.6rem 1.35rem; }}
+.st-key-profile_card {{ padding: 1.5rem 1.6rem 0; }}
+
+/* Thanh nút của biểu mẫu: dính ở đáy màn hình trong lúc cuộn, nằm gọn ở đáy khung khi cuộn tới cuối.
+   Streamlit bọc mỗi container trong một stLayoutWrapper cao đúng bằng nó, nên "sticky" phải đặt trên lớp bọc
+   (cha của lớp bọc là cả khung biểu mẫu). */
+[data-testid="stLayoutWrapper"]:has(> .st-key-actionbar) {{ position: sticky; bottom: 0; z-index: 10;
+  margin: .25rem -1.6rem 0; width: calc(100% + 3.2rem) !important; max-width: none; padding: .8rem 1.6rem;
+  background: rgba(255, 255, 255, .96); border-top: 1px solid {BORDER}; border-radius: 0 0 14px 14px;
+  backdrop-filter: blur(6px); }}
+.st-key-actionbar [data-testid="stCaptionContainer"] p {{ margin: 0; }}
+
+/* Ô đường huyết và công tắc đơn vị cùng một hàng; ô nhập co giãn, công tắc giữ đúng bề rộng. */
+.st-key-glucose_row > .stElementContainer:first-child {{ flex: 1 1 7rem; }}
+
+/* Hàng "Thử nhanh" ở Bước 4: các nút nhỏ hơn nút hành động chính. */
+.st-key-wi_presets {{ flex-wrap: wrap; row-gap: .5rem; margin: .25rem 0 .75rem; }}
+.st-key-wi_presets [data-testid^="stBaseButton"] {{ min-height: 2.25rem; padding: .25rem .85rem;
+  border-radius: 999px; font-weight: 550; }}
+.sa-presets-label {{ font-weight: 650; color: {INK}; white-space: nowrap; }}
 .st-key-profilebar {{ padding: .9rem 1.1rem; margin: .5rem 0 .25rem; }}
 /* Phần tóm tắt co lại trước khi xuống dòng, để hai nút luôn nằm bên phải (trừ khi màn hình hẹp). */
 .st-key-profilebar > .stElementContainer:first-child {{ flex: 1 1 20rem; }}
@@ -230,11 +249,29 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible {{
   .sa-result {{ grid-template-columns: 1fr; padding: 1.1rem; gap: 1.6rem; }}
   .sa-big {{ font-size: 3rem; }}
   .sa-context li {{ grid-template-columns: 1fr; gap: .15rem; }}
-  [data-testid="stForm"] {{ padding: 1.1rem 1rem; }}
+  .st-key-profile_card {{ padding: 1.1rem 1rem 0; }}
+  /* Nút gửi rộng hết hàng: dễ bấm bằng ngón cái; dòng ghi chú đã có trong đoạn dẫn nên ẩn đi. */
+  [data-testid="stLayoutWrapper"]:has(> .st-key-actionbar) {{ margin: .25rem -1rem 0;
+    width: calc(100% + 2rem) !important; padding: .7rem 1rem; }}
+  .st-key-actionbar > .stElementContainer:has([data-testid="stCaptionContainer"]) {{ display: none; }}
+  .st-key-actionbar > .stElementContainer:has(button) {{ flex: 1 1 100%; width: 100%; }}
+  .st-key-actionbar button {{ width: 100%; }}
+  /* Ô đường huyết rộng hết hàng (nhãn không bị gãy dòng), công tắc đơn vị xuống ngay dưới. */
+  .st-key-glucose_row > .stElementContainer:first-child {{ flex-basis: 100%; }}
+  /* Công tắc ba lựa chọn của BMI phải vừa một hàng 310 px: thu khoảng đệm và cỡ chữ một chút. */
+  .st-key-in_bmi_mode [role="radiogroup"] button {{ padding-left: 10px; padding-right: 10px; }}
+  .st-key-in_bmi_mode [role="radiogroup"] button p {{ font-size: .8125rem; }}
+}}
+/* Dưới 640 px Streamlit xếp các cột chồng lên nhau. Ở Bước 4, cột kết quả lên trước cột điều khiển,
+   ngay dưới hàng "Thử nhanh". */
+@media (max-width: 640px) {{
+  .st-key-wi_body [data-testid="stColumn"]:last-child {{ order: -1; }}
   .sa-brand span {{ display: none; }}
   /* Gọn trên điện thoại: phần đầu trang không được chiếm nửa màn hình trước khi tới nội dung. */
   .st-key-topbar {{ row-gap: .6rem; padding-bottom: .6rem; }}
   .sa-safety {{ font-size: .875rem; line-height: 1.45; padding: .6rem .75rem; }}
+  .sa-safety .sa-long {{ display: none; }}
+  .sa-safety .sa-short {{ display: block; }}
   .st-key-profilebar {{ row-gap: .6rem; padding: .8rem .9rem; }}
 }}
 

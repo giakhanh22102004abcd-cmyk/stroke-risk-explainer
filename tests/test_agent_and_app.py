@@ -191,3 +191,69 @@ def test_streamlit_form_and_step_navigation(monkeypatch):
     app = app.button(key="back_to_result").click().run()
     assert not app.exception and len(app.tabs) == 5
     assert app.session_state["profile"]["age"] == 40 and app.session_state["in_age"] == 40
+
+
+def test_streamlit_form_units_and_bmi_from_height_weight(monkeypatch):
+    """Đường huyết nhập theo mmol/L và BMI tính từ chiều cao, cân nặng đều được quy về đúng đơn vị của mô hình."""
+    if not config.ENGINE_PATH.exists():
+        pytest.skip("Chưa có mô hình: chạy python scripts/run_pipeline.py trước.")
+    from streamlit.testing.v1 import AppTest
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    monkeypatch.setattr(agent, "has_credentials", lambda: False)
+    app = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=90).run()
+
+    app = app.segmented_control(key="in_glucose_unit").set_value("mmol/L").run()   # 95 mg/dL -> 5,3 mmol/L
+    assert not app.exception and app.number_input(key="in_glucose_mmol").value == pytest.approx(5.3)
+    app.number_input(key="in_glucose_mmol").set_value(7.0)
+    app = app.segmented_control(key="in_bmi_mode").set_value("Chiều cao, cân nặng").run()
+    app.number_input(key="in_height").set_value(170.0)
+    app = app.number_input(key="in_weight").set_value(80.0).run()
+    assert any("27,7" in caption.value for caption in app.caption)          # BMI hiện ngay dưới hai ô
+
+    app = app.button(key="submit_profile").click().run()
+    assert not app.exception and len(app.tabs) == 5
+    profile = app.session_state["profile"]
+    assert profile["avg_glucose_level"] == pytest.approx(126.0) and profile["bmi"] == pytest.approx(27.7)
+
+    app = app.button(key="edit_profile").click().run()                     # sửa hồ sơ: giữ đơn vị và cách nhập
+    assert app.segmented_control(key="in_glucose_unit").value == "mmol/L"
+    assert app.segmented_control(key="in_bmi_mode").value == "Chiều cao, cân nặng"
+
+    app.number_input(key="in_weight").set_value(250.0)                     # BMI 86,5: ngoài khoảng 10-70
+    app.number_input(key="in_height").set_value(170.0)
+    app = app.button(key="submit_profile").click().run()
+    assert not app.exception and not app.tabs
+    assert any("10-70" in error.value for error in app.error)
+
+
+def test_step_four_quick_scenarios_and_reset(monkeypatch):
+    """Nút "Thử nhanh" đặt các điều khiển theo kịch bản; "Đặt lại như hồ sơ" đưa chúng về ban đầu."""
+    if not config.ENGINE_PATH.exists():
+        pytest.skip("Chưa có mô hình: chạy python scripts/run_pipeline.py trước.")
+    from streamlit.testing.v1 import AppTest
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    monkeypatch.setattr(agent, "has_credentials", lambda: False)
+    app = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=90).run()
+    smoker = next(button for button in app.button
+                  if (button.key or "").startswith("sample_main_") and "hút thuốc" in button.key)
+    app = smoker.click().run()
+    version = app.session_state["profile_version"]
+    labels = [button.label for button in app.button if (button.key or "").startswith(f"wi_preset_{version}_")]
+    assert labels[0] == "Bỏ thuốc lá" and labels[-1] == "10 năm sau"
+
+    app = app.button(key=f"wi_preset_{version}_Bỏ thuốc lá").click().run()
+    assert not app.exception
+    assert app.selectbox(key=f"wi_smoking_{version}").value == "formerly smoked"
+    assert app.slider(key=f"wi_years_{version}").value == 0
+
+    app = app.button(key=f"wi_preset_{version}_10 năm sau").click().run()   # kịch bản mới thay kịch bản cũ
+    assert app.selectbox(key=f"wi_smoking_{version}").value == "smokes"
+    assert app.slider(key=f"wi_years_{version}").value == 10
+
+    app = app.button(key=f"wi_reset_{version}").click().run()
+    assert not app.exception and app.slider(key=f"wi_years_{version}").value == 0
+    assert not any((button.key or "") == f"wi_reset_{version}" for button in app.button)

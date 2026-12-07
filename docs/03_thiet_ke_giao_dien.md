@@ -51,10 +51,13 @@ MÀN HÌNH NHẬP (chưa có hồ sơ, hoặc bấm "Sửa hồ sơ")
   Ước tính nguy cơ đột quỵ  + một đoạn dẫn (10 câu hỏi, khoảng hai phút, chạy trên máy)
   Chưa có số liệu trong tay? [Nữ 35 tuổi…] [Nam 58 tuổi…] [Nam 76 tuổi…]
   ┌─ Biểu mẫu ──────────────────────────────────────────────────────────────────┐
-  │ Về bạn: Tuổi, Giới tính            │ Chỉ số sức khỏe: Đường huyết, BMI,     │
-  │ Bệnh nền: Tăng huyết áp, Bệnh tim  │   ☐ Tôi không biết BMI của mình        │
+  │ Về bạn: Tuổi, Giới tính            │ Chỉ số sức khỏe:                       │
+  │ Bệnh nền: Tăng huyết áp, Bệnh tim  │   Đường huyết [ 95 ] (mg/dL|mmol/L)    │
+  │                                    │   BMI (Nhập số|Chiều cao, cân nặng|    │
+  │                                    │        Không biết)                     │
   │ Lối sống và hoàn cảnh: Hút thuốc, Công việc, Hôn nhân, Nơi sống             │
-  │                                                         [ Xem kết quả → ]   │
+  ├─ thanh nút dính ở đáy màn hình ─────────────────────────────────────────────┤
+  │ Kết quả hiện ngay sau khi bấm…                          [ Xem kết quả → ]   │
   └─────────────────────────────────────────────────────────────────────────────┘
 
 MÀN HÌNH KẾT QUẢ
@@ -73,7 +76,7 @@ Trong tài liệu, các bước vẫn được gọi bằng số để dễ đ�
 
 **Vì sao dùng thẻ theo trình tự.** Thứ tự thẻ là thứ tự câu hỏi tự nhiên của người dùng: *Tôi được bao nhiêu? → Vì sao? → Tôi làm gì được? → Tôi còn thắc mắc.* Cuối ba thẻ đầu có nút *Tiếp theo* để người không quen giao diện thẻ vẫn đi hết luồng. Thẻ kỹ thuật ("Về mô hình") đặt cuối vì không thuộc luồng chính.
 
-**Biểu mẫu có nút gửi.** Kết quả chỉ tính lại khi bấm *Xem kết quả*, tránh con số nhảy liên tục khi đang gõ. Lỗi (ví dụ người lớn chọn công việc "Trẻ em") hiện ngay trên nút gửi. Từ màn hình kết quả, *Sửa hồ sơ* mở lại biểu mẫu với đúng giá trị đang xem; *Quay lại kết quả* bỏ các thay đổi chưa gửi.
+**Biểu mẫu có nút gửi, nút luôn trong tầm mắt.** Kết quả chỉ tính lại khi bấm *Xem kết quả*, tránh con số nhảy liên tục khi đang gõ. Nút nằm trên một thanh dính ở đáy màn hình trong lúc cuộn (trên điện thoại nút rộng hết hàng), nên không phải cuộn hết biểu mẫu mới thấy cách gửi. Biểu mẫu không dùng `st.form`, để những gì cần phản hồi tức thì được phản hồi tức thì: đổi đơn vị đường huyết thì con số được quy đổi, nhập chiều cao và cân nặng thì BMI hiện ra, chọn mâu thuẫn (người lớn chọn công việc "Trẻ em") thì lỗi hiện ngay dưới nhóm câu hỏi đó và dòng chữ cạnh nút đổi thành lời nhắc sửa. Từ màn hình kết quả, *Sửa hồ sơ* mở lại biểu mẫu với đúng giá trị đang xem (kể cả đơn vị và cách nhập BMI đã chọn); *Quay lại kết quả* bỏ các thay đổi chưa gửi.
 
 **Hai chế độ làm việc, một công tắc.** Thanh trên cùng có công tắc phân đoạn *Một hồ sơ / Nhiều hồ sơ*. Hai việc này có đầu vào khác hẳn nhau (biểu mẫu so với tệp) nên được tách thành hai chế độ thay vì thêm một thẻ thứ sáu vào luồng năm bước; ở chế độ *Nhiều hồ sơ* vùng chính dành trọn cho việc tải tệp và đọc bảng kết quả (mục 4.7). Chuyển chế độ không làm mất hồ sơ đang nhập dở hay kết quả đang xem.
 
@@ -83,8 +86,8 @@ Trong tài liệu, các bước vẫn được gọi bằng số để dễ đ�
 
 | Tiêu chí | Cách đáp ứng |
 |---|---|
-| **Gọn** | Một cột, không thanh bên; mỗi màn hình một việc; phần kỹ thuật (bảng số liệu, phương pháp, LIME/Anchor, hồ sơ đầy đủ) nằm trong phần mở rộng thu gọn; trên điện thoại phần đầu trang được thu lại để tiêu đề nằm trong một phần ba màn hình đầu |
-| **Hiệu quả** | Ba hồ sơ mẫu cho kết quả sau một lần bấm; biểu mẫu có sẵn giá trị hợp lệ; *Sửa hồ sơ* và *Tải báo cáo* luôn trong tầm tay ở dòng tóm tắt; nút *Tiếp theo* dẫn hết luồng; chuyển màn hình mất khoảng 0,3 giây (không phải chờ khởi động nguội, mục 9) |
+| **Gọn** | Một cột, không thanh bên; mỗi màn hình một việc; phần kỹ thuật (bảng số liệu, phương pháp, LIME/Anchor, hồ sơ đầy đủ) nằm trong phần mở rộng thu gọn; trên điện thoại phần đầu trang được thu lại để tiêu đề nằm trong một phần ba màn hình đầu, và dải lưu ý chuyển sang bản rút gọn cùng nội dung (méo miệng, yếu tay chân một bên, nói khó: gọi 115) |
+| **Hiệu quả** | Ba hồ sơ mẫu cho kết quả sau một lần bấm; biểu mẫu có sẵn giá trị hợp lệ; nút *Xem kết quả* dính ở đáy màn hình; nhập đường huyết theo mmol/L hoặc BMI theo chiều cao, cân nặng mà không phải tự quy đổi; ở *Thử thay đổi* các kịch bản thường gặp chỉ cần một lần bấm; *Sửa hồ sơ* và *Tải báo cáo* luôn trong tầm tay ở dòng tóm tắt; nút *Tiếp theo* dẫn hết luồng; chuyển màn hình mất khoảng 0,3 giây (không phải chờ khởi động nguội, mục 9) |
 | **Màu sắc rõ ràng** | Một màu nhấn cho mọi thứ bấm được hoặc đang chọn; xanh lá / vàng / đỏ chỉ nói về nhóm nguy cơ và luôn kèm hình dạng và chữ; phần còn lại là trắng và xám (mục 5.1) |
 | **Bố cục rõ ràng** | Thứ tự cố định: thanh trên cùng → dải lưu ý → tiêu đề màn hình → nội dung; khung trắng viền mảnh nhóm những gì đi cùng nhau; con số chính lớn nhất trang, mọi thứ khác nhỏ dần theo mức quan trọng |
 
@@ -95,6 +98,7 @@ Trong tài liệu, các bước vẫn được gọi bằng số để dễ đ�
 - Tiêu đề "Ước tính nguy cơ đột quỵ" và một đoạn dẫn: bao nhiêu câu hỏi, mất bao lâu, nhận được gì, dữ liệu có rời khỏi máy không.
 - Ba nút hồ sơ mẫu ("Chưa có số liệu trong tay?") đặt **trước** biểu mẫu để xem ngay một kết quả mà không cần nhập liệu - cách thử ít cam kết giúp người dùng mới làm quen [4].
 - Biểu mẫu hiện luôn, chia bốn nhóm câu hỏi trong một khung; mỗi ô có giá trị mặc định hợp lệ nên có thể bấm *Xem kết quả* ngay.
+- **Nhập theo con số người dùng đang có trong tay.** Đường huyết nhập được bằng mg/dL (đơn vị của mô hình) hoặc mmol/L (đơn vị thường in trên phiếu xét nghiệm ở Việt Nam); đổi đơn vị thì con số đang nhập được quy đổi theo (1 mmol/L ≈ 18 mg/dL) và khi gửi luôn được chuyển về mg/dL. BMI có ba cách: nhập số, tính từ chiều cao và cân nặng (BMI hiện ngay dưới hai ô, báo lỗi nếu ra ngoài khoảng 10-70), hoặc *Không biết* (mô hình dùng giá trị trung vị).
 - Không hiển thị thẻ kết quả rỗng.
 
 ### 4.2. Bước 2 · Kết quả
@@ -161,8 +165,9 @@ Căn cứ cho cách trình bày này: các nghiên cứu lấy người dùng l�
 ### 4.4. Bước 4 · Thử thay đổi
 
 - Chỉ đưa ra các yếu tố **thay đổi được** (đường huyết, BMI, hút thuốc) và "số năm trôi qua". Biến gián tiếp (hôn nhân, công việc, nơi cư trú) cố ý không có ở đây.
-- Hộp thông tin ở đầu thẻ nêu rõ: đây là mô phỏng trên mô hình, không phải bằng chứng nhân quả.
-- Bố cục hai cột: bên trái là khung chứa các điều khiển, bên phải là kết quả. Khi chưa đổi gì, cột phải nói người dùng cần làm gì ("**Chưa có kịch bản nào.** Kéo một thanh trượt…") thay vì để trống.
+- Một dòng chú thích ở đầu thẻ nêu rõ: đây là mô phỏng trên mô hình, không phải bằng chứng nhân quả.
+- **Hàng "Thử nhanh".** Các nút kịch bản có sẵn, chỉ hiện khi hợp với hồ sơ: *Bỏ thuốc lá* (khi đang hút), *Đường huyết về 100 mg/dL* (khi trên 110), *BMI về 24,9* (khi từ 25), *Cả hai/ba thay đổi trên* (khi có từ hai thay đổi lối sống), và *10 năm sau*. Mỗi nút đặt lại mọi điều khiển rồi mới đổi phần của nó, nên bấm lần lượt từng nút là so được tác động riêng của từng thay đổi; nút *Đặt lại như hồ sơ* đưa mọi thứ về ban đầu. Người không quen kéo thanh trượt vẫn thử được trong một lần bấm.
+- Bố cục hai cột: bên trái là khung chứa các điều khiển, bên phải là kết quả. Trên điện thoại cột kết quả lên trước, ngay dưới hàng *Thử nhanh*, để bấm nút là thấy con số mới mà không phải cuộn. Khi chưa đổi gì, cột kết quả nói người dùng cần làm gì ("**Chưa có kịch bản nào.** Bấm một nút *Thử nhanh*…") thay vì để trống.
 - Kết quả: hai con số *Hiện tại* → *Kịch bản*, chênh lệch bằng chữ ("Giảm 1,0 điểm %"), biểu đồ hai thanh có vạch ngưỡng, câu cho biết nhóm nguy cơ có đổi không, bảng các yếu tố đã đổi.
 - **Cảnh báo đi kèm con số.** Ngay dưới kết quả, một hộp cảnh báo xuất hiện khi kịch bản cần đọc thận trọng: thay đổi làm nguy cơ ước tính đi *ngược* khuyến cáo y khoa (ví dụ đổi "Đang hút" sang "Đã bỏ thuốc" làm con số tăng 0,3 điểm %), giá trị nằm ngoài khoảng dữ liệu mô hình đã học (tuổi trên 82), hoặc mô hình gần như không phản ứng với một thay đổi lớn. Lời cảnh báo nói rõ đây là đặc thù của bộ dữ liệu, không phải bằng chứng rằng thay đổi đó có hại - để người dùng không rút ra kết luận sai từ một con số đúng về mặt tính toán [3] G2.
 
@@ -290,7 +295,7 @@ Các hình trong `reports/figures/` (matplotlib) dùng cùng bảng màu và quy
 | Giảm chuyển động | Khi hệ điều hành bật "giảm chuyển động", mọi hiệu ứng (lưới chấm hiện dần, nút nhích lên khi rê chuột) đều tắt |
 | Tiêu đề có cấu trúc | Mỗi màn hình có một h1 (tên màn hình hoặc "Kết quả cho hồ sơ: …"); mỗi thẻ mở đầu bằng h2; dải lưu ý có vai trò `note` và mở đầu bằng một câu in đậm |
 | Trợ giúp tại chỗ | Mỗi ô nhập có chú giải (biểu tượng "?") giải thích cần nhập gì |
-| Cho phép "không biết" | Ô "Tôi không biết BMI của mình"; lựa chọn "Không rõ" cho hút thuốc |
+| Cho phép "không biết" | Lựa chọn "Không biết" cho BMI (hoặc tính BMI từ chiều cao, cân nặng); lựa chọn "Không rõ" cho hút thuốc; đường huyết nhập được theo đơn vị trên phiếu xét nghiệm |
 | Không phụ thuộc rê chuột | Mọi thông tin trong chú thích khi rê chuột đều có trong bảng |
 | Chủ đề sáng cố định | Màu trạng thái và biểu đồ chỉ được kiểm tra tương phản trên nền sáng |
 
@@ -306,7 +311,8 @@ Các hình trong `reports/figures/` (matplotlib) dùng cùng bảng màu và quy
 | Tệp hàng loạt thiếu cột, rỗng, sai định dạng hoặc quá 20.000 dòng | Một thông báo lỗi nêu đúng nguyên nhân (ví dụ liệt kê các cột còn thiếu); không hiển thị bảng |
 | Một số dòng trong tệp không hợp lệ | Vẫn chấm các dòng còn lại; dòng lỗi được giữ trong kết quả với trạng thái "Lỗi" và ghi chú cần sửa gì |
 | Tệp hàng loạt có ô BMI trống hoặc giá trị ngoài khoảng huấn luyện | Vẫn chấm, kèm ghi chú ở dòng đó |
-| Dữ liệu nhập mâu thuẫn (người lớn chọn công việc "Trẻ em") | Báo lỗi ngay tại biểu mẫu, không tính |
+| Dữ liệu nhập mâu thuẫn (người lớn chọn công việc "Trẻ em") | Báo lỗi ngay khi chọn, dưới nhóm câu hỏi đó; dòng chữ cạnh nút gửi nhắc sửa; bấm gửi cũng không tính |
+| Chiều cao và cân nặng cho BMI ngoài khoảng 10-70 | Dòng dưới hai ô báo ngay; bấm gửi thì hiện lỗi cạnh nút, không tính |
 | Giá trị ngoài khoảng huấn luyện | Vẫn tính, kèm cảnh báo kết quả kém tin cậy |
 | BMI không rõ | Không cho mô phỏng BMI, giải thích lý do |
 | Chưa cấu hình API | Bước 5 hiển thị tóm tắt, gợi ý và hướng dẫn bật trợ lý |
@@ -333,10 +339,12 @@ Các hình trong `reports/figures/` (matplotlib) dùng cùng bảng màu và quy
 | Trạng thái theo hồ sơ | Khoá của các điều khiển ở Bước 4 và Bước 5 gắn với số phiên bản hồ sơ; đổi hồ sơ thì chúng tự đặt lại |
 | Biểu tượng liên kết cạnh tiêu đề | Ẩn bằng CSS để giao diện gọn |
 | Thanh công cụ nhà phát triển | `toolbarMode = "minimal"` |
-| Giữ giá trị biểu mẫu khi biểu mẫu không được vẽ (màn hình kết quả, chế độ Nhiều hồ sơ) | Streamlit xoá trạng thái của điều khiển không được vẽ; `sections.keep_form_values` gán lại các khoá `in_*` ở mỗi lượt chạy để giữ chúng |
+| Giữ giá trị biểu mẫu khi biểu mẫu không được vẽ (màn hình kết quả, chế độ Nhiều hồ sơ) | Streamlit xoá trạng thái của điều khiển không được vẽ; `sections.keep_form_values` gán lại các khoá `in_*` ở mỗi lượt chạy để giữ chúng. Biểu mẫu cũng gọi hàm này, vì mỗi lúc chỉ một trong hai ô đường huyết (`in_avg_glucose_level`, `in_glucose_mmol`) và một trong hai cách nhập BMI được vẽ |
+| Thanh nút dính ở đáy | Streamlit bọc mỗi container trong một `stLayoutWrapper` cao đúng bằng nó, nên `position: sticky` đặt trên lớp bọc (`[data-testid="stLayoutWrapper"]:has(> .st-key-actionbar)`), không đặt trên container: cha của lớp bọc là cả khung biểu mẫu, nhờ vậy thanh dính ở đáy màn hình khi cuộn và nằm gọn ở đáy khung khi cuộn tới cuối |
+| Nút "Thử nhanh" đặt giá trị thanh trượt | Thanh trượt ở Bước 4 không truyền giá trị mặc định mà lấy từ `st.session_state` (khởi tạo bằng `setdefault`); callback của nút gán khoá `wi_*` trước lượt vẽ kế tiếp, tránh cảnh báo "giá trị đặt hai nơi" của Streamlit |
 | Chấm lại tệp ở mỗi lượt chạy | Kết quả và hai tệp tải về được `st.cache_data` ghi nhớ theo nội dung tệp, tuỳ chọn và phiên bản mô hình |
 | Nút tải về làm trang chạy lại | `on_click="ignore"` cho mọi nút tải |
-| Kiểm thử giao diện | `streamlit.testing.v1.AppTest` chạy đầu-cuối trong `tests/test_agent_and_app.py` (luồng một hồ sơ; nhập biểu mẫu, lỗi mâu thuẫn, nút "Tiếp theo", sửa hồ sơ rồi quay lại), `tests/test_batch_and_cli.py` (chế độ Nhiều hồ sơ, nút tải báo cáo) và `tests/test_assistant_safeguards.py` (cảnh báo ở Bước 4, hội thoại ở Bước 5) |
+| Kiểm thử giao diện | `streamlit.testing.v1.AppTest` chạy đầu-cuối trong `tests/test_agent_and_app.py` (luồng một hồ sơ; nhập biểu mẫu, lỗi mâu thuẫn, nút "Tiếp theo", sửa hồ sơ rồi quay lại; đường huyết theo mmol/L, BMI từ chiều cao và cân nặng; nút "Thử nhanh" và "Đặt lại như hồ sơ"), `tests/test_batch_and_cli.py` (chế độ Nhiều hồ sơ, nút tải báo cáo) và `tests/test_assistant_safeguards.py` (cảnh báo ở Bước 4, hội thoại ở Bước 5) |
 | Trả lời theo luồng mà vẫn lưu được lịch sử | Bước 5 tự ghi từng đoạn chữ và từng dòng mô phỏng vào `st.session_state` ngay khi nhận, rồi `st.rerun()` khi xong; nếu lượt chạy bị ngắt giữa chừng thì phần đã nhận vẫn còn và được ghi chú là gián đoạn |
 | Nút gợi ý gửi trùng câu hỏi | Nút dùng `on_click` để xếp câu hỏi vào hàng chờ trước lượt vẽ kế tiếp; `st.chat_input(submit_mode="disable")` khoá ô nhập khi đang trả lời |
 

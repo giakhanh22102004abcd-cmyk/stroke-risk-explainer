@@ -44,6 +44,13 @@ logger = logging.getLogger(__name__)
 
 MODE_SINGLE, MODE_BATCH = "Một hồ sơ", "Nhiều hồ sơ"
 VIEW_FORM, VIEW_RESULT = "form", "result"
+
+# Đường huyết nhập được bằng mg/dL (đơn vị của mô hình) hoặc mmol/L (đơn vị trên phiếu xét nghiệm ở Việt Nam).
+GLUCOSE_MG, GLUCOSE_MMOL = "mg/dL", "mmol/L"
+MG_PER_MMOL = 18.0                       # 1 mmol/L glucose ≈ 18 mg/dL
+_MMOL_RANGE = (2.3, 22.2)                # tương ứng 41-400 mg/dL, nằm trong khoảng mô hình chấp nhận
+# BMI: nhập thẳng, tính từ chiều cao và cân nặng, hoặc để mô hình dùng giá trị trung vị.
+BMI_DIRECT, BMI_BODY, BMI_UNKNOWN = "Nhập số", "Chiều cao, cân nặng", "Không biết"
 STEPS = ("Kết quả", "Vì sao?", "Thử thay đổi", "Hỏi trợ lý AI", "Về mô hình")
 _STEP_KEY = "step"   # khoá của st.tabs: cho phép nút "Tiếp theo" chuyển thẻ
 _NEXT_LABELS = {
@@ -88,13 +95,49 @@ def _init_state() -> None:
             state[key] = float(feature.default)
         else:
             state[key] = feature.default
-    state.setdefault(_IN + "bmi_unknown", False)
+    state.setdefault(_IN + "glucose_unit", GLUCOSE_MG)
+    state.setdefault(_IN + "glucose_mmol", _to_mmol(state[_IN + "avg_glucose_level"]))
+    state.setdefault(_IN + "bmi_mode", BMI_DIRECT)
+    state.setdefault(_IN + "height", 165.0)
+    state.setdefault(_IN + "weight", 65.0)
 
 
 def keep_form_values() -> None:
-    """Giữ giá trị đang nhập khi biểu mẫu không được vẽ (Streamlit xoá trạng thái của ô không hiện ra)."""
+    """Giữ giá trị đang nhập khi ô nhập không được vẽ (Streamlit xoá trạng thái của ô không hiện ra).
+
+    Gọi ở mọi màn hình, kể cả biểu mẫu: ở đó mỗi lúc chỉ một trong hai ô đường huyết (mg/dL, mmol/L) và
+    một trong hai cách nhập BMI được vẽ.
+    """
     for key in [key for key in st.session_state if key.startswith(_IN)]:
         st.session_state[key] = st.session_state[key]
+
+
+def _to_mmol(mg_per_dl: float) -> float:
+    return min(max(round(mg_per_dl / MG_PER_MMOL, 1), _MMOL_RANGE[0]), _MMOL_RANGE[1])
+
+
+def _to_mg(mmol: float) -> float:
+    lowest, highest = FEATURES["avg_glucose_level"].minimum, FEATURES["avg_glucose_level"].maximum
+    return min(max(round(mmol * MG_PER_MMOL, 1), lowest), highest)
+
+
+def _body_bmi() -> float:
+    """BMI tính từ chiều cao (cm) và cân nặng (kg) đang nhập."""
+    state = st.session_state
+    return state[_IN + "weight"] / (state[_IN + "height"] / 100) ** 2
+
+
+def _bmi_in_range(value: float) -> bool:
+    return FEATURES["bmi"].minimum <= value <= FEATURES["bmi"].maximum
+
+
+def _switch_glucose_unit() -> None:
+    """Đổi đơn vị: quy đổi giá trị đang nhập sang ô của đơn vị mới để con số không bị mất."""
+    state = st.session_state
+    if state[_IN + "glucose_unit"] == GLUCOSE_MMOL:
+        state[_IN + "glucose_mmol"] = _to_mmol(state[_IN + "avg_glucose_level"])
+    else:
+        state[_IN + "avg_glucose_level"] = float(round(_to_mg(state[_IN + "glucose_mmol"])))
 
 
 def _fill_form(profile: dict[str, Any]) -> None:
@@ -106,12 +149,19 @@ def _fill_form(profile: dict[str, Any]) -> None:
             state[_IN + key] = bool(value)
         elif key == "age":
             state[_IN + key] = int(value)
+        elif key == "bmi":
+            if value is None or (isinstance(value, float) and math.isnan(value)):
+                state[_IN + "bmi_mode"] = BMI_UNKNOWN
+                continue
+            state[_IN + key] = float(value)
+            # Hồ sơ nhập bằng chiều cao và cân nặng vẫn mở lại đúng hai ô đó; còn lại là ô nhập số BMI.
+            same_body = (state.get(_IN + "bmi_mode") == BMI_BODY
+                         and round(_body_bmi(), 1) == round(float(value), 1))
+            state[_IN + "bmi_mode"] = BMI_BODY if same_body else BMI_DIRECT
         elif feature.kind == "numeric":
-            missing = value is None or (isinstance(value, float) and math.isnan(value))
-            if key == "bmi":
-                state[_IN + "bmi_unknown"] = missing
-            if not missing:
-                state[_IN + key] = float(value)
+            state[_IN + key] = float(value)
+            if key == "avg_glucose_level":
+                state[_IN + "glucose_mmol"] = _to_mmol(float(value))
         else:
             state[_IN + key] = value
 
@@ -131,18 +181,31 @@ def _load_sample(name: str) -> None:
     _set_profile(SAMPLE_PROFILES[name])
 
 
-def _submit_profile() -> None:
-    """Callback của nút gửi: kiểm tra hồ sơ; lỗi được giữ lại để hiện ngay trên nút."""
+def _form_issues() -> list[str]:
+    """Mâu thuẫn giữa các ô đang nhập (ví dụ người lớn chọn công việc "Trẻ em"), kiểm tra ngay khi nhập."""
     state = st.session_state
+    return consistency_issues({"age": state[_IN + "age"], "work_type": state[_IN + "work_type"]})
+
+
+def _submit_profile() -> None:
+    """Callback của nút gửi: quy đổi đơn vị, kiểm tra hồ sơ; lỗi được giữ lại để hiện cạnh nút."""
+    state = st.session_state
+    if state[_IN + "glucose_unit"] == GLUCOSE_MMOL:
+        state[_IN + "avg_glucose_level"] = _to_mg(state[_IN + "glucose_mmol"])
+    if state[_IN + "bmi_mode"] == BMI_BODY:
+        bmi = _body_bmi()
+        if not _bmi_in_range(bmi):
+            state["form_error"] = ("Chiều cao và cân nặng cho BMI nằm ngoài khoảng 10-70 kg/m². "
+                                   "Hãy kiểm tra lại hai con số này.")
+            return
+        state[_IN + "bmi"] = round(bmi, 1)
+    if _form_issues():   # lỗi đã hiện ngay dưới ô nhập; không tính kết quả
+        return
     profile = {name: state[_IN + name] for name in FEATURES}
     profile["hypertension"] = int(profile["hypertension"])
     profile["heart_disease"] = int(profile["heart_disease"])
-    if state[_IN + "bmi_unknown"]:
+    if state[_IN + "bmi_mode"] == BMI_UNKNOWN:
         profile["bmi"] = None
-    issues = consistency_issues(profile)
-    if issues:
-        state["form_error"] = f"{' '.join(issues)} Hãy chọn lại."
-        return
     try:
         _set_profile(profile)
     except ProfileError as error:
@@ -208,7 +271,11 @@ def profile_form() -> None:
             st.button(name, key=f"sample_main_{name}", on_click=_load_sample, args=(name,),
                       icon=":material/person:")
 
-    with st.form("profile_form", enter_to_submit=False):
+    # Không dùng st.form: đổi đơn vị đường huyết, tính BMI và báo mâu thuẫn cần hiện ngay khi nhập.
+    # Kết quả vẫn chỉ được tính khi bấm "Xem kết quả" nên con số không nhảy theo từng lần gõ.
+    keep_form_values()
+    issues = _form_issues()
+    with st.container(key="profile_card"):
         left, right = st.columns(2, gap="large")
         with left:
             components.group_title("Về bạn")
@@ -221,13 +288,8 @@ def profile_form() -> None:
             st.toggle("Bệnh tim", key=_IN + "heart_disease", help=FEATURES["heart_disease"].help)
         with right:
             components.group_title("Chỉ số sức khỏe", "Lấy từ lần khám hoặc xét nghiệm gần nhất.")
-            st.number_input("Đường huyết trung bình (mg/dL)", min_value=40.0, max_value=400.0, step=1.0,
-                            format="%.0f", key=_IN + "avg_glucose_level",
-                            help=FEATURES["avg_glucose_level"].help)
-            st.number_input("BMI (kg/m²)", min_value=10.0, max_value=70.0, step=0.1, format="%.1f",
-                            key=_IN + "bmi", help=FEATURES["bmi"].help)
-            st.checkbox("Tôi không biết BMI của mình", key=_IN + "bmi_unknown",
-                        help="Mô hình sẽ dùng giá trị trung vị của dữ liệu huấn luyện.")
+            _glucose_input()
+            _bmi_input()
         st.space("small")
         components.group_title("Lối sống và hoàn cảnh")
         first, second = st.columns(2, gap="large")
@@ -237,15 +299,59 @@ def profile_form() -> None:
         with second:
             _choice("ever_married", st.segmented_control, required=True)
             _choice("Residence_type", st.segmented_control, required=True)
+        if issues:
+            st.error(f"{' '.join(issues)} Hãy chọn lại.", icon=":material/error:")
 
         error = state.pop("form_error", None)
         if error:
             st.error(error, icon=":material/error:")
-        st.space("small")
-        with st.container(horizontal=True, vertical_alignment="center", horizontal_alignment="distribute"):
-            st.caption("Kết quả hiện ngay sau khi bấm. Bạn có thể sửa hồ sơ bất cứ lúc nào.")
-            st.form_submit_button("Xem kết quả", type="primary", icon=":material/arrow_forward:",
-                                  icon_position="right", on_click=_submit_profile, key="submit_profile")
+        # Thanh nút dính ở đáy màn hình: nút gửi luôn trong tầm mắt, kể cả khi biểu mẫu dài hơn màn hình.
+        with st.container(key="actionbar", horizontal=True, vertical_alignment="center",
+                          horizontal_alignment="distribute", gap="small"):
+            st.caption(":material/error: Sửa thông tin được báo đỏ ở trên rồi bấm lại." if issues
+                       else "Kết quả hiện ngay sau khi bấm. Bạn có thể sửa hồ sơ bất cứ lúc nào.")
+            st.button("Xem kết quả", type="primary", icon=":material/arrow_forward:", icon_position="right",
+                      on_click=_submit_profile, key="submit_profile")
+
+
+def _glucose_input() -> None:
+    """Ô đường huyết kèm công tắc đơn vị; đổi đơn vị thì con số được quy đổi theo."""
+    feature = FEATURES["avg_glucose_level"]
+    with st.container(key="glucose_row", horizontal=True, vertical_alignment="bottom", gap="small"):
+        if st.session_state[_IN + "glucose_unit"] == GLUCOSE_MMOL:
+            st.number_input("Đường huyết trung bình", min_value=_MMOL_RANGE[0], max_value=_MMOL_RANGE[1],
+                            step=0.1, format="%.1f", key=_IN + "glucose_mmol",
+                            help=f"{feature.help} Quy đổi: 1 mmol/L ≈ 18 mg/dL.")
+        else:
+            st.number_input("Đường huyết trung bình", min_value=float(feature.minimum),
+                            max_value=float(feature.maximum), step=1.0, format="%.0f",
+                            key=_IN + "avg_glucose_level", help=f"{feature.help} Quy đổi: 1 mmol/L ≈ 18 mg/dL.")
+        st.segmented_control("Đơn vị đường huyết", [GLUCOSE_MG, GLUCOSE_MMOL], key=_IN + "glucose_unit",
+                             required=True, label_visibility="collapsed", on_change=_switch_glucose_unit)
+
+
+def _bmi_input() -> None:
+    """BMI: nhập số, tính từ chiều cao và cân nặng, hoặc báo là không biết."""
+    feature = FEATURES["bmi"]
+    mode = st.segmented_control("BMI (kg/m²)", [BMI_DIRECT, BMI_BODY, BMI_UNKNOWN], key=_IN + "bmi_mode",
+                                required=True, help=feature.help)
+    if mode == BMI_DIRECT:
+        st.number_input("BMI (kg/m²)", min_value=float(feature.minimum), max_value=float(feature.maximum),
+                        step=0.1, format="%.1f", key=_IN + "bmi", label_visibility="collapsed")
+    elif mode == BMI_BODY:
+        with st.container(horizontal=True, gap="small"):
+            st.number_input("Chiều cao (cm)", min_value=50.0, max_value=230.0, step=1.0, format="%.0f",
+                            key=_IN + "height")
+            st.number_input("Cân nặng (kg)", min_value=10.0, max_value=250.0, step=0.5, format="%.1f",
+                            key=_IN + "weight")
+        bmi = _body_bmi()
+        if _bmi_in_range(bmi):
+            st.caption(f"BMI tính được: **{vi_number(bmi, 1)} kg/m²**")
+        else:
+            st.caption(f":material/error: BMI tính được {vi_number(bmi, 1)} kg/m², nằm ngoài khoảng 10-70. "
+                       "Hãy kiểm tra lại chiều cao và cân nặng.")
+    else:
+        st.caption("Không sao: mô hình sẽ dùng giá trị BMI trung vị của dữ liệu huấn luyện.")
 
 
 # --- Màn hình kết quả ---------------------------------------------------------------
@@ -473,45 +579,92 @@ def explanation_section(engine: PredictionEngine, profile: dict[str, Any], expla
 
 
 # --- Bước 4: mô phỏng what-if ------------------------------------------------
-def what_if_section(engine: PredictionEngine, profile: dict[str, Any]) -> None:
-    version = st.session_state["profile_version"]
-    st.markdown("## Nếu thay đổi một vài yếu tố thì sao?")
-    st.info("Đây là **mô phỏng trên mô hình**: nó cho biết mô hình ước tính gì cho một người có hồ sơ khác "
-            "đi. Nó không chứng minh rằng thay đổi lối sống sẽ làm nguy cơ của bạn giảm đúng bấy nhiêu "
-            "(tương quan không phải nhân quả).", icon=":material/info:")
+def _wi_key(name: str) -> str:
+    """Khoá của một điều khiển mô phỏng; gắn với phiên bản hồ sơ nên hồ sơ mới bắt đầu từ đầu."""
+    return f"wi_{name}_{st.session_state['profile_version']}"
 
-    controls, output = st.columns([2, 3], gap="large")
+
+def _wi_baseline(profile: dict[str, Any]) -> dict[str, Any]:
+    """Giá trị ban đầu của các điều khiển mô phỏng = hồ sơ đang xem (chưa thay đổi gì)."""
+    base = {"glucose": int(round(profile["avg_glucose_level"])), "smoking": profile["smoking_status"], "years": 0}
+    if not (isinstance(profile["bmi"], float) and math.isnan(profile["bmi"])):
+        base["bmi"] = round(float(profile["bmi"]), 1)
+    return base
+
+
+def _wi_apply(values: dict[str, Any]) -> None:
+    """Callback của nút kịch bản nhanh: đặt các điều khiển về đúng các giá trị của kịch bản."""
+    for name, value in values.items():
+        st.session_state[_wi_key(name)] = value
+
+
+def _wi_presets(profile: dict[str, Any], base: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """Các kịch bản nhanh hợp với hồ sơ. Mỗi kịch bản đặt lại mọi điều khiển rồi mới đổi phần của nó,
+    nên bấm lần lượt từng nút là so được tác động riêng của từng thay đổi."""
+    lifestyle: dict[str, Any] = {}
+    presets: list[tuple[str, dict[str, Any]]] = []
+    if profile["smoking_status"] == "smokes":
+        presets.append(("Bỏ thuốc lá", {"smoking": "formerly smoked"}))
+    if base["glucose"] > 110:
+        presets.append(("Đường huyết về 100 mg/dL", {"glucose": 100}))
+    if base.get("bmi", 0) >= 25:
+        presets.append(("BMI về 24,9", {"bmi": 24.9}))
+    for _, values in presets:
+        lifestyle.update(values)
+    if len(presets) > 1:
+        presets.append(("Cả " + ("hai" if len(presets) == 2 else "ba") + " thay đổi trên", lifestyle))
+    presets.append(("10 năm sau", {"years": 10}))
+    return [(label, {**base, **values}) for label, values in presets]
+
+
+def what_if_section(engine: PredictionEngine, profile: dict[str, Any]) -> None:
+    state = st.session_state
+    st.markdown("## Nếu thay đổi một vài yếu tố thì sao?")
+    st.caption(":material/info: Đây là **mô phỏng trên mô hình**: nó cho biết mô hình ước tính gì cho một người "
+               "có hồ sơ khác đi, không chứng minh rằng thay đổi lối sống sẽ làm nguy cơ của bạn giảm đúng bấy "
+               "nhiêu (tương quan không phải nhân quả).")
+
+    base = _wi_baseline(profile)
+    for name, value in base.items():
+        state.setdefault(_wi_key(name), value)
+    with st.container(key="wi_presets", horizontal=True, gap="small", vertical_alignment="center"):
+        st.html('<span class="sa-presets-label">Thử nhanh:</span>', width="content")
+        for label, values in _wi_presets(profile, base):
+            st.button(label, key=f"{_wi_key('preset')}_{label}", on_click=_wi_apply, args=(values,))
+
+    # Trên điện thoại hai cột xếp chồng; CSS đưa cột kết quả lên trước để bấm "Thử nhanh" là thấy ngay con số.
+    controls, output = st.container(key="wi_body").columns([2, 3], gap="large")
     changes: dict[str, Any] = {}
     with controls.container(border=True):
-        glucose = st.slider("Đường huyết trung bình (mg/dL)", 40, 400,
-                            int(round(profile["avg_glucose_level"])), key=f"wi_glucose_{version}")
-        if glucose != int(round(profile["avg_glucose_level"])):
+        glucose = st.slider("Đường huyết trung bình (mg/dL)", 40, 400, key=_wi_key("glucose"))
+        if glucose != base["glucose"]:
             changes["avg_glucose_level"] = float(glucose)
 
-        bmi_known = not (isinstance(profile["bmi"], float) and math.isnan(profile["bmi"]))
-        if bmi_known:
-            bmi = st.slider("BMI (kg/m²)", 10.0, 70.0, float(round(profile["bmi"] * 2) / 2), 0.5,
-                            key=f"wi_bmi_{version}")
-            if abs(bmi - profile["bmi"]) >= 0.25:
+        if "bmi" in base:
+            bmi = st.slider("BMI (kg/m²)", 10.0, 70.0, step=0.1, format="%.1f", key=_wi_key("bmi"))
+            if bmi != base["bmi"]:
                 changes["bmi"] = bmi
         else:
             st.caption("BMI chưa được nhập nên không mô phỏng được yếu tố này.")
 
         smoking = FEATURES["smoking_status"]
-        choice = st.selectbox("Hút thuốc", smoking.values, index=smoking.values.index(profile["smoking_status"]),
-                              format_func=lambda v: smoking.options[v], key=f"wi_smoking_{version}")
+        choice = st.selectbox("Hút thuốc", smoking.values, format_func=lambda v: smoking.options[v],
+                              key=_wi_key("smoking"))
         if choice != profile["smoking_status"]:
             changes["smoking_status"] = choice
 
-        years = st.slider("Số năm trôi qua (tuổi tăng thêm)", 0, 20, 0, key=f"wi_years_{version}",
+        years = st.slider("Số năm trôi qua (tuổi tăng thêm)", 0, 20, key=_wi_key("years"),
                           help="Giữ nguyên mọi chỉ số khác, chỉ tăng tuổi.")
         if years:
             changes["age"] = min(profile["age"] + years, FEATURES["age"].maximum)
+        if changes:
+            st.button("Đặt lại như hồ sơ", key=_wi_key("reset"), icon=":material/restart_alt:", type="tertiary",
+                      on_click=_wi_apply, args=(base,))
 
     with output:
         if not changes:
-            st.markdown("**Chưa có kịch bản nào.** Kéo một thanh trượt hoặc đổi tình trạng hút thuốc ở khung bên "
-                        "cạnh; con số mới hiện ngay tại đây, đặt cạnh con số hiện tại.")
+            st.markdown("**Chưa có kịch bản nào.** Bấm một nút *Thử nhanh* ở trên hoặc kéo một thanh trượt; con "
+                        "số mới hiện ngay tại đây, đặt cạnh con số hiện tại.")
             return
         result = engine.what_if(profile, changes)
         delta = result.delta

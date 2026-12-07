@@ -33,11 +33,17 @@ def brand() -> None:
 
 
 def safety_strip() -> None:
-    """Lời nhắc cố định: giới hạn của công cụ và dấu hiệu cần gọi cấp cứu (hiện ở mọi màn hình)."""
+    """Lời nhắc cố định: giới hạn của công cụ và dấu hiệu cần gọi cấp cứu (hiện ở mọi màn hình).
+
+    Trên điện thoại hiện bản rút gọn cùng nội dung, để phần đầu trang không đẩy biểu mẫu xuống quá xa.
+    """
     st.html(
         f'<div class="sa-safety" role="note">{theme.icon(BAND_MODERATE, viz.STATUS["warning"], 18)}'
-        "<p><strong>Công cụ tham khảo, không phải chẩn đoán y khoa.</strong> Nếu bạn hoặc người bên cạnh đột ngột "
-        "<strong>méo miệng, yếu tay chân một bên hoặc nói khó</strong>, hãy gọi cấp cứu <strong>115</strong> ngay.</p>"
+        '<p class="sa-long"><strong>Công cụ tham khảo, không phải chẩn đoán y khoa.</strong> Nếu bạn hoặc người '
+        "bên cạnh đột ngột <strong>méo miệng, yếu tay chân một bên hoặc nói khó</strong>, hãy gọi cấp cứu "
+        "<strong>115</strong> ngay.</p>"
+        '<p class="sa-short"><strong>Không phải chẩn đoán y khoa.</strong> Đột ngột méo miệng, yếu tay chân một '
+        "bên hoặc nói khó: gọi <strong>115</strong> ngay.</p>"
         "</div>"
     )
 
