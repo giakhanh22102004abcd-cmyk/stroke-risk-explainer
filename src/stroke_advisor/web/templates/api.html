@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Tài liệu API{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>API cho phần mềm khác</h1>
+    <p class="muted">Phần mềm nhân sự hoặc phần mềm của đơn vị khám gửi hồ sơ, nhận nguy cơ và nhóm dạng JSON; đọc đợt khám và cập nhật trạng thái mời khám.</p>
+  </div>
+  <div class="actions"><a class="btn btn--secondary" href="/tai-khoan#khoa-api">Tạo khoá API</a><a class="btn btn--quiet" href="/api/v1/openapi.json">Mô tả OpenAPI (JSON)</a></div>
+</div>
+
+<section class="box box--flush" aria-labelledby="tom-tat">
+  <div class="box" style="border:0;padding-bottom:0"><h2 id="tom-tat">Tóm tắt</h2></div>
+  <div class="io">
+    <div><b>Đầu vào</b><span>Danh sách hồ sơ JSON, mỗi hồ sơ 10 trường như tệp mẫu, thêm <code>id</code> tuỳ ý. Tối đa {{ max_profiles }} hồ sơ mỗi lần.</span></div>
+    <div><b>Đầu ra</b><span>Với mỗi hồ sơ: nguy cơ (%), nhóm, có vượt ngưỡng sàng lọc không, các yếu tố đóng góp; hồ sơ sai trả lỗi riêng.</span></div>
+    <div><b>Xác thực</b><span>Tiêu đề <code>Authorization: Bearer &lt;khoá&gt;</code>. Khoá gắn với tài khoản tạo ra nó; mỗi lần gọi được ghi nhật ký.</span></div>
+  </div>
+</section>
+
+<section class="box" aria-labelledby="score">
+  <h2 id="score"><code>POST /api/v1/score</code>: chấm hồ sơ, không lưu</h2>
+  <pre class="code">curl -X POST {{ base_url }}/api/v1/score \
+  -H "Authorization: Bearer sa_..." \
+  -H "Content-Type: application/json" \
+  -d '{"profiles": [{{ example|json_vi }}], "explain": true}'</pre>
+  <p class="small muted">Trả về (kết quả thật của hồ sơ trên, tính lúc mở trang này):</p>
+  <pre class="code">{"results": [{{ sample|json_vi(2) }}],
+ "time_frame_note": "...", "disclaimer": "..."}</pre>
+  <p class="small muted"><code>higher_than_percent</code>: nguy cơ cao hơn bao nhiêu phần trăm hồ sơ tham chiếu. <code>top_increase</code>, <code>top_decrease</code>: yếu tố và số điểm phần trăm chúng thêm hoặc bớt. Chuỗi trả về là tiếng Việt UTF-8.</p>
+</section>
+
+<section class="box" aria-labelledby="campaigns">
+  <h2 id="campaigns">Đọc đợt khám</h2>
+  <dl class="dl">
+    <dt><code>GET /api/v1/campaigns</code></dt><dd>Mọi đợt khám, kèm số đã chấm, số mỗi nhóm, số vượt ngưỡng, đã liên hệ, đã khám.</dd>
+    <dt><code>GET /api/v1/campaigns/{id}/people</code></dt><dd>Người trong một đợt, nguy cơ cao nhất trước, 50 người một trang. Tham số: <code>flagged_only=true</code>, <code>status=da_moi</code>, <code>page=2</code>.</dd>
+    <dt><code>PATCH /api/v1/people/{id}</code></dt><dd>Cập nhật trạng thái theo dõi: <code>{"status": "da_kham", "note": "Khám ngày 12/1"}</code>.</dd>
+    <dt><code>GET /api/v1/health</code></dt><dd>Máy chủ và mô hình đang chạy (không cần khoá).</dd>
+  </dl>
+  <p class="small">Trạng thái hợp lệ:
+    {% for key, label in statuses.items() %}<code>{{ key }}</code> ({{ label }}){{ ', ' if not loop.last else '.' }}{% endfor %}</p>
+  <pre class="code">curl {{ base_url }}/api/v1/campaigns/1/people?flagged_only=true \
+  -H "Authorization: Bearer sa_..."</pre>
+</section>
+
+<section class="box box--soft" aria-labelledby="loi">
+  <h2 id="loi">Mã lỗi</h2>
+  <dl class="dl">
+    <dt><code>400</code></dt><dd>Dữ liệu không dùng được (danh sách trống, quá {{ max_profiles }} hồ sơ, trạng thái sai); <code>detail</code> nói rõ lý do bằng tiếng Việt.</dd>
+    <dt><code>401</code></dt><dd>Thiếu khoá, khoá sai hoặc đã bị thu hồi, hoặc tài khoản đã bị khoá.</dd>
+    <dt><code>404</code></dt><dd>Không có đợt khám hoặc người với mã đó.</dd>
+    <dt><code>422</code></dt><dd>JSON gửi lên không đúng dạng.</dd>
+  </dl>
+</section>
+{% endblock %}

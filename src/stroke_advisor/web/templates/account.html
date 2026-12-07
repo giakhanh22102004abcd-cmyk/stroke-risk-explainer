@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Tài khoản{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Tài khoản của bạn</h1>
+    <p class="muted">{{ user['full_name'] }} · tên đăng nhập <code>{{ user['username'] }}</code> · {{ role_labels[user['role']] }}{% if user['last_login_at'] %} · đăng nhập lần cuối {{ local_text(user['last_login_at']) }}{% endif %}</p>
+  </div>
+</div>
+
+<div class="cols cols--even">
+  <section class="box" aria-labelledby="mat-khau">
+    <h2 id="mat-khau">Đổi mật khẩu</h2>
+    {% if user['must_change_password'] %}<p class="notice notice--warn">Hãy đặt mật khẩu của riêng bạn trước khi dùng phần mềm.</p>{% endif %}
+    {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
+    <form class="form" method="post" action="/tai-khoan/mat-khau">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="field"><label for="current">Mật khẩu hiện tại</label><input id="current" name="current" type="password" autocomplete="current-password" required></div>
+      <div class="field"><label for="new">Mật khẩu mới</label><input id="new" name="new" type="password" autocomplete="new-password" minlength="10" required aria-describedby="new-hint"><span class="field__hint" id="new-hint">Ít nhất 10 ký tự, có cả chữ và số.</span></div>
+      <div class="field"><label for="again">Gõ lại mật khẩu mới</label><input id="again" name="again" type="password" autocomplete="new-password" minlength="10" required></div>
+      <div><button class="btn btn--primary" type="submit">Đổi mật khẩu</button></div>
+    </form>
+    <p class="small muted">Đổi mật khẩu sẽ đăng xuất bạn khỏi các máy khác.</p>
+  </section>
+
+  {% if not user['must_change_password'] %}
+  <section class="box" aria-labelledby="khoa-api">
+    <h2 id="khoa-api">Khoá API</h2>
+    <p class="muted">Cho phần mềm nhân sự hoặc phần mềm khám sức khỏe gọi API thay bạn. Mỗi lần gọi được ghi vào nhật ký dưới tên bạn. <a href="/tai-lieu-api">Xem tài liệu API</a></p>
+    {% if new_key %}
+    <div class="notice notice--ok stack-sm" role="status">
+      <strong>Khoá mới. Chép ngay: khoá chỉ hiện một lần này.</strong>
+      <span class="secret" id="new-key">{{ new_key }}</span>
+      <div><button class="btn btn--secondary btn--sm" type="button" data-copy="new-key">Chép khoá</button></div>
+    </div>
+    {% endif %}
+    <form class="form" method="post" action="/tai-khoan/khoa-api">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="field"><label for="label">Tên gợi nhớ</label><input id="label" name="label" type="text" maxlength="60" placeholder="Phần mềm nhân sự" required></div>
+      <div><button class="btn btn--primary" type="submit">Tạo khoá API</button></div>
+    </form>
+    {% if keys %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Tên</th><th>Bắt đầu bằng</th><th>Dùng lần cuối</th><th></th></tr></thead>
+        <tbody>
+          {% for key in keys %}
+          <tr{% if key['revoked_at'] %} class="is-error"{% endif %}>
+            <td>{{ key['label'] }}<div class="small muted">Tạo {{ local_text(key['created_at']) }}</div></td>
+            <td><code>{{ key['prefix'] }}…</code></td>
+            <td class="small">{{ local_text(key['last_used_at']) or 'Chưa dùng' }}</td>
+            <td>{% if key['revoked_at'] %}<span class="small muted">Đã thu hồi {{ local_text(key['revoked_at']) }}</span>{% else %}
+              <form method="post" action="/tai-khoan/khoa-api/{{ key['id'] }}/thu-hoi"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn--secondary btn--sm" type="submit">Thu hồi</button></form>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

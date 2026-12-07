@@ -1,0 +1,251 @@
+"""Web cho doanh nghiệp: đăng nhập, đợt khám, xuất tệp, quản trị, nhật ký và API.
+
+Mỗi bài dùng một cơ sở dữ liệu tạm và Prediction Engine nhỏ của conftest, không đụng tới instance/ hay models/.
+"""
+
+from __future__ import annotations
+
+import io
+import re
+
+import pytest
+
+pytest.importorskip("fastapi")       # phần web là gói cài thêm: pip install -e ".[web]"
+pytest.importorskip("multipart")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from stroke_advisor import batch  # noqa: E402
+from stroke_advisor.web import db as storage  # noqa: E402
+from stroke_advisor.web.app import Settings, create_app  # noqa: E402
+
+ADMIN_NAME, ADMIN_PASSWORD = "quantri", "Thu-nghiem-quan-tri-2026"
+PROFILE = {"gender": "Male", "age": 70, "hypertension": 1, "heart_disease": 0, "ever_married": "Yes",
+           "work_type": "Private", "Residence_type": "Urban", "avg_glucose_level": 180.0, "bmi": None,
+           "smoking_status": "smokes"}
+
+
+@pytest.fixture()
+def app(tmp_path, engine):
+    application = create_app(Settings(database=tmp_path / "web.db", webfonts=False), engine=engine)
+    application.state.db.create_user(ADMIN_NAME, "Quản trị thử", storage.ROLE_ADMIN, ADMIN_PASSWORD, must_change=False)
+    return application
+
+
+def csrf(client: TestClient) -> str:
+    if not client.cookies.get("sa_csrf"):
+        client.get("/dang-nhap")
+    return client.cookies.get("sa_csrf")
+
+
+def login(client: TestClient, username: str, password: str):
+    return client.post("/dang-nhap", data={"username": username, "password": password, "csrf": csrf(client), "tiep": ""},
+                       follow_redirects=False)
+
+
+@pytest.fixture()
+def admin(app) -> TestClient:
+    client = TestClient(app)
+    response = login(client, ADMIN_NAME, ADMIN_PASSWORD)
+    assert response.status_code == 303 and response.headers["location"] == "/tong-quan"
+    return client
+
+
+def import_demo(client: TestClient, name: str = "Khám thử tháng 12") -> str:
+    response = client.post("/dot-kham/moi", data={"csrf": csrf(client), "demo": "1", "name": name}, follow_redirects=False)
+    assert response.status_code == 303, response.text[:500]
+    return response.headers["location"]
+
+
+def person_ids(html: str) -> list[str]:
+    return re.findall(r'name="ids" value="(\d+)"', html)
+
+
+def create_staff(admin: TestClient, username: str = "ytecongty") -> str:
+    response = admin.post("/quan-tri/nguoi-dung", data={"csrf": csrf(admin), "username": username,
+                                                         "full_name": "Y tế công ty", "role": storage.ROLE_STAFF})
+    assert response.status_code == 200
+    return re.search(r'id="temp-password">([^<]+)<', response.text).group(1)
+
+
+# --- Trang giới thiệu và bảo mật chung ------------------------------------------------------------------
+def test_landing_page_is_public_and_has_no_inline_script(app):
+    client = TestClient(app)
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Sàng lọc nguy cơ đột quỵ cho doanh nghiệp" in response.text
+    assert "script-src 'self'" in response.headers["content-security-policy"]
+    assert response.headers["x-frame-options"] == "DENY"
+    inline = [tag for tag in re.findall(r"<script\b[^>]*>", response.text)
+              if "src=" not in tag and "application/json" not in tag]
+    assert inline == []
+
+
+def test_pages_and_api_need_login(app):
+    client = TestClient(app)
+    response = client.get("/tong-quan", follow_redirects=False)
+    assert response.status_code == 303 and response.headers["location"].startswith("/dang-nhap?tiep=")
+    response = client.get("/api/v1/campaigns")
+    assert response.status_code == 401 and "Bearer" in response.json()["detail"]
+
+
+def test_login_rejects_bad_csrf_and_throttles_guessing(app):
+    client = TestClient(app)
+    response = client.post("/dang-nhap", data={"username": ADMIN_NAME, "password": ADMIN_PASSWORD, "csrf": "sai"})
+    assert response.status_code == 400
+    for _ in range(5):
+        assert login(client, ADMIN_NAME, "mat-khau-sai").status_code == 401
+    blocked = login(client, ADMIN_NAME, ADMIN_PASSWORD)          # đúng mật khẩu vẫn bị chặn trong 5 phút
+    assert blocked.status_code == 429 and "quá nhiều lần" in blocked.text
+
+
+def test_new_staff_must_change_temporary_password(admin, app):
+    temporary = create_staff(admin)
+    staff = TestClient(app)
+    response = login(staff, "ytecongty", temporary)
+    assert response.headers["location"] == "/tai-khoan?tb=doi-mat-khau"
+    assert staff.get("/tong-quan", follow_redirects=False).headers["location"] == "/tai-khoan?tb=doi-mat-khau"
+    weak = staff.post("/tai-khoan/mat-khau", data={"csrf": csrf(staff), "current": temporary, "new": "123", "again": "123"})
+    assert weak.status_code == 400
+    new = "Mat-khau-moi-cua-y-te-2026"
+    changed = staff.post("/tai-khoan/mat-khau", data={"csrf": csrf(staff), "current": temporary, "new": new, "again": new},
+                         follow_redirects=False)
+    assert changed.status_code == 303 and changed.headers["location"].startswith("/tong-quan")
+    assert staff.get("/tong-quan").status_code == 200
+    assert staff.get("/quan-tri/nguoi-dung").status_code == 403      # nhân viên không vào trang quản trị
+    assert staff.get("/quan-tri/nhat-ky").status_code == 403
+
+
+# --- Đợt khám ---------------------------------------------------------------------------------------------
+def test_demo_campaign_filters_status_and_person(admin):
+    url = import_demo(admin)
+    page = admin.get(url)
+    assert page.status_code == 200 and "Khám thử tháng 12" in page.text
+    ids = person_ids(page.text)
+    assert len(ids) >= 2
+    assert admin.get(url + "?nhom=flagged&trang_thai=chua_lien_he&q=thu").status_code == 200
+
+    response = admin.post(url + "/trang-thai", data={"csrf": csrf(admin), "ids": ids[:2], "status": "da_moi",
+                                                     "tiep": url + "?nhom=flagged"}, follow_redirects=False)
+    assert response.status_code == 303 and response.headers["location"].startswith(url + "?nhom=flagged")
+    invited = admin.get(url + "?trang_thai=da_moi")
+    assert set(ids[:2]) <= set(person_ids(invited.text))
+    assert admin.post(url + "/trang-thai", data={"csrf": csrf(admin), "ids": ids[:1], "status": "khong-co"}).status_code == 400
+
+    person = admin.get(f"/nguoi/{ids[0]}")
+    assert person.status_code == 200 and "%" in person.text
+    saved = admin.post(f"/nguoi/{ids[0]}", data={"csrf": csrf(admin), "status": "da_kham", "follow_note": "Hẹn khám 12/1"},
+                       follow_redirects=True)
+    assert saved.status_code == 200 and "Hẹn khám 12/1" in saved.text
+    report = admin.get(f"/nguoi/{ids[0]}/bao-cao")
+    assert report.status_code == 200 and "không phải chẩn đoán" in report.text
+
+
+def test_exports_are_excel_and_csv_with_bom(admin):
+    openpyxl = pytest.importorskip("openpyxl")
+    url = import_demo(admin)
+    xlsx = admin.get(url + "/tai-ve?dinh_dang=xlsx&pham_vi=moi-kham")
+    assert xlsx.status_code == 200 and xlsx.headers["content-disposition"].endswith('moi-kham.xlsx"')
+    workbook = openpyxl.load_workbook(io.BytesIO(xlsx.content))
+    assert workbook.active.max_row >= 2
+    csv = admin.get(url + "/tai-ve?dinh_dang=csv")
+    assert csv.status_code == 200 and csv.content.startswith(b"\xef\xbb\xbf")    # Excel mở đúng tiếng Việt
+    assert csv.content.decode("utf-8-sig").count("\n") >= 51                     # tiêu đề + 50 hồ sơ mẫu
+
+
+def test_upload_csv_and_reject_a_wrong_file(admin):
+    frame = batch.template_frame()
+    data = frame.to_csv(index=False).encode("utf-8-sig")
+    response = admin.post("/dot-kham/moi", data={"csrf": csrf(admin), "name": "Đợt tải tệp"},
+                          files={"file": ("danh-sach.csv", data, "text/csv")}, follow_redirects=False)
+    assert response.status_code == 303
+    page = admin.get(response.headers["location"])
+    assert len(person_ids(page.text)) == len(frame)
+
+    wrong = admin.post("/dot-kham/moi", data={"csrf": csrf(admin), "name": "Tệp sai"},
+                       files={"file": ("sai.csv", b"a,b\n1,2\n", "text/csv")})
+    assert wrong.status_code == 400 and "notice--error" in wrong.text
+    assert admin.get("/tep-mau.csv").content.startswith(b"\xef\xbb\xbf")
+
+
+def test_quick_score_accepts_mmol_and_comma(admin):
+    form = {name: str(value) for name, value in PROFILE.items() if value is not None}
+    form.update(csrf=csrf(admin), avg_glucose_level="7,2", glucose_unit="mmol", bmi="27,5", action="score")
+    response = admin.post("/cham-nhanh", data=form)
+    assert response.status_code == 200 and "%" in response.text
+    form["age"] = "300"
+    assert admin.post("/cham-nhanh", data=form).status_code == 400
+
+
+def test_delete_campaign_needs_the_exact_name(admin):
+    url = import_demo(admin, "Đợt sẽ xoá")
+    assert admin.post(url + "/xoa", data={"csrf": csrf(admin), "confirm_name": "đợt sẽ xoá"}).status_code == 400
+    response = admin.post(url + "/xoa", data={"csrf": csrf(admin), "confirm_name": "Đợt sẽ xoá"}, follow_redirects=False)
+    assert response.status_code == 303 and admin.get(url).status_code == 404
+
+
+# --- Quản trị và nhật ký -------------------------------------------------------------------------------------
+def test_admin_locks_resets_and_keeps_one_admin(admin, app):
+    temporary = create_staff(admin, "nhansu")
+    staff_id = app.state.db.user_by_name("nhansu")["id"]
+    admin_id = app.state.db.user_by_name(ADMIN_NAME)["id"]
+
+    assert admin.post(f"/quan-tri/nguoi-dung/{staff_id}/khoa", data={"csrf": csrf(admin)}).status_code == 200
+    assert login(TestClient(app), "nhansu", temporary).status_code == 401              # tài khoản đã khoá
+    reset = admin.post(f"/quan-tri/nguoi-dung/{staff_id}/dat-lai", data={"csrf": csrf(admin)})
+    fresh = re.search(r'id="temp-password">([^<]+)<', reset.text).group(1)
+    assert fresh != temporary
+    admin.post(f"/quan-tri/nguoi-dung/{staff_id}/khoa", data={"csrf": csrf(admin)})     # mở khoá lại
+    assert login(TestClient(app), "nhansu", fresh).headers["location"] == "/tai-khoan?tb=doi-mat-khau"
+
+    self_lock = admin.post(f"/quan-tri/nguoi-dung/{admin_id}/khoa", data={"csrf": csrf(admin)})
+    assert self_lock.status_code == 400
+    duplicate = admin.post("/quan-tri/nguoi-dung", data={"csrf": csrf(admin), "username": "nhansu", "full_name": "Trùng",
+                                                         "role": storage.ROLE_STAFF})
+    assert duplicate.status_code == 400
+
+
+def test_audit_log_records_actions_without_health_data(admin, app):
+    url = import_demo(admin)
+    admin.get(url + "/tai-ve?dinh_dang=csv")
+    page = admin.get("/quan-tri/nhat-ky")
+    assert page.status_code == 200
+    for label in ("Đăng nhập", "Tạo đợt khám", "Tải tệp kết quả"):
+        assert label in page.text
+    rows, _ = app.state.db.audit(100, 0)
+    details = " ".join(str(row["detail"]) for row in rows)
+    assert "mg/dL" not in details and "%" not in details
+
+
+# --- API ------------------------------------------------------------------------------------------------------
+def test_api_key_scores_reads_updates_and_can_be_revoked(admin, app):
+    created = admin.post("/tai-khoan/khoa-api", data={"csrf": csrf(admin), "label": "Phần mềm nhân sự"})
+    key = re.search(r'id="new-key">([^<]+)<', created.text).group(1)
+    assert key.startswith("sa_")
+    api = TestClient(app)
+    headers = {"Authorization": f"Bearer {key}"}
+
+    scored = api.post("/api/v1/score", json={"profiles": [{"id": "nv-1", **PROFILE}, {"id": "nv-2", "age": 300}]},
+                      headers=headers)
+    assert scored.status_code == 200
+    good, bad = scored.json()["results"]
+    assert good["ok"] and 0 <= good["risk_percent"] <= 100 and good["band"] in ("low", "moderate", "high")
+    assert bad["id"] == "nv-2" and bad["ok"] is False and bad["note"]
+    assert api.post("/api/v1/score", json={"profiles": []}, headers=headers).status_code == 400
+
+    import_demo(admin)
+    campaigns = api.get("/api/v1/campaigns", headers=headers).json()["campaigns"]
+    assert campaigns[0]["total"] == 50
+    people = api.get(f"/api/v1/campaigns/{campaigns[0]['id']}/people", headers=headers).json()
+    assert people["total"] == 50
+    risks = [item["risk"] for item in people["people"] if item["ok"]]
+    assert risks == sorted(risks, reverse=True)                                    # nguy cơ cao nhất trước
+    target = people["people"][0]["id"]
+    updated = api.patch(f"/api/v1/people/{target}", json={"status": "da_moi", "note": "Gọi lần 1"}, headers=headers)
+    assert updated.status_code == 200 and updated.json()["status"] == "da_moi"
+    assert api.patch(f"/api/v1/people/{target}", json={"status": "sai"}, headers=headers).status_code in (400, 422)
+    assert api.get("/api/v1/campaigns/999/people", headers=headers).status_code == 404
+
+    key_id = app.state.db.api_keys(app.state.db.user_by_name(ADMIN_NAME)["id"])[0]["id"]
+    admin.post(f"/tai-khoan/khoa-api/{key_id}/thu-hoi", data={"csrf": csrf(admin)})
+    assert api.get("/api/v1/campaigns", headers=headers).status_code == 401

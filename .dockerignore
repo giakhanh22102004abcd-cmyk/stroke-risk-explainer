@@ -1,0 +1,24 @@
+# Chỉ gửi vào Docker những gì web cần: pyproject.toml, README.md, src/ và models/ (mô hình đã huấn luyện).
+.git
+.venv
+**/__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+.ipynb_checkpoints
+
+# Bí mật và dữ liệu chạy thật: không bao giờ vào image
+.env
+.streamlit/secrets.toml
+instance
+
+# Không cần khi chạy web
+.taste-skill
+data
+docs
+notebooks
+reports
+scripts
+tests
+app.py
+run.cmd

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}{{ campaign['name'] }}{% endblock %}
+{% macro link(nhom, trang_thai, q, trang) -%}
+{%- set parts = [] -%}
+{%- if nhom %}{% set _ = parts.append('nhom=' ~ nhom|urlencode) %}{% endif -%}
+{%- if trang_thai %}{% set _ = parts.append('trang_thai=' ~ trang_thai|urlencode) %}{% endif -%}
+{%- if q %}{% set _ = parts.append('q=' ~ q|urlencode) %}{% endif -%}
+{%- if trang and trang > 1 %}{% set _ = parts.append('trang=' ~ trang) %}{% endif -%}
+/dot-kham/{{ campaign['id'] }}{% if parts %}?{{ parts|join('&') }}{% endif %}
+{%- endmacro %}
+{% block content %}
+{% set cid = campaign['id'] %}
+<div class="page-head">
+  <div class="page-head__text">
+    <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / {{ campaign['name'] }}</p>
+    <h1>{{ campaign['name'] }}</h1>
+    <p class="small muted">
+      {% if campaign['exam_date'] %}Ngày khám {{ campaign['exam_date'] }} · {% endif %}Tệp {{ campaign['source_name'] }} · Chấm lúc {{ local_text(campaign['created_at']) }} bởi {{ campaign['creator'] or 'không rõ' }} · Mô hình {{ campaign['model_label'] }} ({{ campaign['trained_on'] }})
+      {% if campaign['note'] %}<br>{{ campaign['note'] }}{% endif %}
+    </p>
+  </div>
+  <div class="actions">
+    <a class="btn btn--primary" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=moi-kham">Tải danh sách mời khám (Excel)</a>
+    <a class="btn btn--secondary" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=tat-ca">Tải tất cả (Excel)</a>
+    <a class="btn btn--quiet" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=csv&pham_vi=tat-ca">CSV</a>
+    {% if user['role'] == 'admin' %}<a class="btn btn--quiet" href="/dot-kham/{{ cid }}/xoa">Xoá đợt khám</a>{% endif %}
+  </div>
+</div>
+
+<section class="kpis" aria-label="Tóm tắt đợt khám">
+  <div class="kpi"><span class="kpi__value">{{ counts['scored'] }}<span class="muted small"> / {{ counts['total'] }}</span></span><span class="kpi__label">người đã chấm / dòng trong tệp</span></div>
+  <div class="kpi kpi--high"><span class="kpi__value">{{ counts['flagged'] }}</span><span class="kpi__label">vượt ngưỡng sàng lọc: nên mời khám</span></div>
+  <div class="kpi"><span class="kpi__value">{{ counts['contacted'] }}<span class="muted small"> / {{ counts['flagged'] }}</span></span><span class="kpi__label">người vượt ngưỡng đã được liên hệ</span></div>
+  <div class="kpi"><span class="kpi__value">{{ counts['examined'] }}</span><span class="kpi__label">đã khám chuyên sâu</span></div>
+</section>
+
+<section class="box" aria-labelledby="doc-ket-qua">
+  <div class="box__head"><h2 id="doc-ket-qua">Đọc kết quả</h2></div>
+  {% if counts['scored'] %}
+  <div class="bandbar" role="img" aria-label="{% for key, label, n in bands %}{{ label }} {{ n }} người{{ ', ' if not loop.last }}{% endfor %}">
+    {% for key, label, n in bands %}<span class="b-{{ key }}" style="width: {{ (n / counts['scored'] * 100)|round(2) }}%"></span>{% endfor %}
+  </div>
+  <div class="legend">
+    {% for key, label, n in bands %}<span><i class="b-{{ key }}"></i>{{ label }}: <strong>{{ n }}</strong> người ({{ pct(n / counts['scored'], 0) }})</span>{% endfor %}
+  </div>
+  {% endif %}
+  <p>Người <strong>vượt ngưỡng sàng lọc</strong> (nhóm Cao và Cần lưu ý, nguy cơ từ {{ pct(campaign['threshold_screening']) }}) đứng đầu bảng: mời những người này khám chuyên sâu trước, nhóm Cao trước nhất (từ {{ pct(campaign['threshold_high']) }}).</p>
+  <p class="small muted">{{ time_frame_note }} Kết quả dùng để xếp thứ tự mời khám, không phải chẩn đoán.</p>
+  {% if errors %}<p class="notice notice--warn">{{ errors }} dòng không chấm được vì thiếu hoặc sai thông tin. <a href="{{ link('errors', '', '', 1) }}">Xem các dòng lỗi</a> để sửa trong tệp gốc rồi tải lại.</p>{% endif %}
+</section>
+
+<section class="box box--flush" aria-labelledby="ds-nguoi">
+  <h2 class="sr-only" id="ds-nguoi">Danh sách người trong đợt khám</h2>
+  <form class="filters" method="get" action="/dot-kham/{{ cid }}" data-autosubmit role="search">
+    <nav class="tabs" aria-label="Lọc theo nhóm">
+      {% set groups = [('', 'Tất cả', counts['total']), ('flagged', 'Vượt ngưỡng', counts['flagged']), ('high', 'Cao', counts['high']), ('moderate', 'Cần lưu ý', counts['moderate']), ('low', 'Thấp', counts['low'])] %}
+      {% if errors %}{% set groups = groups + [('errors', 'Lỗi', errors)] %}{% endif %}
+      {% for key, label, n in groups %}
+      <a href="{{ link(key, filter.status, filter.query, 1) }}" {% if filter.group == key %}aria-current="true"{% endif %}>{{ label }} {{ n }}</a>
+      {% endfor %}
+    </nav>
+    <div class="filters__right">
+      <input type="hidden" name="nhom" value="{{ filter.group }}">
+      <label class="sr-only" for="trang_thai">Trạng thái</label>
+      <select id="trang_thai" name="trang_thai">
+        <option value="">Mọi trạng thái</option>
+        {% for key, label in status_labels.items() %}<option value="{{ key }}" {% if filter.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <label class="sr-only" for="q">Tìm theo mã hoặc họ tên</label>
+      <input id="q" name="q" type="search" value="{{ filter.query }}" placeholder="Tìm mã, họ tên">
+      <button class="btn btn--secondary btn--sm" type="submit">Lọc</button>
+    </div>
+  </form>
+
+  <form method="post" action="/dot-kham/{{ cid }}/trang-thai" data-bulk>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="tiep" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+    <div class="bulk">
+      <span>Đã chọn <strong data-selected>0</strong> người</span>
+      <label for="bulk-status">· Chuyển sang</label>
+      <select id="bulk-status" name="status">
+        <option value="">Chọn trạng thái</option>
+        {% for key, label in status_labels.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn btn--primary btn--sm" type="submit" data-bulk-submit>Cập nhật</button>
+    </div>
+    {% if people %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr>
+          <th class="col-check"><input type="checkbox" data-check-all aria-label="Chọn tất cả người trên trang này"></th>
+          <th class="col-num">Thứ tự</th><th>Người</th><th>Giới, tuổi</th><th class="col-num">Nguy cơ</th><th>Nhóm</th><th>Yếu tố đẩy lên nhiều nhất</th><th>Trạng thái</th>
+        </tr></thead>
+        <tbody>
+          {% for item in people %}
+          {% if item['ok'] %}
+          <tr>
+            <td class="col-check"><input type="checkbox" name="ids" value="{{ item['id'] }}" aria-label="Chọn {{ item['label'] }}"></td>
+            <td class="col-num">{{ item['rank'] }}</td>
+            <td><a class="rowlink" href="/nguoi/{{ item['id'] }}">{{ item['label'] }}</a>{% if item['code'] and item['name'] %}<div class="small muted">{{ item['code'] }}</div>{% endif %}</td>
+            <td class="nowrap">{{ item['gender_text'] }}, {{ item['age_text'] }}</td>
+            <td class="col-num"><strong>{{ item['risk_text'] }}</strong></td>
+            <td><span class="chip chip--{{ item['band'] }}">{{ item['band_label'] }}</span></td>
+            <td class="why">{{ item['first_increase'] or '—' }}</td>
+            <td><span class="status status--{{ item['status'] }}">{{ item['status_label'] }}</span>{% if item['follow_note'] %}<div class="small muted">{{ item['follow_note'][:60] }}</div>{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr class="is-error">
+            <td class="col-check"></td>
+            <td class="col-num">—</td>
+            <td><a class="rowlink" href="/nguoi/{{ item['id'] }}">{{ item['label'] }}</a><div class="small muted">Dòng {{ item['row_no'] }} trong tệp</div></td>
+            <td colspan="4" class="why">{{ item['row_note'] }}</td>
+            <td><span class="chip chip--error">Lỗi</span></td>
+          </tr>
+          {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty"><p>Không có ai khớp bộ lọc này.</p><a class="btn btn--secondary btn--sm" href="{{ link('', '', '', 1) }}">Bỏ lọc</a></div>
+    {% endif %}
+  </form>
+
+  <div class="pager">
+    <span>{{ total }} người khớp bộ lọc · trang {{ filter.page }} / {{ pages }}</span>
+    <span class="actions">
+      {% if filter.page > 1 %}<a class="btn btn--secondary btn--sm" href="{{ link(filter.group, filter.status, filter.query, filter.page - 1) }}">Trang trước</a>{% endif %}
+      {% if filter.page < pages %}<a class="btn btn--secondary btn--sm" href="{{ link(filter.group, filter.status, filter.query, filter.page + 1) }}">Trang sau</a>{% endif %}
+    </span>
+  </div>
+</section>
+{% endblock %}

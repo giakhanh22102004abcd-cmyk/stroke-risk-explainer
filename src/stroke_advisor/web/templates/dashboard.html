@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Đợt khám{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Đợt khám</h1>
+    <p class="muted">Mỗi đợt là một danh sách sau khám định kỳ đã được chấm. Người vượt ngưỡng sàng lọc nên được mời khám chuyên sâu trước.</p>
+  </div>
+  <div class="actions"><a class="btn btn--primary" href="/dot-kham/moi">Tải danh sách mới</a></div>
+</div>
+
+{% if not campaigns %}
+<section class="box box--flush" aria-labelledby="bat-dau">
+  <div class="box" style="border:0">
+    <h2 id="bat-dau">Bắt đầu bằng một tệp danh sách</h2>
+    <p class="muted">Chưa có đợt khám nào. Tải tệp sau khám định kỳ lên, hoặc xem thử với 50 hồ sơ mẫu trước.</p>
+  </div>
+  <div class="io">
+    <div><b>Đầu vào</b><span>Tệp CSV hoặc Excel, mỗi dòng một người, 10 thông tin có sẵn sau khám định kỳ.</span></div>
+    <div><b>Đầu ra</b><span>Nguy cơ của từng người, nhóm Cao, Cần lưu ý, Thấp và các yếu tố đóng góp.</span></div>
+    <div><b>Dùng để</b><span>Lập danh sách mời khám chuyên sâu, ghi trạng thái từng người đến khi khám xong.</span></div>
+  </div>
+  <div class="box" style="border:0">
+    <div class="actions">
+      <a class="btn btn--primary" href="/dot-kham/moi">Tải danh sách mới</a>
+      <form method="post" action="/dot-kham/moi"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="demo" value="1"><button class="btn btn--secondary" type="submit">Dùng thử 50 hồ sơ mẫu</button></form>
+    </div>
+  </div>
+</section>
+{% else %}
+<section class="kpis" aria-label="Tổng hợp mọi đợt khám">
+  <div class="kpi"><span class="kpi__value">{{ totals['scored'] }}</span><span class="kpi__label">người đã chấm</span></div>
+  <div class="kpi kpi--high"><span class="kpi__value">{{ totals['flagged'] }}</span><span class="kpi__label">vượt ngưỡng sàng lọc</span></div>
+  <div class="kpi"><span class="kpi__value">{{ totals['contacted'] }}<span class="muted small"> / {{ totals['flagged'] }}</span></span><span class="kpi__label">người vượt ngưỡng đã được liên hệ</span></div>
+  <div class="kpi"><span class="kpi__value">{{ totals['examined'] }}</span><span class="kpi__label">đã khám chuyên sâu</span></div>
+</section>
+
+<section class="box box--flush" aria-labelledby="ds-dot">
+  <div class="box" style="border:0;padding-bottom:0"><h2 id="ds-dot">Các đợt khám</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Đợt khám</th><th>Ngày khám</th><th class="col-num">Đã chấm</th><th class="col-num">Cao</th><th class="col-num">Cần lưu ý</th><th class="col-num">Vượt ngưỡng</th><th>Tiến độ mời khám</th><th class="col-num">Đã khám</th></tr></thead>
+      <tbody>
+        {% for item in campaigns %}
+        <tr>
+          <td><a class="rowlink" href="/dot-kham/{{ item['id'] }}">{{ item['name'] }}</a><div class="small muted">{{ item['creator'] or 'Không rõ' }} · {{ local_text(item['created_at']) }}</div></td>
+          <td class="nowrap">{{ item['exam_date'] or '—' }}</td>
+          <td class="col-num">{{ item['scored'] }}{% if item['scored'] != item['total'] %}<div class="small muted">/ {{ item['total'] }} dòng</div>{% endif %}</td>
+          <td class="col-num">{{ item['high'] }}</td>
+          <td class="col-num">{{ item['moderate'] }}</td>
+          <td class="col-num">{{ item['flagged'] }}</td>
+          <td style="min-width:160px">
+            {% set share = (item['contacted'] / item['flagged'] * 100) if item['flagged'] else 0 %}
+            <div class="progress" role="img" aria-label="Đã liên hệ {{ item['contacted'] }} trên {{ item['flagged'] }} người"><span style="width: {{ share|round(1) }}%"></span></div>
+            <div class="small muted">{{ item['contacted'] }} / {{ item['flagged'] }} đã liên hệ</div>
+          </td>
+          <td class="col-num">{{ item['examined'] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

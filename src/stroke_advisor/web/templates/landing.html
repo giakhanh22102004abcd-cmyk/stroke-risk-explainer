@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="vi" data-type="software" data-radius="soft" data-ground="sage" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stroke Risk Explainer: phần mềm sàng lọc nguy cơ đột quỵ cho doanh nghiệp</title>
+<meta name="description" content="Sau đợt khám sức khỏe định kỳ, xếp nhân viên theo nguy cơ đột quỵ để mời khám chuyên sâu đúng người trước. Chạy trên máy chủ của công ty.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Stroke Risk Explainer: phần mềm sàng lọc nguy cơ đột quỵ cho doanh nghiệp">
+<meta property="og:description" content="Xếp danh sách sau khám định kỳ theo nguy cơ đột quỵ, mời khám đúng người trước.">
+<meta property="og:image" content="/static/site/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/static/site/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f7f9f8">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+{% if settings.webfonts %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap&subset=vietnamese" rel="stylesheet">
+{% endif %}
+<link rel="stylesheet" href="/static/site/assets/system.css">
+<link rel="stylesheet" href="/static/site/assets/ui/cards.css">
+<link rel="stylesheet" href="/static/site/assets/motion/motion.css">
+<link rel="stylesheet" href="/static/site/assets/layout/layout.css">
+<link rel="stylesheet" href="/static/site/assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #f7f9f8; --p-surface: #ebf0ee; --p-ink: #06525c; --p-muted: #2f737d;
+  --p-accent: #06525c; --p-accent-ink: #f7f9f8; --p-action: #06525c; --p-action-ink: #f7f9f8;
+  --p-inv-bg: #06525c; --p-inv-surface: #205d66; --p-inv-ink: #f7f9f8; --p-inv-muted: #c1d0d2;
+  --p-inv-accent: #f7f9f8; --p-inv-accent-ink: #06525c; --p-inv-action: #f7f9f8; --p-inv-action-ink: #06525c;
+  --font-display: "Geist", system-ui, sans-serif;
+  --font-text: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+}
+</style>
+<link rel="stylesheet" href="/static/site/assets/ui/base.css">
+<link rel="stylesheet" href="/static/site/assets/ui/window/fragment.css">
+<link rel="stylesheet" href="/static/site/assets/ui/doc/fragment.css">
+<link rel="stylesheet" href="/static/site/assets/ui/checklist/fragment.css">
+<link rel="stylesheet" href="/static/site/assets/ui/stat/fragment.css">
+<link rel="stylesheet" href="/static/site/assets/ui/notify/fragment.css">
+<link rel="stylesheet" href="/static/site/assets/diagrams/diagram.css">
+<link rel="stylesheet" href="/static/site/window.css">
+<link rel="stylesheet" href="/static/site/site.css">
+<script src="/static/site/head.js"></script>
+<link rel="modulepreload" href="/static/site/assets/moments/moments.js">
+<link rel="modulepreload" href="/static/site/assets/moments/lib.js">
+<link rel="modulepreload" href="/static/site/assets/moments/iris-opens/moment.js">
+</head>
+<body>
+<!-- type: software (site-kind software, page-type software)
+     deal: hero collage, nav nav-cards, close close-word, footer footer-columns, rhythm surface-pairs,
+     buttons solid, mark initial, palette teal-on-paper, type geist (Geist + Geist Mono), radius soft,
+     lit ground sage, grounds none, effect none (người dùng muốn gọn, "không màu mè": không dùng shader)
+     moments: iris-opens on #ket-qua (ba nhóm và việc cần làm, nền mới)
+     Mọi con số lấy từ việc chấm thật 300 hồ sơ mẫu của quần thể tham chiếu lúc khởi động hoặc từ
+     cấu hình mô hình (ngưỡng); không có số nào gõ tay. Trang chỉ có nội dung người dùng cần;
+     đánh giá kỹ thuật (khoảng tin cậy, so với chọn ngẫu nhiên...) để trên Notion. -->
+{% set high = show['counts']['high'] %}{% set moderate = show['counts']['moderate'] %}{% set low = show['counts']['low'] %}
+{% set lead = show['items'][0] %}
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Tới nội dung</a>
+    <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">S</span>Stroke Risk<span class="nav__tail"> Explainer</span></a>
+    <nav class="nav__links" aria-label="Chính">
+      <div class="nav__item">
+        <a class="nav__link" href="#ung-dung">Ứng dụng <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <a class="menu-card span-4" href="#ung-dung">
+              <div class="panel menu-panel" aria-hidden="true">
+                <div class="d-card menu-mini">
+                  <div class="d-card__row"><h5>Khám định kỳ thử</h5><span class="d-chip d-chip--out">{{ show['flagged'] }} vượt ngưỡng</span></div>
+                  <div class="d-note__line"><i class="warn">!</i><span><b>{{ high }} người</b> nhóm Cao</span></div>
+                  <div class="d-note__line"><i>✓</i><span><b>{{ show['total'] }} người</b> đã chấm</span></div>
+                </div>
+              </div>
+              <span class="t-card">Đợt khám</span>
+              <span class="t-small muted">Tải danh sách, xem ai cần mời khám trước</span>
+            </a>
+            <a class="menu-card span-4" href="#dau-vao">
+              <div class="panel menu-panel" aria-hidden="true">
+                <div class="d-card menu-mini">
+                  <div class="d-card__row"><h5>{{ lead['label'] }}</h5><span class="d-chip d-chip--out">{{ lead['band_label'] }}</span></div>
+                  <div class="d-note__line"><i class="warn">!</i><span>Nguy cơ <b>{{ lead['risk_text'] }}</b></span></div>
+                  <div class="d-note__line"><i>✓</i><span>Kèm yếu tố đóng góp</span></div>
+                </div>
+              </div>
+              <span class="t-card">Chấm một người</span>
+              <span class="t-small muted">Nhập 10 thông tin, xem kết quả ngay</span>
+            </a>
+            <a class="menu-card span-4" href="#du-lieu">
+              <div class="panel menu-panel" aria-hidden="true">
+                <div class="d-card menu-mini menu-mini--code">
+                  <div class="d-card__row"><h5>POST /api/v1/score</h5><span class="d-chip">200</span></div>
+                  <div class="d-note__line"><i>✓</i><span>Khoá API riêng từng người</span></div>
+                  <div class="d-note__line"><i>✓</i><span>Mỗi lần gọi ghi vào nhật ký</span></div>
+                </div>
+              </div>
+              <span class="t-card">API cho phần mềm nhân sự</span>
+              <span class="t-small muted">Gửi hồ sơ, nhận nguy cơ và nhóm dạng JSON</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#quy-trinh">Quy trình</a></div>
+      <div class="nav__item"><a class="nav__link" href="#ket-qua">Kết quả</a></div>
+      <div class="nav__item"><a class="nav__link" href="#du-lieu">Dữ liệu</a></div>
+      <div class="nav__item"><a class="nav__link" href="#nguon">Nguồn</a></div>
+    </nav>
+    <div class="nav__actions">
+      {% if user %}<a class="nav__link" href="/tong-quan">{{ user['full_name'] }}</a>{% endif %}
+      <a class="btn btn--primary" href="/dang-nhap">Mở ứng dụng</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">Sàng lọc nguy cơ đột quỵ cho doanh nghiệp</h1>
+        <p class="hero__lead">Tải danh sách khám sức khỏe định kỳ với 10 thông tin có sẵn: phần mềm xếp từng người theo nguy cơ đột quỵ, chia ba nhóm và chỉ ra ai cần mời khám chuyên sâu trước.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/dang-nhap">Mở ứng dụng<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#quy-trinh">Xem quy trình</a></div>
+        <p class="hero__proof">Chạy trên máy chủ của công ty: dữ liệu sức khỏe không rời mạng nội bộ.</p>
+      </div>
+      <div class="hero__art span-6 start-7" role="img" aria-label="Danh sách một đợt khám thử, người nguy cơ cao nhất ở đầu, và thẻ tóm tắt số người cần mời khám">
+        <div class="ly-piece ly-piece--main d-win" aria-hidden="true">
+          <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span>Stroke Risk Explainer · Khám định kỳ thử</span></div>
+          <div class="d-win__body">
+            <div class="d-side">
+              <span><i></i>Tổng quan</span><span class="is-on"><i></i>Đợt khám</span><span><i></i>Chấm nhanh</span><span><i></i>Tài khoản</span>
+              <span class="d-side__label">Nhóm</span><span><i></i>Cao {{ high }}</span><span><i></i>Cần lưu ý {{ moderate }}</span><span><i></i>Thấp {{ low }}</span>
+            </div>
+            <div class="d-main">
+              <div class="d-main__head"><h4>Danh sách ưu tiên</h4><span class="d-btn">Xuất Excel</span></div>
+              <div class="d-tabs"><span class="is-on">Vượt ngưỡng {{ show['flagged'] }}</span><span>Tất cả {{ show['total'] }}</span><span>Lỗi {{ show['read'] - show['total'] }}</span></div>
+              <div class="d-rows">
+                {% for item in show['items'][:7] %}
+                <div class="d-row"><span class="d-thumb d-thumb--initials">{{ item['initials'] }}</span><div><b>{{ item['label'] }}</b><small>{{ item['gender'] }}, {{ item['age'] }} tuổi</small></div><span class="num">{{ item['risk_text'] }}</span><span class="d-chip {{ 'd-chip--out' if item['band'] == 'high' else 'd-chip--low' if item['band'] == 'moderate' else '' }}">{{ item['band_label'] }}</span></div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ly-piece ly-piece--note d-card" aria-hidden="true" data-ly-steps="700">
+          <div class="d-card__row"><h5>Mời khám đợt này</h5><span class="d-chip" data-step data-step-at="4">Đã xuất Excel</span></div>
+          <div class="d-note__line" data-step><i class="warn">!</i><span><b>{{ high }} người</b> nhóm Cao: mời trước</span></div>
+          <div class="d-note__line" data-step><i>✓</i><span><b>{{ moderate }} người</b> nhóm Cần lưu ý</span></div>
+          <div class="d-note__line" data-step><i>✓</i><span>Ghi nhật ký: ai tải, lúc nào</span></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="ung-dung" aria-labelledby="ung-dung-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 class="span-5" id="ung-dung-h">Danh sách mời khám, xếp sẵn theo nguy cơ</h2>
+        <div class="span-6 start-7 stack-4">
+          <p>Bên trái là cả đợt khám, người nguy cơ cao nhất ở đầu. Bấm một người để xem con số, nhóm và những yếu tố đẩy nguy cơ lên, rồi đánh dấu đã mời khám.</p>
+          <a class="link" href="#dau-vao">Xem đầu vào và đầu ra</a>
+        </div>
+      </div>
+      <div class="ui app fill" role="img" aria-label="Cửa sổ ứng dụng: danh sách người vượt ngưỡng bên trái, kết quả của người đứng đầu bên phải" data-ui-pause-host>
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="Chưa liên hệ" data-work="Đang mời" data-done="Đã mời khám">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb"><svg class="ui-brand" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2v2M5 2v2m0-1H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></svg>Khám định kỳ thử <i>/</i> <b>Vượt ngưỡng</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Tìm</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M8 2.5 14 13H2z"/><path d="M8 6.5v3"/></svg>Vượt ngưỡng<em>{{ show['flagged'] }}</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/></svg>Cao<em>{{ high }}</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/></svg>Cần lưu ý<em>{{ moderate }}</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/></svg>Thấp<em>{{ low }}</em></span>
+                <span class="ui-win__label">Trạng thái</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Đã mời khám</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Đã khám</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Người</span><span>Yếu tố chính</span><span>Trạng thái</span><span>Nguy cơ</span></div>
+                <ul class="ui-win__rows">
+                  {% for item in show['items'] %}
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="{{ (loop.index0 % 5) + 1 }}">{{ item['initials'] }}</span><span class="ui-win__who">{{ item['label'] }}</span><span class="ui-win__sub">{{ item['gender'] }}, {{ item['age'] }} tuổi · {{ item['main'] }}</span>{% if loop.index > 7 %}<span class="ui-win__st is-done" data-st>Đã mời khám</span>{% else %}<span class="ui-win__st" data-st>Chưa liên hệ</span>{% endif %}<span class="ui-win__age">{{ item['risk_text'] }}</span></li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open" data-ui-loop>
+          <div class="ui ui-doc" data-ui="doc">
+            <article class="ui-doc__page">
+              <div class="ui-doc__label">Kết quả · {{ lead['code'] }} · Khám định kỳ thử</div>
+              <div class="ui-doc__title">{{ lead['label'] }}: nguy cơ {{ lead['risk_text'] }}, nhóm {{ lead['band_label'] }}</div>
+              <div class="ui-doc__text">{{ lead['gender'] }}, {{ lead['age'] }} tuổi. Nhóm {{ lead['band_label'] }} bắt đầu từ {{ pct(thresholds['high']) }}; ngưỡng sàng lọc là {{ pct(thresholds['screening']) }}.</div>
+              <div class="ui-doc__text">Yếu tố đẩy nguy cơ lên nhiều nhất, tính bằng điểm phần trăm: {% for factor in lead['factors'] %}{% if loop.index == 1 %}<mark class="ui-doc__mark is-on">{{ factor }}</mark>{% elif loop.index == 2 %}<mark class="ui-doc__mark" data-kind="Tăng nguy cơ" data-msg="{{ factor }} điểm phần trăm so với mức trung bình." data-where="Đối chiếu: ADA, AHA/ASA 2024">{{ factor }}</mark>{% else %}{{ factor }}{% endif %}{{ '; ' if not loop.last else '.' }}{% endfor %}</div>
+              <div class="ui-doc__text">Gợi ý: {{ 'mời khám chuyên sâu trước nhất trong đợt này' if lead['band'] == 'high' else 'mời khám chuyên sâu trong đợt này' }}. Con số là ước tính để xếp thứ tự mời khám, không phải chẩn đoán.</div>
+              <div class="ui-doc__text">Trạng thái: Chưa liên hệ. Ghi chú theo dõi: chưa có.</div>
+            </article>
+            <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
+              <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Tăng nguy cơ nhiều nhất</span></div>
+              <div class="ui-doc__msg" data-doc-msg>{{ lead['factors'][0] if lead['factors'] else '' }} điểm phần trăm, tính bằng SHAP.</div>
+              <div class="ui-doc__where" data-doc-where>Đối chiếu: CDC, Risk Factors for Stroke</div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="dau-vao" aria-labelledby="dau-vao-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="dau-vao-h">Một tệp danh sách vào, ba nhóm mời khám ra</h2>
+          <p class="t-lead">Đầu vào là 10 thông tin có sẵn sau khám định kỳ: tuổi, giới, tăng huyết áp, bệnh tim, đường huyết, BMI, hút thuốc, hôn nhân, công việc, nơi sống. Đầu ra cho mỗi người là con số nguy cơ, nhóm và các yếu tố đóng góp.</p>
+          <ul class="facts">
+            <li>Tệp CSV hoặc Excel, tối đa {{ vi_number(max_rows, 0) }} dòng một lần.</li>
+            <li>Dòng thiếu hoặc sai được giữ lại, kèm lý do để sửa.</li>
+            <li>Kết quả xuất ra Excel cho phòng nhân sự.</li>
+          </ul>
+          <a class="link" href="#quy-trinh">Xem quy trình ba bước</a>
+        </div>
+        <div class="frame frame--split frame--lit span-6 start-7">
+          <div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "lanes", "alt": "Danh sách sau khám đi vào mô hình; mô hình đặt mỗi người vào một trong ba nhóm: Cao, Cần lưu ý, Thấp.", "input": {"label": "Danh sách", "icon": "ui:file-spreadsheet", "sub": "CSV, Excel", "kindCompact": "pill"}, "core": {"label": "Mô hình LightGBM", "icon": "ui:cpu"}, "lanes": [{"label": "Cao", "icon": "ui:triangle-alert", "done": true, "sub": "Mời khám trước", "kindCompact": "pill"}, {"label": "Cần lưu ý", "icon": "ui:eye", "done": true, "sub": "Mời trong đợt", "kindCompact": "pill"}, {"label": "Thấp", "icon": "ui:circle-check", "done": true, "sub": "Khám như cũ", "kindCompact": "pill"}], "motion": {"pulse": "none"}, "hoverPlay": false}</script></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="quy-trinh" style="--hm: 2" aria-labelledby="quy-trinh-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="quy-trinh-h">Từ danh sách khám đến lịch mời trong 3 bước</h2></div>
+      <div class="grid steps">
+        <article class="card card--row card--open span-4">
+          <span class="step-num">1</span>
+          <h3>Tải danh sách lên</h3>
+          <p>Tệp từ đơn vị khám, mỗi dòng một người. Phần mềm kiểm tra từng cột trước khi chấm.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--ax:32px;--fit-max:340px;--ay:40px;--ay-sm:24px" data-ui-loop>
+              <div class="ui ui-panel ui-checks" data-ui="checklist">
+                <div class="ui-checks__head"><div class="ui-title">Kiểm tra tệp</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>3 / 4</div></div>
+                <div class="ui-checks__bar"><i data-checks-bar style="--k:0.75"></i></div>
+                <ul class="ui-checks__list">
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Đọc {{ show['read'] }} dòng</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Nhận đủ 10 cột thông tin</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">{{ show['read'] - show['total'] }} dòng lỗi, giữ kèm lý do</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Chấm {{ show['total'] }} người</span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-4">
+          <span class="step-num">2</span>
+          <h3>Xem ai cần mời trước</h3>
+          <p>Người vượt ngưỡng sàng lọc nằm đầu danh sách, kèm yếu tố đẩy nguy cơ lên.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-corner" style="--ax:32px;--ay:40px">
+              <div class="ui ui-panel ui-stat" data-ui="stat" data-to="{{ show['flagged'] }}" data-suffix=" người" data-values="{{ show['histogram']|join(',') }}" data-prev="{{ (['0'] * (show['histogram']|length))|join(',') }}">
+                <div class="ui-stat__head">
+                  <div class="ui-stat__top"><span class="ui-stat__label">Vượt ngưỡng sàng lọc</span><span class="ui-stat__range">Đợt thử</span></div>
+                  <div class="ui-stat__line"><span class="ui-stat__num" data-stat-num>{{ show['flagged'] }} người</span><span class="ui-stat__sub">trên {{ show['total'] }} đã chấm</span></div>
+                </div>
+                <div class="ui-stat__chart">
+                  <svg class="ui-stat__svg" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path class="ui-stat__grid" d="M0 30.5H400M0 60.5H400M0 90.5H400"/><path class="ui-stat__cover" fill-rule="evenodd" d=""/><g class="ui-stat__bars"></g></svg>
+                  <div class="ui-stat__axis" aria-hidden="true"><span>Nguy cơ 0%</span><span>{{ show['top'] // 2 }}%</span><span>{{ show['top'] }}%</span></div>
+                </div>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-4">
+          <span class="step-num">3</span>
+          <h3>Theo dõi đến khi khám xong</h3>
+          <p>Ghi trạng thái từng người: đã mời, đã khám chuyên sâu, không tham gia.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--ax:32px;--fit-max:380px;--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
+              <div class="ui ui-notify" data-ui="notify">
+                <ul class="ui-notify__list" data-notify-list>
+                  <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="2">YT</span><span class="ui-note__text"><span class="ui-note__title">Phòng y tế cập nhật<time>vừa xong</time></span><span class="ui-note__body">{{ show['items'][0]['label'] }}: Đã mời khám</span></span></li>
+                  <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="4">NS</span><span class="ui-note__text"><span class="ui-note__title">Nhân sự tải danh sách<time>4 phút</time></span><span class="ui-note__body">Danh sách mời khám, tệp Excel</span></span></li>
+                  <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Nhật ký đã ghi<time>4 phút</time></span><span class="ui-note__body">Ai xem, ai tải, lúc nào</span></span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="ket-qua" style="--hm: 2" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="ket-qua-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="ket-qua-h">Ba nhóm, ba việc cần làm</h2>
+          <p class="t-lead">Mỗi người nhận một con số nguy cơ và một nhóm. Nhóm cho phòng nhân sự biết nên mời ai khám chuyên sâu trước; bác sĩ mới là người kết luận.</p>
+          <p>Mỗi ô là một trong {{ show['total'] }} hồ sơ thử của phần mềm, chấm thật khi máy chủ khởi động. Đợt khám của công ty sẽ có tỉ lệ riêng.</p>
+          <div class="waffle" role="img" aria-label="{{ show['total'] }} hồ sơ thử: Cao {{ high }} người, Cần lưu ý {{ moderate }} người, Thấp {{ low }} người">{% for i in range(show['total']) %}<i class="{{ 'w-h' if i < high else 'w-m' if i < high + moderate else 'w-l' }}"></i>{% endfor %}</div>
+        </div>
+        <ol class="groups span-6 start-7">
+          <li class="groups__item groups__item--high">
+            <h3 class="t-card">Cao<span>từ {{ pct(thresholds['high']) }}</span></h3>
+            <p>Mời khám chuyên sâu trước nhất trong đợt này.</p>
+            <b>{{ high }} người</b>
+          </li>
+          <li class="groups__item groups__item--moderate">
+            <h3 class="t-card">Cần lưu ý<span>từ {{ pct(thresholds['screening']) }} đến dưới {{ pct(thresholds['high']) }}</span></h3>
+            <p>Mời khám chuyên sâu trong đợt này, sau nhóm Cao.</p>
+            <b>{{ moderate }} người</b>
+          </li>
+          <li class="groups__item groups__item--low">
+            <h3 class="t-card">Thấp<span>dưới {{ pct(thresholds['screening']) }}</span></h3>
+            <p>Chưa cần mời thêm; tiếp tục khám định kỳ như cũ.</p>
+            <b>{{ low }} người</b>
+          </li>
+        </ol>
+      </div>
+      <p class="t-small limits">Giới hạn: {{ time_frame_note }} Kết quả để xếp thứ tự mời khám, không thay chẩn đoán của bác sĩ.</p>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="du-lieu" style="--hm: 2" aria-labelledby="du-lieu-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="du-lieu-h">Dữ liệu sức khỏe ở lại trong công ty</h2><p>Phần mềm cài trên máy chủ của doanh nghiệp. Việc chấm điểm chạy ngay trên máy đó, không gọi dịch vụ bên ngoài.</p></div>
+      <div class="grid">
+        <div class="span-5 safe-list">
+          <article class="plain-card"><h3 class="t-card"><img class="ic-glyph" src="/static/site/assets/icons/ui-lock.svg" alt="" width="24" height="24">Đăng nhập theo vai trò</h3><p>Quản trị tạo tài khoản; nhân viên y tế, nhân sự xem và cập nhật đợt khám.</p></article>
+          <article class="plain-card"><h3 class="t-card"><img class="ic-glyph" src="/static/site/assets/icons/ui-history.svg" alt="" width="24" height="24">Nhật ký truy cập</h3><p>Ghi ai xem, ai tải, ai sửa, lúc nào; không chứa dữ liệu sức khỏe.</p></article>
+          <article class="plain-card"><h3 class="t-card"><img class="ic-glyph" src="/static/site/assets/icons/ui-webhook.svg" alt="" width="24" height="24">API cho phần mềm khác</h3><p>Phần mềm nhân sự gửi hồ sơ, nhận nguy cơ và nhóm; mỗi khoá thu hồi được.</p></article>
+          <article class="plain-card"><h3 class="t-card"><img class="ic-glyph" src="/static/site/assets/icons/ui-server.svg" alt="" width="24" height="24">Cài bằng Docker</h3><p>Một lệnh dựng máy chủ; dữ liệu nằm trong một tệp, sao lưu bằng cách chép tệp.</p></article>
+        </div>
+        <div class="frame frame--lit span-6 start-7 audit-frame">
+          <div class="d-win audit-mock" role="img" aria-label="Ví dụ trang Nhật ký truy cập: giờ, người dùng, hành động, chi tiết; không có dữ liệu sức khỏe">
+            <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span>Nhật ký truy cập</span></div>
+            <div class="audit-mock__rows">
+              <div class="audit-mock__row audit-mock__row--head"><span>Giờ</span><span>Người dùng</span><span>Hành động</span><span>Chi tiết</span></div>
+              <div class="audit-mock__row"><span class="when">09:41</span><b>ytecongty</b><span>API: cập nhật trạng thái</span><small>đợt #1, dòng 141 -&gt; Đã mời khám</small></div>
+              <div class="audit-mock__row"><span class="when">09:38</span><b>ytecongty</b><span>Tải tệp kết quả</span><small>đợt #1: danh sách mời khám (xlsx)</small></div>
+              <div class="audit-mock__row"><span class="when">09:30</span><b>ytecongty</b><span>Xem hồ sơ một người</span><small>đợt #1, dòng 141</small></div>
+              <div class="audit-mock__row"><span class="when">09:22</span><b>ytecongty</b><span>Tạo đợt khám</span><small>đợt #1: Khám định kỳ tháng 12</small></div>
+              <div class="audit-mock__row"><span class="when">08:55</span><b>quantri</b><span>Tạo tài khoản</span><small>ytecongty (Nhân viên y tế, nhân sự)</small></div>
+              <div class="audit-mock__row"><span class="when">08:51</span><b>quantri</b><span>Đăng nhập</span><small></small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--faq" id="hoi-dap" aria-labelledby="hoi-dap-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-4">
+          <h2 id="hoi-dap-h">Câu hỏi thường gặp</h2>
+          <p>Những điều phòng nhân sự và bác sĩ công ty hay hỏi trước khi dùng.</p>
+          <a class="link" href="#nguon">Xem nguồn dữ liệu và tài liệu</a>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Kết quả có phải chẩn đoán không?</h3><p>Không. Đây là con số để xếp thứ tự mời khám chuyên sâu. Bác sĩ mới là người kết luận.</p></div>
+          <div class="faq__item"><h3>Con số là nguy cơ trong bao lâu?</h3><p>Không gắn với khoảng thời gian nào. Dữ liệu huấn luyện chỉ ghi một người có bị đột quỵ hay không, không ghi đã theo dõi bao lâu.</p></div>
+          <div class="faq__item"><h3>Cần chuẩn bị những gì?</h3><p>Một tệp CSV hoặc Excel với 10 cột như tệp mẫu trong ứng dụng, thêm mã nhân viên và họ tên nếu muốn.</p></div>
+          <div class="faq__item"><h3>Bao nhiêu người được mời là vừa?</h3><p>Người vượt ngưỡng là nhóm Cao và Cần lưu ý. Nếu ít chỗ khám chuyên sâu, mời nhóm Cao trước, nhóm Cần lưu ý ở đợt sau.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="nguon" style="--hm: 2" aria-labelledby="nguon-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="nguon-h">Nguồn dữ liệu, khuyến cáo và phương pháp</h2><p>Mô hình {{ meta.get('model_label', '') }}, huấn luyện ngày {{ meta.get('trained_on', '') }} trên {{ vi_number(meta.get('n_train', 0), 0) }} hồ sơ, kiểm thử trên {{ vi_number(meta.get('n_test', 0), 0) }} hồ sơ khác.</p></div>
+      <div class="grid sources">
+        {% for group, items in sources %}
+        <div class="span-4 stack-4">
+          <p class="t-label muted">{{ group }}</p>
+          <ul class="source-list">
+            {% for name, url, note in items %}
+            <li><a class="link" href="{{ url }}" target="_blank" rel="noopener">{{ name }}</a><span class="t-small">{{ note }}</span></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Chấm đợt khám đầu tiên của công ty</h2><p class="t-lead">Có sẵn đợt thử 50 hồ sơ mẫu để xem trước khi tải dữ liệu thật.</p></div>
+        <a class="btn btn--primary" href="/dang-nhap">Mở ứng dụng<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Stroke Risk Explainer</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top">Stroke Risk Explainer</a>
+          <p class="footer__lede">Mời khám đúng người trước.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Ứng dụng</h3><ul><li><a href="#ung-dung">Đợt khám</a></li><li><a href="#dau-vao">Đầu vào, đầu ra</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Quy trình</h3><ul><li><a href="#quy-trinh">Ba bước</a></li><li><a href="#hoi-dap">Câu hỏi</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Kết quả</h3><ul><li><a href="#ket-qua">Ba nhóm</a></li><li><a href="#ket-qua">Giới hạn</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Dữ liệu</h3><ul><li><a href="#du-lieu">Bảo mật</a></li><li><a href="#nguon">Nguồn</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Stroke Risk Explainer · phiên bản {{ version }} · công cụ hỗ trợ sàng lọc, không thay chẩn đoán của bác sĩ</span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/static/site/assets/system.js"></script>
+<script type="module" src="/static/site/assets/motion/motion.js"></script>
+<script type="module" src="/static/site/assets/layout/layout.js"></script>
+<script type="module" src="/static/site/assets/diagrams/mount.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Tải danh sách mới{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / Tải danh sách mới</p>
+    <h1>Tải danh sách sau khám định kỳ</h1>
+    <p class="muted">Phần mềm đọc tệp, chấm nguy cơ từng người và lưu thành một đợt khám. Dòng thiếu hoặc sai được giữ lại kèm lý do.</p>
+  </div>
+</div>
+
+<div class="cols">
+  <section class="box" aria-labelledby="tai-tep">
+    <h2 id="tai-tep">Thông tin đợt khám</h2>
+    {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
+    <form class="form" method="post" action="/dot-kham/moi" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="field">
+        <label for="name">Tên đợt khám</label>
+        <input id="name" name="name" type="text" maxlength="120" value="{{ form.get('name', '') }}" placeholder="Khám định kỳ quý 4/2026">
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="exam_date">Ngày khám</label>
+          <input id="exam_date" name="exam_date" type="date" value="{{ form.get('exam_date', '') }}">
+          <span class="field__hint">Không bắt buộc.</span>
+        </div>
+        <div class="field">
+          <label for="note">Ghi chú</label>
+          <input id="note" name="note" type="text" maxlength="300" value="{{ form.get('note', '') }}" placeholder="Đơn vị khám, phạm vi nhân viên">
+        </div>
+      </div>
+      <div class="field">
+        <label for="file">Tệp danh sách</label>
+        <div class="dropzone">
+          <input id="file" name="file" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-file>
+          <span class="field__hint">CSV hoặc Excel, tối đa {{ vi_number(max_rows, 0) }} dòng và 20 MB. Tên cột như tệp mẫu hoặc như cột Ý nghĩa bên dưới; thêm cột mã nhân viên, họ tên nếu muốn, các cột thêm được giữ nguyên khi xuất.</span>
+          <span class="small" data-file-name></span>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn--primary" type="submit">Chấm và lưu đợt khám</button>
+        <a class="btn btn--secondary" href="/tep-mau.csv">Tải tệp mẫu</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="stack">
+    <section class="box box--soft" aria-labelledby="thu">
+      <h2 id="thu">Chưa có tệp?</h2>
+      <p>Xem thử với 50 hồ sơ mẫu lấy từ quần thể tham chiếu của mô hình. Không phải dữ liệu của ai trong công ty.</p>
+      <form method="post" action="/dot-kham/moi">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="demo" value="1">
+        <input type="hidden" name="name" value="Đợt thử với 50 hồ sơ mẫu">
+        <button class="btn btn--secondary" type="submit">Dùng thử 50 hồ sơ mẫu</button>
+      </form>
+    </section>
+    <section class="box" aria-labelledby="sau-khi">
+      <h2 id="sau-khi">Sau khi tải lên</h2>
+      <ol class="sources">
+        <li>Mỗi người có con số nguy cơ, nhóm Cao, Cần lưu ý hoặc Thấp, và các yếu tố đóng góp.</li>
+        <li>Người vượt ngưỡng sàng lọc đứng đầu danh sách: mời những người này khám chuyên sâu trước.</li>
+        <li>Ghi trạng thái từng người, xuất danh sách mời khám ra Excel.</li>
+      </ol>
+      <p class="small muted">{{ time_frame_note }}</p>
+    </section>
+  </aside>
+</div>
+
+<section class="box box--flush" aria-labelledby="cot">
+  <div class="box" style="border:0;padding-bottom:0">
+    <h2 id="cot">10 cột cần có trong tệp</h2>
+    <p class="muted small">Tên cột viết theo cột "Cột" hoặc "Ý nghĩa", hoa hay thường, có dấu hay không đều được. Giá trị nhận cả nhãn tiếng Việt, ví dụ "Có/Không".</p>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Cột</th><th>Ý nghĩa</th><th>Giá trị hợp lệ</th></tr></thead>
+      <tbody>
+        {% for row in guide %}
+        <tr><td><code>{{ row['Cột'] }}</code></td><td>{{ row['Ý nghĩa'] }}</td><td class="small">{{ row['Giá trị hợp lệ'] }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

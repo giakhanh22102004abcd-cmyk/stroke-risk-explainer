@@ -1,0 +1,123 @@
+"""Dòng lệnh của web doanh nghiệp.
+
+    python -m stroke_advisor.web create-admin --username quantri --full-name "Nguyễn Văn A"
+    python -m stroke_advisor.web serve --host 0.0.0.0 --port 8000
+    python -m stroke_advisor.web demo            # cơ sở dữ liệu thử với tài khoản và một đợt khám mẫu
+
+Cơ sở dữ liệu mặc định: instance/stroke_web.db (đổi bằng --db hoặc biến môi trường STROKE_WEB_DB).
+"""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import os
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+from .. import config
+from . import db as storage
+from . import security
+
+
+def _settings(path: str | None):
+    from .app import Settings
+
+    settings = Settings.from_env()
+    return replace(settings, database=Path(path)) if path else settings
+
+
+def _create_admin(args: argparse.Namespace) -> int:
+    database = storage.Database(_settings(args.db).database)
+    if database.user_by_name(args.username) is not None:
+        print(f"Tên đăng nhập \"{args.username}\" đã có.", file=sys.stderr)
+        return 1
+    password = os.environ.get(args.password_env, "") if args.password_env else ""
+    if not password:
+        password = getpass.getpass("Mật khẩu: ")
+        if getpass.getpass("Gõ lại mật khẩu: ") != password:
+            print("Hai lần gõ không khớp.", file=sys.stderr)
+            return 1
+    problem = security.password_problem(password)
+    if problem:
+        print(problem, file=sys.stderr)
+        return 1
+    database.create_user(args.username, args.full_name, storage.ROLE_ADMIN, password, must_change=False)
+    database.log(None, "tao_tai_khoan", f"{args.username} (Quản trị, tạo từ dòng lệnh)")
+    print(f"Đã tạo tài khoản quản trị \"{args.username}\" trong {database.path}.")
+    return 0
+
+
+def _demo(args: argparse.Namespace) -> int:
+    """Cơ sở dữ liệu để xem thử: hai tài khoản (mật khẩu ngẫu nhiên) và một đợt khám 50 hồ sơ mẫu."""
+    from ..prediction_engine import PredictionEngine
+    from . import service
+
+    path = Path(args.db or config.PROJECT_ROOT / "instance" / "demo.db")
+    if path.exists():
+        print(f"{path} đã có; xoá tệp này nếu muốn tạo lại.", file=sys.stderr)
+        return 1
+    database = storage.Database(path)
+    accounts = [("quantri", "Quản trị thử", storage.ROLE_ADMIN), ("ytecongty", "Phòng y tế (thử)", storage.ROLE_STAFF)]
+    lines = []
+    for username, full_name, role in accounts:
+        password = security.temporary_password()
+        database.create_user(username, full_name, role, password, must_change=False)
+        lines.append(f"{username}\t{password}\t{storage.ROLE_LABELS[role]}")
+    engine = PredictionEngine.load()
+    filename, data = service.demo_upload(engine)
+    admin = database.user_by_name("quantri")
+    service.import_campaign(database, engine, user=admin, name="Khám định kỳ thử - 50 hồ sơ mẫu",
+                            exam_date="", note="Dữ liệu thử lấy từ quần thể tham chiếu của mô hình.",
+                            filename=filename, data=data)
+    credentials = path.with_name(path.stem + "-tai-khoan.txt")
+    credentials.write_text("Tài khoản thử (chỉ dùng trên máy phát triển)\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    print(f"Đã tạo {path}. Tên đăng nhập và mật khẩu thử: {credentials}")
+    print(f"Chạy: python -m stroke_advisor.web serve --db {path}")
+    return 0
+
+
+def _serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from .app import create_app
+
+    app = create_app(_settings(args.db))
+    with app.state.db.connect() as conn:
+        has_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+    if not has_users:
+        print("Chưa có tài khoản nào. Tạo tài khoản quản trị trước:\n"
+              "  python -m stroke_advisor.web create-admin --username quantri --full-name \"Họ tên\"", file=sys.stderr)
+    uvicorn.run(app, host=args.host, port=args.port, proxy_headers=True, log_level="info")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m stroke_advisor.web",
+                                     description="Web sàng lọc nguy cơ đột quỵ cho doanh nghiệp.")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    serve = sub.add_parser("serve", help="Chạy máy chủ web")
+    serve.add_argument("--host", default="127.0.0.1", help="0.0.0.0 để máy khác trong mạng công ty truy cập")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--db", help="Đường dẫn tệp cơ sở dữ liệu")
+    serve.set_defaults(handler=_serve)
+
+    admin = sub.add_parser("create-admin", help="Tạo tài khoản quản trị (lần đầu cài đặt)")
+    admin.add_argument("--username", required=True)
+    admin.add_argument("--full-name", required=True)
+    admin.add_argument("--password-env", help="Đọc mật khẩu từ biến môi trường này thay vì hỏi")
+    admin.add_argument("--db")
+    admin.set_defaults(handler=_create_admin)
+
+    demo = sub.add_parser("demo", help="Tạo cơ sở dữ liệu thử với tài khoản và một đợt khám mẫu")
+    demo.add_argument("--db", help="Mặc định instance/demo.db")
+    demo.set_defaults(handler=_demo)
+
+    args = parser.parse_args(argv)
+    return args.handler(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

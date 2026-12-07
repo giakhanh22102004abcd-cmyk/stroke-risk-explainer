@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="box" style="max-width:640px" aria-labelledby="loi">
+  <h1 id="loi">{{ title }}</h1>
+  <p>{{ message }}</p>
+  <div class="actions">
+    {% if user %}<a class="btn btn--primary" href="/tong-quan">Về danh sách đợt khám</a>{% else %}<a class="btn btn--primary" href="/dang-nhap">Đăng nhập</a>{% endif %}
+    <a class="btn btn--secondary" href="/">Trang giới thiệu</a>
+  </div>
+</section>
+{% endblock %}

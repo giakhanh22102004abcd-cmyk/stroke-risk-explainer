@@ -6,7 +6,7 @@
 
 [Bài viết đầy đủ trên Notion](https://www.notion.so/42dadf769ce0816cb68bf00b5a2d2890) · [Hồ sơ tác giả](https://github.com/giakhanh22102004abcd-cmyk) · Vai trò: **Trưởng nhóm**
 
-| **80%** | **0,833** | **0,229** | **128** |
+| **80%** | **0,833** | **0,229** | **146** |
 |:---:|:---:|:---:|:---:|
 | Recall ở ngưỡng sàng lọc | ROC-AUC tập kiểm thử | AUC-PR (ngẫu nhiên 0,049) | bài kiểm thử |
 
@@ -91,6 +91,8 @@ Hệ thống hai lớp ước tính và giải thích nguy cơ đột quỵ:
 Người dùng tương tác qua một ứng dụng web Streamlit gồm 5 bước: nhập hồ sơ → xem kết quả → hiểu vì sao → thử thay đổi → hỏi trợ lý.
 
 Để dùng hằng ngày cho nhanh, dự án còn có: chế độ **Nhiều hồ sơ** (chấm cả một tệp CSV/Excel), nút **tải báo cáo** cho từng hồ sơ, và công cụ dòng lệnh `stroke-advisor` gom mọi thao tác thành một lệnh - xem mục [Làm việc hằng ngày](#làm-việc-hằng-ngày).
+
+Cho doanh nghiệp còn có một **web riêng** (FastAPI): phòng nhân sự tải danh sách khám sức khỏe định kỳ, phần mềm xếp từng người theo nguy cơ, chia ba nhóm (Cao từ 8,8%, Cần lưu ý từ 5,6%, Thấp) và chỉ ra ai nên được mời khám chuyên sâu trước. Có đăng nhập theo vai trò, lưu các đợt khám, theo dõi ai đã được mời, xuất Excel, nhật ký truy cập, API cho phần mềm nhân sự và Docker. Hướng dẫn dùng và cài đặt: [docs/05_web_doanh_nghiep.md](docs/05_web_doanh_nghiep.md).
 
 > **Lưu ý quan trọng.** Đây là dự án học thuật, huấn luyện trên một bộ dữ liệu công khai nhỏ (5.109 hồ sơ, 249 ca đột quỵ). Ứng dụng là công cụ hỗ trợ hiểu biết, **không phải thiết bị y tế và không thay thế chẩn đoán của bác sĩ**.
 
@@ -183,7 +185,7 @@ Tệp `run.cmd` ở thư mục gốc gọi công cụ `stroke-advisor` bằng đ
 | Xem mô hình đang dùng (chất lượng, ngưỡng) | `.\run info` |
 | Chạy lại toàn bộ pipeline (3-4 phút) | `.\run pipeline` |
 | Chỉ chạy lại một số bước | `.\run pipeline --steps train explain` |
-| Chạy kiểm thử (130 bài, không gọi mạng) | `.\run test` |
+| Chạy kiểm thử (146 bài, không gọi mạng) | `.\run test` |
 | Dựng lại notebook trình bày | `.\run notebooks` |
 
 Mọi lệnh đều có `--help`. Giá trị gõ vào được hiểu rộng rãi: tiếng Việt có dấu hoặc không dấu (`nam`, `đang hút`, `dang hut`), Có/Không cho bệnh nền, dấu phẩy thập phân (`29,5`).
@@ -217,6 +219,18 @@ Các lệnh `.\run ...` ở trên là lối tắt của những lệnh gốc sau
 | `.\run notebooks` | `python scripts/build_notebooks.py` |
 
 Thêm `--trials 10` (hoặc `--quick`, 5 phép thử) cho bước huấn luyện khi chỉ cần chạy thử; cả hai đều ghi đè mô hình và báo cáo bằng bản tinh chỉnh sơ sài hơn, nên hãy chạy lại bản đầy đủ trước khi dùng số liệu để báo cáo.
+
+### Web doanh nghiệp
+
+Cài thêm phần web rồi tạo một cơ sở dữ liệu thử (hai tài khoản và một đợt khám 50 hồ sơ mẫu; mật khẩu ghi vào `instance\demo-tai-khoan.txt`):
+
+```powershell
+.venv\Scripts\pip install -e ".[web]"
+.venv\Scripts\python -m stroke_advisor.web demo
+.venv\Scripts\python -m stroke_advisor.web serve --db instance\demo.db
+```
+
+Mở http://localhost:8000. Cài cho công ty (tài khoản quản trị, mạng nội bộ, HTTPS, sao lưu, Docker): [docs/05_web_doanh_nghiep.md](docs/05_web_doanh_nghiep.md).
 
 ### Bật trợ lý AI (thẻ "Hỏi trợ lý AI" của ứng dụng)
 
@@ -254,6 +268,7 @@ stroke-risk-explainer/
 ├── requirements.txt
 ├── .env.example                Mẫu cấu hình trợ lý AI: sao chép thành .env rồi điền khoá
 ├── .streamlit/config.toml      Chủ đề giao diện
+├── Dockerfile, docker-compose.yml   Đóng gói web doanh nghiệp
 ├── data/
 │   ├── raw/                    Dữ liệu gốc (không chỉnh sửa)
 │   └── processed/              train.csv, test.csv (sinh tự động)
@@ -276,13 +291,14 @@ stroke-risk-explainer/
 │   ├── report.py               Tiện ích: báo cáo một hồ sơ (HTML/Markdown)
 │   ├── cli.py                  Tiện ích: lệnh stroke-advisor (app, predict, score, chat, ...)
 │   ├── viz.py, formatting.py   Quy ước biểu đồ và định dạng số tiếng Việt
-│   └── ui/                     Giai đoạn 4: theme, components, charts, sections
+│   ├── ui/                     Giai đoạn 4: theme, components, charts, sections
+│   └── web/                    Web doanh nghiệp (FastAPI): app, db, security, service, templates, static
 ├── scripts/                    Điểm vào dòng lệnh cho từng giai đoạn
 ├── notebooks/                  00_eda_imbalance, 01_model_training, 02_shap_analysis
 ├── tests/                      Bộ kiểm thử pytest
 ├── models/                     prediction_engine.joblib (sinh tự động)
 ├── reports/                    Báo cáo .md, figures/, tables/ (sinh tự động)
-└── docs/                       Đề cương, kiến trúc, thiết kế giao diện, tài liệu tham khảo
+└── docs/                       Đề cương, kiến trúc, thiết kế giao diện, tài liệu tham khảo, web doanh nghiệp
 ```
 
 ### Tài liệu
@@ -293,6 +309,7 @@ stroke-risk-explainer/
 | [docs/02_kien_truc_he_thong.md](docs/02_kien_truc_he_thong.md) | Kiến trúc mã nguồn, luồng dữ liệu, các quyết định thiết kế |
 | [docs/03_thiet_ke_giao_dien.md](docs/03_thiet_ke_giao_dien.md) | Đặc tả thiết kế web: nguyên tắc, bố cục, màu sắc, biểu đồ, khả năng tiếp cận |
 | [docs/04_tai_lieu_tham_khao.md](docs/04_tai_lieu_tham_khao.md) | Danh mục tài liệu tham khảo có chú giải (thiết kế web, y khoa, phương pháp) |
+| [docs/05_web_doanh_nghiep.md](docs/05_web_doanh_nghiep.md) | Web doanh nghiệp: đầu vào, đầu ra, quy trình một đợt khám, vai trò, API, cài đặt, sao lưu |
 | [reports/model_card.md](reports/model_card.md) | Thẻ mô hình: dữ liệu, thước đo, ngưỡng, giới hạn |
 | [reports/imbalance_report.md](reports/imbalance_report.md) | Báo cáo chọn chiến lược mất cân bằng |
 | [reports/explanation_report.md](reports/explanation_report.md) | Báo cáo giải thích mô hình |

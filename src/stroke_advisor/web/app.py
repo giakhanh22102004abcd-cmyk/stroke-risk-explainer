@@ -1,0 +1,661 @@
+"""FastAPI: trang HTML cho bộ phận y tế, nhân sự và API JSON để nối với phần mềm khác.
+
+Chạy:  python -m stroke_advisor.web serve        (xem ``__main__.py``)
+"""
+
+from __future__ import annotations
+
+import hmac
+import json
+import math
+import threading
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException
+
+from .. import __version__, batch, config, report
+from ..explanation_engine import plain_language
+from ..formatting import pct, vi_number
+from ..prediction_engine import BAND_LABELS, PredictionEngine
+from ..schema import (
+    FEATURE_NAMES,
+    FEATURES,
+    GROUP_BASIC,
+    GROUP_CONDITIONS,
+    GROUP_LIFESTYLE,
+    GROUP_VITALS,
+    SAMPLE_PROFILES,
+    features_in_group,
+    format_value,
+)
+from ..ui import content
+from . import db as storage
+from . import security, service
+
+HERE = Path(__file__).resolve().parent
+SESSION_COOKIE, CSRF_COOKIE = "sa_session", "sa_csrf"
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+AUDIT_PER_PAGE = 100
+
+_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; "
+        "form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+_REPORT_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
+
+NOTICES = {
+    "da-luu": "Đã lưu.",
+    "cap-nhat": "Đã cập nhật trạng thái.",
+    "mat-khau": "Đã đổi mật khẩu.",
+    "doi-mat-khau": "Đây là lần đăng nhập đầu tiên hoặc mật khẩu vừa được đặt lại: hãy đổi mật khẩu để tiếp tục.",
+    "da-xoa": "Đã xoá đợt khám và toàn bộ dữ liệu của đợt đó.",
+    "thu-hoi": "Đã thu hồi khoá API.",
+    "da-dang-xuat": "Đã đăng xuất.",
+}
+
+AUDIT_LABELS = {
+    "dang_nhap": "Đăng nhập", "dang_nhap_sai": "Đăng nhập sai", "dang_xuat": "Đăng xuất",
+    "tao_dot_kham": "Tạo đợt khám", "xem_dot_kham": "Xem đợt khám", "xem_nguoi": "Xem hồ sơ một người",
+    "cap_nhat_trang_thai": "Cập nhật trạng thái", "tai_ve": "Tải tệp kết quả", "xoa_dot_kham": "Xoá đợt khám",
+    "cham_mot_nguoi": "Chấm một người", "bao_cao": "Mở báo cáo in được", "tao_tai_khoan": "Tạo tài khoản",
+    "khoa_tai_khoan": "Khoá tài khoản", "mo_khoa_tai_khoan": "Mở khoá tài khoản",
+    "dat_lai_mat_khau": "Đặt lại mật khẩu", "doi_mat_khau": "Đổi mật khẩu", "tao_khoa_api": "Tạo khoá API",
+    "thu_hoi_khoa_api": "Thu hồi khoá API", "api_cham": "API: chấm hồ sơ", "api_doc": "API: đọc đợt khám",
+    "api_cap_nhat": "API: cập nhật trạng thái",
+}
+
+
+@dataclass(frozen=True)
+class Settings:
+    database: Path
+    secure_cookies: bool = False   # bật khi chạy sau HTTPS
+    webfonts: bool = True          # tắt khi máy chủ không ra được Internet: trang dùng phông hệ thống
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        flag = lambda name, default: config.setting(name, default).strip().lower() not in ("0", "false", "no", "off")  # noqa: E731
+        return cls(
+            database=Path(config.setting("STROKE_WEB_DB", str(config.PROJECT_ROOT / "instance" / "stroke_web.db"))),
+            secure_cookies=flag("STROKE_WEB_SECURE_COOKIES", "0"),
+            webfonts=flag("STROKE_WEB_WEBFONTS", "1"),
+        )
+
+
+class LoginRequired(Exception):
+    pass
+
+
+class PasswordChangeRequired(Exception):
+    pass
+
+
+class Forbidden(Exception):
+    pass
+
+
+# --- Mô hình API -------------------------------------------------------------------
+_EXAMPLE = {"id": "NV0042", **SAMPLE_PROFILES["Nam 58 tuổi, tăng huyết áp, đang hút thuốc"]}
+
+
+class ScoreRequest(BaseModel):
+    profiles: list[dict[str, Any]] = Field(
+        ..., description="Mỗi phần tử một người: 10 trường như tệp mẫu, thêm 'id' tuỳ ý để đối chiếu.",
+        examples=[[_EXAMPLE]])
+    explain: bool = Field(True, description="Kèm các yếu tố làm tăng, giảm nguy cơ nhiều nhất.")
+
+
+class StatusUpdate(BaseModel):
+    status: str = Field(..., description="Một trong: " + ", ".join(service.STATUS_LABELS))
+    note: str | None = Field(None, description="Ghi chú theo dõi (thay ghi chú cũ).")
+
+
+def create_app(settings: Settings | None = None, engine: PredictionEngine | None = None) -> FastAPI:
+    settings = settings or Settings.from_env()
+    database = storage.Database(settings.database)
+    throttle = security.LoginThrottle()
+    engine_lock = threading.Lock()
+    state: dict[str, Any] = {"engine": engine}
+
+    app = FastAPI(title="Stroke Risk Explainer - API sàng lọc cho doanh nghiệp", version=__version__,
+                  docs_url=None, redoc_url=None, openapi_url="/api/v1/openapi.json")
+    app.state.db, app.state.settings = database, settings
+    app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+    templates = Jinja2Templates(directory=HERE / "templates")
+
+    # --- Dùng chung ---------------------------------------------------------------
+    def get_engine() -> PredictionEngine:
+        with engine_lock:
+            if state["engine"] is None:
+                try:
+                    state["engine"] = PredictionEngine.load()
+                except FileNotFoundError as error:
+                    raise HTTPException(503, "Chưa có mô hình trên máy chủ. Chạy: python scripts/run_pipeline.py") from error
+            return state["engine"]
+
+    def client_ip(request: Request) -> str:
+        return request.client.host if request.client else ""
+
+    def log(request: Request, user: Any, action: str, detail: str = "") -> None:
+        database.log(user, action, detail, client_ip(request))
+
+    def current_user(request: Request) -> Any:
+        token = request.cookies.get(SESSION_COOKIE)
+        return database.session_user(token) if token else None
+
+    def require_user(request: Request) -> Any:
+        user = current_user(request)
+        if user is None:
+            raise LoginRequired()
+        request.state.user = user
+        if user["must_change_password"] and request.url.path not in ("/tai-khoan", "/tai-khoan/mat-khau", "/dang-xuat"):
+            raise PasswordChangeRequired()
+        return user
+
+    def require_admin(user: Any = Depends(require_user)) -> Any:
+        if user["role"] != storage.ROLE_ADMIN:
+            raise Forbidden()
+        return user
+
+    def check_csrf(request: Request, token: str) -> None:
+        expected = request.cookies.get(CSRF_COOKIE, "")
+        if not expected or not hmac.compare_digest(expected, token or ""):
+            raise HTTPException(400, "Biểu mẫu đã hết hạn. Hãy tải lại trang rồi gửi lại.")
+
+    def render(request: Request, name: str, status_code: int = 200, **context: Any) -> HTMLResponse:
+        notice = NOTICES.get(request.query_params.get("tb", ""), "")
+        context.setdefault("user", getattr(request.state, "user", None) or current_user(request))
+        context.update(request=request, csrf=request.state.csrf, notice=notice, settings=settings)
+        return templates.TemplateResponse(request, name, context, status_code=status_code)
+
+    def redirect(url: str) -> RedirectResponse:
+        return RedirectResponse(url, status_code=303)
+
+    def api_user(request: Request) -> Any:
+        header = request.headers.get("authorization", "")
+        if not header.lower().startswith("bearer "):
+            raise HTTPException(401, "Thiếu khoá API: gửi kèm tiêu đề 'Authorization: Bearer <khoá>'.")
+        user = database.api_key_user(header[7:].strip())
+        if user is None:
+            raise HTTPException(401, "Khoá API không hợp lệ hoặc đã bị thu hồi.")
+        return user
+
+    templates.env.filters["json_vi"] = lambda value, indent=None: json.dumps(value, ensure_ascii=False, indent=indent)
+    templates.env.globals.update(
+        version=__version__, band_labels=BAND_LABELS, status_labels=service.STATUS_LABELS,
+        role_labels=storage.ROLE_LABELS, audit_labels=AUDIT_LABELS, pct=pct, vi_number=vi_number,
+        local_text=storage.local_text, time_frame_note=report.TIME_FRAME_NOTE, sources=content.SOURCES,
+    )
+
+    # --- Bảo mật cho mọi phản hồi -------------------------------------------------------
+    @app.middleware("http")
+    async def protect(request: Request, call_next: Any) -> Response:
+        request.state.csrf = request.cookies.get(CSRF_COOKIE) or security.new_token()
+        response = await call_next(request)
+        if CSRF_COOKIE not in request.cookies:
+            response.set_cookie(CSRF_COOKIE, request.state.csrf, httponly=True, samesite="strict",
+                                secure=settings.secure_cookies)
+        response.headers.setdefault("Content-Security-Policy", _CSP)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        if not request.url.path.startswith("/static"):
+            response.headers.setdefault("Cache-Control", "no-store")
+        return response
+
+    @app.exception_handler(LoginRequired)
+    async def to_login(request: Request, _: LoginRequired) -> Response:
+        target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+        return redirect(f"/dang-nhap?tiep={quote(target)}")
+
+    @app.exception_handler(PasswordChangeRequired)
+    async def to_password(request: Request, _: PasswordChangeRequired) -> Response:
+        return redirect("/tai-khoan?tb=doi-mat-khau")
+
+    @app.exception_handler(Forbidden)
+    async def forbidden(request: Request, _: Forbidden) -> Response:
+        return render(request, "error.html", 403, title="Không có quyền",
+                      message="Trang này chỉ dành cho tài khoản quản trị.")
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, error: HTTPException) -> Response:
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": error.detail}, status_code=error.status_code)
+        titles = {404: "Không tìm thấy trang", 400: "Yêu cầu không hợp lệ", 503: "Chưa sẵn sàng"}
+        message = error.detail if error.status_code != 404 else "Đường dẫn không đúng, hoặc dữ liệu đã bị xoá."
+        return render(request, "error.html", error.status_code, title=titles.get(error.status_code, "Có lỗi"),
+                      message=message)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request: Request, error: RequestValidationError) -> Response:
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": "Dữ liệu gửi lên không đúng dạng.", "errors": error.errors()}, 422)
+        return render(request, "error.html", 400, title="Yêu cầu không hợp lệ",
+                      message="Dữ liệu gửi lên không đúng dạng. Hãy quay lại và thử lại.")
+
+    # --- Trang giới thiệu và đăng nhập ---------------------------------------------------
+    @app.get("/", response_class=HTMLResponse)
+    def landing(request: Request) -> Response:
+        engine = get_engine()
+        with engine_lock:
+            if "showcase" not in state:
+                state["showcase"] = service.showcase(engine)
+        response = render(request, "landing.html", meta=engine.metadata,
+                          max_rows=batch.MAX_ROWS, show=state["showcase"], thresholds=engine.thresholds)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+    @app.get("/dang-nhap", response_class=HTMLResponse)
+    def login_page(request: Request, tiep: str = "") -> Response:
+        if current_user(request) is not None:
+            return redirect(_safe_next(tiep))
+        return render(request, "login.html", next=tiep, error="")
+
+    @app.post("/dang-nhap")
+    def login(request: Request, username: str = Form(""), password: str = Form(""), csrf: str = Form(""),
+              tiep: str = Form("")) -> Response:
+        check_csrf(request, csrf)
+        keys = (f"u:{username.strip().lower()}", f"ip:{client_ip(request)}")
+        if throttle.blocked(*keys):
+            return render(request, "login.html", 429, next=tiep,
+                          error="Đăng nhập sai quá nhiều lần. Hãy đợi 5 phút rồi thử lại.")
+        user = database.user_by_name(username)
+        if user is None or not user["active"] or not security.verify_password(password, user["password_hash"]):
+            throttle.fail(*keys)
+            log(request, user, "dang_nhap_sai", f"tên đăng nhập: {username.strip()[:60]}")
+            return render(request, "login.html", 401, next=tiep,
+                          error="Tên đăng nhập hoặc mật khẩu không đúng (hoặc tài khoản đã bị khoá).")
+        throttle.reset(*keys)
+        token = database.open_session(user["id"])
+        log(request, user, "dang_nhap")
+        response = redirect("/tai-khoan?tb=doi-mat-khau" if user["must_change_password"] else _safe_next(tiep))
+        response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="lax", secure=settings.secure_cookies,
+                            max_age=storage.SESSION_HOURS * 3600)
+        return response
+
+    @app.post("/dang-xuat")
+    def logout(request: Request, csrf: str = Form("")) -> Response:
+        check_csrf(request, csrf)
+        token = request.cookies.get(SESSION_COOKIE)
+        if token:
+            log(request, database.session_user(token), "dang_xuat")
+            database.close_session(token)
+        response = redirect("/dang-nhap?tb=da-dang-xuat")
+        response.delete_cookie(SESSION_COOKIE)
+        return response
+
+    # --- Tổng quan và đợt khám --------------------------------------------------------------
+    @app.get("/tong-quan", response_class=HTMLResponse)
+    def dashboard(request: Request, user: Any = Depends(require_user)) -> Response:
+        with database.connect() as conn:
+            campaigns = service.campaigns_overview(conn)
+        totals = {key: sum(item[key] for item in campaigns)
+                  for key in ("scored", "high", "moderate", "low", "flagged", "contacted", "examined")}
+        return render(request, "dashboard.html", campaigns=campaigns, totals=totals)
+
+    @app.get("/dot-kham/moi", response_class=HTMLResponse)
+    def new_campaign_page(request: Request, user: Any = Depends(require_user)) -> Response:
+        return render(request, "campaign_new.html", error="", form={}, guide=batch.column_guide().to_dict("records"),
+                      max_rows=batch.MAX_ROWS)
+
+    @app.post("/dot-kham/moi")
+    async def new_campaign(request: Request, user: Any = Depends(require_user), csrf: str = Form(""),
+                           name: str = Form(""), exam_date: str = Form(""), note: str = Form(""),
+                           file: UploadFile | None = File(None), demo: str = Form("")) -> Response:
+        check_csrf(request, csrf)
+        engine = get_engine()
+        if demo:
+            filename, data = service.demo_upload(engine)
+            name = name.strip() or "Đợt thử với 50 hồ sơ mẫu"
+        else:
+            filename = (file.filename or "") if file is not None else ""
+            data = await file.read(MAX_UPLOAD_BYTES + 1) if file is not None else b""
+        form = {"name": name, "exam_date": exam_date, "note": note}
+        try:
+            if len(data) > MAX_UPLOAD_BYTES:
+                raise service.ServiceError("Tệp lớn hơn 20 MB. Hãy tách danh sách thành nhiều tệp.")
+            campaign_id = service.import_campaign(database, engine, user=user, name=name, exam_date=exam_date,
+                                                  note=note, filename=filename, data=data)
+        except service.ServiceError as error:
+            return render(request, "campaign_new.html", 400, error=str(error), form=form,
+                          guide=batch.column_guide().to_dict("records"), max_rows=batch.MAX_ROWS)
+        log(request, user, "tao_dot_kham", f"đợt #{campaign_id}: {name.strip()} ({filename})")
+        return redirect(f"/dot-kham/{campaign_id}")
+
+    @app.get("/tep-mau.csv")
+    def template_file(user: Any = Depends(require_user)) -> Response:
+        frame = batch.template_frame().rename(columns={batch.ID_TEMPLATE_COLUMN: "Mã nhân viên"})
+        frame.insert(1, "Họ tên", ["Nguyễn Thị A", "Trần Văn B", "Lê Văn C"])
+        return Response(frame.to_csv(index=False).encode("utf-8-sig"), media_type="text/csv",
+                        headers={"Content-Disposition": 'attachment; filename="tep-mau-danh-sach.csv"'})
+
+    def load_campaign(conn: Any, campaign_id: int) -> Any:
+        row = service.campaign(conn, campaign_id)
+        if row is None:
+            raise HTTPException(404, "Không tìm thấy đợt khám.")
+        return row
+
+    @app.get("/dot-kham/{campaign_id}", response_class=HTMLResponse)
+    def campaign_page(request: Request, campaign_id: int, nhom: str = "", trang_thai: str = "", q: str = "",
+                      trang: int = 1, user: Any = Depends(require_user)) -> Response:
+        chosen = service.PeopleFilter(group=nhom, status=trang_thai, query=q[:80], page=max(1, trang))
+        with database.connect() as conn:
+            row = load_campaign(conn, campaign_id)
+            counts = service.stats(conn, campaign_id)
+            items, total = service.people(conn, campaign_id, chosen)
+        log(request, user, "xem_dot_kham", f"đợt #{campaign_id}, trang {chosen.page}")
+        pages = max(1, math.ceil(total / service.PER_PAGE))
+        return render(request, "campaign.html", campaign=row, counts=counts, people=items, total=total,
+                      filter=chosen, pages=pages,
+                      bands=service.band_summary(counts), errors=counts["total"] - counts["scored"])
+
+    @app.post("/dot-kham/{campaign_id}/trang-thai")
+    def bulk_status(request: Request, campaign_id: int, user: Any = Depends(require_user), csrf: str = Form(""),
+                    ids: list[int] = Form([]), status: str = Form(""), tiep: str = Form("")) -> Response:
+        check_csrf(request, csrf)
+        with database.connect() as conn:
+            load_campaign(conn, campaign_id)
+            try:
+                changed = service.set_status(conn, campaign_id, ids, status, user)
+            except service.ServiceError as error:
+                raise HTTPException(400, str(error)) from error
+        log(request, user, "cap_nhat_trang_thai",
+            f"đợt #{campaign_id}: {changed} người -> {service.STATUS_LABELS[status]}")
+        back = _safe_next(tiep) if tiep.startswith(f"/dot-kham/{campaign_id}") else f"/dot-kham/{campaign_id}"
+        return redirect(back + ("&" if "?" in back else "?") + "tb=cap-nhat")
+
+    @app.get("/dot-kham/{campaign_id}/tai-ve")
+    def download(request: Request, campaign_id: int, dinh_dang: str = "xlsx", pham_vi: str = "tat-ca",
+                 user: Any = Depends(require_user)) -> Response:
+        fmt = "csv" if dinh_dang == "csv" else "xlsx"
+        only_flagged = pham_vi == "moi-kham"
+        with database.connect() as conn:
+            load_campaign(conn, campaign_id)
+            data = service.export_bytes(conn, campaign_id, get_engine(), fmt, only_flagged)
+        log(request, user, "tai_ve", f"đợt #{campaign_id}: {'danh sách mời khám' if only_flagged else 'tất cả'} ({fmt})")
+        stem = f"dot-kham-{campaign_id}-{'moi-kham' if only_flagged else 'ket-qua'}"
+        media = "text/csv" if fmt == "csv" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        return Response(data, media_type=media, headers={"Content-Disposition": f'attachment; filename="{stem}.{fmt}"'})
+
+    @app.get("/dot-kham/{campaign_id}/xoa", response_class=HTMLResponse)
+    def delete_page(request: Request, campaign_id: int, user: Any = Depends(require_admin)) -> Response:
+        with database.connect() as conn:
+            row = load_campaign(conn, campaign_id)
+            counts = service.stats(conn, campaign_id)
+        return render(request, "campaign_delete.html", campaign=row, counts=counts)
+
+    @app.post("/dot-kham/{campaign_id}/xoa")
+    def delete(request: Request, campaign_id: int, user: Any = Depends(require_admin), csrf: str = Form(""),
+               confirm_name: str = Form("")) -> Response:
+        check_csrf(request, csrf)
+        with database.connect() as conn:
+            row = load_campaign(conn, campaign_id)
+            if confirm_name.strip() != row["name"]:
+                counts = service.stats(conn, campaign_id)
+                return render(request, "campaign_delete.html", 400, campaign=row, counts=counts,
+                              error="Tên gõ lại chưa khớp với tên đợt khám. Chưa xoá gì.")
+            service.delete_campaign(conn, campaign_id)
+        log(request, user, "xoa_dot_kham", f"đợt #{campaign_id}: {row['name']}")
+        return redirect("/tong-quan?tb=da-xoa")
+
+    # --- Một người trong đợt khám ---------------------------------------------------------
+    def load_person(conn: Any, person_id: int) -> dict[str, Any]:
+        item = service.person(conn, person_id)
+        if item is None:
+            raise HTTPException(404, "Không tìm thấy người này.")
+        return item
+
+    @app.get("/nguoi/{person_id}", response_class=HTMLResponse)
+    def person_page(request: Request, person_id: int, user: Any = Depends(require_user)) -> Response:
+        with database.connect() as conn:
+            item = load_person(conn, person_id)
+            row = load_campaign(conn, item["campaign_id"])
+            updater = database.user(item["updated_by"]) if item["updated_by"] else None
+        log(request, user, "xem_nguoi", f"đợt #{row['id']}, dòng {item['row_no']}")
+        values = []
+        if item["ok"]:
+            profile = service.profile_for_model(item["profile"])
+            values = [(FEATURES[name].label, format_value(name, profile[name])) for name in FEATURE_NAMES]
+        return render(request, "person.html", person=item, campaign=row, values=values, updater=updater)
+
+    @app.post("/nguoi/{person_id}")
+    def person_update(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""),
+                      status: str = Form(""), follow_note: str = Form("")) -> Response:
+        check_csrf(request, csrf)
+        with database.connect() as conn:
+            item = load_person(conn, person_id)
+            try:
+                service.set_status(conn, item["campaign_id"], [person_id], status, user, note=follow_note)
+            except service.ServiceError as error:
+                raise HTTPException(400, str(error)) from error
+        log(request, user, "cap_nhat_trang_thai",
+            f"đợt #{item['campaign_id']}, dòng {item['row_no']} -> {service.STATUS_LABELS[status]}")
+        return redirect(f"/nguoi/{person_id}?tb=da-luu")
+
+    def report_response(engine: PredictionEngine, profile: dict[str, Any], label: str) -> Response:
+        html = report.build_report(engine, profile, label=label).to_html()
+        return HTMLResponse(html, headers={"Content-Security-Policy": _REPORT_CSP})
+
+    @app.get("/nguoi/{person_id}/bao-cao")
+    def person_report(request: Request, person_id: int, user: Any = Depends(require_user)) -> Response:
+        with database.connect() as conn:
+            item = load_person(conn, person_id)
+        if not item["ok"]:
+            raise HTTPException(400, "Dòng này không chấm được nên không có báo cáo.")
+        log(request, user, "bao_cao", f"đợt #{item['campaign_id']}, dòng {item['row_no']}")
+        return report_response(get_engine(), service.profile_for_model(item["profile"]), item["label"])
+
+    # --- Chấm một người (không lưu) -----------------------------------------------------------
+    def quick_fields() -> list[tuple[str, list[Any]]]:
+        return [(group, features_in_group(group))
+                for group in (GROUP_BASIC, GROUP_CONDITIONS, GROUP_VITALS, GROUP_LIFESTYLE)]
+
+    @app.get("/cham-nhanh", response_class=HTMLResponse)
+    def quick_page(request: Request, user: Any = Depends(require_user)) -> Response:
+        defaults = {name: feature.default for name, feature in FEATURES.items()}
+        return render(request, "quick.html", groups=quick_fields(), form=defaults, error="", result=None)
+
+    @app.post("/cham-nhanh", response_class=HTMLResponse)
+    async def quick_score(request: Request, user: Any = Depends(require_user)) -> Response:
+        form = dict(await request.form())
+        check_csrf(request, str(form.get("csrf", "")))
+        engine = get_engine()
+        try:
+            profile = service.parse_form_profile(form)
+        except service.ServiceError as error:
+            return render(request, "quick.html", 400, groups=quick_fields(), form=form, error=str(error), result=None)
+        if form.get("action") == "report":
+            log(request, user, "bao_cao", "chấm một người")
+            return report_response(engine, profile, str(form.get("label", ""))[:80])
+        assessment, explanation = engine.assess(profile), engine.explain(profile)
+        log(request, user, "cham_mot_nguoi")
+        result = {
+            "assessment": assessment,
+            "lines": [line.replace("**", "") for line in plain_language(explanation)],
+            "increasing": explanation.increasing[:3],
+            "decreasing": explanation.decreasing[:3],
+            "glucose_mg": profile["avg_glucose_level"],
+        }
+        return render(request, "quick.html", groups=quick_fields(), form=form, error="", result=result)
+
+    # --- Tài khoản và khoá API ------------------------------------------------------------------
+    @app.get("/tai-khoan", response_class=HTMLResponse)
+    def account(request: Request, user: Any = Depends(require_user)) -> Response:
+        return render(request, "account.html", keys=database.api_keys(user["id"]), new_key="", error="")
+
+    @app.post("/tai-khoan/mat-khau", response_class=HTMLResponse)
+    def change_password(request: Request, user: Any = Depends(require_user), csrf: str = Form(""),
+                        current: str = Form(""), new: str = Form(""), again: str = Form("")) -> Response:
+        check_csrf(request, csrf)
+        error = ""
+        if not security.verify_password(current, user["password_hash"]):
+            error = "Mật khẩu hiện tại không đúng."
+        elif new != again:
+            error = "Hai lần gõ mật khẩu mới không khớp."
+        elif new == current:
+            error = "Mật khẩu mới phải khác mật khẩu hiện tại."
+        else:
+            error = security.password_problem(new)
+        if error:
+            return render(request, "account.html", 400, keys=database.api_keys(user["id"]), new_key="", error=error)
+        database.set_password(user["id"], new, must_change=False)
+        log(request, user, "doi_mat_khau")
+        token = database.open_session(user["id"])
+        response = redirect("/tong-quan?tb=mat-khau")
+        response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="lax", secure=settings.secure_cookies,
+                            max_age=storage.SESSION_HOURS * 3600)
+        return response
+
+    @app.post("/tai-khoan/khoa-api", response_class=HTMLResponse)
+    def create_key(request: Request, user: Any = Depends(require_user), csrf: str = Form(""),
+                   label: str = Form("")) -> Response:
+        check_csrf(request, csrf)
+        key = database.create_api_key(user["id"], label[:60])
+        log(request, user, "tao_khoa_api", label[:60])
+        return render(request, "account.html", keys=database.api_keys(user["id"]), new_key=key, error="")
+
+    @app.post("/tai-khoan/khoa-api/{key_id}/thu-hoi")
+    def revoke_key(request: Request, key_id: int, user: Any = Depends(require_user), csrf: str = Form("")) -> Response:
+        check_csrf(request, csrf)
+        if database.revoke_api_key(user["id"], key_id):
+            log(request, user, "thu_hoi_khoa_api", f"khoá #{key_id}")
+        return redirect("/tai-khoan?tb=thu-hoi")
+
+    @app.get("/tai-lieu-api", response_class=HTMLResponse)
+    def api_docs(request: Request, user: Any = Depends(require_user)) -> Response:
+        sample = service.score_profiles(get_engine(), [_EXAMPLE], explain=True)[0]   # kết quả thật, không gõ tay
+        return render(request, "api.html", example=_EXAMPLE, sample=sample, statuses=service.STATUS_LABELS,
+                      max_profiles=service.MAX_API_PROFILES, base_url=str(request.base_url).rstrip("/"))
+
+    # --- Quản trị -------------------------------------------------------------------------------
+    @app.get("/quan-tri/nguoi-dung", response_class=HTMLResponse)
+    def users_page(request: Request, user: Any = Depends(require_admin)) -> Response:
+        return render(request, "users.html", users=database.users(), created=None, error="")
+
+    @app.post("/quan-tri/nguoi-dung", response_class=HTMLResponse)
+    def create_user(request: Request, user: Any = Depends(require_admin), csrf: str = Form(""),
+                    username: str = Form(""), full_name: str = Form(""), role: str = Form("staff")) -> Response:
+        check_csrf(request, csrf)
+        username, full_name = username.strip(), full_name.strip()
+        error = ""
+        if not username or not full_name:
+            error = "Hãy điền cả tên đăng nhập và họ tên."
+        elif not all(ch.isalnum() or ch in "._-" for ch in username) or len(username) > 40:
+            error = "Tên đăng nhập chỉ gồm chữ không dấu, số và các dấu . _ -, tối đa 40 ký tự."
+        elif database.user_by_name(username) is not None:
+            error = f"Tên đăng nhập \"{username}\" đã có người dùng."
+        elif role not in storage.ROLE_LABELS:
+            error = "Vai trò không hợp lệ."
+        if error:
+            return render(request, "users.html", 400, users=database.users(), created=None, error=error)
+        password = security.temporary_password()
+        database.create_user(username, full_name, role, password, must_change=True)
+        log(request, user, "tao_tai_khoan", f"{username} ({storage.ROLE_LABELS[role]})")
+        return render(request, "users.html", users=database.users(),
+                      created={"username": username, "password": password, "reset": False}, error="")
+
+    @app.post("/quan-tri/nguoi-dung/{user_id}/khoa", response_class=HTMLResponse)
+    def toggle_user(request: Request, user_id: int, user: Any = Depends(require_admin), csrf: str = Form("")) -> Response:
+        check_csrf(request, csrf)
+        target = database.user(user_id)
+        if target is None:
+            raise HTTPException(404, "Không tìm thấy tài khoản.")
+        if target["id"] == user["id"]:
+            return render(request, "users.html", 400, users=database.users(), created=None,
+                          error="Không tự khoá tài khoản của chính mình.")
+        if target["active"] and target["role"] == storage.ROLE_ADMIN and database.active_admins() <= 1:
+            return render(request, "users.html", 400, users=database.users(), created=None,
+                          error="Phải còn ít nhất một tài khoản quản trị đang hoạt động.")
+        database.set_active(user_id, not target["active"])
+        log(request, user, "khoa_tai_khoan" if target["active"] else "mo_khoa_tai_khoan", target["username"])
+        return redirect("/quan-tri/nguoi-dung?tb=da-luu")
+
+    @app.post("/quan-tri/nguoi-dung/{user_id}/dat-lai", response_class=HTMLResponse)
+    def reset_user(request: Request, user_id: int, user: Any = Depends(require_admin), csrf: str = Form("")) -> Response:
+        check_csrf(request, csrf)
+        target = database.user(user_id)
+        if target is None:
+            raise HTTPException(404, "Không tìm thấy tài khoản.")
+        password = security.temporary_password()
+        database.set_password(user_id, password, must_change=True)
+        log(request, user, "dat_lai_mat_khau", target["username"])
+        return render(request, "users.html", users=database.users(),
+                      created={"username": target["username"], "password": password, "reset": True}, error="")
+
+    @app.get("/quan-tri/nhat-ky", response_class=HTMLResponse)
+    def audit_page(request: Request, trang: int = 1, user: Any = Depends(require_admin)) -> Response:
+        page = max(1, trang)
+        rows, total = database.audit(AUDIT_PER_PAGE, (page - 1) * AUDIT_PER_PAGE)
+        return render(request, "audit.html", rows=rows, page=page,
+                      pages=max(1, math.ceil(total / AUDIT_PER_PAGE)), total=total)
+
+    # --- API JSON ----------------------------------------------------------------------------------
+    @app.get("/api/v1/health", tags=["Hệ thống"], summary="Máy chủ và mô hình đang chạy")
+    def health() -> dict[str, Any]:
+        meta = get_engine().metadata
+        return {"status": "ok", "version": __version__, "model": meta.get("model_label"),
+                "trained_on": meta.get("trained_on")}
+
+    @app.post("/api/v1/score", tags=["Chấm điểm"], summary="Chấm một hoặc nhiều hồ sơ (không lưu)")
+    def api_score(request: Request, body: ScoreRequest, user: Any = Depends(api_user)) -> dict[str, Any]:
+        try:
+            results = service.score_profiles(get_engine(), body.profiles, body.explain)
+        except service.ServiceError as error:
+            raise HTTPException(400, str(error)) from error
+        log(request, user, "api_cham", f"{len(results)} hồ sơ")
+        return {"results": results, "time_frame_note": report.TIME_FRAME_NOTE, "disclaimer": batch.DISCLAIMER}
+
+    @app.get("/api/v1/campaigns", tags=["Đợt khám"], summary="Danh sách đợt khám và số liệu tổng hợp")
+    def api_campaigns(request: Request, user: Any = Depends(api_user)) -> dict[str, Any]:
+        with database.connect() as conn:
+            items = service.campaigns_overview(conn)
+        log(request, user, "api_doc", "danh sách đợt khám")
+        keys = ("id", "name", "exam_date", "created_at", "total", "scored", "high", "moderate", "low",
+                "flagged", "contacted", "examined")
+        return {"campaigns": [{key: item[key] for key in keys} for item in items]}
+
+    @app.get("/api/v1/campaigns/{campaign_id}/people", tags=["Đợt khám"],
+             summary="Người trong một đợt khám, nguy cơ cao nhất trước")
+    def api_people(request: Request, campaign_id: int, flagged_only: bool = False, status: str = "",
+                   page: int = 1, user: Any = Depends(api_user)) -> dict[str, Any]:
+        chosen = service.PeopleFilter(group="flagged" if flagged_only else "", status=status, page=max(1, page))
+        with database.connect() as conn:
+            if service.campaign(conn, campaign_id) is None:
+                raise HTTPException(404, "Không tìm thấy đợt khám.")
+            items, total = service.people(conn, campaign_id, chosen)
+        log(request, user, "api_doc", f"đợt #{campaign_id}, trang {chosen.page}")
+        keys = ("id", "rank", "row_no", "code", "name", "ok", "risk", "band", "band_label", "flagged",
+                "top_increase", "top_decrease", "status", "status_label", "follow_note", "row_note")
+        return {"total": total, "page": chosen.page, "per_page": service.PER_PAGE,
+                "people": [{key: item[key] for key in keys} for item in items]}
+
+    @app.patch("/api/v1/people/{person_id}", tags=["Đợt khám"], summary="Cập nhật trạng thái theo dõi một người")
+    def api_update(request: Request, person_id: int, body: StatusUpdate, user: Any = Depends(api_user)) -> dict[str, Any]:
+        with database.connect() as conn:
+            item = service.person(conn, person_id)
+            if item is None:
+                raise HTTPException(404, "Không tìm thấy người này.")
+            try:
+                service.set_status(conn, item["campaign_id"], [person_id], body.status, user, note=body.note)
+            except service.ServiceError as error:
+                raise HTTPException(400, str(error)) from error
+            item = service.person(conn, person_id)
+        log(request, user, "api_cap_nhat", f"đợt #{item['campaign_id']}, dòng {item['row_no']} -> {item['status_label']}")
+        return {"id": person_id, "status": item["status"], "status_label": item["status_label"],
+                "follow_note": item["follow_note"]}
+
+    return app
+
+
+def _safe_next(target: str) -> str:
+    """Chỉ cho chuyển tiếp tới đường dẫn nội bộ (chống chuyển hướng ra trang lạ)."""
+    if target.startswith("/") and not target.startswith("//") and "\\" not in target:
+        return target
+    return "/tong-quan"

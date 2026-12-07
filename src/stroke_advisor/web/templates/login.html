@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập{% endblock %}
+{% block shell %}
+<div class="auth">
+  <aside class="auth__side">
+    <a class="brand" href="/"><span class="brand__mark" aria-hidden="true">S</span>Stroke Risk Explainer</a>
+    <h2>Xếp danh sách sau khám định kỳ theo nguy cơ đột quỵ, mời khám đúng người trước.</h2>
+    <ul>
+      <li><strong>Đầu vào:</strong> tệp CSV hoặc Excel, 10 thông tin có sẵn sau khám định kỳ.</li>
+      <li><strong>Đầu ra:</strong> nguy cơ của từng người, nhóm Cao, Cần lưu ý, Thấp và yếu tố đóng góp.</li>
+      <li><strong>Dùng để:</strong> lập danh sách mời khám chuyên sâu và theo dõi đến khi khám xong.</li>
+    </ul>
+  </aside>
+  <main class="auth__main" id="noi-dung">
+    <div class="auth__card">
+      <div class="stack-sm">
+        <h1>Đăng nhập</h1>
+        <p class="muted">Tài khoản do quản trị viên của công ty cấp.</p>
+      </div>
+      {% if notice %}<p class="notice notice--ok" role="status">{{ notice }}</p>{% endif %}
+      {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
+      <form class="form" method="post" action="/dang-nhap">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="tiep" value="{{ next }}">
+        <div class="field">
+          <label for="username">Tên đăng nhập</label>
+          <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+        </div>
+        <div class="field">
+          <label for="password">Mật khẩu</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn--primary" type="submit">Đăng nhập</button>
+      </form>
+      <p class="small muted">Quên mật khẩu: nhờ quản trị viên đặt lại. Sai 5 lần liên tiếp thì tài khoản bị tạm chặn 5 phút.</p>
+      <p class="small"><a href="/">Giới thiệu phần mềm</a></p>
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -1,7 +1,7 @@
 # Phụ thuộc của Stroke Risk Explainer - đồng bộ với pyproject.toml.
 #
 #   pip install -r requirements.txt        # cài thư viện + gói stroke_advisor (chế độ editable)
-#   pip install -e ".[dev]"                # tương đương, kèm công cụ kiểm thử và notebook
+#   pip install -e ".[web,dev]"            # tương đương, kèm web doanh nghiệp, kiểm thử và notebook
 #
 pandas>=2.2
 numpy>=1.26
@@ -20,8 +20,15 @@ anthropic>=1.0
 joblib>=1.3
 openpyxl>=3.1                # đọc/ghi tệp Excel cho tính năng chấm điểm hàng loạt
 
+# Web cho doanh nghiệp (src/stroke_advisor/web): python -m stroke_advisor.web serve
+fastapi>=0.110
+uvicorn>=0.29
+jinja2>=3.1
+python-multipart>=0.0.9
+
 # Kiểm thử và notebook
 pytest>=8
+httpx>=0.27                  # TestClient của FastAPI trong tests/test_web.py
 nbformat>=5
 nbconvert>=7
 ipykernel>=6

@@ -1,0 +1,24 @@
+# Web doanh nghiệp của Stroke Risk Explainer.
+#
+#   docker compose up -d --build                     # build và chạy, mở http://localhost:8000
+#   docker compose run --rm web python -m stroke_advisor.web create-admin --username quantri --full-name "Quản trị"
+#   docker compose logs -f web                        # xem nhật ký máy chủ
+#
+# Sao lưu: dữ liệu nằm trong volume stroke-data (một tệp SQLite, stroke_web.db).
+#   docker compose run --rm -v "${PWD}:/sao-luu" web cp /app/instance/stroke_web.db /sao-luu/
+services:
+  web:
+    build: .
+    image: stroke-risk-explainer-web
+    # Chỉ máy chủ này nghe cổng 8000. Mở cho mạng nội bộ qua một reverse proxy có HTTPS (nginx, IIS, Caddy).
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - stroke-data:/app/instance
+    environment:
+      STROKE_WEB_SECURE_COOKIES: "0"   # đặt "1" khi trang chạy sau HTTPS
+      STROKE_WEB_WEBFONTS: "1"         # đặt "0" nếu máy chủ không ra Internet: trang dùng phông hệ thống
+    restart: unless-stopped
+
+volumes:
+  stroke-data:

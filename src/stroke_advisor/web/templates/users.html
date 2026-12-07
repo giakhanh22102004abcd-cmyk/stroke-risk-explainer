@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Người dùng{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Người dùng</h1>
+    <p class="muted">Quản trị tạo tài khoản, khoá tài khoản và đặt lại mật khẩu. Nhân viên y tế, nhân sự xem và cập nhật đợt khám, không quản lý người dùng hay xoá đợt khám.</p>
+  </div>
+</div>
+
+{% if created %}
+<div class="notice notice--ok stack-sm" role="status">
+  <strong>{% if created['reset'] %}Đã đặt lại mật khẩu cho{% else %}Đã tạo tài khoản{% endif %} <code>{{ created['username'] }}</code>.</strong>
+  <span>Mật khẩu tạm (chỉ hiện một lần; người dùng phải đổi ở lần đăng nhập đầu):</span>
+  <span class="secret" id="temp-password">{{ created['password'] }}</span>
+  <div><button class="btn btn--secondary btn--sm" type="button" data-copy="temp-password">Chép mật khẩu</button></div>
+  <span class="small">Gửi mật khẩu cho người dùng qua kênh riêng (gặp trực tiếp, tin nhắn nội bộ), không gửi chung với tên đăng nhập.</span>
+</div>
+{% endif %}
+{% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
+
+<div class="cols">
+  <section class="box box--flush" aria-labelledby="ds">
+    <div class="box" style="border:0;padding-bottom:0"><h2 id="ds">Tài khoản</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Đăng nhập lần cuối</th><th></th></tr></thead>
+        <tbody>
+          {% for item in users %}
+          <tr{% if not item['active'] %} class="is-error"{% endif %}>
+            <td><strong>{{ item['full_name'] }}</strong><div class="small muted"><code>{{ item['username'] }}</code>{% if not item['active'] %} · đã khoá{% elif item['must_change_password'] %} · chưa đổi mật khẩu tạm{% endif %}</div></td>
+            <td class="nowrap">{{ role_labels[item['role']] }}</td>
+            <td class="small nowrap">{{ local_text(item['last_login_at']) or 'Chưa đăng nhập' }}</td>
+            <td>
+              {% if item['id'] != user['id'] %}
+              <div class="actions">
+                <form method="post" action="/quan-tri/nguoi-dung/{{ item['id'] }}/khoa"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn--secondary btn--sm" type="submit">{% if item['active'] %}Khoá{% else %}Mở khoá{% endif %}</button></form>
+                {% if item['active'] %}<form method="post" action="/quan-tri/nguoi-dung/{{ item['id'] }}/dat-lai"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn--quiet btn--sm" type="submit">Đặt lại mật khẩu</button></form>{% endif %}
+              </div>
+              {% else %}<span class="small muted">Bạn</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="box" aria-labelledby="tao">
+    <h2 id="tao">Tạo tài khoản</h2>
+    <form class="form" method="post" action="/quan-tri/nguoi-dung">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="field"><label for="full_name">Họ tên</label><input id="full_name" name="full_name" type="text" maxlength="80" autocomplete="off" required></div>
+      <div class="field"><label for="username">Tên đăng nhập</label><input id="username" name="username" type="text" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" pattern="[A-Za-z0-9._\-]+" required><span class="field__hint">Chữ không dấu, số và các dấu . _ -</span></div>
+      <fieldset>
+        <legend>Vai trò</legend>
+        <div class="choice">
+          <label><input type="radio" name="role" value="staff" checked>{{ role_labels['staff'] }}</label>
+          <label><input type="radio" name="role" value="admin">{{ role_labels['admin'] }}</label>
+        </div>
+      </fieldset>
+      <div><button class="btn btn--primary" type="submit">Tạo tài khoản</button></div>
+    </form>
+    <p class="small muted">Phần mềm tạo một mật khẩu tạm ngẫu nhiên. Khoá một tài khoản sẽ đăng xuất người đó và thu hồi mọi khoá API của họ.</p>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Nhật ký truy cập{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Nhật ký truy cập</h1>
+    <p class="muted">Ai làm gì, lúc nào, từ địa chỉ nào. Nhật ký ghi hành động và đợt khám, không ghi dữ liệu sức khỏe. {{ total }} dòng.</p>
+  </div>
+</div>
+<section class="box box--flush" aria-label="Nhật ký">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Thời điểm</th><th>Người dùng</th><th>Hành động</th><th>Chi tiết</th><th>Địa chỉ</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="nowrap small">{{ local_text(row['at']) }}</td>
+          <td class="nowrap">{{ row['username'] or '—' }}</td>
+          <td class="nowrap">{{ audit_labels.get(row['action'], row['action']) }}</td>
+          <td class="small">{{ row['detail'] }}</td>
+          <td class="small muted nowrap">{{ row['ip'] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty"><p>Chưa có hoạt động nào.</p></div>{% endif %}
+  <div class="pager">
+    <span>Trang {{ page }} / {{ pages }}</span>
+    <span class="actions">
+      {% if page > 1 %}<a class="btn btn--secondary btn--sm" href="/quan-tri/nhat-ky?trang={{ page - 1 }}">Mới hơn</a>{% endif %}
+      {% if page < pages %}<a class="btn btn--secondary btn--sm" href="/quan-tri/nhat-ky?trang={{ page + 1 }}">Cũ hơn</a>{% endif %}
+    </span>
+  </div>
+</section>
+{% endblock %}

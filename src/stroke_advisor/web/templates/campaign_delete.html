@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Xoá {{ campaign['name'] }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / <a href="/dot-kham/{{ campaign['id'] }}">{{ campaign['name'] }}</a> / Xoá</p>
+    <h1>Xoá đợt khám</h1>
+  </div>
+</div>
+<section class="box" style="max-width:640px" aria-labelledby="xac-nhan">
+  <h2 id="xac-nhan">Xoá vĩnh viễn "{{ campaign['name'] }}"?</h2>
+  <p>Xoá {{ counts['total'] }} dòng, kết quả chấm và mọi trạng thái theo dõi của đợt này. <strong>Không khôi phục được.</strong> Nhật ký vẫn giữ dòng ghi việc xoá.</p>
+  <p class="muted small">Nên tải tệp Excel kết quả về trước nếu còn cần.</p>
+  {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
+  <form class="form" method="post" action="/dot-kham/{{ campaign['id'] }}/xoa">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="field">
+      <label for="confirm_name">Gõ lại tên đợt khám để xác nhận</label>
+      <input id="confirm_name" name="confirm_name" type="text" autocomplete="off" required>
+      <span class="field__hint">{{ campaign['name'] }}</span>
+    </div>
+    <div class="actions">
+      <button class="btn btn--danger" type="submit">Xoá vĩnh viễn đợt khám</button>
+      <a class="btn btn--secondary" href="/dot-kham/{{ campaign['id'] }}">Huỷ</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,252 @@
+"""Lưu trữ SQLite một tệp: đủ cho một công ty vài nghìn nhân viên, sao lưu bằng cách chép tệp.
+
+Mỗi yêu cầu mở một kết nối riêng (SQLite chế độ WAL cho phép đọc song song với một luồng ghi).
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+from . import security
+
+SESSION_HOURS = 10    # một ca làm việc; hết hạn thì đăng nhập lại
+
+ROLE_ADMIN, ROLE_STAFF = "admin", "staff"
+ROLE_LABELS = {ROLE_ADMIN: "Quản trị", ROLE_STAFF: "Nhân viên y tế, nhân sự"}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    full_name TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('admin', 'staff')),
+    password_hash TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1,
+    must_change_password INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    last_login_at TEXT
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS api_keys (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    label TEXT NOT NULL,
+    prefix TEXT NOT NULL,
+    key_hash TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL,
+    last_used_at TEXT,
+    revoked_at TEXT
+);
+CREATE TABLE IF NOT EXISTS campaigns (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    exam_date TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    source_name TEXT NOT NULL,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL,
+    n_total INTEGER NOT NULL,
+    n_scored INTEGER NOT NULL,
+    model_label TEXT NOT NULL,
+    trained_on TEXT NOT NULL,
+    threshold_screening REAL NOT NULL,
+    threshold_high REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS people (
+    id INTEGER PRIMARY KEY,
+    campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+    row_no INTEGER NOT NULL,
+    code TEXT NOT NULL DEFAULT '',
+    name TEXT NOT NULL DEFAULT '',
+    extra TEXT NOT NULL DEFAULT '{}',
+    profile TEXT NOT NULL,
+    ok INTEGER NOT NULL,
+    risk REAL,
+    band TEXT,
+    flagged INTEGER,
+    percentile REAL,
+    top_increase TEXT NOT NULL DEFAULT '',
+    top_decrease TEXT NOT NULL DEFAULT '',
+    row_note TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'chua_lien_he',
+    follow_note TEXT NOT NULL DEFAULT '',
+    updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS people_by_campaign ON people(campaign_id, risk DESC);
+CREATE TABLE IF NOT EXISTS audit (
+    id INTEGER PRIMARY KEY,
+    at TEXT NOT NULL,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    username TEXT NOT NULL DEFAULT '',
+    action TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    ip TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS audit_by_time ON audit(at DESC);
+"""
+
+
+def now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def stamp(moment: datetime | None = None) -> str:
+    return (moment or now()).isoformat(timespec="seconds")
+
+
+def local_text(value: str | None, with_time: bool = True) -> str:
+    """'2026-12-07T08:05:00+00:00' -> '07/12/2026 15:05' theo giờ của máy chủ."""
+    if not value:
+        return ""
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError:
+        return value
+    if moment.tzinfo is not None:
+        moment = moment.astimezone()
+    return moment.strftime("%d/%m/%Y %H:%M" if with_time else "%d/%m/%Y")
+
+
+class Database:
+    def __init__(self, path: str | Path) -> None:
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.connect() as conn:
+            conn.execute("PRAGMA journal_mode = WAL")
+            conn.executescript(SCHEMA)
+
+    @contextmanager
+    def connect(self) -> Iterator[sqlite3.Connection]:
+        conn = sqlite3.connect(self.path, timeout=15)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        try:
+            yield conn
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    # --- Tài khoản --------------------------------------------------------------
+    def create_user(self, username: str, full_name: str, role: str, password: str,
+                    must_change: bool = True) -> int:
+        if role not in ROLE_LABELS:
+            raise ValueError(f"Vai trò không hợp lệ: {role}")
+        with self.connect() as conn:
+            cursor = conn.execute(
+                "INSERT INTO users (username, full_name, role, password_hash, must_change_password, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (username.strip(), full_name.strip(), role, security.hash_password(password),
+                 int(must_change), stamp()),
+            )
+            return int(cursor.lastrowid)
+
+    def user_by_name(self, username: str) -> sqlite3.Row | None:
+        with self.connect() as conn:
+            return conn.execute("SELECT * FROM users WHERE username = ?", (username.strip(),)).fetchone()
+
+    def user(self, user_id: int) -> sqlite3.Row | None:
+        with self.connect() as conn:
+            return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+    def users(self) -> list[sqlite3.Row]:
+        with self.connect() as conn:
+            return conn.execute("SELECT * FROM users ORDER BY active DESC, role, username").fetchall()
+
+    def set_password(self, user_id: int, password: str, must_change: bool) -> None:
+        with self.connect() as conn:
+            conn.execute("UPDATE users SET password_hash = ?, must_change_password = ? WHERE id = ?",
+                         (security.hash_password(password), int(must_change), user_id))
+            conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+
+    def set_active(self, user_id: int, active: bool) -> None:
+        with self.connect() as conn:
+            conn.execute("UPDATE users SET active = ? WHERE id = ?", (int(active), user_id))
+            if not active:
+                conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+                conn.execute("UPDATE api_keys SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL",
+                             (stamp(), user_id))
+
+    def active_admins(self) -> int:
+        with self.connect() as conn:
+            return int(conn.execute("SELECT COUNT(*) FROM users WHERE role = 'admin' AND active = 1").fetchone()[0])
+
+    # --- Phiên đăng nhập --------------------------------------------------------
+    def open_session(self, user_id: int) -> str:
+        token = security.new_token()
+        with self.connect() as conn:
+            conn.execute("DELETE FROM sessions WHERE expires_at < ?", (stamp(),))
+            conn.execute("INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+                         (security.digest(token), user_id, stamp(), stamp(now() + timedelta(hours=SESSION_HOURS))))
+            conn.execute("UPDATE users SET last_login_at = ? WHERE id = ?", (stamp(), user_id))
+        return token
+
+    def session_user(self, token: str) -> sqlite3.Row | None:
+        with self.connect() as conn:
+            return conn.execute(
+                "SELECT users.* FROM sessions JOIN users ON users.id = sessions.user_id"
+                " WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.active = 1",
+                (security.digest(token), stamp()),
+            ).fetchone()
+
+    def close_session(self, token: str) -> None:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM sessions WHERE token_hash = ?", (security.digest(token),))
+
+    # --- Khoá API ---------------------------------------------------------------
+    def create_api_key(self, user_id: int, label: str) -> str:
+        key = security.new_api_key()
+        with self.connect() as conn:
+            conn.execute("INSERT INTO api_keys (user_id, label, prefix, key_hash, created_at) VALUES (?, ?, ?, ?, ?)",
+                         (user_id, label.strip() or "Khoá API", key[:10], security.digest(key), stamp()))
+        return key
+
+    def api_keys(self, user_id: int) -> list[sqlite3.Row]:
+        with self.connect() as conn:
+            return conn.execute("SELECT * FROM api_keys WHERE user_id = ? ORDER BY revoked_at IS NOT NULL, id DESC",
+                                (user_id,)).fetchall()
+
+    def revoke_api_key(self, user_id: int, key_id: int) -> bool:
+        with self.connect() as conn:
+            cursor = conn.execute("UPDATE api_keys SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL",
+                                  (stamp(), key_id, user_id))
+            return cursor.rowcount > 0
+
+    def api_key_user(self, key: str) -> sqlite3.Row | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT users.*, api_keys.id AS key_id FROM api_keys JOIN users ON users.id = api_keys.user_id"
+                " WHERE api_keys.key_hash = ? AND api_keys.revoked_at IS NULL AND users.active = 1",
+                (security.digest(key),),
+            ).fetchone()
+            if row is not None:
+                conn.execute("UPDATE api_keys SET last_used_at = ? WHERE id = ?", (stamp(), row["key_id"]))
+            return row
+
+    # --- Nhật ký truy cập -------------------------------------------------------
+    def log(self, user: Any, action: str, detail: str = "", ip: str = "") -> None:
+        """Ghi một dòng nhật ký: ai, lúc nào, làm gì với dữ liệu nào (không ghi dữ liệu sức khỏe)."""
+        user_id = user["id"] if user is not None else None
+        username = user["username"] if user is not None else ""
+        with self.connect() as conn:
+            conn.execute("INSERT INTO audit (at, user_id, username, action, detail, ip) VALUES (?, ?, ?, ?, ?, ?)",
+                         (stamp(), user_id, username, action, detail[:500], ip[:64]))
+
+    def audit(self, limit: int, offset: int = 0) -> tuple[list[sqlite3.Row], int]:
+        with self.connect() as conn:
+            total = int(conn.execute("SELECT COUNT(*) FROM audit").fetchone()[0])
+            rows = conn.execute("SELECT * FROM audit ORDER BY id DESC LIMIT ? OFFSET ?", (limit, offset)).fetchall()
+            return rows, total

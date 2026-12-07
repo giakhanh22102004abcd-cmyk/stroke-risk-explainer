@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Chấm một người{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Chấm một người</h1>
+    <p class="muted">Dùng khi có một hồ sơ lẻ (nhân viên mới, khám bổ sung). Kết quả không được lưu; nhật ký chỉ ghi là đã có một lần chấm.</p>
+  </div>
+</div>
+
+<div class="cols">
+  <section class="box" aria-labelledby="nhap">
+    <h2 id="nhap">10 thông tin từ phiếu khám</h2>
+    {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
+    <form class="form" method="post" action="/cham-nhanh">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      {% for group, features in groups %}
+      <fieldset>
+        <legend>{{ group }}</legend>
+        <div class="form-row">
+          {% for feature in features %}
+          {% set current = form.get(feature.name, '') %}
+          <div class="field">
+            {% if feature.kind == 'numeric' %}
+            <label for="f-{{ feature.name }}">{{ feature.label }}{% if feature.unit and feature.name != 'avg_glucose_level' %} ({{ feature.unit }}){% endif %}</label>
+            <input id="f-{{ feature.name }}" name="{{ feature.name }}" type="text" inputmode="decimal" autocomplete="off" value="{{ '' if current is none else (current|string).replace('.', ',') if current is number else current }}" {% if not feature.nullable %}required{% endif %}>
+            {% if feature.name == 'avg_glucose_level' %}
+            <div class="choice" role="radiogroup" aria-label="Đơn vị đường huyết">
+              <label><input type="radio" name="glucose_unit" value="mg" {% if form.get('glucose_unit', 'mg') != 'mmol' %}checked{% endif %}>mg/dL</label>
+              <label><input type="radio" name="glucose_unit" value="mmol" {% if form.get('glucose_unit') == 'mmol' %}checked{% endif %}>mmol/L</label>
+            </div>
+            <span class="field__hint" data-glucose-hint data-mg="Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }} mg/dL. Đường huyết đói bình thường dưới 100." data-mmol="Từ 2,2 đến 22,2 mmol/L; phần mềm đổi sang mg/dL (nhân 18).">Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }} mg/dL.</span>
+            {% else %}
+            <span class="field__hint">Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }}{% if feature.nullable %}; có thể bỏ trống{% endif %}.</span>
+            {% endif %}
+            {% else %}
+            <label for="f-{{ feature.name }}">{{ feature.label }}</label>
+            <select id="f-{{ feature.name }}" name="{{ feature.name }}">
+              {% for value, label in feature.options.items() %}<option value="{{ value }}" {% if current|string == value|string %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endfor %}
+      <div class="field">
+        <label for="label">Tên hoặc mã ghi trên báo cáo</label>
+        <input id="label" name="label" type="text" maxlength="80" value="{{ form.get('label', '') }}" placeholder="Không bắt buộc">
+      </div>
+      <div class="actions">
+        <button class="btn btn--primary" type="submit" name="action" value="score">Chấm nguy cơ</button>
+        <button class="btn btn--secondary" type="submit" name="action" value="report" formtarget="_blank">Mở báo cáo in được</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="stack">
+    {% if result %}
+    {% set a = result['assessment'] %}
+    <section class="box" aria-labelledby="kq" aria-live="polite">
+      <div class="box__head"><h2 id="kq">Kết quả</h2><span class="chip chip--{{ a.band }}">Nhóm {{ a.band_label }}</span></div>
+      <span class="result-number">{{ pct(a.probability) }}</span>
+      <p class="muted">Cao hơn {{ vi_number(a.percentile, 0) }}% hồ sơ tham chiếu; gấp {{ vi_number(a.ratio_to_average, 1) }} lần mức trung bình ({{ pct(a.average_risk) }}). {% if a.flagged %}<strong>Vượt ngưỡng sàng lọc:</strong> nên mời khám chuyên sâu.{% else %}Dưới ngưỡng sàng lọc.{% endif %}</p>
+      {% if a.out_of_range %}<p class="notice notice--warn">Có giá trị nằm ngoài khoảng dữ liệu huấn luyện ({{ a.out_of_range|join(', ') }}): con số kém tin cậy hơn.</p>{% endif %}
+      {% if result['increasing'] %}
+      <h3>Đẩy nguy cơ lên</h3>
+      <ul class="factors factors--up">{% for c in result['increasing'] %}<li><span>{{ c.label }} ({{ c.value_text }})</span><b>+{{ vi_number(c.contribution * 100, 1) }} điểm %</b></li>{% endfor %}</ul>
+      {% endif %}
+      {% if result['decreasing'] %}
+      <h3>Kéo nguy cơ xuống</h3>
+      <ul class="factors factors--down">{% for c in result['decreasing'] %}<li><span>{{ c.label }} ({{ c.value_text }})</span><b>{{ vi_number(c.contribution * 100, 1) }} điểm %</b></li>{% endfor %}</ul>
+      {% endif %}
+      {% if result['lines'] %}<div class="stack-sm small">{% for line in result['lines'] %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+      <p class="small muted">Đường huyết dùng để tính: {{ vi_number(result['glucose_mg'], 1) }} mg/dL. {{ time_frame_note }}</p>
+    </section>
+    {% else %}
+    <section class="box box--soft" aria-labelledby="ra-gi">
+      <h2 id="ra-gi">Bạn sẽ nhận được</h2>
+      <ul class="sources">
+        <li>Nguy cơ đột quỵ ước tính và nhóm Cao, Cần lưu ý hoặc Thấp.</li>
+        <li>Người này có vượt ngưỡng sàng lọc không, tức có nên mời khám chuyên sâu.</li>
+        <li>Những yếu tố đẩy nguy cơ lên hoặc kéo xuống, tính bằng điểm phần trăm.</li>
+      </ul>
+      <p class="small muted">{{ time_frame_note }}</p>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -19,3 +19,12 @@ models/*.joblib
 Thumbs.db
 .vscode/
 .idea/
+
+# Web doanh nghiệp: cơ sở dữ liệu, mật khẩu thử (chỉ trên máy chạy)
+instance/
+
+# taste-skill: lịch sử chia thiết kế, ảnh chụp kiểm tra, hồ sơ Chrome
+.taste-skill/
+
+# Thư mục tạm khi cài gói (pip install -e .)
+build/
