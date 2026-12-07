@@ -4,7 +4,7 @@
 <ul class="factors factors--{{ kind }}">
   {% for part in text.split('; ') if part %}
   {% set pieces = part.rsplit(': ', 1) %}
-  <li><span>{{ pieces[0] }}</span><b>{{ pieces[1] if pieces|length > 1 else '' }} điểm %</b></li>
+  <li><span>{{ pieces[0] }}</span></li>
   {% endfor %}
 </ul>
 {%- endmacro %}
@@ -34,7 +34,7 @@
       <div class="box__head"><h2 id="ket-qua">Kết quả</h2><span class="chip chip--{{ person['band'] }}">Nhóm {{ person['band_label'] }}</span></div>
       <div class="stack-sm">
         <span class="result-number">{{ person['risk_text'] }}</span>
-        <p class="muted">Nguy cơ đột quỵ ước tính. Cao hơn {{ vi_number(person['percentile'], 0) }}% hồ sơ của quần thể tham chiếu.
+        <p class="muted">Nguy cơ đột quỵ ước tính. Cao hơn {{ person['percentile']|int }}% hồ sơ mẫu của phần mềm.
         {% if person['flagged'] %}<strong>Vượt ngưỡng sàng lọc</strong> ({{ pct(campaign['threshold_screening']) }}).{% else %}Dưới ngưỡng sàng lọc ({{ pct(campaign['threshold_screening']) }}).{% endif %}</p>
       </div>
       <p class="notice{% if person['band'] == 'high' %} notice--error{% elif person['band'] == 'moderate' %} notice--warn{% endif %}">
@@ -58,7 +58,7 @@
 
     <section class="box" aria-labelledby="yeu-to">
       <h2 id="yeu-to">Vì sao ra con số này</h2>
-      <p class="small muted">Mỗi yếu tố làm nguy cơ cao hơn hoặc thấp hơn mức trung bình bao nhiêu điểm phần trăm (phương pháp SHAP). Chỉ nêu yếu tố đi đúng hướng y khoa; hôn nhân, công việc, nơi ở không được nêu vì chỉ phản ánh gián tiếp độ tuổi.</p>
+      <p class="small muted">Xếp từ yếu tố ảnh hưởng nhiều nhất. Chỉ nêu yếu tố đúng với hiểu biết y khoa; hôn nhân, công việc, nơi ở không được nêu.</p>
       {% if person['top_increase'] %}<h3>Đẩy nguy cơ lên</h3>{{ factor_list(person['top_increase'], 'up') }}{% endif %}
       {% if person['top_decrease'] %}<h3>Kéo nguy cơ xuống</h3>{{ factor_list(person['top_decrease'], 'down') }}{% endif %}
       {% if not person['top_increase'] and not person['top_decrease'] %}<p class="muted">Không có yếu tố nổi bật để nêu.</p>{% endif %}

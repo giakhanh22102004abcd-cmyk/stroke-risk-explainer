@@ -314,8 +314,8 @@ def _row_note(profile: dict[str, Any]) -> str:
     notes = []
     outside = out_of_training_range(profile)
     if outside:
-        labels = ", ".join(FEATURES[name].label.lower() for name in outside)
-        notes.append(f"Giá trị {labels} nằm ngoài khoảng mô hình đã gặp khi huấn luyện; kết quả kém tin cậy hơn.")
+        labels = ", ".join(FEATURES[name].label for name in outside)
+        notes.append(f"Nằm ngoài khoảng phần mềm đã học: {labels}; kết quả kém tin cậy hơn.")
     if _blank_bmi(profile):
         notes.append("BMI bỏ trống: kết quả chỉ là tạm tính (mô hình điền tạm một BMI trung bình, có thể đẩy "
                      "người này lên hoặc xuống trong danh sách); nên bổ sung BMI rồi chấm lại.")
@@ -531,8 +531,17 @@ def column_guide(bmi_required: bool = False) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def demo_frame(engine: PredictionEngine, rows: int = 50) -> pd.DataFrame:
-    """Một bảng hồ sơ có sẵn (lấy từ quần thể tham chiếu của mô hình) để xem thử tính năng."""
-    frame = engine.background[FEATURE_NAMES].head(rows).reset_index(drop=True)
+WORKING_AGE = (18, 65)
+
+
+def demo_frame(engine: PredictionEngine, rows: int = 50, working_age: bool = False) -> pd.DataFrame:
+    """Một bảng hồ sơ có sẵn (lấy từ quần thể tham chiếu của mô hình) để xem thử tính năng.
+
+    ``working_age``: chỉ lấy người 18 đến 65 tuổi, cho đợt thử của doanh nghiệp (danh sách nhân viên).
+    """
+    frame = engine.background[FEATURE_NAMES]
+    if working_age:
+        frame = frame[frame["age"].between(*WORKING_AGE)]
+    frame = frame.head(rows).reset_index(drop=True)
     frame.insert(0, ID_TEMPLATE_COLUMN, [f"MAU{index:03d}" for index in range(1, len(frame) + 1)])
     return frame

@@ -319,6 +319,11 @@ def people(conn: sqlite3.Connection, campaign_id: int, chosen: PeopleFilter) -> 
 _LABEL_TO_FEATURE = {FEATURES[name].label: name for name in FEATURE_NAMES}
 
 
+# Tên ngắn của yếu tố cần xử lý, cho cột lý do trong danh sách (trang một người ghi đầy đủ).
+ACTION_SHORT = {"hypertension": "huyết áp", "heart_disease": "bệnh tim", "smoking_status": "hút thuốc",
+                "avg_glucose_level": "đường huyết", "bmi": "BMI"}
+
+
 def visible_factors(text: str, profile: dict[str, Any]) -> str:
     """Lọc lý do đã lưu theo quy tắc hiện hành (``guidelines.shown_as_reason``).
 
@@ -361,7 +366,9 @@ def person_view(row: sqlite3.Row, rank: int | None = None) -> dict[str, Any]:
         risk_text=pct(row["risk"] / 100) if row["risk"] is not None else "",
         age_text=_text(profile.get("age")),
         gender_text=format_value("gender", profile["gender"]) if row["ok"] else _text(profile.get("gender")),
-        first_increase=(item["top_increase"] or "").split("; ")[0],
+        first_increase=(item["top_increase"] or "").split("; ")[0].rsplit(": ", 1)[0],
+        action_states=", ".join(ACTION_SHORT.get(feature, state) for feature, state, _ in
+                                guidelines.action_items(profile_for_model(profile))) if row["ok"] else "",
         actions=guidelines.action_items(profile_for_model(profile)) if row["ok"] else [],
     )
     return item
@@ -561,7 +568,7 @@ def showcase(engine: PredictionEngine, rows: int = 300, shown: int = 10) -> dict
 
     Không dùng dữ liệu của doanh nghiệp nào: trang giới thiệu không cần đăng nhập.
     """
-    result = batch.score_frame(engine, batch.demo_frame(engine, rows), explain=True, require_bmi=True)
+    result = batch.score_frame(engine, batch.demo_frame(engine, rows, working_age=True), explain=True, require_bmi=True)
     table = result.table[result.table["status"] == batch.STATUS_OK]
     table = table.sort_values(["risk_percent", "row"], ascending=[False, True])
     counts = {band: int((table["band"] == band).sum()) for band in BAND_LABELS}
@@ -580,6 +587,7 @@ def showcase(engine: PredictionEngine, rows: int = 300, shown: int = 10) -> dict
             "band_label": BAND_LABELS[record["band"]],
             "percentile": _clean(record["percentile"]),
             "factors": factors,
+            "factor_names": [part.rsplit(": ", 1)[0] for part in factors],
             "main": ", ".join(part.split(" (")[0] for part in factors[:2]),
         })
     risks = table["risk_percent"].astype(float)
@@ -591,7 +599,7 @@ def showcase(engine: PredictionEngine, rows: int = 300, shown: int = 10) -> dict
 
 def demo_upload(engine: PredictionEngine, rows: int = 50) -> tuple[str, bytes]:
     """Tệp thử: 50 hồ sơ có sẵn của quần thể tham chiếu, kèm cột mã nhân viên và họ tên giả định."""
-    frame = batch.demo_frame(engine, rows).rename(columns={batch.ID_TEMPLATE_COLUMN: "Mã nhân viên"})
+    frame = batch.demo_frame(engine, rows, working_age=True).rename(columns={batch.ID_TEMPLATE_COLUMN: "Mã nhân viên"})
     frame.insert(1, "Họ tên", [f"Nhân viên thử {index:02d}" for index in range(1, len(frame) + 1)])
     return "danh-sach-thu-50-nguoi.csv", frame.to_csv(index=False).encode("utf-8-sig")
 

@@ -192,7 +192,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     templates.env.globals.update(
         version=__version__, band_labels=BAND_LABELS, status_labels=service.STATUS_LABELS,
         role_labels=storage.ROLE_LABELS, audit_labels=AUDIT_LABELS, pct=pct, vi_number=vi_number,
-        local_text=storage.local_text, time_frame_note=report.TIME_FRAME_NOTE, sources=content.SOURCES,
+        local_text=storage.local_text, time_frame_note=report.PLAIN_NOTES[0], sources=content.SOURCES,
     )
 
     # --- Bảo mật cho mọi phản hồi -------------------------------------------------------
@@ -480,7 +480,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         return redirect(f"/nguoi/{person_id}?tb=da-luu")
 
     def report_response(engine: PredictionEngine, profile: dict[str, Any], label: str) -> Response:
-        html = report.build_report(engine, profile, label=label).to_html()
+        html = report.build_report(engine, profile, label=label).to_html(plain=True)
         return HTMLResponse(html, headers={"Content-Security-Policy": _REPORT_CSP})
 
     @app.get("/nguoi/{person_id}/bao-cao")
@@ -499,7 +499,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
 
     @app.get("/cham-nhanh", response_class=HTMLResponse)
     def quick_page(request: Request, user: Any = Depends(require_user)) -> Response:
-        defaults = {name: feature.default for name, feature in FEATURES.items()}
+        defaults = {name: None if feature.kind == "numeric" else feature.default
+                    for name, feature in FEATURES.items()}       # ô số để trống: không gợi ý sẵn một người mẫu
         return render(request, "quick.html", groups=quick_fields(), form=defaults, error="", result=None)
 
     @app.post("/cham-nhanh", response_class=HTMLResponse)

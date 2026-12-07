@@ -58,7 +58,7 @@
      buttons solid, mark initial, palette teal-on-paper, type geist (Geist + Geist Mono), radius soft,
      lit ground sage, grounds none, effect none (người dùng muốn gọn, "không màu mè": không dùng shader)
      moments: iris-opens on #ket-qua (ba nhóm và việc cần làm, nền mới)
-     Mọi con số lấy từ việc chấm thật 300 hồ sơ mẫu của quần thể tham chiếu lúc khởi động hoặc từ
+     Mọi con số lấy từ việc chấm thật các hồ sơ mẫu 18 đến 65 tuổi lúc khởi động hoặc từ
      cấu hình mô hình (ngưỡng); không có số nào gõ tay. Trang chỉ có nội dung người dùng cần;
      đánh giá kỹ thuật (khoảng tin cậy, so với chọn ngẫu nhiên...) để trên Notion. -->
 {% set high = show['counts']['high'] %}{% set moderate = show['counts']['moderate'] %}{% set low = show['counts']['low'] %}
@@ -206,13 +206,13 @@
               <div class="ui-doc__label">Kết quả · {{ lead['code'] }} · Khám định kỳ thử</div>
               <div class="ui-doc__title">{{ lead['label'] }}: nguy cơ {{ lead['risk_text'] }}, nhóm {{ lead['band_label'] }}</div>
               <div class="ui-doc__text">{{ lead['gender'] }}, {{ lead['age'] }} tuổi. Nhóm {{ lead['band_label'] }} bắt đầu từ {{ pct(thresholds['high']) }}; ngưỡng sàng lọc là {{ pct(thresholds['screening']) }}.</div>
-              <div class="ui-doc__text">Yếu tố đẩy nguy cơ lên nhiều nhất, tính bằng điểm phần trăm: {% for factor in lead['factors'] %}{% if loop.index == 1 %}<mark class="ui-doc__mark is-on">{{ factor }}</mark>{% elif loop.index == 2 %}<mark class="ui-doc__mark" data-kind="Tăng nguy cơ" data-msg="{{ factor }} điểm phần trăm so với mức trung bình." data-where="Đối chiếu: ADA, AHA/ASA 2024">{{ factor }}</mark>{% else %}{{ factor }}{% endif %}{{ '; ' if not loop.last else '.' }}{% endfor %}</div>
+              <div class="ui-doc__text">Yếu tố đẩy nguy cơ lên nhiều nhất: {% for factor in lead['factor_names'] %}{% if loop.index == 1 %}<mark class="ui-doc__mark is-on">{{ factor }}</mark>{% elif loop.index == 2 %}<mark class="ui-doc__mark" data-kind="Tăng nguy cơ" data-msg="{{ factor }}: yếu tố đẩy nguy cơ lên nhiều thứ hai." data-where="Đối chiếu: ADA, AHA/ASA 2024">{{ factor }}</mark>{% else %}{{ factor }}{% endif %}{{ '; ' if not loop.last else '.' }}{% endfor %}</div>
               <div class="ui-doc__text">Gợi ý: {{ 'mời khám chuyên sâu trước nhất trong đợt này' if lead['band'] == 'high' else 'mời khám chuyên sâu trong đợt này' }}. Con số là ước tính để xếp thứ tự mời khám, không phải chẩn đoán.</div>
               <div class="ui-doc__text">Trạng thái: Chưa liên hệ. Ghi chú theo dõi: chưa có.</div>
             </article>
             <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
               <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Tăng nguy cơ nhiều nhất</span></div>
-              <div class="ui-doc__msg" data-doc-msg>{{ lead['factors'][0] if lead['factors'] else '' }} điểm phần trăm, tính bằng SHAP.</div>
+              <div class="ui-doc__msg" data-doc-msg>{{ lead['factor_names'][0] if lead['factor_names'] else '' }}: yếu tố đẩy nguy cơ lên nhiều nhất.</div>
               <div class="ui-doc__where" data-doc-where>Đối chiếu: CDC, Risk Factors for Stroke</div>
             </aside>
           </div>
@@ -235,7 +235,7 @@
           <a class="link" href="#quy-trinh">Xem quy trình ba bước</a>
         </div>
         <div class="frame frame--split frame--lit span-6 start-7">
-          <div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "lanes", "alt": "Danh sách sau khám đi vào mô hình; mô hình đặt mỗi người vào một trong ba nhóm: Cao, Cần lưu ý, Thấp.", "input": {"label": "Danh sách", "icon": "ui:file-spreadsheet", "sub": "CSV, Excel", "kindCompact": "pill"}, "core": {"label": "Mô hình LightGBM", "icon": "ui:cpu"}, "lanes": [{"label": "Cao", "icon": "ui:triangle-alert", "done": true, "sub": "Mời khám trước", "kindCompact": "pill"}, {"label": "Cần lưu ý", "icon": "ui:eye", "done": true, "sub": "Mời trong đợt", "kindCompact": "pill"}, {"label": "Thấp", "icon": "ui:circle-check", "done": true, "sub": "Chưa ưu tiên", "kindCompact": "pill"}], "motion": {"pulse": "none"}, "hoverPlay": false}</script></div>
+          <div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "lanes", "alt": "Danh sách sau khám đi vào phần mềm; phần mềm đặt mỗi người vào một trong ba nhóm: Cao, Cần lưu ý, Thấp.", "input": {"label": "Danh sách", "icon": "ui:file-spreadsheet", "sub": "CSV, Excel", "kindCompact": "pill"}, "core": {"label": "Phần mềm chấm điểm", "icon": "ui:cpu"}, "lanes": [{"label": "Cao", "icon": "ui:triangle-alert", "done": true, "sub": "Mời khám trước", "kindCompact": "pill"}, {"label": "Cần lưu ý", "icon": "ui:eye", "done": true, "sub": "Mời trong đợt", "kindCompact": "pill"}, {"label": "Thấp", "icon": "ui:circle-check", "done": true, "sub": "Chưa ưu tiên", "kindCompact": "pill"}], "motion": {"pulse": "none"}, "hoverPlay": false}</script></div>
         </div>
       </div>
     </div>
@@ -309,7 +309,7 @@
         <div class="span-5 stack-5">
           <h2 id="ket-qua-h">Ba nhóm, ba việc cần làm</h2>
           <p class="t-lead">Mỗi người nhận một con số nguy cơ và một nhóm. Nhóm cho phòng nhân sự biết nên mời ai khám chuyên sâu trước; bác sĩ mới là người kết luận.{% if effect %} {{ effect['short'] }}{% endif %}</p>
-          <p>Mỗi ô là một trong {{ show['total'] }} hồ sơ thử của phần mềm, chấm thật khi máy chủ khởi động. Đợt khám của công ty sẽ có tỉ lệ riêng.</p>
+          <p>Mỗi ô là một trong {{ show['total'] }} hồ sơ mẫu của phần mềm, tuổi từ 18 đến 65. Đợt dùng thử sau khi đăng nhập lấy 50 hồ sơ đầu trong số này; đợt khám của công ty sẽ có tỉ lệ riêng.</p>
           <div class="waffle" role="img" aria-label="{{ show['total'] }} hồ sơ thử: Cao {{ high }} người, Cần lưu ý {{ moderate }} người, Thấp {{ low }} người">{% for i in range(show['total']) %}<i class="{{ 'w-h' if i < high else 'w-m' if i < high + moderate else 'w-l' }}"></i>{% endfor %}</div>
         </div>
         <ol class="groups span-6 start-7">
@@ -342,7 +342,7 @@
           <article class="plain-card"><h3 class="t-card"><img class="ic-glyph" src="/static/site/assets/icons/ui-lock.svg" alt="" width="24" height="24">Đăng nhập theo vai trò</h3><p>Quản trị tạo tài khoản; nhân viên y tế, nhân sự xem và cập nhật đợt khám.</p></article>
           <article class="plain-card"><h3 class="t-card"><img class="ic-glyph" src="/static/site/assets/icons/ui-history.svg" alt="" width="24" height="24">Nhật ký truy cập</h3><p>Ghi ai xem, ai tải, ai sửa, lúc nào; không chứa dữ liệu sức khỏe.</p></article>
           <article class="plain-card"><h3 class="t-card"><img class="ic-glyph" src="/static/site/assets/icons/ui-webhook.svg" alt="" width="24" height="24">API cho phần mềm khác</h3><p>Phần mềm nhân sự gửi hồ sơ, nhận nguy cơ và nhóm; mỗi khoá thu hồi được.</p></article>
-          <article class="plain-card"><h3 class="t-card"><img class="ic-glyph" src="/static/site/assets/icons/ui-server.svg" alt="" width="24" height="24">Cài bằng Docker</h3><p>Một lệnh dựng máy chủ; dữ liệu nằm trong một tệp, sao lưu bằng cách chép tệp.</p></article>
+          <article class="plain-card"><h3 class="t-card"><img class="ic-glyph" src="/static/site/assets/icons/ui-server.svg" alt="" width="24" height="24">Cài một lần</h3><p>Bộ phận IT cài trên một máy chủ của công ty; dữ liệu nằm trong một tệp, sao lưu bằng cách chép tệp.</p></article>
         </div>
         <div class="frame frame--lit span-6 start-7 audit-frame">
           <div class="d-win audit-mock" role="img" aria-label="Ví dụ trang Nhật ký truy cập: giờ, người dùng, hành động, chi tiết; không có dữ liệu sức khỏe">
@@ -372,9 +372,9 @@
         </div>
         <div class="faq span-6 start-7">
           {% if effect %}<div class="faq__item"><h3>Phần mềm tìm được bao nhiêu ca?</h3><p>{{ effect['detail'] }}</p></div>{% endif %}
-          {% if young %}<div class="faq__item"><h3>Người dưới {{ meta['test_by_age']['cut'] }} tuổi thì sao?</h3><p>{{ young }} Phần lớn ca đột quỵ trong dữ liệu là người cao tuổi, nên mô hình học về người trẻ còn ít.</p></div>{% endif %}
+          {% if young %}<div class="faq__item"><h3>Người dưới {{ meta['test_by_age']['cut'] }} tuổi thì sao?</h3><p>{{ young }} Phần lớn ca đột quỵ trong dữ liệu là người cao tuổi, nên phần mềm học về người trẻ còn ít.</p></div>{% endif %}
           <div class="faq__item"><h3>Kết quả có phải chẩn đoán không?</h3><p>Không. Đây là con số để xếp thứ tự mời khám chuyên sâu. Bác sĩ mới là người kết luận.</p></div>
-          <div class="faq__item"><h3>Con số là nguy cơ trong bao lâu?</h3><p>Không gắn với khoảng thời gian nào. Dữ liệu huấn luyện chỉ ghi một người có bị đột quỵ hay không, không ghi đã theo dõi bao lâu.</p></div>
+          <div class="faq__item"><h3>Con số là nguy cơ trong bao lâu?</h3><p>Không gắn với khoảng thời gian nào. Dữ liệu phần mềm học chỉ ghi một người có bị đột quỵ hay không, không ghi đã theo dõi bao lâu.</p></div>
           <div class="faq__item"><h3>Cần chuẩn bị những gì?</h3><p>Một tệp CSV hoặc Excel với 10 cột như tệp mẫu trong ứng dụng, thêm mã nhân viên và họ tên nếu muốn.</p></div>
           <div class="faq__item"><h3>Bao nhiêu người được mời là vừa?</h3><p>Người vượt ngưỡng là nhóm Cao và Cần lưu ý. Nếu ít chỗ khám chuyên sâu, mời nhóm Cao trước, nhóm Cần lưu ý ở đợt sau.</p></div>
         </div>
@@ -384,10 +384,10 @@
 
   <section class="section" id="nguon" style="--hm: 2" aria-labelledby="nguon-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="nguon-h">Nguồn dữ liệu, khuyến cáo và phương pháp</h2><p>Mô hình {{ meta.get('model_label', '') }}, huấn luyện ngày {{ meta.get('trained_on', '') }} trên {{ vi_number(meta.get('n_train', 0), 0) }} hồ sơ, kiểm thử trên {{ vi_number(meta.get('n_test', 0), 0) }} hồ sơ khác.</p></div>
+      <div class="section-head"><h2 id="nguon-h">Nguồn dữ liệu và khuyến cáo</h2><p>Phần mềm học từ {{ vi_number(meta.get('n_train', 0), 0) }} hồ sơ và được thử lại trên {{ vi_number(meta.get('n_test', 0), 0) }} hồ sơ khác.</p></div>
       <div class="grid sources">
-        {% for group, items in sources %}
-        <div class="span-4 stack-4">
+        {% for group, items in sources[:2] %}
+        <div class="span-6 stack-4">
           <p class="t-label muted">{{ group }}</p>
           <ul class="source-list">
             {% for name, url, note in items %}

@@ -15,7 +15,7 @@
     <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / {{ campaign['name'] }}</p>
     <h1>{{ campaign['name'] }}</h1>
     <p class="small muted">
-      {% if campaign['exam_date'] %}Ngày khám {{ campaign['exam_date'] }} · {% endif %}Tệp {{ campaign['source_name'] }}{% if can_replace %} (<a href="/dot-kham/{{ cid }}/thay-tep">thay tệp đã sửa</a>){% endif %} · Tạo lúc {{ local_text(campaign['created_at']) }} bởi {{ campaign['creator'] or 'không rõ' }}{% if campaign['replaced_at'] %} · Chấm lại bằng tệp mới lúc {{ local_text(campaign['replaced_at']) }}{% endif %} · Mô hình {{ campaign['model_label'] }} ({{ campaign['trained_on'] }})
+      {% if campaign['exam_date'] %}Ngày khám {{ campaign['exam_date'] }} · {% endif %}Tệp {{ campaign['source_name'] }}{% if can_replace %} (<a href="/dot-kham/{{ cid }}/thay-tep">thay tệp đã sửa</a>){% endif %} · Tạo lúc {{ local_text(campaign['created_at']) }} bởi {{ campaign['creator'] or 'không rõ' }}{% if campaign['replaced_at'] %} · Chấm lại bằng tệp mới lúc {{ local_text(campaign['replaced_at']) }}{% endif %}
       {% if campaign['note'] %}<br>{{ campaign['note'] }}{% endif %}
     </p>
   </div>
@@ -103,7 +103,7 @@
             <td class="nowrap">{{ item['gender_text'] }}, {{ item['age_text'] }}</td>
             <td class="col-num"><strong>{{ item['risk_text'] }}</strong></td>
             <td><span class="chip chip--{{ item['band'] }}">{{ item['band_label'] }}</span></td>
-            <td class="why">{{ item['first_increase'] or '—' }}</td>
+            <td class="why">{{ item['first_increase'] or 'Không có yếu tố nổi bật' }}{% if item['action_states'] %}<div class="small muted">Cần xử lý: {{ item['action_states'] }}</div>{% endif %}</td>
             <td><span class="status status--{{ item['status'] }}">{{ item['status_label'] }}</span>{% if item['follow_note'] %}<div class="small muted">{{ item['follow_note'][:60] }}</div>{% endif %}</td>
           </tr>
           {% else %}
@@ -112,7 +112,7 @@
             <td class="col-num">—</td>
             <td><a class="rowlink" href="/nguoi/{{ item['id'] }}">{{ item['label'] }}</a><div class="small muted">Dòng {{ item['row_no'] }} trong tệp</div></td>
             <td colspan="4" class="why">{{ item['row_note'] }}</td>
-            <td><span class="chip chip--error">Lỗi</span></td>
+            <td><span class="chip chip--error">{{ 'Thiếu BMI' if item['row_note'].startswith('Thiếu BMI') else 'Lỗi' }}</span></td>
           </tr>
           {% endif %}
           {% endfor %}

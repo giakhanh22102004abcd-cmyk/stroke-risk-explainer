@@ -49,6 +49,21 @@ LIMITATIONS = (
     "Tác động của từng yếu tố mô tả cách mô hình tính ra con số, không chứng minh quan hệ nhân quả.",
     TIME_FRAME_NOTE,
 )
+# --- Bản cho người dùng (web doanh nghiệp): không có phần đánh giá kỹ thuật --------------------------
+PLAIN_DISCLAIMER = (
+    "Kết quả dùng để xếp thứ tự mời khám sau khám sức khỏe định kỳ, **không phải chẩn đoán y khoa** và không "
+    "thay thế bác sĩ. Nếu đột ngột **méo miệng, yếu tay chân một bên hoặc nói khó**, hãy gọi cấp cứu **115** ngay."
+)
+SCREENING_ADVICE = {       # cùng lời với trang kết quả của web
+    BAND_HIGH: "Mời khám chuyên sâu trước nhất trong đợt này.",
+    BAND_MODERATE: "Mời khám chuyên sâu trong đợt này.",
+    BAND_LOW: "Chưa ưu tiên mời khám chuyên sâu trong đợt này.",
+}
+PLAIN_NOTES = (
+    "Con số dùng để xếp thứ tự mời khám, không phải nguy cơ trong một khoảng thời gian cụ thể (chẳng hạn 10 năm tới).",
+    "Phần mềm chỉ dùng 10 thông tin cơ bản; không có trị số huyết áp, mỡ máu, rung nhĩ hay tiền sử gia đình.",
+    "Phần mềm chưa được thẩm định lâm sàng tại Việt Nam; việc khám và điều trị do bác sĩ quyết định.",
+)
 _DIRECTIONS = {"increase": "Tăng nguy cơ", "decrease": "Giảm nguy cơ", "neutral": "Không đáng kể"}
 _BAND_COLORS = {
     BAND_LOW: viz.STATUS["good"],
@@ -146,7 +161,7 @@ class Report:
         seen: dict[str, str] = {}
         for guide in guidelines.GUIDELINES.values():
             if guide.url:
-                seen.setdefault(guide.url, guide.source)
+                seen.setdefault(guide.url, guide.source.split(";")[0].strip())   # một liên kết, một tên nguồn
         return [(source, url) for url, source in seen.items()]
 
     # --- Markdown --------------------------------------------------------------
@@ -180,7 +195,8 @@ class Report:
         return "\n".join(lines) + "\n"
 
     # --- HTML ------------------------------------------------------------------
-    def to_html(self) -> str:
+    def to_html(self, plain: bool = False) -> str:
+        """``plain=True``: bản cho người dùng của web doanh nghiệp, bỏ bảng tác động, phương pháp và số kiểm thử."""
         a = self.assessment
         title, body = BAND_GUIDANCE[a.band]
         facts = "".join(f"<tr><th scope='row'>{escape(name)}</th><td>{escape(value)}</td></tr>"
@@ -215,7 +231,7 @@ class Report:
                   if self.advice else "")
         sources = "; ".join(f"<a href='{escape(url)}'>{escape(name)}</a>" for name, url in self.sources)
         summary = "".join(f"<p>{_inline(line)}</p>" for line in plain_language(self.explanation))
-        return f"""<!doctype html>
+        head = f"""<!doctype html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -279,7 +295,10 @@ footer {{ margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--line)
 </head>
 <body>
 <main>
-<header>
+"""
+        if plain:
+            return head + self._plain_body() + "</main>" + chr(10) + "</body>" + chr(10) + "</html>" + chr(10)
+        return head + f"""<header>
 <h1>{TITLE}</h1>
 <p class="byline">{escape(self.byline)}</p>
 <p class="no-print"><button type="button" onclick="window.print()">In hoặc lưu thành PDF</button></p>
@@ -328,6 +347,80 @@ nguy cơ xuống. Phương pháp: {escape(METHOD_LABELS[self.explanation.method]
 </body>
 </html>
 """
+
+
+def _plain_body(self: Report) -> str:
+    a = self.assessment
+    low, high = self.thresholds["screening"], self.thresholds["high"]
+    spans = {BAND_LOW: f"dưới {pct(low)}", BAND_MODERATE: f"{pct(low)} đến dưới {pct(high)}",
+             BAND_HIGH: f"từ {pct(high)}"}
+    bands = "".join(
+        f"<tr class='{'current' if band == a.band else ''}'><th scope='row'>{escape(BAND_LABELS[band])}</th>"
+        f"<td>{escape(spans[band])}</td><td>{escape(SCREENING_ADVICE[band])}</td>"
+        f"<td>{'◀ hồ sơ này' if band == a.band else ''}</td></tr>"
+        for band in reversed(BAND_ORDER)
+    )
+    profile = "".join(f"<tr><th scope='row'>{escape(name)}</th><td>{escape(value)}</td></tr>"
+                      for name, value in describe_profile(self.profile).items())
+
+    def names(items: list[Any]) -> str:
+        return "<ul>" + "".join(f"<li>{escape(c.label)} ({escape(c.value_text)})</li>" for c in items[:5]) + "</ul>"
+
+    up, down = self.explanation.reasons_up, self.explanation.reasons_down
+    reasons = ((f"<h3>Đẩy nguy cơ lên</h3>{names(up)}" if up else "")
+               + (f"<h3>Kéo nguy cơ xuống</h3>{names(down)}" if down else "")
+               or "<p>Không có yếu tố nổi bật để nêu.</p>")
+    advice = ("<ul>" + "".join(f"<li>{_inline(item)}</li>" for item in self.advice) + "</ul>" if self.advice else
+              "<p>Trong 10 thông tin, không có yếu tố kiểm soát được nào cần xử lý thêm "
+              "(huyết áp, bệnh tim, hút thuốc, đường huyết, BMI).</p>")
+    byline = " · ".join(([f"Hồ sơ: {self.label}"] if self.label else [])
+                        + [f"Lập lúc {self.generated_at:%d/%m/%Y %H:%M}"])
+    sources = "; ".join(f"<a href='{escape(url)}'>{escape(name)}</a>" for name, url in self.sources)
+    notes = "".join(f"<li>{escape(item)}</li>" for item in PLAIN_NOTES)
+    return f"""<header>
+<h1>{TITLE}</h1>
+<p class="byline">{escape(byline)}</p>
+<p class="no-print"><button type="button" onclick="window.print()">In hoặc lưu thành PDF</button></p>
+<div class="callout" role="note"><strong>Lưu ý quan trọng.</strong> {_inline(PLAIN_DISCLAIMER)}</div>
+</header>
+
+<section>
+<h2>Kết quả</h2>
+<div class="hero"><span class="number">{pct(a.probability)}</span>
+<span>Nguy cơ đột quỵ ước tính. Cao hơn <strong>{share_below(a.percentile)}%</strong> hồ sơ mẫu của phần mềm.</span></div>
+<p class="band">Nhóm nguy cơ: <strong>{escape(a.band_label)}</strong></p>
+<div class="care"><h3>Gợi ý</h3><p>{escape(SCREENING_ADVICE[a.band])}</p></div>
+<h3>Ba nhóm nguy cơ</h3>
+<table><thead><tr><th>Nhóm</th><th>Nguy cơ ước tính</th><th>Gợi ý</th><th></th></tr></thead>
+<tbody>{bands}</tbody></table>
+</section>
+
+<section>
+<h2>Nên xử lý theo khuyến cáo</h2>
+{advice}
+</section>
+
+<section>
+<h2>Vì sao ra con số này</h2>
+<p class="muted">Xếp từ yếu tố ảnh hưởng nhiều nhất. Chỉ nêu yếu tố đúng với hiểu biết y khoa.</p>
+{reasons}
+</section>
+
+<section>
+<h2>Thông tin đã dùng</h2>
+<table><tbody>{profile}</tbody></table>
+</section>
+
+<section>
+<h2>Lưu ý khi đọc</h2>
+<ul>{notes}</ul>
+</section>
+
+<footer class="muted">Nguồn khuyến cáo: {sources}.</footer>
+"""
+
+
+Report._plain_body = _plain_body  # type: ignore[attr-defined]
 
 
 def build_report(

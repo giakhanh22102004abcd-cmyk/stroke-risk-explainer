@@ -27,7 +27,6 @@
       <a href="/tong-quan" {% if here == '/tong-quan' or here.startswith('/dot-kham/') and here != '/dot-kham/moi' or here.startswith('/nguoi/') %}aria-current="page"{% endif %}>Đợt khám</a>
       <a href="/dot-kham/moi" {% if here == '/dot-kham/moi' %}aria-current="page"{% endif %}>Tải danh sách mới</a>
       <a href="/cham-nhanh" {% if here == '/cham-nhanh' %}aria-current="page"{% endif %}>Chấm một người</a>
-      <a href="/tai-lieu-api" {% if here == '/tai-lieu-api' %}aria-current="page"{% endif %}>API</a>
       {% if user['role'] == 'admin' %}
       <a href="/quan-tri/nguoi-dung" {% if here == '/quan-tri/nguoi-dung' %}aria-current="page"{% endif %}>Người dùng</a>
       <a href="/quan-tri/nhat-ky" {% if here == '/quan-tri/nhat-ky' %}aria-current="page"{% endif %}>Nhật ký</a>

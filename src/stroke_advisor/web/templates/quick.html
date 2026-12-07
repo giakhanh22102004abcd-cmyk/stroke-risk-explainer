@@ -29,7 +29,7 @@
               <label><input type="radio" name="glucose_unit" value="mg" {% if form.get('glucose_unit', 'mg') != 'mmol' %}checked{% endif %}>mg/dL</label>
               <label><input type="radio" name="glucose_unit" value="mmol" {% if form.get('glucose_unit') == 'mmol' %}checked{% endif %}>mmol/L</label>
             </div>
-            <span class="field__hint" data-glucose-hint data-mg="Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }} mg/dL. Đường huyết đói bình thường dưới 100." data-mmol="Từ 2,2 đến 22,2 mmol/L; phần mềm đổi sang mg/dL (nhân 18).">Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }} mg/dL.</span>
+            <span class="field__hint" data-glucose-hint data-mg="Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }} mg/dL. Lấy số đường huyết lúc đói trên phiếu khám; bình thường dưới 100." data-mmol="Từ 2,2 đến 22,2 mmol/L; phần mềm đổi sang mg/dL (nhân 18).">Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }} mg/dL. Lấy số đường huyết lúc đói trên phiếu khám; bình thường dưới 100.</span>
             {% else %}
             <span class="field__hint">Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }}{% if feature.name == 'bmi' %}. BMI = cân nặng (kg) chia bình phương chiều cao (m){% endif %}.</span>
             {% endif %}
@@ -61,16 +61,16 @@
     <section class="box" aria-labelledby="kq" aria-live="polite">
       <div class="box__head"><h2 id="kq">Kết quả</h2><span class="chip chip--{{ a.band }}">Nhóm {{ a.band_label }}</span></div>
       <span class="result-number">{{ pct(a.probability) }}</span>
-      <p class="muted">Cao hơn {{ vi_number(a.percentile, 0) }}% hồ sơ tham chiếu; gấp {{ vi_number(a.ratio_to_average, 1) }} lần mức trung bình ({{ pct(a.average_risk) }}). {% if a.flagged %}<strong>Vượt ngưỡng sàng lọc:</strong> nên mời khám chuyên sâu.{% else %}Dưới ngưỡng sàng lọc: chưa ưu tiên mời khám chuyên sâu.{% endif %}</p>
+      <p class="muted">Cao hơn {{ a.percentile|int }}% hồ sơ mẫu của phần mềm. {% if a.flagged %}<strong>Vượt ngưỡng sàng lọc:</strong> nên mời khám chuyên sâu.{% else %}Dưới ngưỡng sàng lọc: chưa ưu tiên mời khám chuyên sâu.{% endif %}</p>
       {% if result['young_note'] %}<p class="notice notice--warn">{{ result['young_note'] }}</p>{% endif %}
-      {% if a.out_of_range %}<p class="notice notice--warn">Có giá trị nằm ngoài khoảng dữ liệu huấn luyện ({{ a.out_of_range|join(', ') }}): con số kém tin cậy hơn.</p>{% endif %}
+      {% if a.out_of_range %}<p class="notice notice--warn">Có giá trị nằm ngoài khoảng phần mềm đã học ({{ a.out_of_range|join(', ') }}): con số kém tin cậy hơn.</p>{% endif %}
       {% if result['increasing'] %}
       <h3>Đẩy nguy cơ lên</h3>
-      <ul class="factors factors--up">{% for c in result['increasing'] %}<li><span>{{ c.label }} ({{ c.value_text }})</span><b>+{{ vi_number(c.contribution * 100, 1) }} điểm %</b></li>{% endfor %}</ul>
+      <ul class="factors factors--up">{% for c in result['increasing'] %}<li><span>{{ c.label }} ({{ c.value_text }})</span></li>{% endfor %}</ul>
       {% endif %}
       {% if result['decreasing'] %}
       <h3>Kéo nguy cơ xuống</h3>
-      <ul class="factors factors--down">{% for c in result['decreasing'] %}<li><span>{{ c.label }} ({{ c.value_text }})</span><b>{{ vi_number(c.contribution * 100, 1) }} điểm %</b></li>{% endfor %}</ul>
+      <ul class="factors factors--down">{% for c in result['decreasing'] %}<li><span>{{ c.label }} ({{ c.value_text }})</span></li>{% endfor %}</ul>
       {% endif %}
       <h3>Nên xử lý theo khuyến cáo</h3>
       {% if result['actions'] %}
@@ -84,7 +84,7 @@
       <ul class="sources">
         <li>Nguy cơ đột quỵ ước tính và nhóm Cao, Cần lưu ý hoặc Thấp.</li>
         <li>Người này có vượt ngưỡng sàng lọc không, tức có nên mời khám chuyên sâu.</li>
-        <li>Những yếu tố đẩy nguy cơ lên hoặc kéo xuống, tính bằng điểm phần trăm.</li>
+        <li>Những yếu tố đẩy nguy cơ lên hoặc kéo xuống, xếp từ yếu tố ảnh hưởng nhiều nhất.</li>
       </ul>
       <p class="small muted">{{ time_frame_note }}</p>
     </section>

@@ -218,6 +218,32 @@ def test_landing_states_effect_in_plain_words(app, engine, monkeypatch):
     assert "khám định kỳ như cũ" not in page
 
 
+TECHNICAL_WORDS = ("LightGBM", "SHAP", "Docker", "tập kiểm thử", "quần thể tham chiếu", "học thuật", "điểm %", "huấn luyện", "kiểm thử")
+
+
+def test_user_pages_carry_no_technical_wording(admin, app):
+    """Trang cho người dùng chỉ có nội dung họ cần; đánh giá kỹ thuật nằm ở tài liệu riêng."""
+    url = import_demo(admin)
+    campaign = admin.get(url).text
+    first = person_ids(campaign)[0]
+    report = admin.get(f"/nguoi/{first}/bao-cao").text
+    pages = {"giới thiệu": TestClient(app).get("/").text, "đợt khám": campaign,
+             "một người": admin.get(f"/nguoi/{first}").text, "báo cáo": report,
+             "chấm một người": admin.get("/cham-nhanh").text, "tải danh sách": admin.get("/dot-kham/moi").text}
+    for name, html in pages.items():
+        for word in TECHNICAL_WORDS:
+            assert word not in html, f"trang {name} còn chữ kỹ thuật: {word}"
+    assert "Trong 100 người" not in report and "trong lần khám tới" not in report
+    assert "trong đợt này" in report                      # cùng lời gợi ý với trang kết quả
+    assert 'href="/tai-lieu-api"' not in campaign        # tài liệu API mở từ trang Tài khoản
+    assert 'href="/tai-lieu-api"' in admin.get("/tai-khoan").text
+
+
+def test_demo_list_is_working_age(engine):
+    frame = batch.demo_frame(engine, 50, working_age=True)
+    assert len(frame) and frame["age"].between(18, 65).all()
+
+
 def test_delete_campaign_needs_the_exact_name(admin):
     url = import_demo(admin, "Đợt sẽ xoá")
     assert admin.post(url + "/xoa", data={"csrf": csrf(admin), "confirm_name": "đợt sẽ xoá"}).status_code == 400

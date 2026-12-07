@@ -66,7 +66,7 @@ def young_low_note(meta: dict[str, Any], age: float | None = None) -> str:
     facts = age_facts(meta)
     if facts is None or (age is not None and age >= facts.cut):
         return ""
-    return (f"Với người dưới {facts.cut} tuổi, phần mềm bỏ sót phần lớn ca đột quỵ (trên dữ liệu kiểm thử chỉ "
+    return (f"Với người dưới {facts.cut} tuổi, phần mềm bỏ sót phần lớn ca đột quỵ (khi thử lại, phần mềm chỉ "
             f"tìm ra {facts.under_caught}/{facts.under_strokes} ca), nên nhóm Thấp ở tuổi này không có nghĩa là "
             "an toàn.")
 
@@ -115,9 +115,9 @@ def plain_effect(meta: dict[str, Any]) -> dict[str, str]:
     if facts is None or not facts.strokes:
         return {}
     in_ten, per = round(facts.caught / facts.strokes * 10), round(facts.flagged_per_stroke)
-    short = (f"Trên dữ liệu kiểm thử, mời {simple_fraction(facts.flagged_share)} danh sách thì tìm ra "
+    short = (f"Khi thử lại trên hồ sơ phần mềm chưa từng thấy, mời {simple_fraction(facts.flagged_share)} danh sách thì tìm ra "
              f"{in_ten} trên 10 ca đột quỵ.")
-    detail = (f"Trên {vi_number(facts.n_test, 0)} hồ sơ kiểm thử (không dùng để huấn luyện) có {facts.strokes} ca "
+    detail = (f"Trên {vi_number(facts.n_test, 0)} hồ sơ thử lại (phần mềm chưa từng thấy) có {facts.strokes} ca "
               f"đột quỵ. Mời {simple_fraction(facts.flagged_share)} danh sách ({pct(facts.flagged_share, 0)} số "
               f"người) thì tìm ra {facts.caught}/{facts.strokes} ca; chọn ngẫu nhiên cùng số người chỉ tìm được "
               f"khoảng {round(facts.random_caught)} ca. Cứ khoảng {per} người được mời thì 1 người thật sự bị đột quỵ; "
@@ -205,7 +205,7 @@ SOURCES: list[tuple[str, list[tuple[str, str, str]]]] = [
     ("Dữ liệu", [
         ("fedesoriano - Stroke Prediction Dataset (Kaggle)",
          "https://www.kaggle.com/datasets/fedesoriano/stroke-prediction-dataset",
-         "5.110 hồ sơ, 10 thông tin đầu vào và nhãn đột quỵ; dùng để huấn luyện và kiểm thử mô hình."),
+         "5.110 hồ sơ, 10 thông tin đầu vào và nhãn đột quỵ; phần mềm học từ bộ này và được thử lại trên một phần để riêng."),
     ]),
     ("Khuyến cáo y khoa dùng để đối chiếu", [
         ("CDC - Risk Factors for Stroke", "https://www.cdc.gov/stroke/risk-factors/index.html",
