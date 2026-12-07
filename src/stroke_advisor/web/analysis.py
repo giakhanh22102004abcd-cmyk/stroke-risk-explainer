@@ -45,7 +45,7 @@ PUBLISHED_EVIDENCE = (
     },
 )
 SMALL_GROUP = 10
-MIN_SHARED_CODES = 0.5   # hai đợt được coi là cùng cơ sở khi chung ít nhất nửa số mã nhân viên
+MIN_SHARED_CODES = 0.5   # cùng cơ sở khi số mã chung đạt ít nhất nửa đợt LỚN hơn (một phòng ban khám riêng không tính)
 SMALL_COMPARISON = 30   # dưới mức này, chênh lệch giữa hai đợt chủ yếu là ngẫu nhiên
 
 
@@ -209,7 +209,7 @@ def _previous(conn: sqlite3.Connection, campaign_id: int, current: dict[str, Any
             row = candidate        # tệp không có cột mã: chỉ còn cách lấy đợt liền trước
             break
         other = {r[0] for r in conn.execute("SELECT code FROM people WHERE campaign_id = ? AND code != ''", (candidate["id"],))}
-        if len(codes & other) >= MIN_SHARED_CODES * min(len(codes), len(other) or 1):
+        if len(codes & other) >= MIN_SHARED_CODES * max(len(codes), len(other)):
             row = candidate        # đợt gần nhất có phần lớn mã nhân viên trùng: cùng một cơ sở
             break
     if row is None:

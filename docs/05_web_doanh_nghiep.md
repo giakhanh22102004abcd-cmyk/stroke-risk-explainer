@@ -86,7 +86,7 @@ Một số cách ghi của tệp nhân sự được nhận sẵn: tệp có *N�
 phải mục có hay không tăng huyết áp; mã nhân viên, số điện thoại giữ nguyên số 0 ở đầu; cột
 *STT* chỉ được dùng làm mã khi tệp không có cột mã nào khác. Mã xuất hiện hơn một lần được
 cảnh báo trên trang đợt khám. Phần *So với đợt trước* chỉ so với đợt gần nhất có chung ít nhất
-nửa số mã nhân viên, để không so nhầm giữa hai cơ sở.
+nửa số mã nhân viên của đợt lớn hơn, để không so nhầm giữa hai cơ sở hay với một phòng ban khám riêng.
 
 Cần kiểm tra nhanh một người (khám lẻ, người mới vào)? Trang *Chấm một người*: nhập 10 thông
 tin, xem kết quả ngay, không lưu. Đường huyết nhập theo mg/dL hoặc mmol/L; số thập phân dùng
