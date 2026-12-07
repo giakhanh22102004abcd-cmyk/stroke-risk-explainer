@@ -7,6 +7,7 @@ docs/04_tai_lieu_tham_khao.md.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any
 
@@ -27,6 +28,30 @@ class ScreeningFacts:
     random_caught: float        # số ca bắt được nếu chọn ngẫu nhiên cùng số người
     high_share: float | None    # tỉ lệ người thuộc nhóm Cao
     high_strokes: int | None    # số ca đột quỵ nằm trong nhóm Cao
+    recall_ci: tuple[float, float]      # khoảng tin cậy 95% của tỉ lệ ca được tìm ra
+    precision_ci: tuple[float, float]   # khoảng tin cậy 95% của tỉ lệ người bị gắn cờ thật sự bị đột quỵ
+
+    @property
+    def per_stroke_range(self) -> tuple[float, float]:
+        """Số người được mời cho mỗi ca thật, ứng với hai đầu khoảng tin cậy của precision."""
+        low, high = self.precision_ci
+        return (1 / high if high else float("nan"), 1 / low if low else float("nan"))
+
+
+def wilson_interval(successes: int, total: int, z: float = 1.96) -> tuple[float, float]:
+    """Khoảng tin cậy Wilson cho một tỉ lệ; vẫn đúng khi mẫu nhỏ (tập kiểm thử chỉ có 50 ca đột quỵ)."""
+    if total <= 0:
+        return float("nan"), float("nan")
+    share = successes / total
+    centre = (share + z * z / (2 * total)) / (1 + z * z / total)
+    half = z * math.sqrt(share * (1 - share) / total + z * z / (4 * total * total)) / (1 + z * z / total)
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def ci_text(interval: tuple[float, float]) -> str:
+    """(0,67; 0,888) -> '67-89%'."""
+    low, high = interval
+    return f"{vi_number(low * 100, 0)}-{vi_number(high * 100, 0)}%"
 
 
 def screening_facts(meta: dict[str, Any]) -> ScreeningFacts | None:
@@ -41,6 +66,7 @@ def screening_facts(meta: dict[str, Any]) -> ScreeningFacts | None:
         flagged_per_stroke=flagged / at["tp"] if at["tp"] else float("nan"),
         random_caught=strokes * at["flagged_share"],
         high_share=high["share_of_people"] if high else None, high_strokes=high["strokes"] if high else None,
+        recall_ci=wilson_interval(at["tp"], strokes), precision_ci=wilson_interval(at["tp"], flagged),
     )
 
 
@@ -48,7 +74,8 @@ def _effect(facts: ScreeningFacts | None) -> str:
     if facts is None:
         return ""
     return (f" Trên {vi_number(facts.n_test, 0)} hồ sơ kiểm thử: gắn cờ {pct(facts.flagged_share, 0)} số người, "
-            f"tìm ra <strong>{facts.caught}/{facts.strokes} ca đột quỵ</strong>.")
+            f"tìm ra <strong>{facts.caught}/{facts.strokes} ca đột quỵ</strong> (khoảng tin cậy 95%: "
+            f"{ci_text(facts.recall_ci)} số ca).")
 
 
 def single_overview(meta: dict[str, Any]) -> list[tuple[str, str]]:
@@ -106,10 +133,15 @@ def business_effect(meta: dict[str, Any]) -> str:
     return (
         f"<strong>Hiệu quả trên {vi_number(facts.n_test, 0)} hồ sơ kiểm thử mô hình chưa từng thấy:</strong> mời "
         f"khám những người vượt ngưỡng sàng lọc ({pct(facts.flagged_share, 0)} danh sách) thì tìm ra "
-        f"{facts.caught}/{facts.strokes} ca đột quỵ; chọn ngẫu nhiên cùng số người chỉ tìm ra khoảng {vi_number(facts.random_caught, 0)} ca.{high} "
+        f"{facts.caught}/{facts.strokes} ca đột quỵ; chọn ngẫu nhiên cùng số người chỉ tìm ra khoảng "
+        f"{vi_number(facts.random_caught, 0)} ca.{high} "
         f"Cái giá: cứ khoảng {vi_number(facts.flagged_per_stroke, 0)} người được mời mới có 1 người thật sự bị đột "
-        "quỵ - chấp nhận mời dư để không bỏ sót. Dữ liệu huấn luyện là bộ dữ liệu công khai, chưa kiểm định trên "
-        "người Việt Nam: cần bác sĩ thẩm định trước khi dùng chính thức."
+        "quỵ - chấp nhận mời dư để không bỏ sót. "
+        f"Tập kiểm thử chỉ có {facts.strokes} ca đột quỵ nên các con số còn dao động: với độ tin cậy 95%, tỉ lệ ca "
+        f"được tìm ra nằm trong khoảng {ci_text(facts.recall_ci)}, và cứ {vi_number(facts.per_stroke_range[0], 0)} "
+        f"đến {vi_number(facts.per_stroke_range[1], 0)} người được mời có 1 ca thật. "
+        "Dữ liệu huấn luyện là bộ dữ liệu công khai, chưa kiểm định trên người Việt Nam: cần bác sĩ thẩm định "
+        "trước khi dùng chính thức."
     )
 
 
@@ -153,5 +185,6 @@ def source_note() -> str:
     guides = ", ".join(f'<a href="{url}" target="_blank" rel="noopener">{name.split(" - ")[0]}</a>'
                        for name, url, _ in SOURCES[1][1])
     return (f'Dữ liệu: <a href="{data[1]}" target="_blank" rel="noopener">Stroke Prediction Dataset</a> '
-            f"(Kaggle, 5.110 hồ sơ). Đối chiếu khuyến cáo: {guides}. Mô hình chạy ngay trên máy này; thông tin "
-            "bạn nhập không được gửi đi đâu.")
+            f"(Kaggle, 5.110 hồ sơ). Đối chiếu khuyến cáo: {guides}. Thông tin bạn nhập được tính ngay trên máy "
+            "đang chạy ứng dụng; hồ sơ chỉ được gửi tới dịch vụ AI bên ngoài khi bạn dùng thẻ <em>Hỏi trợ lý "
+            "AI</em>, và thẻ đó ghi rõ điều này trước khi gửi.")

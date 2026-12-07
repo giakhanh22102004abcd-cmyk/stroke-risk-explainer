@@ -485,9 +485,11 @@ def batch_section(engine: PredictionEngine) -> None:
         tile.metric(f"Nhóm {BAND_LABELS[band]}", vi_number(counts[band], 0), border=True)
     if result.n_scored:
         at = engine.metadata.get("test_at_screening")
+        facts = content.screening_facts(engine.metadata)
         context = (f" Trên tập kiểm thử, ngưỡng này phát hiện {at['tp']}/{at['tp'] + at['fn']} ca đột quỵ nhưng "
-                   f"chỉ khoảng {pct(at['precision'], 0)} số người được gắn cờ thật sự bị đột quỵ - hãy dùng danh "
-                   "sách để sắp xếp ưu tiên tầm soát, không để kết luận về từng người." if at else "")
+                   f"chỉ khoảng {pct(at['precision'], 0)} số người được gắn cờ thật sự bị đột quỵ (khoảng tin cậy "
+                   f"95%: {content.ci_text(facts.precision_ci)}) - hãy dùng danh sách để sắp xếp ưu tiên tầm soát, "
+                   "không để kết luận về từng người." if at and facts else "")
         st.markdown(f"**{vi_number(result.n_flagged, 0)} hồ sơ** vượt ngưỡng sàng lọc "
                     f"{pct(engine.thresholds['screening'])}; nguy cơ ước tính trung bình của cả tệp là "
                     f"{pct(result.mean_risk)}.{context}")
@@ -851,12 +853,15 @@ def about_section(engine: PredictionEngine) -> None:
     columns[1].metric("ROC-AUC", vi_number(test["roc_auc"]["estimate"], 3), border=True,
                       help=f"Khoảng tin cậy 95%: {vi_number(test['roc_auc']['ci_lower'], 3)}-"
                            f"{vi_number(test['roc_auc']['ci_upper'], 3)}.")
+    facts = content.screening_facts(meta)
     columns[2].metric("Độ nhạy (recall)", pct(at["recall"], 0), border=True,
                       help=f"Tại ngưỡng sàng lọc {pct(at['threshold'])}: phát hiện {at['tp']} trên "
-                           f"{at['tp'] + at['fn']} ca đột quỵ.")
+                           f"{at['tp'] + at['fn']} ca đột quỵ. Khoảng tin cậy 95% (Wilson): "
+                           f"{content.ci_text(facts.recall_ci)}.")
     columns[3].metric("Precision", pct(at["precision"], 0), border=True,
                       help="Trong số người bị gắn cờ, tỉ lệ thực sự bị đột quỵ. Thấp là bình thường với "
-                           "bệnh hiếm: công cụ dùng để sàng lọc, không để chẩn đoán.")
+                           "bệnh hiếm: công cụ dùng để sàng lọc, không để chẩn đoán. Khoảng tin cậy 95% "
+                           f"(Wilson): {content.ci_text(facts.precision_ci)}.")
 
     st.markdown("### So sánh các mô hình đã thử")
     st.caption("Kiểm định chéo trên tập huấn luyện; hai cột cuối đo trên tập kiểm thử.")
@@ -898,7 +903,8 @@ def about_section(engine: PredictionEngine) -> None:
         "- Mô hình chủ yếu dựa vào tuổi; mười thông tin đầu vào không đủ để dự đoán chính xác cho từng "
         "cá nhân.\n"
         "- Tình trạng hôn nhân, công việc, nơi cư trú là biến gián tiếp phản ánh tuổi và hoàn cảnh, không "
-        "phải nguyên nhân y khoa."
+        "phải nguyên nhân y khoa.\n"
+        f"- {report.TIME_FRAME_NOTE}"
     )
     figures = [("07_model_comparison.png", "So sánh mô hình"), ("13_shap_importance.png", "Tầm quan trọng SHAP"),
                ("10_calibration.png", "Hiệu chuẩn xác suất")]

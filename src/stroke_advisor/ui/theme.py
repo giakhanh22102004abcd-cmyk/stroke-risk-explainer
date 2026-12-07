@@ -239,6 +239,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible {{
 .sa-scale-labels div {{ flex: 1; font-size: .82rem; color: {INK_MUTED}; line-height: 1.35; }}
 .sa-scale-labels strong {{ color: {INK}; font-weight: 600; display: flex; gap: .3rem; align-items: center; }}
 .sa-scale-note {{ color: {INK_MUTED}; font-size: .84rem; margin: .55rem 0 0; }}
+.sa-time-note {{ color: {INK_MUTED}; font-size: .84rem; line-height: 1.5; margin: .35rem 0 0; max-width: 52ch; }}
 
 /* Lưới 100 người: chấm cam lần lượt hiện ra khi có kết quả mới (khoảnh khắc chuyển động duy nhất). */
 .sa-people-wrap h2 {{ margin-bottom: .8rem; }}

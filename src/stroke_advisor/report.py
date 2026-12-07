@@ -38,11 +38,16 @@ DISCLAIMER = (
     "Đây là kết quả của một công cụ học thuật để tham khảo, **không phải chẩn đoán y khoa** và không thay "
     "thế bác sĩ. Nếu đột ngột **méo miệng, yếu tay chân một bên hoặc nói khó**, hãy gọi cấp cứu **115** ngay."
 )
+TIME_FRAME_NOTE = (
+    "Con số không phải nguy cơ trong một khoảng thời gian cụ thể (chẳng hạn 10 năm tới): dữ liệu huấn luyện "
+    "chỉ ghi một người có bị đột quỵ hay không, không ghi đã theo dõi trong bao lâu."
+)
 LIMITATIONS = (
     "Mô hình học từ một bộ dữ liệu công khai nhỏ, không rõ nơi và cách thu thập, chưa được thẩm định lâm "
     "sàng và không đại diện cho người Việt Nam.",
     "Chỉ dùng 10 thông tin cơ bản; không có trị số huyết áp, mỡ máu, rung nhĩ hay tiền sử gia đình.",
     "Tác động của từng yếu tố mô tả cách mô hình tính ra con số, không chứng minh quan hệ nhân quả.",
+    TIME_FRAME_NOTE,
 )
 _DIRECTIONS = {"increase": "Tăng nguy cơ", "decrease": "Giảm nguy cơ", "neutral": "Không đáng kể"}
 _BAND_COLORS = {
@@ -288,6 +293,7 @@ footer {{ margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--line)
 <div class="hero"><span class="number">{pct(a.probability)}</span>
 <span>Trong 100 người có hồ sơ tương tự, mô hình ước tính
 <strong>{escape(in_100(a.probability).replace(" trong 100 người", ""))} người</strong> bị đột quỵ.</span></div>
+<p class="muted">{escape(TIME_FRAME_NOTE)}</p>
 <p class="band">Nhóm nguy cơ: <strong>{escape(a.band_label)}</strong></p>
 <div class="care"><h3>{escape(title)}</h3><p>{escape(body)}</p></div>
 <table><tbody>{facts}</tbody></table>

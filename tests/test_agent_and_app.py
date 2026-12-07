@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from stroke_advisor import agent, config
+from stroke_advisor import agent, config, report
 from stroke_advisor.agent import SIMULATE_TOOL, StrokeAdvisor, ToolEvent
 from stroke_advisor.schema import FEATURE_NAMES
 
@@ -278,6 +278,8 @@ def test_screens_state_input_output_use_and_sources(monkeypatch):
     first = " ".join(block.value for block in app.html)
     assert all(title in first for title in ("Đầu vào", "Đầu ra", "Dùng để")) and caught in first
     assert "kaggle.com/datasets/fedesoriano/stroke-prediction-dataset" in first
+    assert "khoảng tin cậy 95%" in first                          # 50 ca kiểm thử: phải nói độ dao động
+    assert "không được gửi đi đâu" not in first and "Hỏi trợ lý AI" in first   # nói đúng khi nào dữ liệu rời máy
 
     app = app.segmented_control(key="mode").set_value("Nhiều hồ sơ").run()
     batch_page = " ".join(block.value for block in app.html)
@@ -289,3 +291,20 @@ def test_screens_state_input_output_use_and_sources(monkeypatch):
     about = " ".join(block.value for block in app.html)
     for _, items in content.SOURCES:
         assert all(url in about for _, url, _ in items)
+    assert report.TIME_FRAME_NOTE in about                         # ngay dưới con số chính và trong Giới hạn
+
+
+def test_screening_effect_carries_confidence_intervals():
+    """Tập kiểm thử chỉ có vài chục ca: mọi câu về hiệu quả phải kèm khoảng tin cậy, tính từ metadata."""
+    from stroke_advisor.ui import content
+
+    low, high = content.wilson_interval(40, 50)
+    assert round(low, 3) == 0.670 and round(high, 3) == 0.888 and content.ci_text((low, high)) == "67-89%"
+    assert content.wilson_interval(0, 0) != content.wilson_interval(0, 0)       # nan, không chia cho 0
+    meta = {"n_test": 1022, "bands": [],
+            "test_at_screening": {"tp": 40, "fn": 10, "fp": 241, "flagged_share": 0.27495}}
+    facts = content.screening_facts(meta)
+    assert facts.precision_ci[0] < 40 / 281 < facts.precision_ci[1]
+    effect = content.business_effect(meta)
+    assert "67-89%" in effect and "5 đến 9 người" in effect and "Nhóm Cao" not in effect
+    assert "nguy cơ 10 năm" in agent.SYSTEM_PROMPT                   # trợ lý không bịa khung thời gian

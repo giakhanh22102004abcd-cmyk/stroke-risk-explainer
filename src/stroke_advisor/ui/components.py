@@ -9,6 +9,7 @@ from typing import Any
 import streamlit as st
 
 from .. import viz
+from ..report import TIME_FRAME_NOTE
 from ..formatting import in_100, pct, relative_to_average, share_below, vi_number
 from ..prediction_engine import (
     BAND_GUIDANCE,
@@ -175,6 +176,7 @@ def result_panel(assessment: RiskAssessment, thresholds: dict[str, float]) -> No
         f'<span class="sa-pill" style="--band:{color}">{theme.band_icon(assessment.band)}'
         f"Nhóm nguy cơ: {escape(assessment.band_label)}</span>"
         f'<p class="sa-frequency">{sentence}</p>'
+        f'<p class="sa-time-note">{escape(TIME_FRAME_NOTE)}</p>'
         + risk_scale(assessment, thresholds)
         + "</div>"
         + _people(assessment.probability)

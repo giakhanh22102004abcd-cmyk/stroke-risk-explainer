@@ -152,6 +152,7 @@ def test_report_states_the_result_and_its_limits(engine, profile, tmp_path):
         assert "115" in text and "không phải chẩn đoán y khoa" in text
         assert "Bỏ thuốc lá" in text                               # hồ sơ mẫu đang hút thuốc
         assert "Giới hạn cần biết" in text
+        assert report.TIME_FRAME_NOTE in text                     # con số không gắn với số năm cụ thể
     assert "HS&lt;002&gt;" in html and "HS<002>" not in html      # nhãn tự do được escape
     assert html.count("<tr") >= len(FEATURE_NAMES) * 2            # bảng hồ sơ + bảng yếu tố
     assert report.write_report(built, tmp_path / "bc.html").read_text(encoding="utf-8") == html
