@@ -462,3 +462,39 @@ def test_analysis_groups_by_department_and_compares_with_the_previous_campaign(a
     second = upload(admin, "/dot-kham/moi", frame.head(30).to_csv(index=False).encode("utf-8-sig"), name="Đợt hai")
     assert second.status_code == 303, second.text[:300]
     assert "So với đợt trước: Đợt một" in admin.get(second.headers["location"] + "/phan-tich").text
+
+
+def test_bmi_is_worked_out_from_height_and_weight(admin, engine):
+    """Phiếu khám thường ghi chiều cao, cân nặng chứ không ghi BMI: tệp như vậy vẫn chấm được."""
+    frame = batch.template_frame_vi().head(3)
+    bmi_column = next(column for column in frame.columns if batch.resolve_column(column) == "bmi")
+    frame = frame.drop(columns=[bmi_column])
+    frame["Chiều cao (cm)"], frame["Cân nặng (kg)"] = [165, 1.7, 160], [65, "70,5", 58]
+    table = batch.score_frame(engine, frame, require_bmi=True).table
+    assert (table["status"] == batch.STATUS_OK).all(), table["note"].tolist()
+    assert table["bmi"].round(1).tolist() == [23.9, 24.4, 22.7]
+    assert batch.bmi_from(165, None) is None and batch.bmi_from(16.5, 65) is None
+    kept = batch.template_frame_vi().head(1)                       # BMI đã ghi thì giữ nguyên
+    kept["Chiều cao (cm)"], kept["Cân nặng (kg)"] = 150, 90
+    assert batch.score_frame(engine, kept, require_bmi=True).table["bmi"].iloc[0] == float(kept[bmi_column].iloc[0])
+
+
+def test_exam_outcome_is_recorded_and_compared_by_group(admin):
+    url = import_demo(admin)
+    ids = person_ids(admin.get(url).text)
+    page = admin.get(f"{url}/phan-tich").text
+    assert "Chưa có kết quả khám chuyên sâu nào được ghi" in page
+    saved = admin.post(f"/nguoi/{ids[0]}", data={"csrf": csrf(admin), "status": "da_moi", "follow_note": "",
+                                                  "outcome": "yeu_to_nguy_co"}, follow_redirects=False)
+    assert saved.status_code == 303
+    person = admin.get(f"/nguoi/{ids[0]}").text
+    assert 'value="yeu_to_nguy_co" selected' in person and 'value="da_kham" checked' in person
+    admin.post(f"/nguoi/{ids[1]}", data={"csrf": csrf(admin), "status": "da_kham", "follow_note": "",
+                                          "outcome": "binh_thuong"}, follow_redirects=False)
+    page = admin.get(f"{url}/phan-tich").text
+    assert "Chưa có kết quả khám chuyên sâu nào được ghi" not in page and "Đối chiếu trên người của công ty" in page
+    csv = pd.read_csv(io.BytesIO(admin.get(url + "/tai-ve?dinh_dang=csv").content), encoding="utf-8-sig")
+    assert csv["Kết quả khám chuyên sâu"].notna().sum() == 2
+    bad = admin.post(f"/nguoi/{ids[0]}", data={"csrf": csrf(admin), "status": "da_kham", "follow_note": "",
+                                                "outcome": "chan-doan-tu-do"}, follow_redirects=False)
+    assert bad.status_code == 400

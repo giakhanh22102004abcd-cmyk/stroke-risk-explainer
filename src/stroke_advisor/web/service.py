@@ -31,6 +31,13 @@ STATUS_LABELS = {
     STATUS_EXAMINED: "Đã khám chuyên sâu",
     STATUS_DECLINED: "Không tham gia",
 }
+# Kết quả khám chuyên sâu, ghi ở mức nhóm (không ghi chẩn đoán chi tiết) để công ty tự đối chiếu với thứ tự mời khám.
+OUTCOME_NORMAL, OUTCOME_RISK, OUTCOME_DISEASE = "binh_thuong", "yeu_to_nguy_co", "benh_tim_mach"
+OUTCOME_LABELS = {
+    OUTCOME_NORMAL: "Không phát hiện vấn đề",
+    OUTCOME_RISK: "Có yếu tố nguy cơ cần điều trị hoặc theo dõi",
+    OUTCOME_DISEASE: "Phát hiện bệnh tim mạch hoặc mạch máu não",
+}
 PER_PAGE = 50
 MAX_API_PROFILES = 1000
 
@@ -380,6 +387,7 @@ def person_view(row: sqlite3.Row, rank: int | None = None) -> dict[str, Any]:
         label=row["name"] or row["code"] or f"Dòng {row['row_no']}",
         band_label=BAND_LABELS.get(row["band"], ""),
         status_label=STATUS_LABELS.get(row["status"], row["status"]),
+        outcome_label=OUTCOME_LABELS.get(row["outcome"], ""),
         risk_text=pct(row["risk"] / 100) if row["risk"] is not None else "",
         age_text=_text(profile.get("age")),
         gender_text=format_value("gender", profile["gender"]) if row["ok"] else _text(profile.get("gender")),
@@ -403,7 +411,12 @@ def profile_for_model(stored: dict[str, Any]) -> dict[str, Any]:
 
 
 def set_status(conn: sqlite3.Connection, campaign_id: int, person_ids: list[int], status: str, user: Any,
-               note: str | None = None) -> int:
+               note: str | None = None, outcome: str | None = None) -> int:
+    """``outcome``: None giữ nguyên; "" xoá; một khoá của OUTCOME_LABELS thì ghi và chuyển sang "Đã khám chuyên sâu"."""
+    if outcome:
+        if outcome not in OUTCOME_LABELS:
+            raise ServiceError("Kết quả khám không hợp lệ.")
+        status = STATUS_EXAMINED
     if status not in STATUS_LABELS:
         raise ServiceError("Trạng thái không hợp lệ.")
     if not person_ids:
@@ -411,6 +424,9 @@ def set_status(conn: sqlite3.Connection, campaign_id: int, person_ids: list[int]
     marks = ",".join("?" * len(person_ids))
     assignments = "status = ?, updated_by = ?, updated_at = ?" + (", follow_note = ?" if note is not None else "")
     values: list[Any] = [status, user["id"], storage.stamp()] + ([note.strip()[:1000]] if note is not None else [])
+    if outcome is not None:
+        assignments += ", outcome = ?"
+        values.append(outcome)
     cursor = conn.execute(
         f"UPDATE people SET {assignments} WHERE campaign_id = ? AND ok = 1 AND id IN ({marks})",
         [*values, campaign_id, *person_ids],
@@ -459,6 +475,7 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_flagged: bool 
             "Yếu tố làm giảm nguy cơ": factor_names(visible_factors(row["top_decrease"], profile)) if row["ok"] else "",
             "Nên xử lý theo khuyến cáo": actions_text(profile) if row["ok"] else "",
             "Trạng thái theo dõi": STATUS_LABELS.get(row["status"], row["status"]) if row["ok"] else "",
+            "Kết quả khám chuyên sâu": OUTCOME_LABELS.get(row["outcome"], ""),
             "Ghi chú theo dõi": row["follow_note"],
             "Ghi chú khi đọc tệp": row["row_note"],
         })

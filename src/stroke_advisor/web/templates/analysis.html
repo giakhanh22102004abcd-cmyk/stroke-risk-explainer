@@ -118,6 +118,28 @@
   {% else %}<p>Không ai vượt ngưỡng sàng lọc trong đợt này.</p>{% endif %}
 </section>
 
+<section class="box box--flush" aria-labelledby="doi-chieu">
+  <div class="box__head" style="padding: 20px 20px 0"><h2 id="doi-chieu">Đối chiếu trên người của công ty: kết quả khám chuyên sâu</h2></div>
+  {% if a['outcomes']['known'] %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Nhóm phần mềm xếp</th><th class="col-num">Số người</th><th class="col-num">Đã có kết quả khám</th><th class="col-num">Có vấn đề cần điều trị hoặc theo dõi</th><th>Tỷ lệ trong số đã có kết quả</th><th class="col-num">Trong đó bệnh tim mạch, mạch máu não</th></tr></thead>
+      <tbody>
+        {% for row in a['outcomes']['rows'] %}
+        <tr><td><span class="chip chip--{{ row['key'] }}">{{ row['label'] }}</span>{% if row['small'] %}<div class="small muted">Dưới 10 người có kết quả: tỷ lệ dễ dao động</div>{% endif %}</td>
+          <td class="col-num">{{ row['n'] }}</td><td class="col-num">{{ row['known'] }}</td><td class="col-num">{{ row['found'] }}</td>
+          <td>{% if row['known'] %}<div class="meter"><div class="progress"><span style="width: {{ (row['share'] * 100)|round(1) }}%"></span></div><span class="num">{{ pct(row['share'], 0) }}</span></div>{% else %}<span class="muted">chưa có</span>{% endif %}</td>
+          <td class="col-num">{{ row['disease'] }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted" style="padding: 0 20px 16px">Nếu thứ tự mời khám có ích với công ty bạn, tỷ lệ ở nhóm Cao sẽ cao hơn nhóm Thấp. Muốn so sánh công bằng, hãy mời khám cả một số người nhóm Thấp: chỉ khám nhóm Cao thì không có gì để so.</p>
+  {% else %}
+  <p style="padding: 0 20px 20px">Chưa có kết quả khám chuyên sâu nào được ghi. Khi một người khám xong, mở trang của người đó và chọn <strong>Kết quả khám chuyên sâu</strong>. Bảng này sẽ cho biết nhóm Cao có thật sự phát hiện nhiều vấn đề hơn nhóm Thấp trên chính nhân viên của công ty hay không.</p>
+  {% endif %}
+</section>
+
 {% if a['previous'] %}
 <section class="box box--flush" aria-labelledby="so-sanh">
   <div class="box__head" style="padding: 20px 20px 0"><h2 id="so-sanh">So với đợt trước: {{ a['previous']['name'] }}</h2></div>

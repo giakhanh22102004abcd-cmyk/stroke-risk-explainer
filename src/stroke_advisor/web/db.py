@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS people (
     row_note TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'chua_lien_he',
     follow_note TEXT NOT NULL DEFAULT '',
+    outcome TEXT NOT NULL DEFAULT '',
     updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
     updated_at TEXT
 );
@@ -123,6 +124,7 @@ def local_text(value: str | None, with_time: bool = True) -> str:
 # Cột thêm sau phiên bản đầu: cơ sở dữ liệu đã có từ trước được bổ sung khi mở.
 _ADDED_COLUMNS = {
     "campaigns": [("source_sha256", "TEXT NOT NULL DEFAULT ''"), ("replaced_at", "TEXT NOT NULL DEFAULT ''")],
+    "people": [("outcome", "TEXT NOT NULL DEFAULT ''")],
 }
 
 

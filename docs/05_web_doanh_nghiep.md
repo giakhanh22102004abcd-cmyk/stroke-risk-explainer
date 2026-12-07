@@ -67,6 +67,14 @@ ngưỡng mới tự hiện ở trang giới thiệu.
    *Đơn vị* hoặc *Chi nhánh*), tiến độ mời khám, và so với đợt liền trước. Mọi con số đếm trực
    tiếp từ danh sách đã chấm. Thẻ lọc *Nên tư vấn* liệt kê người không vượt ngưỡng nhưng có từ
    hai yếu tố cần xử lý. Tệp Excel *Tải tất cả* có thêm trang tính *Phân tích* cùng nội dung.
+8. **Ghi kết quả khám chuyên sâu.** Khi một người khám xong, mở trang của người đó và chọn một
+   trong ba mức: *Không phát hiện vấn đề*, *Có yếu tố nguy cơ cần điều trị hoặc theo dõi*,
+   *Phát hiện bệnh tim mạch hoặc mạch máu não*. Trang *Phân tích* lập bảng đối chiếu theo nhóm
+   Cao, Cần lưu ý, Thấp: đây là cách công ty tự kiểm chứng phần mềm trên nhân viên của mình.
+   Muốn so sánh công bằng, hãy mời khám cả một số người nhóm Thấp.
+
+Tệp không có cột BMI vẫn dùng được nếu có hai cột *Chiều cao (cm)* và *Cân nặng (kg)*: phần mềm
+tự tính BMI cho những dòng chưa có.
 
 Cần kiểm tra nhanh một người (khám lẻ, người mới vào)? Trang *Chấm một người*: nhập 10 thông
 tin, xem kết quả ngay, không lưu. Đường huyết nhập theo mg/dL hoặc mmol/L; số thập phân dùng
@@ -208,6 +216,9 @@ quả cũ; đợt mới dùng mô hình mới.
 
 ## 8. Giới hạn khi dùng
 
+- Với người dưới 60 tuổi, phần mềm bỏ sót phần lớn ca khi thử lại (tìm ra 2/12 ca). Trên hồ sơ
+  thử lại, xếp danh sách đơn giản theo tuổi tìm ra số ca tương đương. Vì vậy hãy coi thứ tự mời
+  khám là gợi ý ban đầu, dùng thêm thẻ *Nên tư vấn* và bảng đối chiếu kết quả khám để tự đánh giá.
 - Kết quả để xếp thứ tự mời khám, không phải chẩn đoán. Người ở nhóm Thấp vẫn có thể bị đột
   quỵ; người có triệu chứng phải đi khám ngay, không chờ phần mềm.
 - Con số nguy cơ không gắn với một khoảng thời gian (ví dụ 10 năm), vì dữ liệu huấn luyện

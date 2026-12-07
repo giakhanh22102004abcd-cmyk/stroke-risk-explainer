@@ -223,7 +223,7 @@ Tối đa 6 vòng công cụ cho mỗi câu hỏi; ở vòng cuối trợ lý b�
 | `tests/test_batch_and_cli.py` | Đọc giá trị người dùng gõ; chấm điểm hàng loạt (tiêu đề tiếng Việt, dòng lỗi, khứ hồi Excel/CSV, đường huyết mmol/L, Có/Không, dòng thiếu BMI, cột lý do); báo cáo; lệnh `stroke-advisor`; chế độ Nhiều hồ sơ của ứng dụng | 37 |
 | `tests/test_web.py` | Web doanh nghiệp: trang công khai và CSP, đăng nhập, CSRF, khoá khi sai mật khẩu, đổi mật khẩu tạm, phân quyền, đợt khám (lọc, trạng thái, xuất Excel/CSV, tải tệp, chặn tải trùng, thay tệp đã sửa, người dưới 18 tuổi, nâng cấp cơ sở dữ liệu cũ, người thiếu BMI, việc nên xử lý theo khuyến cáo), trang giới thiệu nói hiệu quả bằng lời thường, chấm một người, quản trị tài khoản, nhật ký không chứa dữ liệu sức khỏe, API | 17 |
 
-Tổng cộng 171 bài, chạy trong khoảng một phút.
+Tổng cộng 173 bài, chạy trong khoảng một phút.
 
 Đặc điểm:
 

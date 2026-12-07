@@ -284,6 +284,47 @@ def match_columns(columns: Iterable[Any]) -> dict[str, Any]:
     return mapping
 
 
+# --- BMI từ chiều cao và cân nặng ---------------------------------------------
+_HEIGHT_COLUMNS = {"chieu cao", "cao", "height"}
+_WEIGHT_COLUMNS = {"can nang", "can", "weight"}
+
+
+def _plain_name(column: Any) -> str:
+    return " ".join(_UNIT_SUFFIX.sub(" ", fold_text(column)).split())
+
+
+def bmi_from(height: Any, weight: Any) -> float | None:
+    """BMI từ chiều cao (cm, hoặc m nếu nhỏ hơn 3) và cân nặng (kg); None nếu thiếu hoặc vô lý."""
+    height, weight = _number(height), _number(weight)
+    if height is None or weight is None:
+        return None
+    metres = height if height < 3 else height / 100
+    if not (1.0 <= metres <= 2.3 and 25 <= weight <= 300):
+        return None
+    return round(weight / metres ** 2, 1)
+
+
+def fill_bmi(frame: pd.DataFrame) -> pd.DataFrame:
+    """Tệp có cột Chiều cao và Cân nặng: tính BMI cho những dòng chưa có BMI (thêm cột BMI nếu tệp không có)."""
+    height = next((column for column in frame.columns if _plain_name(column) in _HEIGHT_COLUMNS), None)
+    weight = next((column for column in frame.columns if _plain_name(column) in _WEIGHT_COLUMNS), None)
+    if height is None or weight is None:
+        return frame
+    frame = frame.copy()
+    target = next((column for column in frame.columns if resolve_column(column) == "bmi"), None)
+    if target is None:
+        target = VI_TEMPLATE_HEADERS["bmi"]
+        frame[target] = None
+    frame[target] = frame[target].astype(object)
+    for index in frame.index:
+        current = frame.at[index, target]
+        if current is None or (isinstance(current, float) and math.isnan(current)) or str(current).strip() == "":
+            computed = bmi_from(frame.at[index, height], frame.at[index, weight])
+            if computed is not None:
+                frame.at[index, target] = computed
+    return frame
+
+
 # --- Chấm điểm ---------------------------------------------------------------
 def _factor_text(profile: dict[str, Any], contributions: np.ndarray, top_k: int) -> tuple[str, str]:
     """Các yếu tố đẩy nguy cơ lên / kéo xuống mạnh nhất của một hồ sơ, dạng một dòng chữ.
@@ -305,8 +346,8 @@ def _factor_text(profile: dict[str, Any], contributions: np.ndarray, top_k: int)
     return "; ".join(map(describe, up)), "; ".join(map(describe, down))
 
 
-MISSING_BMI = ("Thiếu BMI: hãy bổ sung (BMI = cân nặng kg chia bình phương chiều cao m; ví dụ 65 kg, 1,65 m "
-               "là 23,9). Chưa xếp hạng người này vì điền tạm một BMI sẽ làm sai thứ tự mời khám.")
+MISSING_BMI = ("Thiếu BMI: hãy bổ sung, hoặc thêm hai cột Chiều cao (cm) và Cân nặng (kg) để phần mềm tự tính "
+               "(BMI = cân nặng kg chia bình phương chiều cao m; ví dụ 65 kg, 1,65 m là 23,9). Chưa xếp hạng người này vì điền tạm một BMI sẽ làm sai thứ tự mời khám.")
 
 
 def _blank_bmi(profile: dict[str, Any]) -> bool:
@@ -345,8 +386,8 @@ def score_frame(
         raise BatchError(
             f"Tệp có {len(frame)} dòng, vượt giới hạn {MAX_ROWS} dòng mỗi lần. Hãy tách thành nhiều tệp."
         )
+    frame = fill_bmi(frame.reset_index(drop=True))
     mapping = match_columns(frame.columns)
-    frame = frame.reset_index(drop=True)
     used = set(mapping.values())
     reserved = set(VI_HEADERS) | set(VI_HEADERS.values())   # chấm lại tệp kết quả cũ: thay cột kết quả
     extra = [column for column in frame.columns if column not in used and str(column) not in reserved]
@@ -534,7 +575,7 @@ def template_excel_bytes(id_header: str = "Mã nhân viên") -> bytes:
         + [{"Cột": frame.columns[2 + position],
             "Cách ghi": (f"Số từ {FEATURES[name].minimum:g} đến {FEATURES[name].maximum:g}"
                          + ("; ghi theo mmol/L cũng được, phần mềm tự đổi" if name == "avg_glucose_level" else "")
-                         + ("; bắt buộc: BMI = cân nặng (kg) chia bình phương chiều cao (m)" if name == "bmi" else "")
+                         + ("; bắt buộc, hoặc để trống và thêm hai cột Chiều cao (cm), Cân nặng (kg) để phần mềm tự tính" if name == "bmi" else "")
                          if FEATURES[name].kind == "numeric"
                          else "Chọn trong ô: " + ", ".join(_choices(name)))}
            for position, name in enumerate(FEATURE_NAMES)]
@@ -586,7 +627,8 @@ def column_guide(bmi_required: bool = False) -> pd.DataFrame:
             if name == "avg_glucose_level":
                 allowed += "; giá trị ghi theo mmol/L (khoảng 2,3-22,2) được tự đổi sang mg/dL"
             if name == "bmi" and bmi_required:
-                allowed += "; bắt buộc (dòng thiếu BMI chưa được xếp hạng)"
+                allowed += ("; bắt buộc (dòng thiếu BMI chưa được xếp hạng), hoặc thêm hai cột Chiều cao (cm) và "
+                            "Cân nặng (kg) để phần mềm tự tính")
             elif feature.nullable:
                 allowed += "; có thể bỏ trống"
         elif name in ("hypertension", "heart_disease"):

@@ -88,8 +88,16 @@
           </div>
         </fieldset>
         <div class="field">
+          <label for="outcome">Kết quả khám chuyên sâu</label>
+          <select id="outcome" name="outcome">
+            <option value="">Chưa có kết quả</option>
+            {% for key, label in outcome_labels.items() %}<option value="{{ key }}" {% if person['outcome'] == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <span class="field__hint">Chọn một mức là đủ; khi có kết quả, trạng thái tự chuyển sang "Đã khám chuyên sâu". Trang Phân tích dùng mục này để đối chiếu với thứ tự mời khám.</span>
+        </div>
+        <div class="field">
           <label for="follow_note">Ghi chú theo dõi</label>
-          <textarea id="follow_note" name="follow_note" maxlength="1000" placeholder="Ngày hẹn, nơi khám, kết quả khám chuyên sâu">{{ person['follow_note'] }}</textarea>
+          <textarea id="follow_note" name="follow_note" maxlength="1000" placeholder="Ngày hẹn, nơi khám">{{ person['follow_note'] }}</textarea>
           <span class="field__hint">Ghi việc hẹn khám, không ghi chẩn đoán chi tiết.</span>
         </div>
         <button class="btn btn--primary" type="submit">Lưu trạng thái</button>

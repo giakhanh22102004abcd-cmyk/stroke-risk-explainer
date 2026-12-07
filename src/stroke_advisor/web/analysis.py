@@ -71,14 +71,14 @@ def _share(part: int, whole: int) -> float:
 
 def _load(conn: sqlite3.Connection, campaign_id: int) -> list[dict[str, Any]]:
     rows = conn.execute(
-        "SELECT profile, extra, band, flagged, status FROM people WHERE campaign_id = ? AND ok = 1", (campaign_id,)
+        "SELECT profile, extra, band, flagged, status, outcome FROM people WHERE campaign_id = ? AND ok = 1", (campaign_id,)
     ).fetchall()
     people = []
     for row in rows:
         profile = json.loads(row["profile"])
         people.append({
             "profile": profile, "extra": json.loads(row["extra"]), "band": row["band"],
-            "flagged": bool(row["flagged"]), "status": row["status"],
+            "flagged": bool(row["flagged"]), "status": row["status"], "outcome": row["outcome"],
             "actions": len(guidelines.action_items(service.profile_for_model(profile))),
         })
     return people
@@ -139,6 +139,23 @@ def _by_unit(people: list[dict[str, Any]]) -> dict[str, Any] | None:
     if rest:
         shown.append((f"{len(rest)} đơn vị còn lại", [person for _, members in rest for person in members]))
     return {"column": column, "rows": _group_rows(people, shown)}
+
+
+def _outcomes(people: list[dict[str, Any]]) -> dict[str, Any]:
+    """Kết quả khám chuyên sâu đã ghi, theo nhóm phần mềm xếp: công ty tự đối chiếu trên người của mình."""
+    rows = []
+    for key in (BAND_HIGH, BAND_MODERATE, BAND_LOW):
+        members = [person for person in people if person["band"] == key]
+        known = [person for person in members if person["outcome"] in service.OUTCOME_LABELS]
+        found = sum(person["outcome"] != service.OUTCOME_NORMAL for person in known)
+        rows.append({
+            "key": key, "label": BAND_LABELS[key], "n": len(members),
+            "examined": sum(person["status"] == service.STATUS_EXAMINED for person in members),
+            "known": len(known), "found": found, "share": _share(found, len(known)),
+            "disease": sum(person["outcome"] == service.OUTCOME_DISEASE for person in known),
+            "small": 0 < len(known) < SMALL_GROUP,
+        })
+    return {"rows": rows, "known": sum(row["known"] for row in rows), "examined": sum(row["examined"] for row in rows)}
 
 
 def _evidence(engine: PredictionEngine) -> dict[str, Any]:
@@ -240,6 +257,7 @@ def campaign_analysis(conn: sqlite3.Connection, campaign_id: int, engine: Predic
              "share": _share(sum(person["status"] == key for person in flagged), len(flagged))}
             for key, label in service.STATUS_LABELS.items()],
         "evidence": _evidence(engine),
+        "outcomes": _outcomes(people),
     }
     data["previous"] = _previous(conn, campaign_id, data) if scored else None
     data["steps"] = _next_steps(data) if scored else []
@@ -271,6 +289,11 @@ def sheet_rows(data: dict[str, Any]) -> list[tuple[str, str, Any, str, str]]:
                          + ("; nhóm dưới 10 người, tỷ lệ dễ dao động" if row["small"] else "")))
     for item in data["follow"]:
         rows.append(("Tiến độ mời khám (người vượt ngưỡng)", item["label"], item["n"], pct(item["share"], 0), ""))
+    for row in data["outcomes"]["rows"]:
+        if row["known"]:
+            rows.append(("Kết quả khám chuyên sâu của công ty", f"Nhóm {row['label']}", row["known"], pct(row["share"], 0),
+                         f"{row['found']} người có vấn đề cần điều trị hoặc theo dõi, trong đó {row['disease']} người "
+                         f"phát hiện bệnh tim mạch hoặc mạch máu não" + ("; dưới 10 người có kết quả" if row["small"] else "")))
     for band in data["evidence"]["bands"]:
         rows.append(("Bằng chứng khi thử lại", f"Nhóm {band['label']}", band["n"], pct(band["rate"], 0),
                      f"{band['strokes']} người thật sự bị đột quỵ, khoảng {band['per_100']} trên 100 người"))

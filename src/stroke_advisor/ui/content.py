@@ -117,6 +117,10 @@ def plain_effect(meta: dict[str, Any]) -> dict[str, str]:
     in_ten, per = round(facts.caught / facts.strokes * 10), round(facts.flagged_per_stroke)
     short = (f"Khi thử lại trên hồ sơ phần mềm chưa từng thấy, mời {simple_fraction(facts.flagged_share)} danh sách thì tìm ra "
              f"{in_ten} trên 10 ca đột quỵ.")
+    ages = age_facts(meta)
+    if ages is not None:
+        short += (f" Hầu hết các ca tìm ra là người từ {ages.cut} tuổi; với người dưới {ages.cut} tuổi phần mềm chỉ "
+                  f"tìm ra {ages.under_caught}/{ages.under_strokes} ca.")
     detail = (f"Trên {vi_number(facts.n_test, 0)} hồ sơ thử lại (phần mềm chưa từng thấy) có {facts.strokes} ca "
               f"đột quỵ. Mời {simple_fraction(facts.flagged_share)} danh sách ({pct(facts.flagged_share, 0)} số "
               f"người) thì tìm ra {facts.caught}/{facts.strokes} ca; chọn ngẫu nhiên cùng số người chỉ tìm được "

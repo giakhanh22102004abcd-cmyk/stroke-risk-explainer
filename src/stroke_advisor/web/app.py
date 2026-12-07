@@ -116,6 +116,8 @@ class ScoreRequest(BaseModel):
 class StatusUpdate(BaseModel):
     status: str = Field(..., description="Một trong: " + ", ".join(service.STATUS_LABELS))
     note: str | None = Field(None, description="Ghi chú theo dõi (thay ghi chú cũ).")
+    outcome: str | None = Field(None, description="Kết quả khám chuyên sâu: " + ", ".join(service.OUTCOME_LABELS)
+                                + '; chuỗi rỗng để xoá. Có kết quả thì trạng thái thành da_kham.')
 
 
 def create_app(settings: Settings | None = None, engine: PredictionEngine | None = None) -> FastAPI:
@@ -190,7 +192,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
 
     templates.env.filters["json_vi"] = lambda value, indent=None: json.dumps(value, ensure_ascii=False, indent=indent)
     templates.env.globals.update(
-        version=__version__, band_labels=BAND_LABELS, status_labels=service.STATUS_LABELS,
+        version=__version__, band_labels=BAND_LABELS, status_labels=service.STATUS_LABELS, outcome_labels=service.OUTCOME_LABELS,
         role_labels=storage.ROLE_LABELS, audit_labels=AUDIT_LABELS, pct=pct, vi_number=vi_number,
         local_text=storage.local_text, time_frame_note=report.PLAIN_NOTES[0], sources=content.SOURCES,
     )
@@ -480,16 +482,18 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
 
     @app.post("/nguoi/{person_id}")
     def person_update(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""),
-                      status: str = Form(""), follow_note: str = Form("")) -> Response:
+                      status: str = Form(""), follow_note: str = Form(""), outcome: str = Form("")) -> Response:
         check_csrf(request, csrf)
         with database.connect() as conn:
             item = load_person(conn, person_id)
             try:
-                service.set_status(conn, item["campaign_id"], [person_id], status, user, note=follow_note)
+                service.set_status(conn, item["campaign_id"], [person_id], status, user, note=follow_note,
+                                   outcome=outcome)
             except service.ServiceError as error:
                 raise HTTPException(400, str(error)) from error
+            saved = service.person(conn, person_id)
         log(request, user, "cap_nhat_trang_thai",
-            f"đợt #{item['campaign_id']}, dòng {item['row_no']} -> {service.STATUS_LABELS[status]}")
+            f"đợt #{item['campaign_id']}, dòng {item['row_no']} -> {saved['status_label']}")
         return redirect(f"/nguoi/{person_id}?tb=da-luu")
 
     def report_response(engine: PredictionEngine, profile: dict[str, Any], label: str) -> Response:
@@ -688,7 +692,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             items, total = service.people(conn, campaign_id, chosen)
         log(request, user, "api_doc", f"đợt #{campaign_id}, trang {chosen.page}")
         keys = ("id", "rank", "row_no", "code", "name", "ok", "risk", "band", "band_label", "flagged",
-                "top_increase", "top_decrease", "status", "status_label", "follow_note", "row_note")
+                "top_increase", "top_decrease", "status", "status_label", "outcome", "follow_note", "row_note")
         return {"total": total, "page": chosen.page, "per_page": service.PER_PAGE,
                 "people": [{key: item[key] for key in keys} for item in items]}
 
@@ -699,13 +703,14 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             if item is None:
                 raise HTTPException(404, "Không tìm thấy người này.")
             try:
-                service.set_status(conn, item["campaign_id"], [person_id], body.status, user, note=body.note)
+                service.set_status(conn, item["campaign_id"], [person_id], body.status, user, note=body.note,
+                                   outcome=body.outcome)
             except service.ServiceError as error:
                 raise HTTPException(400, str(error)) from error
             item = service.person(conn, person_id)
         log(request, user, "api_cap_nhat", f"đợt #{item['campaign_id']}, dòng {item['row_no']} -> {item['status_label']}")
         return {"id": person_id, "status": item["status"], "status_label": item["status_label"],
-                "follow_note": item["follow_note"]}
+                "outcome": item["outcome"], "follow_note": item["follow_note"]}
 
     return app
 
