@@ -35,10 +35,11 @@ PUBLISHED_EVIDENCE = (
         "url": "https://doi.org/10.1016/S0140-6736(16)30506-2",
     },
     {
-        "claim": "Hạ huyết áp tâm thu mỗi 10 mmHg giảm khoảng 27% nguy cơ đột quỵ "
+        "claim": "Theo một phân tích gộp, hạ huyết áp tâm thu mỗi 10 mmHg giảm khoảng 27% nguy cơ đột quỵ "
                  "(nguy cơ còn 0,73 lần; khoảng tin cậy 95% từ 0,68 đến 0,77).",
         "meaning": "Vì vậy việc đầu tiên với người tăng huyết áp trong danh sách là theo dõi và điều trị đều theo chỉ định của bác sĩ.",
-        "caveat": "Kết quả gộp từ các thử nghiệm điều trị; mức hạ huyết áp và cách điều trị ở từng người do bác sĩ quyết định.",
+        "caveat": "Kết quả gộp từ các thử nghiệm điều trị; có bài phản biện cho rằng cách tính này làm mức giảm trông lớn hơn "
+                  "thực tế. Mức hạ huyết áp và cách điều trị ở từng người do bác sĩ quyết định.",
         "source": "Ettehad và cộng sự, phân tích gộp. Lancet 2016;387:957-967",
         "url": "https://doi.org/10.1016/S0140-6736(15)01225-8",
     },
@@ -236,8 +237,8 @@ def _next_steps(data: dict[str, Any]) -> list[str]:
             f"trước. " + (f"Còn {waiting} người chưa được liên hệ." if waiting else "Tất cả đã được liên hệ."))
     if data["advise"]:
         steps.append(
-            f"Tư vấn {data['advise']} người không vượt ngưỡng nhưng có từ 2 yếu tố cần xử lý: thứ tự mời khám thấp "
-            f"không có nghĩa là không cần chăm sóc.")
+            f"Tư vấn {data['advise']} người không vượt ngưỡng nhưng có từ 2 yếu tố cần xử lý theo khuyến cáo "
+            f"(huyết áp, đường huyết, cân nặng, thuốc lá).")
     if data["bp"] and data["bp"]["unrecorded"]:
         steps.append(f"Đo lại huyết áp cho {data['bp']['unrecorded']} người có số đo từ 140/90 mmHg nhưng tệp ghi không "
                      f"tăng huyết áp; nếu vẫn cao, mời đi khám để được chẩn đoán.")

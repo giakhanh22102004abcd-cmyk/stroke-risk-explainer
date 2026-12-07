@@ -183,11 +183,12 @@
     </table>
   </div>
   {% if ev['effect'] %}<p>{{ ev['effect'] }}</p>{% endif %}
+  <p class="small muted">Các con số thử lại tính trên hồ sơ được chấm đủ. Trong tệp của bạn, dòng thiếu BMI không được xếp hạng nên không nằm trong danh sách mời khám: hãy bổ sung để không sót người.</p>
   {% endif %}
   {% if ev['ages'] %}
   <p class="notice notice--warn"><strong>Giới hạn cần biết:</strong>
     {% for group in ev['ages'] %}{{ group['label'] }}: {{ group['strokes'] }} ca, phần mềm tìm ra {{ group['caught'] }} ca{{ '; ' if not loop.last else '.' }}{% endfor %}
-    Với người trẻ, đừng chỉ dựa vào thứ tự mời khám: hãy xem thêm nhóm <a href="/dot-kham/{{ cid }}?nhom=advise">Nên tư vấn</a>.</p>
+    Với người trẻ, nhóm Thấp không có nghĩa là an toàn; ai có triệu chứng phải đi khám ngay. Nhóm <a href="/dot-kham/{{ cid }}?nhom=advise">Nên tư vấn</a> là để xử lý yếu tố nguy cơ theo khuyến cáo, không phải cách tìm thêm ca bị sót.</p>
   {% endif %}
   <h3>Từ nghiên cứu đã công bố</h3>
   <div class="evidence">
