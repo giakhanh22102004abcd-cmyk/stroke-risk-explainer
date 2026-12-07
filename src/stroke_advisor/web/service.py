@@ -436,6 +436,8 @@ def set_status(conn: sqlite3.Connection, campaign_id: int, person_ids: list[int]
         if outcome not in OUTCOME_LABELS:
             raise ServiceError("Kết quả khám không hợp lệ.")
         status = STATUS_EXAMINED
+    elif status != STATUS_EXAMINED:
+        outcome = ""       # chưa khám (kể cả khi đổi hàng loạt) thì không thể còn kết quả khám
     if status not in STATUS_LABELS:
         raise ServiceError("Trạng thái không hợp lệ.")
     if not person_ids:

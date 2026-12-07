@@ -498,6 +498,10 @@ def test_exam_outcome_is_recorded_and_compared_by_group(admin):
     bad = admin.post(f"/nguoi/{ids[0]}", data={"csrf": csrf(admin), "status": "da_kham", "follow_note": "",
                                                 "outcome": "chan-doan-tu-do"}, follow_redirects=False)
     assert bad.status_code == 400
+    back = admin.post(f"{url}/trang-thai", data={"csrf": csrf(admin), "ids": [ids[0], ids[1]], "status": "chua_lien_he",
+                                                  "tiep": url}, follow_redirects=False)
+    assert back.status_code == 303                       # đổi hàng loạt về "Chưa liên hệ" thì kết quả khám cũng xoá
+    assert "Chưa có kết quả khám chuyên sâu nào được ghi" in admin.get(f"{url}/phan-tich").text
 
 
 def test_measured_blood_pressure_points_out_people_to_recheck(admin, engine):
