@@ -367,8 +367,19 @@ def delete_campaign(conn: sqlite3.Connection, campaign_id: int) -> None:
 
 
 # --- Xuất tệp -------------------------------------------------------------------------
-def export_frame(conn: sqlite3.Connection, campaign_id: int, only_flagged: bool = False) -> pd.DataFrame:
-    """Bảng xuất ra Excel/CSV: người nguy cơ cao nhất trước, giữ mọi cột gốc, kèm trạng thái theo dõi."""
+def _plain_number(value: Any) -> Any:
+    """Số đo để phần mềm khác đọc: 67.0 -> 67, None giữ nguyên (ô trống)."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return value
+
+
+def export_frame(conn: sqlite3.Connection, campaign_id: int, only_flagged: bool = False,
+                 plain_numbers: bool = False) -> pd.DataFrame:
+    """Bảng xuất ra Excel/CSV: người nguy cơ cao nhất trước, giữ mọi cột gốc, kèm trạng thái theo dõi.
+
+    ``plain_numbers`` (tệp CSV cho phần mềm khác): tuổi, đường huyết, BMI là số thuần, đơn vị ghi ở tiêu đề cột.
+    """
     query = "SELECT * FROM people WHERE campaign_id = ?" + (" AND flagged = 1" if only_flagged else "")
     rows = conn.execute(query + " ORDER BY ok DESC, risk DESC, row_no", (campaign_id,)).fetchall()
     records = []
@@ -377,9 +388,13 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_flagged: bool 
         record: dict[str, Any] = {"Thứ tự ưu tiên": rank if row["ok"] else None, "Dòng trong tệp gốc": row["row_no"]}
         record.update(extra)
         for name in FEATURE_NAMES:
-            value = profile.get(name)
-            record[FEATURES[name].label] = (format_value(name, profile_for_model(profile)[name])
-                                            if row["ok"] else value)
+            feature, value = FEATURES[name], profile.get(name)
+            if plain_numbers and feature.kind == "numeric":
+                header = feature.label if feature.unit == "tuổi" else f"{feature.label} ({feature.unit})"
+                record[header] = _plain_number(value) if row["ok"] else value
+            else:
+                record[feature.label] = (format_value(name, profile_for_model(profile)[name])
+                                         if row["ok"] else value)
         record.update({
             "Nguy cơ (%)": row["risk"],
             "Nhóm nguy cơ": BAND_LABELS.get(row["band"], "Lỗi"),
@@ -391,7 +406,10 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_flagged: bool 
             "Ghi chú của mô hình": row["row_note"],
         })
         records.append(record)
-    return pd.DataFrame(records)
+    frame = pd.DataFrame(records)
+    if len(frame):
+        frame["Thứ tự ưu tiên"] = frame["Thứ tự ưu tiên"].astype("Int64")   # dòng lỗi để trống, không thành 1.0
+    return frame
 
 
 def info_rows(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngine) -> list[tuple[str, str]]:
@@ -421,7 +439,7 @@ def info_rows(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngi
 
 def export_bytes(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngine, fmt: str,
                  only_flagged: bool = False) -> bytes:
-    frame = export_frame(conn, campaign_id, only_flagged)
+    frame = export_frame(conn, campaign_id, only_flagged, plain_numbers=fmt == "csv")
     if fmt == "csv":
         return frame.to_csv(index=False).encode("utf-8-sig")
     from openpyxl.styles import Alignment, Font

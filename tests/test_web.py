@@ -8,6 +8,7 @@ from __future__ import annotations
 import io
 import re
 
+import pandas as pd
 import pytest
 
 pytest.importorskip("fastapi")       # phần web là gói cài thêm: pip install -e ".[web]"
@@ -151,6 +152,10 @@ def test_exports_are_excel_and_csv_with_bom(admin):
     csv = admin.get(url + "/tai-ve?dinh_dang=csv")
     assert csv.status_code == 200 and csv.content.startswith(b"\xef\xbb\xbf")    # Excel mở đúng tiếng Việt
     assert csv.content.decode("utf-8-sig").count("\n") >= 51                     # tiêu đề + 50 hồ sơ mẫu
+    table = pd.read_csv(io.BytesIO(csv.content), encoding="utf-8-sig")         # phần mềm khác đọc ra số
+    bmi = next(column for column in table.columns if column.endswith("(kg/m²)"))
+    for column in ("Thứ tự ưu tiên", "Tuổi", "Đường huyết trung bình (mg/dL)", bmi, "Nguy cơ (%)"):
+        assert pd.api.types.is_numeric_dtype(table[column]), column
 
 
 def test_upload_csv_and_reject_a_wrong_file(admin):
@@ -266,6 +271,8 @@ def test_same_file_is_not_uploaded_twice_and_a_fixed_file_replaces_the_campaign(
     url = created.headers["location"]
     page = admin.get(url).text
     assert "1 dòng không chấm được" in page and f"{url}/thay-tep" in page
+    lines = admin.get(url + "/tai-ve?dinh_dang=csv").content.decode("utf-8-sig").splitlines()
+    assert lines[1].startswith("1,") and lines[-1].startswith(",")     # thứ tự 1, 2...; dòng lỗi không có thứ tự
 
     again = upload(admin, "/dot-kham/moi", broken, name="Đợt trùng")
     assert again.status_code == 400 and "đã được tải lên" in again.text and f'href="{url}"' in again.text

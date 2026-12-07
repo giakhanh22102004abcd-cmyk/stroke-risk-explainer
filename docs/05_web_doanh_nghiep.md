@@ -57,7 +57,8 @@ ngưỡng mới tự hiện ở trang giới thiệu.
    theo dõi và báo cáo để in.
 6. **Xuất kết quả.** Tải Excel, cả đợt hoặc chỉ danh sách mời khám, để gửi phòng khám đối tác
    hoặc lưu hồ sơ. Nút *CSV cho phần mềm khác* tạo tệp văn bản để nhập vào phần mềm nhân sự hoặc
-   phần mềm y tế (số thập phân dùng dấu chấm); để đọc bằng mắt, dùng tệp Excel.
+   phần mềm y tế: tuổi, đường huyết, BMI, nguy cơ là số thuần với dấu chấm thập phân, đơn vị ghi ở
+   tiêu đề cột; để đọc bằng mắt, dùng tệp Excel.
 
 Cần kiểm tra nhanh một người (khám lẻ, người mới vào)? Trang *Chấm một người*: nhập 10 thông
 tin, xem kết quả ngay, không lưu. Đường huyết nhập theo mg/dL hoặc mmol/L; số thập phân dùng
