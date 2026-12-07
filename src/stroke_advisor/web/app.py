@@ -359,10 +359,11 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             counts = service.stats(conn, campaign_id)
             items, total = service.people(conn, campaign_id, chosen)
             followed = service.followed_count(conn, campaign_id)
+            duplicates = service.duplicate_codes(conn, campaign_id)
         log(request, user, "xem_dot_kham", f"đợt #{campaign_id}, trang {chosen.page}")
         pages = max(1, math.ceil(total / service.PER_PAGE))
         return render(request, "campaign.html", campaign=row, counts=counts, people=items, total=total,
-                      filter=chosen, pages=pages, can_replace=not followed,
+                      filter=chosen, pages=pages, can_replace=not followed, duplicates=duplicates,
                       bands=service.band_summary(counts), errors=counts["total"] - counts["scored"])
 
     def replace_page_context(conn: Any, campaign_id: int) -> dict[str, Any]:

@@ -525,3 +525,19 @@ def test_measured_blood_pressure_points_out_people_to_recheck(admin, engine):
     analysis_page = admin.get(url + "/phan-tich").text
     assert "tệp ghi là không tăng huyết áp" in analysis_page and "Tệp chưa có số đo huyết áp" not in analysis_page
     assert "Tệp chưa có số đo huyết áp" in admin.get(import_demo(admin, "Không có huyết áp") + "/phan-tich").text
+
+
+def test_everyday_smoking_answers_and_duplicate_codes(admin, engine):
+    """Cột hút thuốc ghi Có/Không như nhân sự vẫn ghi; mã nhân viên dán trùng được chỉ ra."""
+    frame = batch.template_frame_vi().head(3)
+    smoking = next(column for column in frame.columns if batch.resolve_column(column) == "smoking_status")
+    frame[smoking] = ["Không", "Có", "chưa bao giờ"]
+    table = batch.score_frame(engine, frame, require_bmi=True).table
+    assert (table["status"] == batch.STATUS_OK).all(), table["note"].tolist()
+    assert table["smoking_status"].tolist() == ["never smoked", "smokes", "never smoked"]
+    frame.iloc[2, 0] = frame.iloc[0, 0]                      # dán trùng mã nhân viên
+    response = upload(admin, "/dot-kham/moi", frame.to_csv(index=False).encode("utf-8-sig"), name="Có mã trùng")
+    assert response.status_code == 303, response.text[:300]
+    page = admin.get(response.headers["location"]).text
+    assert "1 mã xuất hiện hơn một lần" in page and str(frame.iloc[0, 0]) in page
+    assert "mã xuất hiện hơn một lần" not in admin.get(import_demo(admin, "Không trùng")).text

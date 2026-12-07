@@ -48,6 +48,7 @@
   <p>Người <strong>vượt ngưỡng sàng lọc</strong> (nhóm Cao và Cần lưu ý, nguy cơ từ {{ pct(campaign['threshold_screening']) }}) đứng đầu bảng: mời những người này khám chuyên sâu trước, nhóm Cao trước nhất (từ {{ pct(campaign['threshold_high']) }}).</p>
   <p class="small muted">{{ time_frame_note }} Kết quả dùng để xếp thứ tự mời khám, không phải chẩn đoán.</p>
   {% if errors %}<p class="notice notice--warn">{{ errors }} dòng không chấm được vì thiếu hoặc sai thông tin. <a href="{{ link('errors', '', '', 1) }}">Xem các dòng lỗi</a>, sửa trong tệp gốc rồi {% if can_replace %}<a href="/dot-kham/{{ cid }}/thay-tep">thay bằng tệp đã sửa</a>{% else %}tải lên thành một đợt mới (đợt này đã có ghi nhận theo dõi nên không thay tệp){% endif %}.</p>{% endif %}
+  {% if duplicates %}<p class="notice notice--warn">{{ duplicates|length }} mã xuất hiện hơn một lần trong tệp ({{ duplicates[:5]|join(', ') }}{% if duplicates|length > 5 %}, ...{% endif %}). Nếu là dán trùng dòng, một người đang bị tính hai lần: tìm mã này ở ô tìm kiếm, xoá dòng thừa trong tệp gốc rồi tải lại.</p>{% endif %}
   {% if counts['minors'] %}<p class="notice notice--warn">{{ counts['minors'] }} người dưới 18 tuổi trong danh sách. Danh sách người lao động thường không có người dưới 18 tuổi: <a href="{{ link('minors', '', '', 1) }}">xem những dòng này</a> và kiểm tra lại cột tuổi trong tệp.</p>{% endif %}
 </section>
 

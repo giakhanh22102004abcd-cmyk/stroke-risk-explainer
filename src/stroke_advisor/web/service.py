@@ -290,6 +290,13 @@ def stats(conn: sqlite3.Connection, campaign_id: int) -> dict[str, int]:
     return dict(conn.execute(_STATS_SQL, (campaign_id,)).fetchone())
 
 
+def duplicate_codes(conn: sqlite3.Connection, campaign_id: int) -> list[str]:
+    """Mã xuất hiện hơn một lần trong tệp: thường là dán trùng dòng, một người bị tính hai lần."""
+    return [row[0] for row in conn.execute(
+        "SELECT code FROM people WHERE campaign_id = ? AND code != '' GROUP BY code HAVING COUNT(*) > 1 ORDER BY code",
+        (campaign_id,))]
+
+
 def campaigns_overview(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = conn.execute(
         "SELECT campaigns.*, users.full_name AS creator FROM campaigns"

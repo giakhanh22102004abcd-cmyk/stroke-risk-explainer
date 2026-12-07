@@ -670,7 +670,7 @@ def column_guide(bmi_required: bool = False) -> pd.DataFrame:
             if name == "ever_married":
                 allowed += " (cũng nhận Có/Không, 1/0)"
             if name == "smoking_status":
-                allowed += "; bỏ trống = Không rõ"
+                allowed += "; bỏ trống = Không rõ; cũng nhận Có (đang hút), Không (chưa bao giờ hút); đã bỏ thuốc ghi Đã bỏ"
             if name == "work_type":
                 allowed += "; nhân viên của doanh nghiệp ghi Khu vực tư nhân (cũng nhận Văn phòng, Công nhân)"
         rows.append({"Cột": name, "Ý nghĩa": feature.label, "Giá trị hợp lệ": allowed})

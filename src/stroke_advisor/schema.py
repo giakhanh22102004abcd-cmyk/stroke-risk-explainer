@@ -290,7 +290,9 @@ _OPTION_ALIASES: dict[str, dict[str, str]] = {
                        **dict.fromkeys(("nong thon", "que", "ngoai thanh"), "Rural")},
     "gender": {**dict.fromkeys(("m", "nam gioi", "trai"), "Male"), **dict.fromkeys(("f", "nu gioi", "gai"), "Female")},
     "smoking_status": {
-        **dict.fromkeys(("chua tung hut", "chua hut", "khong hut", "khong hut thuoc"), "never smoked"),
+        # "Không" trong cột hút thuốc: người làm nhân sự ghi vậy cho người không hút; người đã bỏ thuốc ghi "Đã bỏ".
+        **dict.fromkeys(("chua tung hut", "chua hut", "khong hut", "khong hut thuoc", "khong", "chua bao gio",
+                         "chua tung"), "never smoked"),
         **dict.fromkeys(("da bo", "bo thuoc", "da cai", "cai thuoc", "da cai thuoc", "tung hut"), "formerly smoked"),
         **dict.fromkeys(("co", "co hut", "hut", "dang hut thuoc"), "smokes"),
     },
