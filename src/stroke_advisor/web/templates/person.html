@@ -21,12 +21,13 @@
 </div>
 
 {% if not person['ok'] %}
-<p class="notice notice--error" role="alert"><strong>Dòng này không chấm được.</strong> {{ person['row_note'] }} Sửa trong tệp gốc rồi tải lại thành một đợt mới.</p>
+<p class="notice notice--error" role="alert"><strong>Dòng này không chấm được.</strong> {{ person['row_note'] }} Sửa trong tệp gốc rồi <a href="/dot-kham/{{ campaign['id'] }}/thay-tep">thay tệp của đợt khám</a>.</p>
 <section class="box" aria-labelledby="gia-tri">
   <h2 id="gia-tri">Giá trị đọc được trong tệp</h2>
   <dl class="dl">{% for key, value in person['profile'].items() %}<dt><code>{{ key }}</code></dt><dd>{{ value if value not in (none, '') else 'trống' }}</dd>{% endfor %}</dl>
 </section>
 {% else %}
+{% if person['row_note'] %}<p class="notice{% if 'dưới 18' in person['row_note'] %} notice--warn{% endif %}">Khi đọc tệp: {{ person['row_note'] }}</p>{% endif %}
 <div class="cols">
   <div class="stack">
     <section class="box" aria-labelledby="ket-qua">

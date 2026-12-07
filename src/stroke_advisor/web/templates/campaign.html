@@ -15,14 +15,14 @@
     <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / {{ campaign['name'] }}</p>
     <h1>{{ campaign['name'] }}</h1>
     <p class="small muted">
-      {% if campaign['exam_date'] %}Ngày khám {{ campaign['exam_date'] }} · {% endif %}Tệp {{ campaign['source_name'] }} · Chấm lúc {{ local_text(campaign['created_at']) }} bởi {{ campaign['creator'] or 'không rõ' }} · Mô hình {{ campaign['model_label'] }} ({{ campaign['trained_on'] }})
+      {% if campaign['exam_date'] %}Ngày khám {{ campaign['exam_date'] }} · {% endif %}Tệp {{ campaign['source_name'] }}{% if can_replace %} (<a href="/dot-kham/{{ cid }}/thay-tep">thay tệp đã sửa</a>){% endif %} · Tạo lúc {{ local_text(campaign['created_at']) }} bởi {{ campaign['creator'] or 'không rõ' }}{% if campaign['replaced_at'] %} · Chấm lại bằng tệp mới lúc {{ local_text(campaign['replaced_at']) }}{% endif %} · Mô hình {{ campaign['model_label'] }} ({{ campaign['trained_on'] }})
       {% if campaign['note'] %}<br>{{ campaign['note'] }}{% endif %}
     </p>
   </div>
   <div class="actions">
     <a class="btn btn--primary" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=moi-kham">Tải danh sách mời khám (Excel)</a>
     <a class="btn btn--secondary" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=tat-ca">Tải tất cả (Excel)</a>
-    <a class="btn btn--quiet" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=csv&pham_vi=tat-ca">CSV</a>
+    <a class="btn btn--quiet" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=csv&pham_vi=tat-ca" title="Tệp văn bản để nhập vào phần mềm nhân sự hoặc phần mềm y tế; số thập phân dùng dấu chấm">CSV cho phần mềm khác</a>
     {% if user['role'] == 'admin' %}<a class="btn btn--quiet" href="/dot-kham/{{ cid }}/xoa">Xoá đợt khám</a>{% endif %}
   </div>
 </div>
@@ -46,7 +46,8 @@
   {% endif %}
   <p>Người <strong>vượt ngưỡng sàng lọc</strong> (nhóm Cao và Cần lưu ý, nguy cơ từ {{ pct(campaign['threshold_screening']) }}) đứng đầu bảng: mời những người này khám chuyên sâu trước, nhóm Cao trước nhất (từ {{ pct(campaign['threshold_high']) }}).</p>
   <p class="small muted">{{ time_frame_note }} Kết quả dùng để xếp thứ tự mời khám, không phải chẩn đoán.</p>
-  {% if errors %}<p class="notice notice--warn">{{ errors }} dòng không chấm được vì thiếu hoặc sai thông tin. <a href="{{ link('errors', '', '', 1) }}">Xem các dòng lỗi</a> để sửa trong tệp gốc rồi tải lại.</p>{% endif %}
+  {% if errors %}<p class="notice notice--warn">{{ errors }} dòng không chấm được vì thiếu hoặc sai thông tin. <a href="{{ link('errors', '', '', 1) }}">Xem các dòng lỗi</a>, sửa trong tệp gốc rồi {% if can_replace %}<a href="/dot-kham/{{ cid }}/thay-tep">thay bằng tệp đã sửa</a>{% else %}tải lên thành một đợt mới (đợt này đã có ghi nhận theo dõi nên không thay tệp){% endif %}.</p>{% endif %}
+  {% if counts['minors'] %}<p class="notice notice--warn">{{ counts['minors'] }} người dưới 18 tuổi trong danh sách. Danh sách người lao động thường không có người dưới 18 tuổi: <a href="{{ link('minors', '', '', 1) }}">xem những dòng này</a> và kiểm tra lại cột tuổi trong tệp.</p>{% endif %}
 </section>
 
 <section class="box box--flush" aria-labelledby="ds-nguoi">
@@ -55,6 +56,7 @@
     <nav class="tabs" aria-label="Lọc theo nhóm">
       {% set groups = [('', 'Tất cả', counts['total']), ('flagged', 'Vượt ngưỡng', counts['flagged']), ('high', 'Cao', counts['high']), ('moderate', 'Cần lưu ý', counts['moderate']), ('low', 'Thấp', counts['low'])] %}
       {% if errors %}{% set groups = groups + [('errors', 'Lỗi', errors)] %}{% endif %}
+      {% if counts['minors'] %}{% set groups = groups + [('minors', 'Dưới 18 tuổi', counts['minors'])] %}{% endif %}
       {% for key, label, n in groups %}
       <a href="{{ link(key, filter.status, filter.query, 1) }}" {% if filter.group == key %}aria-current="true"{% endif %}>{{ label }} {{ n }}</a>
       {% endfor %}

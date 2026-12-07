@@ -48,6 +48,12 @@ def model_path(engine, tmp_path_factory):
         ("heart_disease", "no", 0),
         ("bmi", "28,5", 28.5),
         ("age", "67", 67.0),
+        ("ever_married", "Có", "Yes"),
+        ("ever_married", "chưa kết hôn", "No"),
+        ("ever_married", 1, "Yes"),
+        ("ever_married", 0.0, "No"),
+        ("smoking_status", "Chưa từng hút", "never smoked"),
+        ("gender", "nữ giới", "Female"),
     ],
 )
 def test_parse_value_accepts_friendly_input(name, raw, expected):
@@ -61,6 +67,13 @@ def test_parse_value_blank_bmi_is_missing_but_other_blanks_fail():
                       ("khong_co", 1)]:
         with pytest.raises(ProfileError):
             parse_value(name, raw)
+
+
+def test_parse_value_lists_vietnamese_choices_when_a_category_is_unknown():
+    with pytest.raises(ProfileError, match="Chưa bao giờ hút, Đã bỏ thuốc, Đang hút, Không rõ"):
+        parse_value("smoking_status", "thỉnh thoảng")
+    with pytest.raises(ProfileError, match="Chưa từng kết hôn, Đã từng kết hôn"):
+        parse_value("ever_married", 2)
 
 
 def test_parse_profile_matches_strict_validation(profile):
@@ -98,6 +111,23 @@ def test_batch_reads_vietnamese_headers_and_keeps_bad_rows_with_a_reason(engine)
     assert result.n_errors == 2 and len(result.errors) == 2
     assert table.loc[0, "top_increase"]                              # có nêu yếu tố làm tăng nguy cơ
     assert any("2 dòng không chấm được" in line for line in result.summary_lines())
+
+
+def test_batch_converts_glucose_in_mmol_and_reads_headers_with_units(engine):
+    frame = batch.template_frame().rename(columns={"avg_glucose_level": "Đường huyết (mmol/L)", "bmi": "BMI [kg/m2]"})
+    frame["Đường huyết (mmol/L)"] = ["5,6", 7.2, 120]
+    table = batch.score_frame(engine, frame).table
+    assert list(table["status"]) == ["ok", "ok", "error"]
+    assert list(table["avg_glucose_level"][:2]) == [pytest.approx(100.8), pytest.approx(129.6)]
+    assert "5,6 mmol/L đã đổi thành 100,8 mg/dL" in table.loc[0, "note"]
+    assert "2,3-22,2 mmol/L" in table.loc[2, "note"]               # cột ghi mmol: 120 là nhập nhầm
+
+    plain = batch.template_frame()
+    plain["avg_glucose_level"] = [6.1, 95, 30]                      # không ghi đơn vị: chỉ đổi giá trị dưới 40
+    table = batch.score_frame(engine, plain).table
+    assert table.loc[0, "avg_glucose_level"] == pytest.approx(109.8) and "mmol/L" in table.loc[0, "note"]
+    assert table.loc[1, "avg_glucose_level"] == 95 and "mmol" not in table.loc[1, "note"]
+    assert table.loc[2, "status"] == "error"                        # 30 x 18 = 540, ngoài 40-400
 
 
 def test_batch_without_explanations_and_file_level_errors(engine):

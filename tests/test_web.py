@@ -249,3 +249,67 @@ def test_api_key_scores_reads_updates_and_can_be_revoked(admin, app):
     key_id = app.state.db.api_keys(app.state.db.user_by_name(ADMIN_NAME)["id"])[0]["id"]
     admin.post(f"/tai-khoan/khoa-api/{key_id}/thu-hoi", data={"csrf": csrf(admin)})
     assert api.get("/api/v1/campaigns", headers=headers).status_code == 401
+
+
+def upload(client: TestClient, url: str, data: bytes, filename: str = "danh-sach.csv", **fields: str):
+    return client.post(url, data={"csrf": csrf(client), **fields}, files={"file": (filename, data, "text/csv")},
+                       follow_redirects=False)
+
+
+def test_same_file_is_not_uploaded_twice_and_a_fixed_file_replaces_the_campaign(admin):
+    frame = batch.template_frame()
+    frame["age"] = frame["age"].astype(object)
+    frame.loc[1, "age"] = "abc"
+    broken = frame.to_csv(index=False).encode("utf-8-sig")
+    created = upload(admin, "/dot-kham/moi", broken, name="Đợt có dòng lỗi")
+    assert created.status_code == 303
+    url = created.headers["location"]
+    page = admin.get(url).text
+    assert "1 dòng không chấm được" in page and f"{url}/thay-tep" in page
+
+    again = upload(admin, "/dot-kham/moi", broken, name="Đợt trùng")
+    assert again.status_code == 400 and "đã được tải lên" in again.text and f'href="{url}"' in again.text
+    import_demo(admin)
+    import_demo(admin)                                   # dữ liệu thử được tải lại thoải mái
+
+    assert admin.get(url + "/thay-tep").status_code == 200
+    same = upload(admin, url + "/thay-tep", broken)
+    assert same.status_code == 400 and "giống hệt" in same.text
+    frame.loc[1, "age"] = 61
+    replaced = upload(admin, url + "/thay-tep", frame.to_csv(index=False).encode("utf-8-sig"), filename="da-sua.csv")
+    assert replaced.status_code == 303 and replaced.headers["location"] == url + "?tb=da-thay-tep"
+    page = admin.get(url).text
+    assert "không chấm được" not in page and "Chấm lại bằng tệp mới" in page and "da-sua.csv" in page
+    ids = person_ids(page)
+    assert len(ids) == len(frame)
+
+    admin.post(url + "/trang-thai", data={"csrf": csrf(admin), "ids": ids[:1], "status": "da_moi", "tiep": url})
+    assert "không thay tệp được" in admin.get(url + "/thay-tep").text
+    blocked = upload(admin, url + "/thay-tep", broken + b"\n")
+    assert blocked.status_code == 400 and "đã ghi nhận theo dõi" in blocked.text
+    assert len(person_ids(admin.get(url).text)) == len(frame)     # dữ liệu cũ còn nguyên
+    assert "Thay tệp đợt khám" in admin.get("/quan-tri/nhat-ky").text
+
+
+def test_people_under_18_are_pointed_out_for_checking(admin):
+    frame = batch.template_frame()
+    frame.loc[2, ["age", "work_type", "ever_married"]] = [8, "children", "No"]
+    url = upload(admin, "/dot-kham/moi", frame.to_csv(index=False).encode("utf-8-sig"), name="Đợt có trẻ em").headers["location"]
+    page = admin.get(url).text
+    assert "1 người dưới 18 tuổi" in page and "Dưới 18 tuổi 1" in page
+    minors = admin.get(url + "?nhom=minors").text
+    assert len(person_ids(minors)) == 1
+    person = re.search(r'href="(/nguoi/\d+)"', minors).group(1)
+    assert "kiểm tra lại tuổi" in admin.get(person).text
+
+
+def test_database_from_an_older_version_gets_the_new_columns(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "cu.db"
+    with sqlite3.connect(path) as conn:
+        conn.execute("CREATE TABLE campaigns (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+    storage.Database(path)
+    with sqlite3.connect(path) as conn:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(campaigns)")}
+    assert {"source_sha256", "replaced_at"} <= columns

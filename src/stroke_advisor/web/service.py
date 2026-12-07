@@ -5,6 +5,7 @@ Việc chấm dùng lại đúng module ``batch`` của ứng dụng Streamlit, 
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import math
@@ -44,6 +45,19 @@ class ServiceError(ValueError):
     """Lỗi người dùng sửa được (tệp sai, hồ sơ sai...). Nội dung là câu tiếng Việt để hiện ra màn hình."""
 
 
+class DuplicateUpload(ServiceError):
+    """Tệp giống hệt tệp của một đợt khám đã có; ``campaign_id`` là đợt đó."""
+
+    def __init__(self, message: str, campaign_id: int) -> None:
+        super().__init__(message)
+        self.campaign_id = campaign_id
+
+
+ADULT_AGE = 18
+MINOR_NOTE = ("Tuổi dưới 18: danh sách người lao động thường không có người dưới 18 tuổi, "
+              "hãy kiểm tra lại tuổi trong tệp.")
+
+
 def _clean(value: Any) -> Any:
     """Giá trị đưa vào JSON: NaN -> None, số numpy -> số Python."""
     if value is None:
@@ -69,35 +83,72 @@ def _pick_column(columns: list[Any], names: set[str]) -> Any | None:
 
 
 # --- Đợt khám -------------------------------------------------------------------
+def file_digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _score_upload(engine: PredictionEngine, filename: str, data: bytes) -> batch.BatchResult:
+    if not data:
+        raise ServiceError("Hãy chọn tệp danh sách (.csv hoặc .xlsx).")
+    try:
+        frame = batch.read_table(data, filename)
+        return batch.score_frame(engine, frame, explain=True)
+    except batch.BatchError as error:
+        raise ServiceError(str(error)) from error
+
+
+def _same_file(conn: sqlite3.Connection, digest: str, other_than: int = 0) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT id, name, COALESCE(NULLIF(replaced_at, ''), created_at) AS uploaded_at FROM campaigns"
+        " WHERE source_sha256 = ? AND id != ? ORDER BY id LIMIT 1",
+        (digest, other_than),
+    ).fetchone()
+
+
+def _duplicate(row: sqlite3.Row) -> DuplicateUpload:
+    return DuplicateUpload(
+        f"Tệp này đã được tải lên ở đợt khám \"{row['name']}\" ({storage.local_text(row['uploaded_at'], False)}), "
+        "nên không tạo thêm đợt trùng. Nếu đã sửa tệp, hãy lưu lại rồi tải tệp đã sửa.",
+        int(row["id"]),
+    )
+
+
 def import_campaign(database: storage.Database, engine: PredictionEngine, *, user: Any, name: str, exam_date: str,
-                    note: str, filename: str, data: bytes) -> int:
-    """Đọc tệp, chấm mọi dòng (dòng lỗi được giữ kèm lý do) rồi lưu thành một đợt khám. Trả về mã đợt."""
+                    note: str, filename: str, data: bytes, allow_same_file: bool = False) -> int:
+    """Đọc tệp, chấm mọi dòng (dòng lỗi được giữ kèm lý do) rồi lưu thành một đợt khám. Trả về mã đợt.
+
+    Một tệp giống hệt tệp của đợt đã có bị từ chối (trừ khi ``allow_same_file``, dùng cho dữ liệu thử).
+    """
     name = name.strip()
     if not name:
         raise ServiceError("Hãy đặt tên cho đợt khám, ví dụ \"Khám định kỳ quý 4/2026\".")
     if not data:
         raise ServiceError("Hãy chọn tệp danh sách (.csv hoặc .xlsx).")
-    try:
-        frame = batch.read_table(data, filename)
-        result = batch.score_frame(engine, frame, explain=True)
-    except batch.BatchError as error:
-        raise ServiceError(str(error)) from error
+    digest = file_digest(data)
+    if not allow_same_file:
+        with database.connect() as conn:
+            existing = _same_file(conn, digest)
+        if existing is not None:
+            raise _duplicate(existing)
+    result = _score_upload(engine, filename, data)
     return save_campaign(database, engine, result, user=user, name=name, exam_date=exam_date, note=note,
-                         source_name=filename)
+                         source_name=filename, source_sha256=digest)
 
 
-def save_campaign(database: storage.Database, engine: PredictionEngine, result: batch.BatchResult, *, user: Any,
-                  name: str, exam_date: str, note: str, source_name: str) -> int:
+def _people_rows(result: batch.BatchResult) -> list[tuple[Any, ...]]:
+    """Mỗi dòng của tệp -> giá trị cho bảng people (chưa có mã đợt)."""
     table = result.table
     extras = [column for column in table.columns if column not in _RESULT_COLUMNS]
     code_column = _pick_column(extras, _CODE_COLUMNS)
     name_column = _pick_column(extras, _NAME_COLUMNS)
-    meta = engine.metadata
     rows = []
     for record in table.to_dict("records"):
         ok = record["status"] == batch.STATUS_OK
         profile = {feature: _clean(record[feature]) if ok else _text(record[feature]) for feature in FEATURE_NAMES}
         extra = {str(column): _text(record[column]) for column in extras}
+        note = record["note"] or ""
+        if ok and profile["age"] < ADULT_AGE:
+            note = " ".join(filter(None, (MINOR_NOTE, note)))
         rows.append((
             int(record["row"]),
             _text(record[code_column]) if code_column is not None else "",
@@ -111,23 +162,83 @@ def save_campaign(database: storage.Database, engine: PredictionEngine, result: 
             _clean(record["percentile"]) if ok else None,
             record.get("top_increase", "") or "",
             record.get("top_decrease", "") or "",
-            record["note"] or "",
+            note,
         ))
+    return rows
+
+
+_INSERT_PEOPLE = (
+    "INSERT INTO people (campaign_id, row_no, code, name, extra, profile, ok, risk, band, flagged, percentile,"
+    " top_increase, top_decrease, row_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+)
+
+
+def save_campaign(database: storage.Database, engine: PredictionEngine, result: batch.BatchResult, *, user: Any,
+                  name: str, exam_date: str, note: str, source_name: str, source_sha256: str = "") -> int:
+    rows = _people_rows(result)
+    meta = engine.metadata
     with database.connect() as conn:
         cursor = conn.execute(
-            "INSERT INTO campaigns (name, exam_date, note, source_name, created_by, created_at, n_total, n_scored,"
-            " model_label, trained_on, threshold_screening, threshold_high) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (name, exam_date.strip(), note.strip(), source_name, user["id"] if user is not None else None,
-             storage.stamp(), result.n_total, result.n_scored, str(meta.get("model_label", "")),
-             str(meta.get("trained_on", "")), engine.thresholds["screening"], engine.thresholds["high"]),
+            "INSERT INTO campaigns (name, exam_date, note, source_name, source_sha256, created_by, created_at, n_total,"
+            " n_scored, model_label, trained_on, threshold_screening, threshold_high)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (name, exam_date.strip(), note.strip(), source_name, source_sha256,
+             user["id"] if user is not None else None, storage.stamp(), result.n_total, result.n_scored,
+             str(meta.get("model_label", "")), str(meta.get("trained_on", "")),
+             engine.thresholds["screening"], engine.thresholds["high"]),
         )
         campaign_id = int(cursor.lastrowid)
-        conn.executemany(
-            "INSERT INTO people (campaign_id, row_no, code, name, extra, profile, ok, risk, band, flagged, percentile,"
-            " top_increase, top_decrease, row_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [(campaign_id, *row) for row in rows],
-        )
+        conn.executemany(_INSERT_PEOPLE, [(campaign_id, *row) for row in rows])
     return campaign_id
+
+
+def followed_count(conn: sqlite3.Connection, campaign_id: int) -> int:
+    """Số người đã có ghi nhận theo dõi (trạng thái khác "Chưa liên hệ" hoặc có ghi chú)."""
+    return int(conn.execute(
+        "SELECT COUNT(*) FROM people WHERE campaign_id = ? AND (status != ? OR follow_note != '')",
+        (campaign_id, STATUS_NEW),
+    ).fetchone()[0])
+
+
+def replace_blocked_reason(followed: int) -> str:
+    if not followed:
+        return ""
+    return (f"Đợt này đã ghi nhận theo dõi cho {followed} người, nên không thay tệp được (thay tệp sẽ xoá các "
+            "ghi nhận đó). Hãy tạo một đợt khám mới với tệp đã sửa.")
+
+
+def replace_file(database: storage.Database, engine: PredictionEngine, campaign_id: int, *, filename: str,
+                 data: bytes) -> dict[str, int]:
+    """Chấm lại một đợt khám bằng tệp đã sửa, khi chưa ai được ghi nhận theo dõi. Giữ tên, ngày, ghi chú của đợt."""
+    if not data:
+        raise ServiceError("Hãy chọn tệp đã sửa (.csv hoặc .xlsx).")
+    digest = file_digest(data)
+    with database.connect() as conn:
+        current = conn.execute("SELECT source_sha256 FROM campaigns WHERE id = ?", (campaign_id,)).fetchone()
+        if current is not None and current["source_sha256"] == digest:
+            raise ServiceError("Tệp này giống hệt tệp đang dùng cho đợt khám, chưa có gì thay đổi. "
+                               "Hãy sửa các dòng lỗi, lưu tệp rồi tải lại.")
+        existing = _same_file(conn, digest, other_than=campaign_id)
+    if existing is not None:
+        raise _duplicate(existing)
+    result = _score_upload(engine, filename, data)
+    rows = _people_rows(result)
+    meta = engine.metadata
+    with database.connect() as conn:
+        before = stats(conn, campaign_id)
+        reason = replace_blocked_reason(followed_count(conn, campaign_id))
+        if reason:
+            raise ServiceError(reason)
+        conn.execute("DELETE FROM people WHERE campaign_id = ?", (campaign_id,))
+        conn.executemany(_INSERT_PEOPLE, [(campaign_id, *row) for row in rows])
+        conn.execute(
+            "UPDATE campaigns SET source_name = ?, source_sha256 = ?, replaced_at = ?, n_total = ?, n_scored = ?,"
+            " model_label = ?, trained_on = ?, threshold_screening = ?, threshold_high = ? WHERE id = ?",
+            (filename, digest, storage.stamp(), result.n_total, result.n_scored, str(meta.get("model_label", "")),
+             str(meta.get("trained_on", "")), engine.thresholds["screening"], engine.thresholds["high"], campaign_id),
+        )
+    return {"errors_before": before["total"] - before["scored"], "errors_after": result.n_errors,
+            "total": result.n_total, "scored": result.n_scored}
 
 
 _STATS_SQL = """
@@ -138,7 +249,8 @@ SELECT COUNT(*) AS total,
        COALESCE(SUM(band = 'low'), 0) AS low,
        COALESCE(SUM(flagged = 1), 0) AS flagged,
        COALESCE(SUM(flagged = 1 AND status != 'chua_lien_he'), 0) AS contacted,
-       COALESCE(SUM(flagged = 1 AND status = 'da_kham'), 0) AS examined
+       COALESCE(SUM(flagged = 1 AND status = 'da_kham'), 0) AS examined,
+       COALESCE(SUM(ok = 1 AND json_extract(profile, '$.age') < 18), 0) AS minors
 FROM people WHERE campaign_id = ?
 """
 
@@ -164,7 +276,7 @@ def campaigns_overview(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 @dataclass(frozen=True)
 class PeopleFilter:
-    group: str = ""     # "" | "flagged" | high | moderate | low | "errors"
+    group: str = ""     # "" | "flagged" | high | moderate | low | "errors" | "minors"
     status: str = ""
     query: str = ""
     page: int = 1
@@ -178,6 +290,9 @@ class PeopleFilter:
             params.append(self.group)
         elif self.group == "errors":
             clauses.append("ok = 0")
+        elif self.group == "minors":
+            clauses.append("ok = 1 AND json_extract(profile, '$.age') < ?")
+            params.append(ADULT_AGE)
         if self.status in STATUS_LABELS:
             clauses.append("status = ?")
             params.append(self.status)

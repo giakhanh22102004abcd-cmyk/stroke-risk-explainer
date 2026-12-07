@@ -57,6 +57,7 @@ NOTICES = {
     "mat-khau": "Đã đổi mật khẩu.",
     "doi-mat-khau": "Đây là lần đăng nhập đầu tiên hoặc mật khẩu vừa được đặt lại: hãy đổi mật khẩu để tiếp tục.",
     "da-xoa": "Đã xoá đợt khám và toàn bộ dữ liệu của đợt đó.",
+    "da-thay-tep": "Đã chấm lại đợt khám bằng tệp đã sửa.",
     "thu-hoi": "Đã thu hồi khoá API.",
     "da-dang-xuat": "Đã đăng xuất.",
 }
@@ -65,6 +66,7 @@ AUDIT_LABELS = {
     "dang_nhap": "Đăng nhập", "dang_nhap_sai": "Đăng nhập sai", "dang_xuat": "Đăng xuất",
     "tao_dot_kham": "Tạo đợt khám", "xem_dot_kham": "Xem đợt khám", "xem_nguoi": "Xem hồ sơ một người",
     "cap_nhat_trang_thai": "Cập nhật trạng thái", "tai_ve": "Tải tệp kết quả", "xoa_dot_kham": "Xoá đợt khám",
+    "thay_tep": "Thay tệp đợt khám",
     "cham_mot_nguoi": "Chấm một người", "bao_cao": "Mở báo cáo in được", "tao_tai_khoan": "Tạo tài khoản",
     "khoa_tai_khoan": "Khoá tài khoản", "mo_khoa_tai_khoan": "Mở khoá tài khoản",
     "dat_lai_mat_khau": "Đặt lại mật khẩu", "doi_mat_khau": "Đổi mật khẩu", "tao_khoa_api": "Tạo khoá API",
@@ -322,9 +324,10 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             if len(data) > MAX_UPLOAD_BYTES:
                 raise service.ServiceError("Tệp lớn hơn 20 MB. Hãy tách danh sách thành nhiều tệp.")
             campaign_id = service.import_campaign(database, engine, user=user, name=name, exam_date=exam_date,
-                                                  note=note, filename=filename, data=data)
+                                                  note=note, filename=filename, data=data, allow_same_file=bool(demo))
         except service.ServiceError as error:
             return render(request, "campaign_new.html", 400, error=str(error), form=form,
+                          existing=getattr(error, "campaign_id", None),
                           guide=batch.column_guide().to_dict("records"), max_rows=batch.MAX_ROWS)
         log(request, user, "tao_dot_kham", f"đợt #{campaign_id}: {name.strip()} ({filename})")
         return redirect(f"/dot-kham/{campaign_id}")
@@ -350,11 +353,45 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             row = load_campaign(conn, campaign_id)
             counts = service.stats(conn, campaign_id)
             items, total = service.people(conn, campaign_id, chosen)
+            followed = service.followed_count(conn, campaign_id)
         log(request, user, "xem_dot_kham", f"đợt #{campaign_id}, trang {chosen.page}")
         pages = max(1, math.ceil(total / service.PER_PAGE))
         return render(request, "campaign.html", campaign=row, counts=counts, people=items, total=total,
-                      filter=chosen, pages=pages,
+                      filter=chosen, pages=pages, can_replace=not followed,
                       bands=service.band_summary(counts), errors=counts["total"] - counts["scored"])
+
+    def replace_page_context(conn: Any, campaign_id: int) -> dict[str, Any]:
+        row = load_campaign(conn, campaign_id)
+        counts = service.stats(conn, campaign_id)
+        return {"campaign": row, "counts": counts, "errors": counts["total"] - counts["scored"],
+                "blocked": service.replace_blocked_reason(service.followed_count(conn, campaign_id))}
+
+    @app.get("/dot-kham/{campaign_id}/thay-tep", response_class=HTMLResponse)
+    def replace_page(request: Request, campaign_id: int, user: Any = Depends(require_user)) -> Response:
+        with database.connect() as conn:
+            context = replace_page_context(conn, campaign_id)
+        return render(request, "campaign_replace.html", error="", existing=None, **context)
+
+    @app.post("/dot-kham/{campaign_id}/thay-tep")
+    async def replace_file(request: Request, campaign_id: int, user: Any = Depends(require_user),
+                           csrf: str = Form(""), file: UploadFile | None = File(None)) -> Response:
+        check_csrf(request, csrf)
+        with database.connect() as conn:
+            load_campaign(conn, campaign_id)
+        filename = (file.filename or "") if file is not None else ""
+        data = await file.read(MAX_UPLOAD_BYTES + 1) if file is not None else b""
+        try:
+            if len(data) > MAX_UPLOAD_BYTES:
+                raise service.ServiceError("Tệp lớn hơn 20 MB. Hãy tách danh sách thành nhiều tệp.")
+            result = service.replace_file(database, get_engine(), campaign_id, filename=filename, data=data)
+        except service.ServiceError as error:
+            with database.connect() as conn:
+                context = replace_page_context(conn, campaign_id)
+            return render(request, "campaign_replace.html", 400, error=str(error),
+                          existing=getattr(error, "campaign_id", None), **context)
+        log(request, user, "thay_tep", f"đợt #{campaign_id}: {filename}, {result['scored']}/{result['total']} dòng chấm"
+            f" được (trước {result['errors_before']} dòng lỗi, nay {result['errors_after']})")
+        return redirect(f"/dot-kham/{campaign_id}?tb=da-thay-tep")
 
     @app.post("/dot-kham/{campaign_id}/trang-thai")
     def bulk_status(request: Request, campaign_id: int, user: Any = Depends(require_user), csrf: str = Form(""),

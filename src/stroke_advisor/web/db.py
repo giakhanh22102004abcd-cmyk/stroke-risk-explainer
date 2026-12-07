@@ -53,8 +53,10 @@ CREATE TABLE IF NOT EXISTS campaigns (
     exam_date TEXT NOT NULL DEFAULT '',
     note TEXT NOT NULL DEFAULT '',
     source_name TEXT NOT NULL,
+    source_sha256 TEXT NOT NULL DEFAULT '',
     created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
     created_at TEXT NOT NULL,
+    replaced_at TEXT NOT NULL DEFAULT '',
     n_total INTEGER NOT NULL,
     n_scored INTEGER NOT NULL,
     model_label TEXT NOT NULL,
@@ -118,6 +120,20 @@ def local_text(value: str | None, with_time: bool = True) -> str:
     return moment.strftime("%d/%m/%Y %H:%M" if with_time else "%d/%m/%Y")
 
 
+# Cột thêm sau phiên bản đầu: cơ sở dữ liệu đã có từ trước được bổ sung khi mở.
+_ADDED_COLUMNS = {
+    "campaigns": [("source_sha256", "TEXT NOT NULL DEFAULT ''"), ("replaced_at", "TEXT NOT NULL DEFAULT ''")],
+}
+
+
+def _add_missing_columns(conn: sqlite3.Connection) -> None:
+    for table, columns in _ADDED_COLUMNS.items():
+        present = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+        for name, spec in columns:
+            if name not in present:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {spec}")
+
+
 class Database:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
@@ -125,6 +141,7 @@ class Database:
         with self.connect() as conn:
             conn.execute("PRAGMA journal_mode = WAL")
             conn.executescript(SCHEMA)
+            _add_missing_columns(conn)
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:

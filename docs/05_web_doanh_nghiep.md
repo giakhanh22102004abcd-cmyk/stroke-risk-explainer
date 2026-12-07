@@ -33,17 +33,31 @@ ngưỡng mới tự hiện ở trang giới thiệu.
 ## 3. Quy trình một đợt khám
 
 1. **Tải tệp mẫu.** Trang *Tạo đợt khám* có nút tải tệp mẫu CSV (đúng tên cột, có ba dòng ví dụ).
-   Dán dữ liệu đợt khám vào, giữ nguyên tên cột.
+   Dán dữ liệu đợt khám vào, giữ nguyên tên cột. Tệp có sẵn của công ty cũng dùng được nếu tên
+   cột giống tên trong bảng hướng dẫn (ghi kèm đơn vị như "Đường huyết (mmol/L)" vẫn nhận).
 2. **Tạo đợt khám.** Đặt tên (ví dụ "Khám định kỳ tháng 12"), ngày khám, chọn tệp. Phần mềm
    kiểm tra từng dòng: dòng thiếu hoặc sai thông tin được đánh dấu *Lỗi* kèm lý do, các dòng còn
-   lại vẫn được chấm.
-3. **Xem danh sách ưu tiên.** Người có nguy cơ cao nhất ở đầu. Lọc theo nhóm, trạng thái theo
+   lại vẫn được chấm. Tệp nhận các cách ghi thường gặp:
+   - Tăng huyết áp, bệnh tim, tình trạng hôn nhân: *Có/Không* hoặc *1/0*.
+   - Đường huyết theo mg/dL hoặc mmol/L. Giá trị mmol/L (khoảng 2,3 đến 22,2, hoặc cả cột khi
+     tiêu đề ghi mmol) được đổi sang mg/dL (nhân 18); trang của người đó ghi rõ đã đổi.
+   - Số thập phân dùng dấu phẩy hay dấu chấm; BMI bỏ trống được; hút thuốc bỏ trống là *Không rõ*.
+
+   Tải lại đúng tệp đã dùng cho một đợt thì phần mềm báo đợt đó và không tạo đợt trùng.
+3. **Sửa dòng lỗi.** Bấm *Xem các dòng lỗi*, sửa trong tệp gốc, lưu lại, rồi bấm *Thay bằng
+   tệp đã sửa* trên trang đợt khám. Cả đợt được chấm lại; tên, ngày khám và ghi chú giữ nguyên;
+   nhật ký ghi việc thay tệp. Chỉ thay được khi chưa ghi nhận theo dõi ai trong đợt (chưa đổi
+   trạng thái, chưa ghi chú); sau đó hãy tạo đợt mới với tệp đã sửa.
+   Người dưới 18 tuổi được nêu riêng (thẻ *Dưới 18 tuổi*) để kiểm tra lại cột tuổi, vì danh sách
+   người lao động thường không có người dưới 18 tuổi.
+4. **Xem danh sách ưu tiên.** Người có nguy cơ cao nhất ở đầu. Lọc theo nhóm, trạng thái theo
    dõi, hoặc tìm theo mã, họ tên. Mỗi trang 50 người.
-4. **Mời khám và cập nhật trạng thái.** Chọn nhiều người một lúc rồi đặt trạng thái: *Chưa liên
+5. **Mời khám và cập nhật trạng thái.** Chọn nhiều người một lúc rồi đặt trạng thái: *Chưa liên
    hệ*, *Đã mời khám*, *Đã khám chuyên sâu*, *Không tham gia*. Trang một người cho thêm ghi chú
    theo dõi và báo cáo để in.
-5. **Xuất kết quả.** Tải Excel hoặc CSV, cả đợt hoặc chỉ danh sách mời khám, để gửi phòng
-   khám đối tác hoặc lưu hồ sơ.
+6. **Xuất kết quả.** Tải Excel, cả đợt hoặc chỉ danh sách mời khám, để gửi phòng khám đối tác
+   hoặc lưu hồ sơ. Nút *CSV cho phần mềm khác* tạo tệp văn bản để nhập vào phần mềm nhân sự hoặc
+   phần mềm y tế (số thập phân dùng dấu chấm); để đọc bằng mắt, dùng tệp Excel.
 
 Cần kiểm tra nhanh một người (khám lẻ, người mới vào)? Trang *Chấm một người*: nhập 10 thông
 tin, xem kết quả ngay, không lưu. Đường huyết nhập theo mg/dL hoặc mmol/L; số thập phân dùng
@@ -58,6 +72,7 @@ dấu phẩy hay dấu chấm đều được.
 | `/tong-quan` | Tổng quan: các đợt khám, số người mỗi nhóm, số đã mời, đã khám | nhân viên, quản trị |
 | `/dot-kham/moi` | Tạo đợt khám, tải tệp mẫu | nhân viên, quản trị |
 | `/dot-kham/{id}` | Danh sách ưu tiên của một đợt, cập nhật trạng thái, tải kết quả | nhân viên, quản trị |
+| `/dot-kham/{id}/thay-tep` | Thay bằng tệp đã sửa và chấm lại (khi chưa ghi nhận theo dõi ai) | nhân viên, quản trị |
 | `/dot-kham/{id}/xoa` | Xóa một đợt (phải gõ đúng tên đợt) | quản trị |
 | `/nguoi/{id}` | Hồ sơ một người, ghi chú, báo cáo để in | nhân viên, quản trị |
 | `/cham-nhanh` | Chấm một người, không lưu | nhân viên, quản trị |

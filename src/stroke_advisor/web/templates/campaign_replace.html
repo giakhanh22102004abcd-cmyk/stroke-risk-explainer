@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Thay tệp {{ campaign['name'] }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / <a href="/dot-kham/{{ campaign['id'] }}">{{ campaign['name'] }}</a> / Thay tệp</p>
+    <h1>Thay bằng tệp đã sửa</h1>
+    <p class="muted">Chấm lại cả đợt bằng tệp mới. Tên, ngày khám và ghi chú của đợt giữ nguyên.</p>
+  </div>
+</div>
+<section class="box" style="max-width:640px" aria-labelledby="tep-moi">
+  <h2 id="tep-moi">Tệp đang dùng: {{ campaign['source_name'] }}</h2>
+  <p>{{ counts['total'] }} dòng, {{ counts['scored'] }} dòng đã chấm{% if errors %}, <strong>{{ errors }} dòng lỗi</strong>{% endif %}.
+  Mở tệp gốc, sửa các dòng lỗi theo lý do ghi trong bảng, lưu lại rồi tải lên ở đây.</p>
+  {% if error %}<p class="notice notice--error" role="alert">{{ error }}{% if existing %} <a href="/dot-kham/{{ existing }}">Mở đợt khám đó</a>.{% endif %}</p>{% endif %}
+  {% if blocked %}
+  <p class="notice notice--warn">{{ blocked }}</p>
+  <div class="actions">
+    <a class="btn btn--primary" href="/dot-kham/moi">Tạo đợt khám mới</a>
+    <a class="btn btn--secondary" href="/dot-kham/{{ campaign['id'] }}">Quay lại đợt khám</a>
+  </div>
+  {% else %}
+  <form class="form" method="post" action="/dot-kham/{{ campaign['id'] }}/thay-tep" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="field">
+      <label for="file">Tệp đã sửa</label>
+      <div class="dropzone">
+        <input id="file" name="file" type="file" required accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-file>
+        <span class="field__hint">CSV hoặc Excel, cùng các cột như tệp cũ. Kết quả chấm cũ của đợt này được thay hoàn toàn; nhật ký ghi lại việc thay tệp.</span>
+        <span class="small" data-file-name></span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn--primary" type="submit">Chấm lại bằng tệp này</button>
+      <a class="btn btn--secondary" href="/dot-kham/{{ campaign['id'] }}">Huỷ</a>
+    </div>
+  </form>
+  <p class="muted small">Chỉ thay được khi chưa ghi nhận theo dõi ai trong đợt (chưa chuyển trạng thái, chưa ghi chú), để không mất các ghi nhận đó.</p>
+  {% endif %}
+</section>
+{% endblock %}

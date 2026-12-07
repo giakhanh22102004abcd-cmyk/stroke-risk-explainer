@@ -270,9 +270,30 @@ _BLANK = {"", "na", "n/a", "nan", "none", "null", "unknown", "khong ro"}
 _TRUE = {"1", "1.0", "co", "yes", "y", "true", "x"}
 _FALSE = {"0", "0.0", "khong", "no", "n", "false"}
 
+# Cách ghi khác thường gặp trong tệp của doanh nghiệp, ngoài giá trị gốc và nhãn tiếng Việt.
+_OPTION_ALIASES: dict[str, dict[str, str]] = {
+    "ever_married": {
+        **dict.fromkeys(("co", "1", "1.0", "x", "y", "true", "da ket hon", "ket hon", "co gia dinh",
+                         "da lap gia dinh", "roi", "ly hon", "ly than", "goa"), "Yes"),
+        **dict.fromkeys(("khong", "0", "0.0", "n", "false", "chua", "chua ket hon",
+                         "chua lap gia dinh", "doc than"), "No"),
+    },
+    "gender": {**dict.fromkeys(("m", "nam gioi", "trai"), "Male"), **dict.fromkeys(("f", "nu gioi", "gai"), "Female")},
+    "smoking_status": {
+        **dict.fromkeys(("chua tung hut", "chua hut", "khong hut", "khong hut thuoc"), "never smoked"),
+        **dict.fromkeys(("da bo", "bo thuoc", "da cai", "cai thuoc", "da cai thuoc", "tung hut"), "formerly smoked"),
+        **dict.fromkeys(("co", "co hut", "hut", "dang hut thuoc"), "smokes"),
+    },
+}
+# Ô số 0/1 trong Excel cho biến phân loại có hai giá trị.
+_NUMERIC_OPTIONS: dict[str, dict[int, str]] = {"ever_married": {0: "No", 1: "Yes"}}
+
 # Với mỗi biến phân loại: cả giá trị gốc ("Male") lẫn nhãn tiếng Việt ("Nam") đều được chấp nhận.
 _OPTION_LOOKUP: dict[str, dict[str, Any]] = {
-    name: {fold_text(key): value for value, label in FEATURES[name].options.items() for key in (value, label)}
+    name: {
+        **_OPTION_ALIASES.get(name, {}),
+        **{fold_text(key): value for value, label in FEATURES[name].options.items() for key in (value, label)},
+    }
     for name in NOMINAL_FEATURES
 }
 
@@ -293,8 +314,8 @@ def parse_value(name: str, value: Any) -> Any:
     """Đọc một giá trị do người dùng gõ rồi kiểm tra theo lược đồ.
 
     Rộng rãi hơn :func:`validate_profile` ở đầu vào, chặt như nhau ở đầu ra: chấp nhận
-    dấu phẩy thập phân ("28,5"), Có/Không cho biến nhị phân, nhãn tiếng Việt hoặc chữ
-    hoa/thường bất kỳ cho biến phân loại ("nam", "Đang hút", "dang hut"). Ô trống chỉ hợp
+    dấu phẩy thập phân ("28,5"), Có/Không cho biến nhị phân và tình trạng hôn nhân, nhãn
+    tiếng Việt hoặc chữ hoa/thường bất kỳ cho biến phân loại ("nam", "Đang hút", "dang hut"). Ô trống chỉ hợp
     lệ với BMI (mô hình tự điền trung vị) và tình trạng hút thuốc (hiểu là "Không rõ").
     """
     if name not in FEATURES:
@@ -319,6 +340,13 @@ def parse_value(name: str, value: Any) -> Any:
             value = _OPTION_LOOKUP[name].get(fold_text(text), text)
     elif name in BINARY_FEATURES and isinstance(value, float) and value in (0.0, 1.0):
         value = int(value)
+    elif name in _NUMERIC_OPTIONS and isinstance(value, (int, float)) and value in (0, 1):
+        value = _NUMERIC_OPTIONS[name][int(value)]
+    if name in NOMINAL_FEATURES and not (isinstance(value, str) and value in feature.options):
+        allowed = ", ".join(feature.options.values())     # nhãn tiếng Việt, dễ đọc hơn mã gốc
+        if name == "smoking_status":
+            allowed += " (hoặc để trống)"
+        raise ProfileError(f"'{feature.label}' phải là một trong: {allowed}; nhận được: {value!r}.")
     return _coerce(feature, value)
 
 

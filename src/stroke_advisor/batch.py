@@ -14,6 +14,8 @@ Dữ liệu chỉ được xử lý trên máy đang chạy - không có lời g
 from __future__ import annotations
 
 import io
+import math
+import re
 import zipfile
 from dataclasses import dataclass
 from datetime import datetime
@@ -24,7 +26,7 @@ import numpy as np
 import pandas as pd
 
 from . import __version__, guidelines
-from .formatting import pct, signed_pp
+from .formatting import pct, signed_pp, vi_number
 from .prediction_engine import BAND_LABELS, BAND_ORDER, PredictionEngine, out_of_training_range
 from .schema import (
     FEATURE_NAMES,
@@ -197,9 +199,69 @@ def read_table(source: str | Path | bytes, name: str | None = None) -> pd.DataFr
     raise BatchError(f"Định dạng '{suffix}' chưa được hỗ trợ. Hãy dùng tệp .csv hoặc .xlsx.")
 
 
+_UNIT_SUFFIX = re.compile(r"\s*(\(.*?\)|\[.*?\]|\b(?:mmol/l|mmol l|mmol|mg/dl|mg dl|kg/m2)\b)\s*")
+
+
 def resolve_column(text: Any) -> str | None:
-    """Tên cột / tên yếu tố do người dùng gõ -> tên đặc trưng chuẩn (None nếu không nhận ra)."""
-    return _COLUMN_LOOKUP.get(fold_text(text))
+    """Tên cột / tên yếu tố do người dùng gõ -> tên đặc trưng chuẩn (None nếu không nhận ra).
+
+    Bỏ qua đơn vị ghi kèm, ví dụ "Đường huyết (mmol/L)" hay "BMI [kg/m2]".
+    """
+    folded = fold_text(text)
+    if folded in _COLUMN_LOOKUP:
+        return _COLUMN_LOOKUP[folded]
+    return _COLUMN_LOOKUP.get(" ".join(_UNIT_SUFFIX.sub(" ", folded).split()))
+
+
+# Đường huyết: tệp có thể ghi theo mmol/L (1 mmol/L = 18 mg/dL, như biểu mẫu "Chấm một người").
+MMOL_TO_MG = 18
+
+
+def _number(value: Any) -> float | None:
+    """Số trong một ô (nhận dấu phẩy thập phân); None nếu ô không phải một số."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float, np.integer, np.floating)):
+        number = float(value)
+    elif isinstance(value, str):
+        text = value.strip()
+        text = text.replace(",", ".") if "," in text and "." not in text else text
+        try:
+            number = float(text)
+        except ValueError:
+            return None
+    else:
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _short(number: float) -> str:
+    """5.6 -> '5,6'; 100.8 -> '100,8'; 6.0 -> '6'."""
+    return vi_number(number, 2).rstrip("0").rstrip(",")
+
+
+def glucose_in_mg(value: Any, mmol_column: bool = False) -> tuple[Any, str]:
+    """Đổi một ô đường huyết ghi theo mmol/L sang mg/dL. Trả về (giá trị, ghi chú cho người dùng).
+
+    Đổi khi tiêu đề cột ghi mmol, hoặc khi giá trị dưới 40 mà nhân 18 ra một mức hợp lệ
+    (dưới 40 mg/dL thì không thể là đường huyết của người còn tỉnh táo, nên chỉ có thể là mmol/L).
+    """
+    number = _number(value)
+    if number is None:
+        return value, ""
+    glucose = FEATURES["avg_glucose_level"]
+    converted = round(number * MMOL_TO_MG, 1)
+    in_range = glucose.minimum <= converted <= glucose.maximum
+    if mmol_column and not in_range:
+        raise ProfileError(
+            f"Cột đường huyết ghi theo mmol/L, giá trị phải nằm trong khoảng "
+            f"{_short(math.ceil(glucose.minimum / MMOL_TO_MG * 10) / 10)}-"
+            f"{_short(math.floor(glucose.maximum / MMOL_TO_MG * 10) / 10)} mmol/L "
+            f"({glucose.minimum:g}-{glucose.maximum:g} mg/dL), nhận được: {value!r}."
+        )
+    if mmol_column or (number < glucose.minimum and in_range):
+        return converted, f"Đường huyết {_short(number)} mmol/L đã đổi thành {_short(converted)} mg/dL."
+    return value, ""
 
 
 def match_columns(columns: Iterable[Any]) -> dict[str, Any]:
@@ -263,18 +325,21 @@ def score_frame(
     extra = [column for column in frame.columns if column not in used and str(column) not in reserved]
 
     raw = frame[[mapping[name] for name in FEATURE_NAMES]].to_numpy(dtype=object)
+    mmol_column = "mmol" in fold_text(mapping["avg_glucose_level"])
     profiles: list[dict[str, Any] | None] = []
     notes: list[str] = []
     for values in raw:
-        profile, problems = {}, []
+        profile, problems, converted = {}, [], ""
         for name, value in zip(FEATURE_NAMES, values):
             try:
+                if name == "avg_glucose_level":
+                    value, converted = glucose_in_mg(value, mmol_column)
                 profile[name] = parse_value(name, value)
             except ProfileError as error:
                 problems.append(str(error))
         problems = problems or consistency_issues(profile)
         profiles.append(None if problems else profile)
-        notes.append(" ".join(problems) if problems else _row_note(profile))
+        notes.append(" ".join(problems) if problems else " ".join(filter(None, (converted, _row_note(profile)))))
 
     valid = [index for index, profile in enumerate(profiles) if profile is not None]
     count = len(frame)
@@ -420,12 +485,16 @@ def column_guide() -> pd.DataFrame:
     for name, feature in FEATURES.items():
         if feature.kind == "numeric":
             allowed = f"Số từ {feature.minimum:g} đến {feature.maximum:g} ({feature.unit})"
+            if name == "avg_glucose_level":
+                allowed += "; giá trị ghi theo mmol/L (khoảng 2,3-22,2) được tự đổi sang mg/dL"
             if feature.nullable:
                 allowed += "; có thể bỏ trống"
         elif name in ("hypertension", "heart_disease"):
             allowed = "0 = Không; 1 = Có (cũng nhận Có/Không)"
         else:
             allowed = "; ".join(f"{value} = {label}" for value, label in feature.options.items())
+            if name == "ever_married":
+                allowed += " (cũng nhận Có/Không, 1/0)"
             if name == "smoking_status":
                 allowed += "; bỏ trống = Không rõ"
         rows.append({"Cột": name, "Ý nghĩa": feature.label, "Giá trị hợp lệ": allowed})
