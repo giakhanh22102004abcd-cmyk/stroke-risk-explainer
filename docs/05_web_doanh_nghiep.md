@@ -76,6 +76,11 @@ ngưỡng mới tự hiện ở trang giới thiệu.
 Tệp không có cột BMI vẫn dùng được nếu có hai cột *Chiều cao (cm)* và *Cân nặng (kg)*: phần mềm
 tự tính BMI cho những dòng chưa có.
 
+Tệp có thể thêm hai cột *Huyết áp tâm thu* và *Huyết áp tâm trương* (mmHg), hoặc một cột *Chỉ số
+huyết áp* ghi dạng 130/85. Hai trị số này không bắt buộc và không làm thay đổi thứ tự mời khám.
+Phần mềm dùng chúng để chỉ ra người có số đo từ 140/90 nhưng tệp ghi không tăng huyết áp (thẻ
+lọc *Cần đo lại huyết áp* và mục *Huyết áp đo được* ở trang Phân tích).
+
 Cần kiểm tra nhanh một người (khám lẻ, người mới vào)? Trang *Chấm một người*: nhập 10 thông
 tin, xem kết quả ngay, không lưu. Đường huyết nhập theo mg/dL hoặc mmol/L; số thập phân dùng
 dấu phẩy hay dấu chấm đều được.

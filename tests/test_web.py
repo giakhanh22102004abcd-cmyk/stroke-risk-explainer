@@ -498,3 +498,26 @@ def test_exam_outcome_is_recorded_and_compared_by_group(admin):
     bad = admin.post(f"/nguoi/{ids[0]}", data={"csrf": csrf(admin), "status": "da_kham", "follow_note": "",
                                                 "outcome": "chan-doan-tu-do"}, follow_redirects=False)
     assert bad.status_code == 400
+
+
+def test_measured_blood_pressure_points_out_people_to_recheck(admin, engine):
+    """Cột huyết áp không bắt buộc: không đổi điểm, nhưng chỉ ra người đo cao mà tệp ghi không tăng huyết áp."""
+    frame = batch.demo_frame(engine, 20, working_age=True)
+    plain = batch.score_frame(engine, frame, require_bmi=False).table["risk_percent"].tolist()
+    frame["hypertension"] = 0
+    baseline = batch.score_frame(engine, frame, require_bmi=False).table["risk_percent"].tolist()
+    frame["Huyết áp tâm thu (mmHg)"] = [150, 128] + [120] * (len(frame) - 2)
+    frame["Huyết áp tâm trương"] = [85, 95] + [75] * (len(frame) - 2)
+    assert batch.score_frame(engine, frame, require_bmi=False).table["risk_percent"].tolist() == baseline
+    assert len(plain) == len(baseline)
+    assert batch.measured_bp({"Chỉ số huyết áp": "135/88"}) == (135.0, 88.0)
+    assert batch.measured_bp({"SBP": "999", "ghi chú": "x"}) == (None, None)
+    response = upload(admin, "/dot-kham/moi", frame.to_csv(index=False).encode("utf-8-sig"), name="Có huyết áp")
+    assert response.status_code == 303, response.text[:300]
+    url = response.headers["location"]
+    scored = sum(1 for _ in person_ids(admin.get(url + "?nhom=bp").text))
+    page = admin.get(url).text
+    assert "Cần đo lại huyết áp" in page and 1 <= scored <= 2
+    analysis_page = admin.get(url + "/phan-tich").text
+    assert "tệp ghi là không tăng huyết áp" in analysis_page and "Tệp chưa có số đo huyết áp" not in analysis_page
+    assert "Tệp chưa có số đo huyết áp" in admin.get(import_demo(admin, "Không có huyết áp") + "/phan-tich").text

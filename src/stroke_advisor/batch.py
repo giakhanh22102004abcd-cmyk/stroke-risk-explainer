@@ -20,7 +20,7 @@ import zipfile
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
 import numpy as np
 import pandas as pd
@@ -323,6 +323,38 @@ def fill_bmi(frame: pd.DataFrame) -> pd.DataFrame:
             if computed is not None:
                 frame.at[index, target] = computed
     return frame
+
+
+# --- Huyết áp đo được (không bắt buộc) ------------------------------------------
+# Phần mềm KHÔNG dùng trị số này để xếp thứ tự; chỉ dùng để chỉ ra người có số đo cao cần đo lại.
+_SBP_COLUMNS = {"huyet ap tam thu", "ha tam thu", "tam thu", "sbp", "systolic"}
+_DBP_COLUMNS = {"huyet ap tam truong", "ha tam truong", "tam truong", "dbp", "diastolic"}
+_BP_COLUMNS = {"huyet ap do", "huyet ap do duoc", "chi so huyet ap", "so do huyet ap", "blood pressure", "bp"}
+BP_HIGH = (140, 90)   # mmHg; cùng mốc với định nghĩa tăng huyết áp trong nghiên cứu INTERSTROKE
+
+
+def _pressure(value: Any, low: float, high: float) -> float | None:
+    number = _number(value)
+    return number if number is not None and low <= number <= high else None
+
+
+def measured_bp(row: Mapping[str, Any]) -> tuple[float | None, float | None]:
+    """(tâm thu, tâm trương) đọc từ các cột huyết áp của một dòng; None nếu không có hoặc vô lý."""
+    systolic = diastolic = None
+    for column, value in row.items():
+        name = _plain_name(column)
+        if name in _SBP_COLUMNS:
+            systolic = _pressure(value, 60, 300)
+        elif name in _DBP_COLUMNS:
+            diastolic = _pressure(value, 30, 200)
+        elif name in _BP_COLUMNS and isinstance(value, str) and "/" in value:
+            first, second = value.split("/", 1)
+            systolic, diastolic = _pressure(first, 60, 300), _pressure(second, 30, 200)
+    return systolic, diastolic
+
+
+def bp_is_high(systolic: float | None, diastolic: float | None) -> bool:
+    return (systolic is not None and systolic >= BP_HIGH[0]) or (diastolic is not None and diastolic >= BP_HIGH[1])
 
 
 # --- Chấm điểm ---------------------------------------------------------------

@@ -10,7 +10,7 @@ import json
 import sqlite3
 from typing import Any, Callable
 
-from .. import guidelines
+from .. import batch, guidelines
 from ..formatting import pct, vi_number
 from ..prediction_engine import BAND_HIGH, BAND_LABELS, BAND_LOW, BAND_MODERATE, PredictionEngine
 from ..report import PLAIN_NOTES
@@ -71,7 +71,7 @@ def _share(part: int, whole: int) -> float:
 
 def _load(conn: sqlite3.Connection, campaign_id: int) -> list[dict[str, Any]]:
     rows = conn.execute(
-        "SELECT profile, extra, band, flagged, status, outcome FROM people WHERE campaign_id = ? AND ok = 1", (campaign_id,)
+        "SELECT profile, extra, band, flagged, status, outcome, sbp, dbp FROM people WHERE campaign_id = ? AND ok = 1", (campaign_id,)
     ).fetchall()
     people = []
     for row in rows:
@@ -79,6 +79,8 @@ def _load(conn: sqlite3.Connection, campaign_id: int) -> list[dict[str, Any]]:
         people.append({
             "profile": profile, "extra": json.loads(row["extra"]), "band": row["band"],
             "flagged": bool(row["flagged"]), "status": row["status"], "outcome": row["outcome"],
+            "bp_known": row["sbp"] is not None or row["dbp"] is not None,
+            "bp_high": batch.bp_is_high(row["sbp"], row["dbp"]),
             "actions": len(guidelines.action_items(service.profile_for_model(profile))),
         })
     return people
@@ -139,6 +141,20 @@ def _by_unit(people: list[dict[str, Any]]) -> dict[str, Any] | None:
     if rest:
         shown.append((f"{len(rest)} đơn vị còn lại", [person for _, members in rest for person in members]))
     return {"column": column, "rows": _group_rows(people, shown)}
+
+
+def _blood_pressure(people: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Số đo huyết áp trong tệp (nếu có): bao nhiêu người từ 140/90, bao nhiêu người chưa được ghi tăng huyết áp."""
+    known = [person for person in people if person["bp_known"]]
+    if not known:
+        return None
+    high = [person for person in known if person["bp_high"]]
+    return {
+        "known": len(known), "high": len(high), "share": _share(len(high), len(known)),
+        "unrecorded": sum(person["profile"].get("hypertension") == 0 for person in high),
+        "recorded_ok": sum(person["profile"].get("hypertension") == 1 and not person["bp_high"] for person in known),
+        "source": "nghiên cứu INTERSTROKE (Lancet 2016)", "url": PUBLISHED_EVIDENCE[0]["url"],
+    }
 
 
 def _outcomes(people: list[dict[str, Any]]) -> dict[str, Any]:
@@ -222,6 +238,9 @@ def _next_steps(data: dict[str, Any]) -> list[str]:
         steps.append(
             f"Tư vấn {data['advise']} người không vượt ngưỡng nhưng có từ 2 yếu tố cần xử lý: thứ tự mời khám thấp "
             f"không có nghĩa là không cần chăm sóc.")
+    if data["bp"] and data["bp"]["unrecorded"]:
+        steps.append(f"Đo lại huyết áp cho {data['bp']['unrecorded']} người có số đo từ 140/90 mmHg nhưng tệp ghi không "
+                     f"tăng huyết áp; nếu vẫn cao, mời đi khám để được chẩn đoán.")
     if data["issues"]:
         top = data["issues"][0]
         steps.append(f"Vấn đề gặp nhiều nhất là {top['label'][0].lower()}{top['label'][1:]}: {top['n']} người "
@@ -258,6 +277,7 @@ def campaign_analysis(conn: sqlite3.Connection, campaign_id: int, engine: Predic
             for key, label in service.STATUS_LABELS.items()],
         "evidence": _evidence(engine),
         "outcomes": _outcomes(people),
+        "bp": _blood_pressure(people),
     }
     data["previous"] = _previous(conn, campaign_id, data) if scored else None
     data["steps"] = _next_steps(data) if scored else []
@@ -289,6 +309,11 @@ def sheet_rows(data: dict[str, Any]) -> list[tuple[str, str, Any, str, str]]:
                          + ("; nhóm dưới 10 người, tỷ lệ dễ dao động" if row["small"] else "")))
     for item in data["follow"]:
         rows.append(("Tiến độ mời khám (người vượt ngưỡng)", item["label"], item["n"], pct(item["share"], 0), ""))
+    if data["bp"]:
+        rows.append(("Huyết áp đo được", "Có số đo trong tệp", data["bp"]["known"], "", ""))
+        rows.append(("Huyết áp đo được", "Số đo từ 140/90 mmHg", data["bp"]["high"], pct(data["bp"]["share"], 0), ""))
+        rows.append(("Huyết áp đo được", "Số đo từ 140/90 nhưng tệp ghi không tăng huyết áp", data["bp"]["unrecorded"], "",
+                     "Đo lại vào một ngày khác; nếu vẫn cao, đi khám để được chẩn đoán"))
     for row in data["outcomes"]["rows"]:
         if row["known"]:
             rows.append(("Kết quả khám chuyên sâu của công ty", f"Nhóm {row['label']}", row["known"], pct(row["share"], 0),

@@ -154,6 +154,7 @@ def _people_rows(result: batch.BatchResult) -> list[tuple[Any, ...]]:
         profile = {feature: _clean(record[feature]) if ok else _text(record[feature]) for feature in FEATURE_NAMES}
         extra = {str(column): _text(record[column]) for column in extras}
         note = record["note"] or ""
+        systolic, diastolic = batch.measured_bp(extra)
         if ok and profile["age"] < ADULT_AGE:
             note = " ".join(filter(None, (MINOR_NOTE, note)))
         rows.append((
@@ -170,13 +171,15 @@ def _people_rows(result: batch.BatchResult) -> list[tuple[Any, ...]]:
             record.get("top_increase", "") or "",
             record.get("top_decrease", "") or "",
             note,
+            systolic,
+            diastolic,
         ))
     return rows
 
 
 _INSERT_PEOPLE = (
     "INSERT INTO people (campaign_id, row_no, code, name, extra, profile, ok, risk, band, flagged, percentile,"
-    " top_increase, top_decrease, row_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    " top_increase, top_decrease, row_note, sbp, dbp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 
 
@@ -256,6 +259,9 @@ _ACTIONS_SQL = (
     " + (COALESCE(json_extract(profile, '$.bmi'), 0) >= 25))"
 )
 ADVISE_SQL = f"ok = 1 AND flagged = 0 AND {_ACTIONS_SQL} >= 2"
+# Số đo huyết áp từ 140/90 nhưng tệp ghi "không tăng huyết áp": cần đo lại, có thể chưa được chẩn đoán.
+BP_UNRECORDED_SQL = (f"ok = 1 AND (sbp >= {batch.BP_HIGH[0]} OR dbp >= {batch.BP_HIGH[1]})"
+                     " AND json_extract(profile, '$.hypertension') = 0")
 
 _STATS_SQL = """
 SELECT COUNT(*) AS total,
@@ -267,9 +273,10 @@ SELECT COUNT(*) AS total,
        COALESCE(SUM(flagged = 1 AND status != 'chua_lien_he'), 0) AS contacted,
        COALESCE(SUM(flagged = 1 AND status = 'da_kham'), 0) AS examined,
        COALESCE(SUM(ok = 1 AND json_extract(profile, '$.age') < 18), 0) AS minors,
-       COALESCE(SUM(__ADVISE__), 0) AS advise
+       COALESCE(SUM(__ADVISE__), 0) AS advise,
+       COALESCE(SUM(__BP__), 0) AS bp_unrecorded
 FROM people WHERE campaign_id = ?
-""".replace("__ADVISE__", ADVISE_SQL)
+""".replace("__ADVISE__", ADVISE_SQL).replace("__BP__", BP_UNRECORDED_SQL)
 
 
 def campaign(conn: sqlite3.Connection, campaign_id: int) -> sqlite3.Row | None:
@@ -309,6 +316,8 @@ class PeopleFilter:
             clauses.append("ok = 0")
         elif self.group == "advise":
             clauses.append(ADVISE_SQL)
+        elif self.group == "bp":
+            clauses.append(BP_UNRECORDED_SQL)
         elif self.group == "minors":
             clauses.append("ok = 1 AND json_extract(profile, '$.age') < ?")
             params.append(ADULT_AGE)
@@ -373,6 +382,13 @@ def actions_text(profile: dict[str, Any]) -> str:
     return "; ".join(state for _, state, _ in guidelines.action_items(profile_for_model(profile)))
 
 
+def bp_text(systolic: float | None, diastolic: float | None) -> str:
+    if systolic is None and diastolic is None:
+        return ""
+    return f"{systolic:g}/{diastolic:g} mmHg" if None not in (systolic, diastolic) else (
+        f"tâm thu {systolic:g} mmHg" if systolic is not None else f"tâm trương {diastolic:g} mmHg")
+
+
 def person_view(row: sqlite3.Row, rank: int | None = None) -> dict[str, Any]:
     """Một dòng người, kèm các giá trị đã định dạng sẵn cho giao diện."""
     profile = json.loads(row["profile"])
@@ -388,6 +404,9 @@ def person_view(row: sqlite3.Row, rank: int | None = None) -> dict[str, Any]:
         band_label=BAND_LABELS.get(row["band"], ""),
         status_label=STATUS_LABELS.get(row["status"], row["status"]),
         outcome_label=OUTCOME_LABELS.get(row["outcome"], ""),
+        bp_text=bp_text(row["sbp"], row["dbp"]),
+        bp_high=batch.bp_is_high(row["sbp"], row["dbp"]),
+        bp_unrecorded=bool(row["ok"]) and batch.bp_is_high(row["sbp"], row["dbp"]) and profile.get("hypertension") == 0,
         risk_text=pct(row["risk"] / 100) if row["risk"] is not None else "",
         age_text=_text(profile.get("age")),
         gender_text=format_value("gender", profile["gender"]) if row["ok"] else _text(profile.get("gender")),

@@ -81,8 +81,18 @@
   {% endif %}
 </section>
 
-<div class="cols cols--even">
-  <section class="box box--flush" aria-labelledby="theo-tuoi">
+<section class="box" aria-labelledby="huyet-ap">
+  <div class="box__head"><h2 id="huyet-ap">Huyết áp đo được</h2></div>
+  {% if a['bp'] %}
+  <p><strong>{{ a['bp']['high'] }}</strong> trong {{ a['bp']['known'] }} người có số đo từ 140/90 mmHg trở lên ({{ pct(a['bp']['share'], 0) }}). Trong đó <strong>{{ a['bp']['unrecorded'] }} người tệp ghi là không tăng huyết áp</strong>: đây là những người có thể chưa được chẩn đoán. Một lần đo cao chưa đủ để kết luận; hãy đo lại vào một ngày khác, nếu vẫn cao thì mời đi khám.</p>
+  {% if a['bp']['unrecorded'] %}<p class="actions"><a class="btn btn--secondary btn--sm" href="/dot-kham/{{ cid }}?nhom=bp">Xem {{ a['bp']['unrecorded'] }} người cần đo lại huyết áp</a></p>{% endif %}
+  <p class="small muted">Trị số huyết áp chưa được dùng để xếp thứ tự mời khám; phần mềm chỉ dùng mục có hay không tăng huyết áp. Mốc 140/90 mmHg là mốc tăng huyết áp dùng trong <a href="{{ a['bp']['url'] }}" target="_blank" rel="noopener noreferrer">{{ a['bp']['source'] }}</a>.</p>
+  {% else %}
+  <p>Tệp chưa có số đo huyết áp. Thêm hai cột <strong>Huyết áp tâm thu</strong> và <strong>Huyết áp tâm trương</strong> (mmHg) để phần mềm chỉ ra người có số đo từ 140/90 nhưng chưa được ghi là tăng huyết áp. Hai cột này không bắt buộc và không làm thay đổi thứ tự mời khám.</p>
+  {% endif %}
+</section>
+
+<section class="box box--flush" aria-labelledby="theo-tuoi">
     <div class="box__head" style="padding: 20px 20px 0"><h2 id="theo-tuoi">Theo nhóm tuổi</h2></div>
     {{ group_table('Phân theo nhóm tuổi', a['by_age'], 'Nhóm tuổi') }}
   </section>
@@ -90,7 +100,6 @@
     <div class="box__head" style="padding: 20px 20px 0"><h2 id="theo-gioi">Theo giới tính</h2></div>
     {{ group_table('Phân theo giới tính', a['by_gender'], 'Giới tính') }}
   </section>
-</div>
 
 {% if a['by_unit'] %}
 <section class="box box--flush" aria-labelledby="theo-don-vi">

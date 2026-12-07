@@ -57,6 +57,7 @@
     <nav class="tabs" aria-label="Lọc theo nhóm">
       {% set groups = [('', 'Tất cả', counts['total']), ('flagged', 'Vượt ngưỡng', counts['flagged']), ('high', 'Cao', counts['high']), ('moderate', 'Cần lưu ý', counts['moderate']), ('low', 'Thấp', counts['low'])] %}
       {% if counts['advise'] %}{% set groups = groups + [('advise', 'Nên tư vấn', counts['advise'])] %}{% endif %}
+      {% if counts['bp_unrecorded'] %}{% set groups = groups + [('bp', 'Cần đo lại huyết áp', counts['bp_unrecorded'])] %}{% endif %}
       {% if errors %}{% set groups = groups + [('errors', 'Lỗi', errors)] %}{% endif %}
       {% if counts['minors'] %}{% set groups = groups + [('minors', 'Dưới 18 tuổi', counts['minors'])] %}{% endif %}
       {% for key, label, n in groups %}

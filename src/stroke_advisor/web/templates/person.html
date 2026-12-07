@@ -43,6 +43,7 @@
         {% else %}Gợi ý: chưa ưu tiên mời khám chuyên sâu trong đợt này{% if person['actions'] %}; vẫn cần xử lý các yếu tố bên dưới theo khuyến cáo{% endif %}.{% endif %}
       </p>
       {% if young_note %}<p class="notice notice--warn">{{ young_note }}</p>{% endif %}
+      {% if person['bp_text'] %}<p class="notice{% if person['bp_high'] %} notice--warn{% endif %}">Huyết áp đo được: <strong>{{ person['bp_text'] }}</strong>.{% if person['bp_unrecorded'] %} Số đo từ 140/90 nhưng tệp ghi không tăng huyết áp: nên đo lại vào một ngày khác, nếu vẫn cao thì đi khám.{% elif person['bp_high'] %} Số đo từ 140/90: nên được bác sĩ xem lại việc điều trị.{% endif %} Trị số này chưa được dùng để xếp thứ tự.</p>{% endif %}
       <p class="small muted">{{ time_frame_note }} Con số dùng để xếp thứ tự mời khám, không phải chẩn đoán.</p>
     </section>
 
