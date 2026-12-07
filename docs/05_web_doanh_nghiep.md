@@ -41,7 +41,9 @@ ngưỡng mới tự hiện ở trang giới thiệu.
    - Tăng huyết áp, bệnh tim, tình trạng hôn nhân: *Có/Không* hoặc *1/0*.
    - Đường huyết theo mg/dL hoặc mmol/L. Giá trị mmol/L (khoảng 2,3 đến 22,2, hoặc cả cột khi
      tiêu đề ghi mmol) được đổi sang mg/dL (nhân 18); trang của người đó ghi rõ đã đổi.
-   - Số thập phân dùng dấu phẩy hay dấu chấm; BMI bỏ trống được; hút thuốc bỏ trống là *Không rõ*.
+   - Số thập phân dùng dấu phẩy hay dấu chấm; hút thuốc bỏ trống là *Không rõ*.
+   - BMI bắt buộc: dòng thiếu BMI được ghi *Thiếu BMI* và chưa xếp hạng (điền tạm một BMI làm sai thứ tự
+     mời khám); bổ sung BMI rồi thay bằng tệp đã sửa.
 
    Tải lại đúng tệp đã dùng cho một đợt thì phần mềm báo đợt đó và không tạo đợt trùng.
 3. **Sửa dòng lỗi.** Bấm *Xem các dòng lỗi*, sửa trong tệp gốc, lưu lại, rồi bấm *Thay bằng

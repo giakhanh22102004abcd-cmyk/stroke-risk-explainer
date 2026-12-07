@@ -10,10 +10,10 @@ import math
 import pandas as pd
 import pytest
 
-from stroke_advisor import agent, batch, cli, config, report
+from stroke_advisor import agent, batch, cli, config, guidelines, report
 from stroke_advisor.formatting import pct
 from stroke_advisor.prediction_engine import BAND_LABELS
-from stroke_advisor.schema import FEATURE_NAMES, SAMPLE_PROFILES, ProfileError, parse_profile, parse_value
+from stroke_advisor.schema import FEATURE_NAMES, FEATURES, SAMPLE_PROFILES, ProfileError, parse_profile, parse_value
 
 VIETNAMESE_FILE = (
     "Mã;Giới tính;Tuổi;Tăng huyết áp;Bệnh tim;Tình trạng hôn nhân;Loại công việc;Nơi cư trú;"
@@ -111,6 +111,27 @@ def test_batch_reads_vietnamese_headers_and_keeps_bad_rows_with_a_reason(engine)
     assert result.n_errors == 2 and len(result.errors) == 2
     assert table.loc[0, "top_increase"]                              # có nêu yếu tố làm tăng nguy cơ
     assert any("2 dòng không chấm được" in line for line in result.summary_lines())
+
+
+def test_batch_can_hold_rows_without_bmi_instead_of_ranking_them(engine):
+    frame = batch.template_frame()
+    frame["bmi"] = frame["bmi"].astype(object)
+    frame.loc[0, "bmi"] = None
+    loose = batch.score_frame(engine, frame).table                  # Streamlit, dòng lệnh: chấm tạm, có ghi chú
+    assert loose.loc[0, "status"] == "ok" and "tạm tính" in loose.loc[0, "note"]
+    strict = batch.score_frame(engine, frame, require_bmi=True)     # web doanh nghiệp: chờ bổ sung BMI
+    assert strict.table.loc[0, "status"] == "error" and strict.table.loc[0, "note"].startswith("Thiếu BMI")
+    assert strict.n_scored == len(frame) - 1
+    assert "bắt buộc" in batch.column_guide(True).set_index("Cột").loc["bmi", "Giá trị hợp lệ"]
+    assert "có thể bỏ trống" in batch.column_guide().set_index("Cột").loc["bmi", "Giá trị hợp lệ"]
+
+
+def test_reason_columns_skip_indirect_and_blank_factors(engine):
+    table = batch.score_frame(engine, batch.demo_frame(engine, 100)).table
+    reasons = " ".join(table["top_increase"]) + " ".join(table["top_decrease"])
+    assert "Tuổi (" in reasons                                       # vẫn còn lý do để đọc
+    for hidden in [FEATURES[name].label for name in guidelines.PROXY_FEATURES] + ["Không rõ"]:
+        assert hidden not in reasons, hidden
 
 
 def test_batch_converts_glucose_in_mmol_and_reads_headers_with_units(engine):

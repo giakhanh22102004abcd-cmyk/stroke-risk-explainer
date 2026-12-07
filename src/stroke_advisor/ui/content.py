@@ -38,6 +38,39 @@ class ScreeningFacts:
         return (1 / high if high else float("nan"), 1 / low if low else float("nan"))
 
 
+@dataclass(frozen=True)
+class AgeFacts:
+    """Hiệu quả tại ngưỡng sàng lọc ở người trẻ và người cao tuổi (đo trên tập kiểm thử)."""
+
+    cut: int
+    under_caught: int
+    under_strokes: int
+    over_caught: int
+    over_strokes: int
+
+
+def age_facts(meta: dict[str, Any]) -> AgeFacts | None:
+    split = meta.get("test_by_age")
+    if not split:
+        return None
+    under, over = split["groups"]
+    return AgeFacts(cut=int(split["cut"]), under_caught=under["caught"], under_strokes=under["strokes"],
+                    over_caught=over["caught"], over_strokes=over["strokes"])
+
+
+def young_low_note(meta: dict[str, Any], age: float | None = None) -> str:
+    """Câu cảnh báo cho kết quả Thấp ở người trẻ; rỗng nếu không áp dụng hoặc mô hình chưa ghi số liệu theo tuổi.
+
+    ``age`` bỏ trống: câu chung (trang giới thiệu).
+    """
+    facts = age_facts(meta)
+    if facts is None or (age is not None and age >= facts.cut):
+        return ""
+    return (f"Với người dưới {facts.cut} tuổi, phần mềm bỏ sót phần lớn ca đột quỵ (trên dữ liệu kiểm thử chỉ "
+            f"tìm ra {facts.under_caught}/{facts.under_strokes} ca), nên nhóm Thấp ở tuổi này không có nghĩa là "
+            "an toàn.")
+
+
 def wilson_interval(successes: int, total: int, z: float = 1.96) -> tuple[float, float]:
     """Khoảng tin cậy Wilson cho một tỉ lệ; vẫn đúng khi mẫu nhỏ (tập kiểm thử chỉ có 50 ca đột quỵ)."""
     if total <= 0:
@@ -68,6 +101,28 @@ def screening_facts(meta: dict[str, Any]) -> ScreeningFacts | None:
         high_share=high["share_of_people"] if high else None, high_strokes=high["strokes"] if high else None,
         recall_ci=wilson_interval(at["tp"], strokes), precision_ci=wilson_interval(at["tp"], flagged),
     )
+
+
+def simple_fraction(share: float) -> str:
+    """0,275 -> 'khoảng 1/4': phân số 1/n gần nhất để người không chuyên hình dung."""
+    denominator = min(range(2, 11), key=lambda n: abs(share - 1 / n))
+    return f"khoảng 1/{denominator}"
+
+
+def plain_effect(meta: dict[str, Any]) -> dict[str, str]:
+    """Hiệu quả sàng lọc bằng lời thường (trang giới thiệu web); rỗng nếu mô hình chưa ghi số liệu."""
+    facts = screening_facts(meta)
+    if facts is None or not facts.strokes:
+        return {}
+    in_ten, per = round(facts.caught / facts.strokes * 10), round(facts.flagged_per_stroke)
+    short = (f"Trên dữ liệu kiểm thử, mời {simple_fraction(facts.flagged_share)} danh sách thì tìm ra "
+             f"{in_ten} trên 10 ca đột quỵ.")
+    detail = (f"Trên {vi_number(facts.n_test, 0)} hồ sơ kiểm thử (không dùng để huấn luyện) có {facts.strokes} ca "
+              f"đột quỵ. Mời {simple_fraction(facts.flagged_share)} danh sách ({pct(facts.flagged_share, 0)} số "
+              f"người) thì tìm ra {facts.caught}/{facts.strokes} ca; chọn ngẫu nhiên cùng số người chỉ tìm được "
+              f"khoảng {round(facts.random_caught)} ca. Cứ khoảng {per} người được mời thì 1 người thật sự bị đột quỵ; "
+              f"{per - 1} người còn lại là cái giá để không bỏ sót ca.")
+    return {"short": short, "detail": detail}
 
 
 def _effect(facts: ScreeningFacts | None) -> str:

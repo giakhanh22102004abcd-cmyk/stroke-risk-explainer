@@ -83,6 +83,16 @@ class Explanation:
     def decreasing(self) -> list[Contribution]:
         return [c for c in self.contributions if c.direction == "decrease"]
 
+    @property
+    def reasons_up(self) -> list[Contribution]:
+        """Yếu tố làm tăng nguy cơ nêu được cho người dùng (xem ``guidelines.shown_as_reason``)."""
+        return [c for c in self.increasing if guidelines.shown_as_reason(c.feature, c.value, c.contribution)]
+
+    @property
+    def reasons_down(self) -> list[Contribution]:
+        """Yếu tố làm giảm nguy cơ nêu được cho người dùng (xem ``guidelines.shown_as_reason``)."""
+        return [c for c in self.decreasing if guidelines.shown_as_reason(c.feature, c.value, c.contribution)]
+
     def to_dict(self) -> dict[str, Any]:
         """Đầu ra có cấu trúc cho trợ lý LLM: {feature, contribution, direction, ...}."""
         return {
@@ -287,10 +297,13 @@ class ExplanationEngine:
 
 
 def plain_language(explanation: Explanation, top_k: int = 3) -> list[str]:
-    """Vài câu tiếng Việt tóm tắt lời giải thích (không cần LLM)."""
+    """Vài câu tiếng Việt tóm tắt lời giải thích (không cần LLM).
+
+    Chỉ nêu yếu tố đi đúng hướng khuyến cáo y khoa; bảng đóng góp đầy đủ vẫn có trong ``to_frame``.
+    """
     lines = []
-    up = [c for c in explanation.increasing][:top_k]
-    down = [c for c in explanation.decreasing][:top_k]
+    up = explanation.reasons_up[:top_k]
+    down = explanation.reasons_down[:top_k]
     if up:
         parts = ", ".join(f"{c.label.lower()} ({c.value_text}, {signed_pp(c.contribution)} điểm %)" for c in up)
         lines.append(f"Yếu tố làm **tăng** nguy cơ nhiều nhất: {parts}.")

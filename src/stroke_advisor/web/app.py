@@ -22,10 +22,9 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
 
-from .. import __version__, batch, config, report
-from ..explanation_engine import plain_language
+from .. import __version__, batch, config, guidelines, report
 from ..formatting import pct, vi_number
-from ..prediction_engine import BAND_LABELS, PredictionEngine
+from ..prediction_engine import BAND_LABELS, BAND_LOW, PredictionEngine
 from ..schema import (
     FEATURE_NAMES,
     FEATURES,
@@ -249,8 +248,9 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         with engine_lock:
             if "showcase" not in state:
                 state["showcase"] = service.showcase(engine)
-        response = render(request, "landing.html", meta=engine.metadata,
-                          max_rows=batch.MAX_ROWS, show=state["showcase"], thresholds=engine.thresholds)
+        response = render(request, "landing.html", meta=engine.metadata, max_rows=batch.MAX_ROWS,
+                          show=state["showcase"], thresholds=engine.thresholds,
+                          effect=content.plain_effect(engine.metadata), young=content.young_low_note(engine.metadata))
         response.headers["Cache-Control"] = "no-cache"
         return response
 
@@ -304,7 +304,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
 
     @app.get("/dot-kham/moi", response_class=HTMLResponse)
     def new_campaign_page(request: Request, user: Any = Depends(require_user)) -> Response:
-        return render(request, "campaign_new.html", error="", form={}, guide=batch.column_guide().to_dict("records"),
+        return render(request, "campaign_new.html", error="", form={}, guide=batch.column_guide(True).to_dict("records"),
                       max_rows=batch.MAX_ROWS)
 
     @app.post("/dot-kham/moi")
@@ -328,7 +328,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         except service.ServiceError as error:
             return render(request, "campaign_new.html", 400, error=str(error), form=form,
                           existing=getattr(error, "campaign_id", None),
-                          guide=batch.column_guide().to_dict("records"), max_rows=batch.MAX_ROWS)
+                          guide=batch.column_guide(True).to_dict("records"), max_rows=batch.MAX_ROWS)
         log(request, user, "tao_dot_kham", f"đợt #{campaign_id}: {name.strip()} ({filename})")
         return redirect(f"/dot-kham/{campaign_id}")
 
@@ -456,11 +456,14 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             row = load_campaign(conn, item["campaign_id"])
             updater = database.user(item["updated_by"]) if item["updated_by"] else None
         log(request, user, "xem_nguoi", f"đợt #{row['id']}, dòng {item['row_no']}")
-        values = []
+        values, young_note = [], ""
         if item["ok"]:
             profile = service.profile_for_model(item["profile"])
             values = [(FEATURES[name].label, format_value(name, profile[name])) for name in FEATURE_NAMES]
-        return render(request, "person.html", person=item, campaign=row, values=values, updater=updater)
+            if item["band"] == BAND_LOW:
+                young_note = content.young_low_note(get_engine().metadata, profile["age"])
+        return render(request, "person.html", person=item, campaign=row, values=values, updater=updater,
+                      young_note=young_note)
 
     @app.post("/nguoi/{person_id}")
     def person_update(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""),
@@ -515,9 +518,11 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         log(request, user, "cham_mot_nguoi")
         result = {
             "assessment": assessment,
-            "lines": [line.replace("**", "") for line in plain_language(explanation)],
-            "increasing": explanation.increasing[:3],
-            "decreasing": explanation.decreasing[:3],
+            "increasing": explanation.reasons_up[:3],
+            "decreasing": explanation.reasons_down[:3],
+            "actions": guidelines.action_items(profile),
+            "young_note": (content.young_low_note(engine.metadata, profile["age"])
+                           if assessment.band == BAND_LOW else ""),
             "glucose_mg": profile["avg_glucose_level"],
         }
         return render(request, "quick.html", groups=quick_fields(), form=form, error="", result=result)

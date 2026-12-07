@@ -12,7 +12,7 @@ Accuracy không được dùng ở bất kỳ đâu: với ~5% ca dương tính,
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Mapping
+from typing import Any, Mapping
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -72,6 +72,29 @@ def threshold_metrics(y_true, proba, threshold: float) -> dict[str, float]:
         "flagged_share": (tp + fp) / len(y_true),
         "tp": tp, "fp": fp, "fn": fn, "tn": tn,
     }
+
+
+AGE_SPLIT = 60   # mốc tuổi để báo hiệu quả sàng lọc theo nhóm tuổi
+
+
+def age_group_metrics(y_true, proba, ages, threshold: float, cut: int = AGE_SPLIT) -> dict[str, Any]:
+    """Hiệu quả tại ngưỡng sàng lọc ở người dưới ``cut`` tuổi và từ ``cut`` tuổi trở lên.
+
+    Người dùng cần biết mô hình tìm ca đột quỵ ở người trẻ kém hơn hẳn: phần lớn ca trong dữ liệu là người cao tuổi.
+    """
+    y_true = np.asarray(y_true).astype(int)
+    flagged = np.asarray(proba) >= threshold
+    ages = np.asarray(ages, dtype=float)
+    groups = []
+    for key, mask in (("under", ages < cut), ("over", ages >= cut)):
+        groups.append({
+            "group": key,
+            "n": int(mask.sum()),
+            "strokes": int(y_true[mask].sum()),
+            "caught": int((flagged & (y_true == 1) & mask).sum()),
+            "flagged_share": float(flagged[mask].mean()) if mask.any() else 0.0,
+        })
+    return {"cut": cut, "threshold": float(threshold), "groups": groups}
 
 
 def bootstrap_ci(y_true, proba, n_boot: int = 1000, seed: int = config.RANDOM_STATE) -> pd.DataFrame:

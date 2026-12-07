@@ -128,10 +128,8 @@ class Report:
 
     @property
     def advice(self) -> list[str]:
-        return [
-            f"**{FEATURES[name].label} ({format_value(name, self.profile[name])}):** {text}"
-            for name, text in guidelines.advice_for(self.profile)
-        ]
+        """Yếu tố cần xử lý theo khuyến cáo, ở mọi nhóm nguy cơ (dựa vào hồ sơ, không dựa vào mô hình)."""
+        return [f"**{state}:** {text}" for _, state, text in guidelines.action_items(self.profile)]
 
     @property
     def caveats(self) -> list[str]:
@@ -176,7 +174,7 @@ class Report:
         if self.caveats:
             lines += ["", "**Điểm cần thận trọng**", ""] + [f"- {item}" for item in self.caveats]
         if self.advice:
-            lines += ["", "## Điều có thể trao đổi với bác sĩ", ""] + [f"- {item}" for item in self.advice]
+            lines += ["", "## Nên xử lý theo khuyến cáo", ""] + [f"- {item}" for item in self.advice]
         lines += ["", "## Giới hạn cần biết", ""] + [f"- {item}" for item in LIMITATIONS]
         lines += ["", "Nguồn khuyến cáo: " + "; ".join(f"[{name}]({url})" for name, url in self.sources) + "."]
         return "\n".join(lines) + "\n"
@@ -213,7 +211,7 @@ class Report:
             return "<ul>" + "".join(f"<li>{_inline(item)}</li>" for item in items) + "</ul>"
 
         caveats = f"<h3>Điểm cần thận trọng</h3>{bullet_list(self.caveats)}" if self.caveats else ""
-        advice = (f"<section><h2>Điều có thể trao đổi với bác sĩ</h2>{bullet_list(self.advice)}</section>"
+        advice = (f"<section><h2>Nên xử lý theo khuyến cáo</h2>{bullet_list(self.advice)}</section>"
                   if self.advice else "")
         sources = "; ".join(f"<a href='{escape(url)}'>{escape(name)}</a>" for name, url in self.sources)
         summary = "".join(f"<p>{_inline(line)}</p>" for line in plain_language(self.explanation))

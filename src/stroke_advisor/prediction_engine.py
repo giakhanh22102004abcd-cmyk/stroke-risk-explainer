@@ -36,9 +36,10 @@ BAND_ORDER = (BAND_LOW, BAND_MODERATE, BAND_HIGH)
 # Tiêu đề và lời dẫn "nên làm gì tiếp" cho từng nhóm - dùng chung cho giao diện và báo cáo.
 BAND_GUIDANCE = {
     BAND_LOW: (
-        "Chưa thấy dấu hiệu nguy cơ nổi bật",
-        "Nguy cơ ước tính nằm dưới ngưỡng sàng lọc của mô hình. Điều này không có nghĩa là nguy cơ bằng "
-        "không: hãy duy trì lối sống lành mạnh và khám sức khỏe định kỳ.",
+        "Chưa thuộc nhóm ưu tiên khám tầm soát",
+        "Nguy cơ ước tính nằm dưới ngưỡng sàng lọc của mô hình, nên chưa ưu tiên mời khám chuyên sâu trong "
+        "đợt này. Điều này không có nghĩa là không có nguy cơ: tăng huyết áp, hút thuốc, đường huyết cao vẫn "
+        "cần được xử lý theo khuyến cáo, và vẫn khám sức khỏe định kỳ.",
     ),
     BAND_MODERATE: (
         "Nên trao đổi với bác sĩ trong lần khám tới",

@@ -52,6 +52,8 @@ Recall và precision trên tập kiểm thử được tính tại ngưỡng ri�
 
 Tại **ngưỡng sàng lọc 5,6%**: phát hiện 40/50 ca đột quỵ (recall 80%), precision 14%, specificity 75%; 27% số người bị gắn cờ. Nói cách khác, cứ mỗi ca phát hiện đúng có khoảng 6 báo động giả - chấp nhận được cho sàng lọc ban đầu, không chấp nhận được cho chẩn đoán.
 
+Theo tuổi, cùng ngưỡng: dưới 60 tuổi phát hiện 2/12 ca (gắn cờ 10% số người); từ 60 tuổi phát hiện 38/38 ca (gắn cờ 76%). Mô hình bỏ sót phần lớn ca ở người dưới 60 tuổi, nên nhóm Thấp ở tuổi này không có nghĩa là an toàn.
+
 ![Đường Precision-Recall](figures/08_pr_curves.png)
 
 ## 6. Nhóm nguy cơ hiển thị trong ứng dụng

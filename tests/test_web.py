@@ -22,7 +22,7 @@ from stroke_advisor.web.app import Settings, create_app  # noqa: E402
 
 ADMIN_NAME, ADMIN_PASSWORD = "quantri", "Thu-nghiem-quan-tri-2026"
 PROFILE = {"gender": "Male", "age": 70, "hypertension": 1, "heart_disease": 0, "ever_married": "Yes",
-           "work_type": "Private", "Residence_type": "Urban", "avg_glucose_level": 180.0, "bmi": None,
+           "work_type": "Private", "Residence_type": "Urban", "avg_glucose_level": 180.0, "bmi": 29.5,
            "smoking_status": "smokes"}
 
 
@@ -178,8 +178,44 @@ def test_quick_score_accepts_mmol_and_comma(admin):
     form.update(csrf=csrf(admin), avg_glucose_level="7,2", glucose_unit="mmol", bmi="27,5", action="score")
     response = admin.post("/cham-nhanh", data=form)
     assert response.status_code == 200 and "%" in response.text
+    assert "Nên xử lý theo khuyến cáo" in response.text and "Bỏ thuốc lá" in response.text
+    no_bmi = admin.post("/cham-nhanh", data={**form, "bmi": ""})
+    assert no_bmi.status_code == 400 and "Hãy nhập BMI" in no_bmi.text
     form["age"] = "300"
     assert admin.post("/cham-nhanh", data=form).status_code == 400
+
+
+def test_missing_bmi_waits_and_every_person_gets_guideline_advice(admin):
+    frame = batch.template_frame().head(2)
+    frame.loc[:, ["gender", "age", "hypertension", "smoking_status", "bmi"]] = [["Male", 45, 1, "smokes", 24.0]] * 2
+    frame["bmi"] = frame["bmi"].astype(object)
+    frame.loc[1, "bmi"] = None
+    created = upload(admin, "/dot-kham/moi", frame.to_csv(index=False).encode("utf-8-sig"), name="Đợt thiếu BMI")
+    url = created.headers["location"]
+    page = admin.get(url).text
+    assert "1 dòng không chấm được" in page
+    ids = person_ids(page)
+    assert len(ids) == 1                                                # người thiếu BMI không được xếp hạng
+    person = admin.get(f"/nguoi/{ids[0]}").text
+    assert "Nên xử lý theo khuyến cáo" in person and "Tăng huyết áp:" in person and "Đang hút thuốc:" in person
+    assert "khám định kỳ như cũ" not in person
+    assert "Thiếu BMI" in admin.get(url + "?nhom=errors").text
+    table = pd.read_csv(io.BytesIO(admin.get(url + "/tai-ve?dinh_dang=csv").content), encoding="utf-8-sig")
+    assert table.loc[0, "Nên xử lý theo khuyến cáo"] == "Tăng huyết áp; Đang hút thuốc"
+
+
+def test_landing_states_effect_in_plain_words(app, engine, monkeypatch):
+    meta = {"model_label": "LightGBM (test)", "n_test": 1000,
+            "test_at_screening": {"tp": 40, "fp": 240, "fn": 10, "flagged_share": 0.28},
+            "test_by_age": {"cut": 60, "threshold": 0.05, "groups": [
+                {"group": "under", "n": 700, "strokes": 12, "caught": 2, "flagged_share": 0.1},
+                {"group": "over", "n": 300, "strokes": 38, "caught": 38, "flagged_share": 0.76}]}}
+    monkeypatch.setattr(engine, "metadata", meta)
+    page = TestClient(app).get("/").text
+    assert "mời khoảng 1/4 danh sách thì tìm ra 8 trên 10 ca" in page
+    assert "Cứ khoảng 7 người được mời thì 1 người" in page
+    assert "Người dưới 60 tuổi thì sao?" in page and "2/12 ca" in page
+    assert "khám định kỳ như cũ" not in page
 
 
 def test_delete_campaign_needs_the_exact_name(admin):
@@ -230,12 +266,14 @@ def test_api_key_scores_reads_updates_and_can_be_revoked(admin, app):
     api = TestClient(app)
     headers = {"Authorization": f"Bearer {key}"}
 
-    scored = api.post("/api/v1/score", json={"profiles": [{"id": "nv-1", **PROFILE}, {"id": "nv-2", "age": 300}]},
-                      headers=headers)
+    scored = api.post("/api/v1/score", json={"profiles": [{"id": "nv-1", **PROFILE}, {"id": "nv-2", "age": 300},
+                                                          {"id": "nv-3", **PROFILE, "bmi": None}]}, headers=headers)
     assert scored.status_code == 200
-    good, bad = scored.json()["results"]
+    good, bad, no_bmi = scored.json()["results"]
     assert good["ok"] and 0 <= good["risk_percent"] <= 100 and good["band"] in ("low", "moderate", "high")
+    assert [item["factor"] for item in good["actions"]][:2] == ["Tăng huyết áp", "Đang hút thuốc"]
     assert bad["id"] == "nv-2" and bad["ok"] is False and bad["note"]
+    assert no_bmi["ok"] is False and no_bmi["note"].startswith("Thiếu BMI")      # không xếp hạng bằng BMI điền tạm
     assert api.post("/api/v1/score", json={"profiles": []}, headers=headers).status_code == 400
 
     import_demo(admin)

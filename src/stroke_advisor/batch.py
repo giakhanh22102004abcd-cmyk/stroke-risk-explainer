@@ -282,15 +282,32 @@ def match_columns(columns: Iterable[Any]) -> dict[str, Any]:
 
 # --- Chấm điểm ---------------------------------------------------------------
 def _factor_text(profile: dict[str, Any], contributions: np.ndarray, top_k: int) -> tuple[str, str]:
-    """Các yếu tố đẩy nguy cơ lên / kéo xuống mạnh nhất của một hồ sơ, dạng một dòng chữ."""
+    """Các yếu tố đẩy nguy cơ lên / kéo xuống mạnh nhất của một hồ sơ, dạng một dòng chữ.
+
+    Chỉ nêu yếu tố đi đúng hướng khuyến cáo y khoa (xem ``guidelines.shown_as_reason``): không nêu hôn
+    nhân, công việc, nơi ở, giá trị bỏ trống, hay đường huyết cao "kéo nguy cơ xuống".
+    """
     def describe(index: int) -> str:
         name = FEATURE_NAMES[index]
         return f"{FEATURES[name].label} ({format_value(name, profile[name])}): {signed_pp(contributions[index])}"
 
+    def shown(index: int) -> bool:
+        name = FEATURE_NAMES[index]
+        return guidelines.shown_as_reason(name, profile[name], float(contributions[index]))
+
     order = np.argsort(contributions)
-    up = [i for i in order[::-1] if contributions[i] >= guidelines.NEGLIGIBLE][:top_k]
-    down = [i for i in order if contributions[i] <= -guidelines.NEGLIGIBLE][:top_k]
+    up = [i for i in order[::-1] if contributions[i] > 0 and shown(i)][:top_k]
+    down = [i for i in order if contributions[i] < 0 and shown(i)][:top_k]
     return "; ".join(map(describe, up)), "; ".join(map(describe, down))
+
+
+MISSING_BMI = ("Thiếu BMI: hãy bổ sung (BMI = cân nặng kg chia bình phương chiều cao m; ví dụ 65 kg, 1,65 m "
+               "là 23,9). Chưa xếp hạng người này vì điền tạm một BMI sẽ làm sai thứ tự mời khám.")
+
+
+def _blank_bmi(profile: dict[str, Any]) -> bool:
+    value = profile.get("bmi")
+    return isinstance(value, float) and math.isnan(value)
 
 
 def _row_note(profile: dict[str, Any]) -> str:
@@ -299,8 +316,9 @@ def _row_note(profile: dict[str, Any]) -> str:
     if outside:
         labels = ", ".join(FEATURES[name].label.lower() for name in outside)
         notes.append(f"Giá trị {labels} nằm ngoài khoảng mô hình đã gặp khi huấn luyện; kết quả kém tin cậy hơn.")
-    if np.isnan(profile["bmi"]):
-        notes.append("BMI bỏ trống: mô hình dùng giá trị trung vị.")
+    if _blank_bmi(profile):
+        notes.append("BMI bỏ trống: kết quả chỉ là tạm tính (mô hình điền tạm một BMI trung bình, có thể đẩy "
+                     "người này lên hoặc xuống trong danh sách); nên bổ sung BMI rồi chấm lại.")
     return " ".join(notes)
 
 
@@ -310,8 +328,13 @@ def score_frame(
     *,
     explain: bool = True,
     top_k: int = TOP_FACTORS,
+    require_bmi: bool = False,
 ) -> BatchResult:
-    """Chấm mọi dòng của ``frame``. Dòng không hợp lệ được giữ lại kèm lý do, không làm hỏng cả tệp."""
+    """Chấm mọi dòng của ``frame``. Dòng không hợp lệ được giữ lại kèm lý do, không làm hỏng cả tệp.
+
+    ``require_bmi`` (web doanh nghiệp): dòng bỏ trống BMI không được chấm mà ghi "Thiếu BMI", vì một BMI
+    điền tạm làm lệch thứ tự mời khám. Mặc định (ứng dụng Streamlit, dòng lệnh) vẫn chấm tạm và ghi chú.
+    """
     if frame.empty:
         raise BatchError("Tệp không có dòng dữ liệu nào.")
     if len(frame) > MAX_ROWS:
@@ -338,6 +361,8 @@ def score_frame(
             except ProfileError as error:
                 problems.append(str(error))
         problems = problems or consistency_issues(profile)
+        if require_bmi and _blank_bmi(profile):
+            problems.append(MISSING_BMI)
         profiles.append(None if problems else profile)
         notes.append(" ".join(problems) if problems else " ".join(filter(None, (converted, _row_note(profile)))))
 
@@ -479,15 +504,20 @@ def template_csv_bytes() -> bytes:
     return template_frame().to_csv(index=False).encode("utf-8-sig")
 
 
-def column_guide() -> pd.DataFrame:
-    """Bảng tra cứu: mỗi cột nghĩa là gì và nhận những giá trị nào (sinh từ lược đồ)."""
+def column_guide(bmi_required: bool = False) -> pd.DataFrame:
+    """Bảng tra cứu: mỗi cột nghĩa là gì và nhận những giá trị nào (sinh từ lược đồ).
+
+    ``bmi_required``: web doanh nghiệp không chấm dòng thiếu BMI (xem ``score_frame``).
+    """
     rows = []
     for name, feature in FEATURES.items():
         if feature.kind == "numeric":
             allowed = f"Số từ {feature.minimum:g} đến {feature.maximum:g} ({feature.unit})"
             if name == "avg_glucose_level":
                 allowed += "; giá trị ghi theo mmol/L (khoảng 2,3-22,2) được tự đổi sang mg/dL"
-            if feature.nullable:
+            if name == "bmi" and bmi_required:
+                allowed += "; bắt buộc (dòng thiếu BMI chưa được xếp hạng)"
+            elif feature.nullable:
                 allowed += "; có thể bỏ trống"
         elif name in ("hypertension", "heart_disease"):
             allowed = "0 = Không; 1 = Có (cũng nhận Có/Không)"

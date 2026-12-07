@@ -23,7 +23,7 @@
           <div class="field">
             {% if feature.kind == 'numeric' %}
             <label for="f-{{ feature.name }}">{{ feature.label }}{% if feature.unit and feature.name != 'avg_glucose_level' %} ({{ feature.unit }}){% endif %}</label>
-            <input id="f-{{ feature.name }}" name="{{ feature.name }}" type="text" inputmode="decimal" autocomplete="off" value="{{ '' if current is none else (current|string).replace('.', ',') if current is number else current }}" {% if not feature.nullable %}required{% endif %}>
+            <input id="f-{{ feature.name }}" name="{{ feature.name }}" type="text" inputmode="decimal" autocomplete="off" value="{{ '' if current is none else (current|string).replace('.', ',') if current is number else current }}" required>
             {% if feature.name == 'avg_glucose_level' %}
             <div class="choice" role="radiogroup" aria-label="Đơn vị đường huyết">
               <label><input type="radio" name="glucose_unit" value="mg" {% if form.get('glucose_unit', 'mg') != 'mmol' %}checked{% endif %}>mg/dL</label>
@@ -31,7 +31,7 @@
             </div>
             <span class="field__hint" data-glucose-hint data-mg="Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }} mg/dL. Đường huyết đói bình thường dưới 100." data-mmol="Từ 2,2 đến 22,2 mmol/L; phần mềm đổi sang mg/dL (nhân 18).">Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }} mg/dL.</span>
             {% else %}
-            <span class="field__hint">Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }}{% if feature.nullable %}; có thể bỏ trống{% endif %}.</span>
+            <span class="field__hint">Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }}{% if feature.name == 'bmi' %}. BMI = cân nặng (kg) chia bình phương chiều cao (m){% endif %}.</span>
             {% endif %}
             {% else %}
             <label for="f-{{ feature.name }}">{{ feature.label }}</label>
@@ -61,7 +61,8 @@
     <section class="box" aria-labelledby="kq" aria-live="polite">
       <div class="box__head"><h2 id="kq">Kết quả</h2><span class="chip chip--{{ a.band }}">Nhóm {{ a.band_label }}</span></div>
       <span class="result-number">{{ pct(a.probability) }}</span>
-      <p class="muted">Cao hơn {{ vi_number(a.percentile, 0) }}% hồ sơ tham chiếu; gấp {{ vi_number(a.ratio_to_average, 1) }} lần mức trung bình ({{ pct(a.average_risk) }}). {% if a.flagged %}<strong>Vượt ngưỡng sàng lọc:</strong> nên mời khám chuyên sâu.{% else %}Dưới ngưỡng sàng lọc.{% endif %}</p>
+      <p class="muted">Cao hơn {{ vi_number(a.percentile, 0) }}% hồ sơ tham chiếu; gấp {{ vi_number(a.ratio_to_average, 1) }} lần mức trung bình ({{ pct(a.average_risk) }}). {% if a.flagged %}<strong>Vượt ngưỡng sàng lọc:</strong> nên mời khám chuyên sâu.{% else %}Dưới ngưỡng sàng lọc: chưa ưu tiên mời khám chuyên sâu.{% endif %}</p>
+      {% if result['young_note'] %}<p class="notice notice--warn">{{ result['young_note'] }}</p>{% endif %}
       {% if a.out_of_range %}<p class="notice notice--warn">Có giá trị nằm ngoài khoảng dữ liệu huấn luyện ({{ a.out_of_range|join(', ') }}): con số kém tin cậy hơn.</p>{% endif %}
       {% if result['increasing'] %}
       <h3>Đẩy nguy cơ lên</h3>
@@ -71,7 +72,10 @@
       <h3>Kéo nguy cơ xuống</h3>
       <ul class="factors factors--down">{% for c in result['decreasing'] %}<li><span>{{ c.label }} ({{ c.value_text }})</span><b>{{ vi_number(c.contribution * 100, 1) }} điểm %</b></li>{% endfor %}</ul>
       {% endif %}
-      {% if result['lines'] %}<div class="stack-sm small">{% for line in result['lines'] %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+      <h3>Nên xử lý theo khuyến cáo</h3>
+      {% if result['actions'] %}
+      <ul class="sources">{% for _, state, advice in result['actions'] %}<li><strong>{{ state }}:</strong> {{ advice }}</li>{% endfor %}</ul>
+      {% else %}<p class="small muted">Không có yếu tố kiểm soát được nào cần xử lý thêm.</p>{% endif %}
       <p class="small muted">Đường huyết dùng để tính: {{ vi_number(result['glucose_mg'], 1) }} mg/dL. {{ time_frame_note }}</p>
     </section>
     {% else %}

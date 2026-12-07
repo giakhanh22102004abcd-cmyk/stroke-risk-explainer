@@ -15,7 +15,7 @@ from typing import Any
 
 import pandas as pd
 
-from .. import batch
+from .. import batch, guidelines
 from ..formatting import pct
 from ..prediction_engine import BAND_HIGH, BAND_LABELS, BAND_LOW, BAND_MODERATE, PredictionEngine
 from ..report import TIME_FRAME_NOTE
@@ -92,7 +92,7 @@ def _score_upload(engine: PredictionEngine, filename: str, data: bytes) -> batch
         raise ServiceError("Hãy chọn tệp danh sách (.csv hoặc .xlsx).")
     try:
         frame = batch.read_table(data, filename)
-        return batch.score_frame(engine, frame, explain=True)
+        return batch.score_frame(engine, frame, explain=True, require_bmi=True)
     except batch.BatchError as error:
         raise ServiceError(str(error)) from error
 
@@ -316,10 +316,41 @@ def people(conn: sqlite3.Connection, campaign_id: int, chosen: PeopleFilter) -> 
     return [person_view(row, rank + index + 1) for index, row in enumerate(rows)], total
 
 
+_LABEL_TO_FEATURE = {FEATURES[name].label: name for name in FEATURE_NAMES}
+
+
+def visible_factors(text: str, profile: dict[str, Any]) -> str:
+    """Lọc lý do đã lưu theo quy tắc hiện hành (``guidelines.shown_as_reason``).
+
+    Đợt khám lưu trước khi có quy tắc này còn ghi hôn nhân, giá trị bỏ trống, đường huyết cao "kéo xuống"...
+    """
+    model_profile = profile_for_model(profile)
+    kept = []
+    for part in filter(None, (text or "").split("; ")):
+        head, _, number = part.rpartition(": ")
+        name = _LABEL_TO_FEATURE.get(head.rsplit(" (", 1)[0])
+        try:
+            contribution = float(number.replace("−", "-").replace(",", ".")) / 100
+        except ValueError:
+            kept.append(part)
+            continue
+        if name is None or guidelines.shown_as_reason(name, model_profile[name], contribution):
+            kept.append(part)
+    return "; ".join(kept)
+
+
+def actions_text(profile: dict[str, Any]) -> str:
+    """Các yếu tố cần xử lý theo khuyến cáo, một dòng (cột của tệp xuất)."""
+    return "; ".join(state for _, state, _ in guidelines.action_items(profile_for_model(profile)))
+
+
 def person_view(row: sqlite3.Row, rank: int | None = None) -> dict[str, Any]:
     """Một dòng người, kèm các giá trị đã định dạng sẵn cho giao diện."""
     profile = json.loads(row["profile"])
     item = dict(row)
+    if row["ok"]:
+        item.update(top_increase=visible_factors(row["top_increase"], profile),
+                    top_decrease=visible_factors(row["top_decrease"], profile))
     item.update(
         rank=rank,
         profile=profile,
@@ -330,7 +361,8 @@ def person_view(row: sqlite3.Row, rank: int | None = None) -> dict[str, Any]:
         risk_text=pct(row["risk"] / 100) if row["risk"] is not None else "",
         age_text=_text(profile.get("age")),
         gender_text=format_value("gender", profile["gender"]) if row["ok"] else _text(profile.get("gender")),
-        first_increase=(row["top_increase"] or "").split("; ")[0],
+        first_increase=(item["top_increase"] or "").split("; ")[0],
+        actions=guidelines.action_items(profile_for_model(profile)) if row["ok"] else [],
     )
     return item
 
@@ -399,8 +431,9 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_flagged: bool 
             "Nguy cơ (%)": row["risk"],
             "Nhóm nguy cơ": BAND_LABELS.get(row["band"], "Lỗi"),
             "Vượt ngưỡng sàng lọc": {1: "Có", 0: "Không"}.get(row["flagged"], ""),
-            "Yếu tố làm tăng nguy cơ (điểm %)": row["top_increase"],
-            "Yếu tố làm giảm nguy cơ (điểm %)": row["top_decrease"],
+            "Yếu tố làm tăng nguy cơ (điểm %)": visible_factors(row["top_increase"], profile) if row["ok"] else "",
+            "Yếu tố làm giảm nguy cơ (điểm %)": visible_factors(row["top_decrease"], profile) if row["ok"] else "",
+            "Nên xử lý theo khuyến cáo": actions_text(profile) if row["ok"] else "",
             "Trạng thái theo dõi": STATUS_LABELS.get(row["status"], row["status"]) if row["ok"] else "",
             "Ghi chú theo dõi": row["follow_note"],
             "Ghi chú của mô hình": row["row_note"],
@@ -475,7 +508,7 @@ def score_profiles(engine: PredictionEngine, items: list[dict[str, Any]], explai
     if len(items) > MAX_API_PROFILES:
         raise ServiceError(f"Tối đa {MAX_API_PROFILES} hồ sơ mỗi lần gọi; hãy chia nhỏ danh sách.")
     frame = pd.DataFrame([{name: item.get(name) for name in FEATURE_NAMES} for item in items])
-    result = batch.score_frame(engine, frame, explain=explain)
+    result = batch.score_frame(engine, frame, explain=explain, require_bmi=True)
     output = []
     for item, record in zip(items, result.table.to_dict("records")):
         ok = record["status"] == batch.STATUS_OK
@@ -490,6 +523,9 @@ def score_profiles(engine: PredictionEngine, items: list[dict[str, Any]], explai
             )
             if explain:
                 entry.update(top_increase=record["top_increase"], top_decrease=record["top_decrease"])
+            entry["actions"] = [{"factor": state, "advice": advice}
+                                for _, state, advice in guidelines.action_items(dict(zip(FEATURE_NAMES, (
+                                    record[name] for name in FEATURE_NAMES))))]
         output.append(entry)
     return output
 
@@ -506,6 +542,9 @@ def parse_form_profile(form: dict[str, Any]) -> dict[str, Any]:
         profile = parse_profile(raw)
     except ValueError as error:
         raise ServiceError(str(error)) from error
+    if math.isnan(profile["bmi"]):
+        raise ServiceError("Hãy nhập BMI (cân nặng kg chia bình phương chiều cao m; ví dụ 65 kg, 1,65 m là 23,9). "
+                           "Thiếu BMI thì con số nguy cơ không đáng tin.")
     issues = consistency_issues(profile)
     if issues:
         raise ServiceError(" ".join(issues))
@@ -522,7 +561,7 @@ def showcase(engine: PredictionEngine, rows: int = 300, shown: int = 10) -> dict
 
     Không dùng dữ liệu của doanh nghiệp nào: trang giới thiệu không cần đăng nhập.
     """
-    result = batch.score_frame(engine, batch.demo_frame(engine, rows), explain=True)
+    result = batch.score_frame(engine, batch.demo_frame(engine, rows), explain=True, require_bmi=True)
     table = result.table[result.table["status"] == batch.STATUS_OK]
     table = table.sort_values(["risk_percent", "row"], ascending=[False, True])
     counts = {band: int((table["band"] == band).sum()) for band in BAND_LABELS}

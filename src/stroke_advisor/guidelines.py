@@ -203,6 +203,63 @@ def change_check(feature: str, old: Any, new: Any, effect: float) -> str | None:
     return CONSISTENT if (effect > 0) == (expected == "increase") else INCONSISTENT
 
 
+CLINICAL_FEATURES = {"hypertension", "heart_disease", "avg_glucose_level", "bmi", "smoking_status"}
+
+
+def _missing(value: Any) -> bool:
+    return value is None or value == "Unknown" or (isinstance(value, float) and math.isnan(value))
+
+
+def shown_as_reason(feature: str, value: Any, contribution: float) -> bool:
+    """Có nêu yếu tố này trong phần "vì sao" cho người dùng không (người đọc không chuyên kỹ thuật).
+
+    Không nêu: đóng góp không đáng kể; biến gián tiếp (hôn nhân, công việc, nơi ở); giá trị bỏ trống
+    hoặc không rõ; và đóng góp đi ngược khuyến cáo (ví dụ đường huyết 140 mg/dL "kéo nguy cơ xuống").
+    Yếu tố bệnh lý (huyết áp, bệnh tim, đường huyết, BMI, hút thuốc) chỉ được nêu khi hướng tác động khớp
+    mốc khuyến cáo: BMI từ 30 hay đường huyết từ 126 làm tăng, mức bình thường làm giảm. Vùng giữa (thừa
+    cân, đường huyết hơi cao) không được nêu vì mô hình xử lý không nhất quán (BMI 28 bị tính nặng hơn
+    BMI 35); các vùng đó nằm trong ``action_items``. Bảng kỹ thuật đầy đủ vẫn giữ mọi yếu tố.
+    """
+    if abs(contribution) < NEGLIGIBLE or feature in PROXY_FEATURES or _missing(value):
+        return False
+    expected = expected_direction(feature, value)
+    observed = "increase" if contribution > 0 else "decrease"
+    if feature in CLINICAL_FEATURES:
+        return expected == observed
+    return expected in (None, observed)
+
+
+def _number(value: float) -> str:
+    text = f"{value:.1f}".rstrip("0").rstrip(".")
+    return text.replace(".", ",")
+
+
+def action_items(profile: Mapping[str, Any]) -> list[tuple[str, str, str]]:
+    """(tên đặc trưng, tình trạng, việc nên làm) cho các yếu tố kiểm soát được cần xử lý theo khuyến cáo.
+
+    Dựa vào *hồ sơ*, không dựa vào mô hình, và áp dụng cho mọi nhóm nguy cơ: người hút thuốc có tăng
+    huyết áp vẫn cần xử lý dù mô hình xếp vào nhóm Thấp. Mốc đường huyết theo ADA (100 và 126 mg/dL),
+    mốc BMI theo WHO (25 và 30).
+    """
+    items = []
+    if profile.get("hypertension") == 1:
+        items.append(("hypertension", "Tăng huyết áp", GUIDELINES["hypertension"].advice))
+    if profile.get("heart_disease") == 1:
+        items.append(("heart_disease", "Bệnh tim", GUIDELINES["heart_disease"].advice))
+    if profile.get("smoking_status") == "smokes":
+        items.append(("smoking_status", "Đang hút thuốc", GUIDELINES["smoking_status"].advice))
+    glucose = profile.get("avg_glucose_level")
+    if not _missing(glucose) and glucose >= 100:
+        state = "từ 126 trở lên" if glucose >= 126 else "cao hơn mức bình thường (dưới 100)"
+        items.append(("avg_glucose_level", f"Đường huyết {_number(glucose)} mg/dL, {state}",
+                      GUIDELINES["avg_glucose_level"].advice))
+    bmi = profile.get("bmi")
+    if not _missing(bmi) and bmi >= 25:
+        state = "béo phì (từ 30)" if bmi >= 30 else "thừa cân (25 đến dưới 30)"
+        items.append(("bmi", f"BMI {_number(bmi)}, {state}", GUIDELINES["bmi"].advice))
+    return items
+
+
 def advice_for(profile: Mapping[str, Any]) -> list[tuple[str, str]]:
     """(tên đặc trưng, lời khuyên) cho các yếu tố kiểm soát được đang ở mức làm tăng nguy cơ.
 

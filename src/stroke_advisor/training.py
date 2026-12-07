@@ -156,6 +156,7 @@ def run(n_trials: int = config.OPTUNA_TRIALS) -> PredictionEngine:
         "cv": final["cv"].summary(),
         "test": {metric: row.to_dict() for metric, row in ci.iterrows()},
         "test_at_screening": at_screening,
+        "test_by_age": evaluation.age_group_metrics(y_test, test_proba, X_test["age"], thresholds["screening"]),
         "test_mean_predicted": float(test_proba.mean()),
         "bands": bands.reset_index().to_dict(orient="records"),
         "comparison": table.reset_index().to_dict(orient="records"),
@@ -213,6 +214,21 @@ def _test_caveat(meta: dict[str, Any]) -> list[str]:
         f"{meta['test_strokes']} ca dương tính. Mô hình cuối vẫn được chọn theo kiểm định chéo như đã định "
         "trước: chọn lại theo tập kiểm thử sẽ biến nó thành dữ liệu huấn luyện và làm mất giá trị đánh giá "
         "khách quan. Kết luận thực tế: với bộ dữ liệu này các mô hình mạnh gần như tương đương nhau.",
+        "",
+    ]
+
+
+def _age_lines(meta: dict[str, Any]) -> list[str]:
+    """Hiệu quả tại ngưỡng sàng lọc theo nhóm tuổi (có từ phiên bản ghi ``test_by_age``)."""
+    split = meta.get("test_by_age")
+    if not split:
+        return []
+    under, over = split["groups"]
+    return [
+        f"Theo tuổi, cùng ngưỡng: dưới {split['cut']} tuổi phát hiện {under['caught']}/{under['strokes']} ca "
+        f"(gắn cờ {pct(under['flagged_share'], 0)} số người); từ {split['cut']} tuổi phát hiện "
+        f"{over['caught']}/{over['strokes']} ca (gắn cờ {pct(over['flagged_share'], 0)}). Mô hình bỏ sót phần lớn "
+        f"ca ở người dưới {split['cut']} tuổi, nên nhóm Thấp ở tuổi này không có nghĩa là an toàn.",
         "",
     ]
 
@@ -295,6 +311,7 @@ def write_model_card(meta: dict[str, Any], thresholds: dict[str, float]) -> None
         f"Nói cách khác, cứ mỗi ca phát hiện đúng có khoảng {vi_number(false_alarms_per_hit, 0)} báo động giả - "
         "chấp nhận được cho sàng lọc ban đầu, không chấp nhận được cho chẩn đoán.",
         "",
+        *_age_lines(meta),
         "![Đường Precision-Recall](figures/08_pr_curves.png)",
         "",
         "## 6. Nhóm nguy cơ hiển thị trong ứng dụng",

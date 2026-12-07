@@ -37,20 +37,31 @@
         <p class="muted">Nguy cơ đột quỵ ước tính. Cao hơn {{ vi_number(person['percentile'], 0) }}% hồ sơ của quần thể tham chiếu.
         {% if person['flagged'] %}<strong>Vượt ngưỡng sàng lọc</strong> ({{ pct(campaign['threshold_screening']) }}).{% else %}Dưới ngưỡng sàng lọc ({{ pct(campaign['threshold_screening']) }}).{% endif %}</p>
       </div>
-      <p class="notice{% if person['band'] == 'high' %} notice--error{% elif person['band'] == 'moderate' %} notice--warn{% else %} notice--ok{% endif %}">
+      <p class="notice{% if person['band'] == 'high' %} notice--error{% elif person['band'] == 'moderate' %} notice--warn{% endif %}">
         {% if person['band'] == 'high' %}Gợi ý: mời khám chuyên sâu trước nhất trong đợt này.
         {% elif person['band'] == 'moderate' %}Gợi ý: mời khám chuyên sâu trong đợt này.
-        {% else %}Gợi ý: chưa cần mời thêm; tiếp tục khám định kỳ như cũ.{% endif %}
+        {% else %}Gợi ý: chưa ưu tiên mời khám chuyên sâu trong đợt này{% if person['actions'] %}; vẫn cần xử lý các yếu tố bên dưới theo khuyến cáo{% endif %}.{% endif %}
       </p>
+      {% if young_note %}<p class="notice notice--warn">{{ young_note }}</p>{% endif %}
       <p class="small muted">{{ time_frame_note }} Con số dùng để xếp thứ tự mời khám, không phải chẩn đoán.</p>
+    </section>
+
+    <section class="box" aria-labelledby="xu-ly">
+      <h2 id="xu-ly">Nên xử lý theo khuyến cáo</h2>
+      {% if person['actions'] %}
+      <ul class="sources">{% for _, state, advice in person['actions'] %}<li><strong>{{ state }}:</strong> {{ advice }}</li>{% endfor %}</ul>
+      <p class="small muted">Áp dụng ở mọi nhóm nguy cơ, kể cả nhóm Thấp. Mốc đường huyết theo ADA, mốc BMI theo WHO.</p>
+      {% else %}
+      <p class="muted">Trong 10 thông tin, không có yếu tố kiểm soát được nào cần xử lý thêm (huyết áp, bệnh tim, hút thuốc, đường huyết, BMI).</p>
+      {% endif %}
     </section>
 
     <section class="box" aria-labelledby="yeu-to">
       <h2 id="yeu-to">Vì sao ra con số này</h2>
-      <p class="small muted">Mỗi yếu tố làm nguy cơ cao hơn hoặc thấp hơn mức trung bình bao nhiêu điểm phần trăm (phương pháp SHAP).</p>
+      <p class="small muted">Mỗi yếu tố làm nguy cơ cao hơn hoặc thấp hơn mức trung bình bao nhiêu điểm phần trăm (phương pháp SHAP). Chỉ nêu yếu tố đi đúng hướng y khoa; hôn nhân, công việc, nơi ở không được nêu vì chỉ phản ánh gián tiếp độ tuổi.</p>
       {% if person['top_increase'] %}<h3>Đẩy nguy cơ lên</h3>{{ factor_list(person['top_increase'], 'up') }}{% endif %}
       {% if person['top_decrease'] %}<h3>Kéo nguy cơ xuống</h3>{{ factor_list(person['top_decrease'], 'down') }}{% endif %}
-      {% if not person['top_increase'] and not person['top_decrease'] %}<p class="muted">Không có yếu tố nào lệch đáng kể so với mức trung bình.</p>{% endif %}
+      {% if not person['top_increase'] and not person['top_decrease'] %}<p class="muted">Không có yếu tố nổi bật để nêu.</p>{% endif %}
     </section>
 
     <section class="box" aria-labelledby="dau-vao">
@@ -90,7 +101,7 @@
       <dl class="dl">
         <dt><span class="chip chip--high">Cao</span></dt><dd>Từ {{ pct(campaign['threshold_high']) }}: mời khám trước nhất.</dd>
         <dt><span class="chip chip--moderate">Cần lưu ý</span></dt><dd>Từ {{ pct(campaign['threshold_screening']) }} đến dưới {{ pct(campaign['threshold_high']) }}: mời trong đợt.</dd>
-        <dt><span class="chip chip--low">Thấp</span></dt><dd>Dưới {{ pct(campaign['threshold_screening']) }}: khám định kỳ như cũ.</dd>
+        <dt><span class="chip chip--low">Thấp</span></dt><dd>Dưới {{ pct(campaign['threshold_screening']) }}: chưa ưu tiên mời trong đợt này; vẫn xử lý các yếu tố theo khuyến cáo.</dd>
       </dl>
     </section>
   </aside>

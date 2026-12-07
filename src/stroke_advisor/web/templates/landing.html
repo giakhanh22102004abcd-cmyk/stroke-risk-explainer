@@ -229,13 +229,13 @@
           <p class="t-lead">Đầu vào là 10 thông tin có sẵn sau khám định kỳ: tuổi, giới, tăng huyết áp, bệnh tim, đường huyết, BMI, hút thuốc, hôn nhân, công việc, nơi sống. Đầu ra cho mỗi người là con số nguy cơ, nhóm và các yếu tố đóng góp.</p>
           <ul class="facts">
             <li>Tệp CSV hoặc Excel, tối đa {{ vi_number(max_rows, 0) }} dòng một lần.</li>
-            <li>Dòng thiếu hoặc sai được giữ lại, kèm lý do để sửa.</li>
+            <li>Dòng thiếu hoặc sai được giữ lại, kèm lý do để sửa; người thiếu BMI chưa được xếp hạng.</li>
             <li>Kết quả xuất ra Excel cho phòng nhân sự.</li>
           </ul>
           <a class="link" href="#quy-trinh">Xem quy trình ba bước</a>
         </div>
         <div class="frame frame--split frame--lit span-6 start-7">
-          <div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "lanes", "alt": "Danh sách sau khám đi vào mô hình; mô hình đặt mỗi người vào một trong ba nhóm: Cao, Cần lưu ý, Thấp.", "input": {"label": "Danh sách", "icon": "ui:file-spreadsheet", "sub": "CSV, Excel", "kindCompact": "pill"}, "core": {"label": "Mô hình LightGBM", "icon": "ui:cpu"}, "lanes": [{"label": "Cao", "icon": "ui:triangle-alert", "done": true, "sub": "Mời khám trước", "kindCompact": "pill"}, {"label": "Cần lưu ý", "icon": "ui:eye", "done": true, "sub": "Mời trong đợt", "kindCompact": "pill"}, {"label": "Thấp", "icon": "ui:circle-check", "done": true, "sub": "Khám như cũ", "kindCompact": "pill"}], "motion": {"pulse": "none"}, "hoverPlay": false}</script></div>
+          <div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "lanes", "alt": "Danh sách sau khám đi vào mô hình; mô hình đặt mỗi người vào một trong ba nhóm: Cao, Cần lưu ý, Thấp.", "input": {"label": "Danh sách", "icon": "ui:file-spreadsheet", "sub": "CSV, Excel", "kindCompact": "pill"}, "core": {"label": "Mô hình LightGBM", "icon": "ui:cpu"}, "lanes": [{"label": "Cao", "icon": "ui:triangle-alert", "done": true, "sub": "Mời khám trước", "kindCompact": "pill"}, {"label": "Cần lưu ý", "icon": "ui:eye", "done": true, "sub": "Mời trong đợt", "kindCompact": "pill"}, {"label": "Thấp", "icon": "ui:circle-check", "done": true, "sub": "Chưa ưu tiên", "kindCompact": "pill"}], "motion": {"pulse": "none"}, "hoverPlay": false}</script></div>
         </div>
       </div>
     </div>
@@ -308,7 +308,7 @@
       <div class="grid">
         <div class="span-5 stack-5">
           <h2 id="ket-qua-h">Ba nhóm, ba việc cần làm</h2>
-          <p class="t-lead">Mỗi người nhận một con số nguy cơ và một nhóm. Nhóm cho phòng nhân sự biết nên mời ai khám chuyên sâu trước; bác sĩ mới là người kết luận.</p>
+          <p class="t-lead">Mỗi người nhận một con số nguy cơ và một nhóm. Nhóm cho phòng nhân sự biết nên mời ai khám chuyên sâu trước; bác sĩ mới là người kết luận.{% if effect %} {{ effect['short'] }}{% endif %}</p>
           <p>Mỗi ô là một trong {{ show['total'] }} hồ sơ thử của phần mềm, chấm thật khi máy chủ khởi động. Đợt khám của công ty sẽ có tỉ lệ riêng.</p>
           <div class="waffle" role="img" aria-label="{{ show['total'] }} hồ sơ thử: Cao {{ high }} người, Cần lưu ý {{ moderate }} người, Thấp {{ low }} người">{% for i in range(show['total']) %}<i class="{{ 'w-h' if i < high else 'w-m' if i < high + moderate else 'w-l' }}"></i>{% endfor %}</div>
         </div>
@@ -325,7 +325,7 @@
           </li>
           <li class="groups__item groups__item--low">
             <h3 class="t-card">Thấp<span>dưới {{ pct(thresholds['screening']) }}</span></h3>
-            <p>Chưa cần mời thêm; tiếp tục khám định kỳ như cũ.</p>
+            <p>Chưa ưu tiên mời trong đợt này; huyết áp, hút thuốc, đường huyết cao vẫn cần xử lý theo khuyến cáo.</p>
             <b>{{ low }} người</b>
           </li>
         </ol>
@@ -371,6 +371,8 @@
           <a class="link" href="#nguon">Xem nguồn dữ liệu và tài liệu</a>
         </div>
         <div class="faq span-6 start-7">
+          {% if effect %}<div class="faq__item"><h3>Phần mềm tìm được bao nhiêu ca?</h3><p>{{ effect['detail'] }}</p></div>{% endif %}
+          {% if young %}<div class="faq__item"><h3>Người dưới {{ meta['test_by_age']['cut'] }} tuổi thì sao?</h3><p>{{ young }} Phần lớn ca đột quỵ trong dữ liệu là người cao tuổi, nên mô hình học về người trẻ còn ít.</p></div>{% endif %}
           <div class="faq__item"><h3>Kết quả có phải chẩn đoán không?</h3><p>Không. Đây là con số để xếp thứ tự mời khám chuyên sâu. Bác sĩ mới là người kết luận.</p></div>
           <div class="faq__item"><h3>Con số là nguy cơ trong bao lâu?</h3><p>Không gắn với khoảng thời gian nào. Dữ liệu huấn luyện chỉ ghi một người có bị đột quỵ hay không, không ghi đã theo dõi bao lâu.</p></div>
           <div class="faq__item"><h3>Cần chuẩn bị những gì?</h3><p>Một tệp CSV hoặc Excel với 10 cột như tệp mẫu trong ứng dụng, thêm mã nhân viên và họ tên nếu muốn.</p></div>
