@@ -221,3 +221,14 @@ pre.code { margin: 0; background: #0f2f34; color: #e6f1f2; border-radius: var(--
 
 .foot { max-width: 1240px; margin: 0 auto; padding: 0 24px 32px; font-size: 13px; color: var(--muted); }
 @media print { .topbar, .foot, .actions, .bulk, .filters { display: none !important; } body { background: #fff; } }
+
+/* --- Trang phân tích đợt khám ----------------------------------------------------------- */
+.meter { display: grid; grid-template-columns: minmax(0, 1fr) 3.5em; gap: 8px; align-items: center; min-width: 120px; }
+.meter .progress { height: 8px; }
+.meter span.num { text-align: right; font-variant-numeric: tabular-nums; font-size: 13.5px; color: var(--muted); }
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.evidence { display: grid; gap: 14px; }
+.evidence > div { display: grid; gap: 4px; padding-left: 14px; border-left: 3px solid var(--line-strong); }
+.evidence .src { font-size: 13px; color: var(--muted); }
+.delta-up { color: var(--high); } .delta-down { color: var(--ok); }
+@media print { .topbar, .mainnav, .actions, .btn { display: none !important; } .box { break-inside: avoid; } }

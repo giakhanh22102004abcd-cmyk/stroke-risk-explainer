@@ -407,3 +407,58 @@ def test_database_from_an_older_version_gets_the_new_columns(tmp_path):
     with sqlite3.connect(path) as conn:
         columns = {row[1] for row in conn.execute("PRAGMA table_info(campaigns)")}
     assert {"source_sha256", "replaced_at"} <= columns
+
+
+def test_analysis_page_counts_match_the_list_and_cites_sources(admin, engine):
+    """Trang Phân tích: số đếm khớp danh sách, có nguồn, không có chữ kỹ thuật; Excel có trang Phân tích."""
+    openpyxl = pytest.importorskip("openpyxl")
+    url = import_demo(admin)
+    page = admin.get(f"{url}/phan-tich")
+    assert page.status_code == 200
+    html = page.text
+    for word in TECHNICAL_WORDS:
+        assert word not in html, f"trang phân tích còn chữ kỹ thuật: {word}"
+    for text in ("Việc nên làm tiếp", "Vấn đề sức khỏe cần xử lý", "Theo nhóm tuổi", "Bằng chứng",
+                 "https://doi.org/10.1016/S0140-6736(16)30506-2", "https://doi.org/10.1016/S0140-6736(15)01225-8"):
+        assert text in html, text
+    assert 'href="' + url + '/phan-tich"' in admin.get(url).text
+
+    from stroke_advisor import guidelines
+    from stroke_advisor.web import analysis, service
+
+    database = admin.app.state.db
+    campaign_id = int(url.rsplit("/", 1)[1])
+    with database.connect() as conn:
+        data = analysis.campaign_analysis(conn, campaign_id, engine)
+        rows = conn.execute("SELECT profile, flagged FROM people WHERE campaign_id = ? AND ok = 1", (campaign_id,)).fetchall()
+        counts = service.stats(conn, campaign_id)
+        advise_listed = service.people(conn, campaign_id, service.PeopleFilter(group="advise"))[1]
+    import json
+    profiles = [(json.loads(row["profile"]), row["flagged"]) for row in rows]
+    actions = [len(guidelines.action_items(service.profile_for_model(profile))) for profile, _ in profiles]
+    assert data["scored"] == len(profiles) == counts["scored"]
+    assert sum(row["n"] for row in data["by_age"]) == sum(row["n"] for row in data["by_gender"]) == len(profiles)
+    assert sum(row["flagged"] for row in data["by_age"]) == data["flagged"] == counts["flagged"]
+    assert data["with_actions"] == sum(count > 0 for count in actions)
+    expected_advise = sum(count >= 2 and not flagged for count, (_, flagged) in zip(actions, profiles))
+    assert data["advise"] == expected_advise == counts["advise"] == advise_listed
+    hypertension = next((item["n"] for item in data["issues"] if item["key"] == "hypertension"), 0)
+    assert hypertension == sum(profile["hypertension"] == 1 for profile, _ in profiles)
+    assert sum(item["n"] for item in data["follow"]) == data["flagged"]
+
+    book = openpyxl.load_workbook(io.BytesIO(admin.get(f"{url}/tai-ve?dinh_dang=xlsx&pham_vi=tat-ca").content))
+    assert "Phân tích" in book.sheetnames
+    assert "Phân tích" not in openpyxl.load_workbook(
+        io.BytesIO(admin.get(f"{url}/tai-ve?dinh_dang=xlsx&pham_vi=moi-kham").content)).sheetnames
+
+
+def test_analysis_groups_by_department_and_compares_with_the_previous_campaign(admin, engine):
+    frame = batch.demo_frame(engine, 40, working_age=True)
+    frame["Phòng ban"] = ["Sản xuất" if index % 2 else "Văn phòng" for index in range(len(frame))]
+    first = upload(admin, "/dot-kham/moi", frame.to_csv(index=False).encode("utf-8-sig"), name="Đợt một")
+    assert first.status_code == 303, first.text[:300]
+    html = admin.get(first.headers["location"] + "/phan-tich").text
+    assert "Theo Phòng ban" in html and "Sản xuất" in html and "So với đợt trước" not in html
+    second = upload(admin, "/dot-kham/moi", frame.head(30).to_csv(index=False).encode("utf-8-sig"), name="Đợt hai")
+    assert second.status_code == 303, second.text[:300]
+    assert "So với đợt trước: Đợt một" in admin.get(second.headers["location"] + "/phan-tich").text

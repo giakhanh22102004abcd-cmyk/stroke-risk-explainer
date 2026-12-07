@@ -20,6 +20,7 @@
     </p>
   </div>
   <div class="actions">
+    <a class="btn btn--secondary" href="/dot-kham/{{ cid }}/phan-tich">Phân tích đợt khám</a>
     <a class="btn btn--primary" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=moi-kham">Tải danh sách mời khám (Excel)</a>
     <a class="btn btn--secondary" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=tat-ca">Tải tất cả (Excel)</a>
     <a class="btn btn--quiet" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=csv&pham_vi=tat-ca" title="Tệp văn bản để nhập vào phần mềm nhân sự hoặc phần mềm y tế; số thập phân dùng dấu chấm">CSV cho phần mềm khác</a>
@@ -55,6 +56,7 @@
   <form class="filters" method="get" action="/dot-kham/{{ cid }}" data-autosubmit role="search">
     <nav class="tabs" aria-label="Lọc theo nhóm">
       {% set groups = [('', 'Tất cả', counts['total']), ('flagged', 'Vượt ngưỡng', counts['flagged']), ('high', 'Cao', counts['high']), ('moderate', 'Cần lưu ý', counts['moderate']), ('low', 'Thấp', counts['low'])] %}
+      {% if counts['advise'] %}{% set groups = groups + [('advise', 'Nên tư vấn', counts['advise'])] %}{% endif %}
       {% if errors %}{% set groups = groups + [('errors', 'Lỗi', errors)] %}{% endif %}
       {% if counts['minors'] %}{% set groups = groups + [('minors', 'Dưới 18 tuổi', counts['minors'])] %}{% endif %}
       {% for key, label, n in groups %}

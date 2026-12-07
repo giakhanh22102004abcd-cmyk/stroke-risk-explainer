@@ -241,6 +241,15 @@ def replace_file(database: storage.Database, engine: PredictionEngine, campaign_
             "total": result.n_total, "scored": result.n_scored}
 
 
+# Số yếu tố cần xử lý theo khuyến cáo, tính ngay trong SQL (cùng mốc với guidelines.action_items).
+_ACTIONS_SQL = (
+    "((json_extract(profile, '$.hypertension') = 1) + (json_extract(profile, '$.heart_disease') = 1)"
+    " + (json_extract(profile, '$.smoking_status') = 'smokes')"
+    " + (COALESCE(json_extract(profile, '$.avg_glucose_level'), 0) >= 100)"
+    " + (COALESCE(json_extract(profile, '$.bmi'), 0) >= 25))"
+)
+ADVISE_SQL = f"ok = 1 AND flagged = 0 AND {_ACTIONS_SQL} >= 2"
+
 _STATS_SQL = """
 SELECT COUNT(*) AS total,
        COALESCE(SUM(ok), 0) AS scored,
@@ -250,9 +259,10 @@ SELECT COUNT(*) AS total,
        COALESCE(SUM(flagged = 1), 0) AS flagged,
        COALESCE(SUM(flagged = 1 AND status != 'chua_lien_he'), 0) AS contacted,
        COALESCE(SUM(flagged = 1 AND status = 'da_kham'), 0) AS examined,
-       COALESCE(SUM(ok = 1 AND json_extract(profile, '$.age') < 18), 0) AS minors
+       COALESCE(SUM(ok = 1 AND json_extract(profile, '$.age') < 18), 0) AS minors,
+       COALESCE(SUM(__ADVISE__), 0) AS advise
 FROM people WHERE campaign_id = ?
-"""
+""".replace("__ADVISE__", ADVISE_SQL)
 
 
 def campaign(conn: sqlite3.Connection, campaign_id: int) -> sqlite3.Row | None:
@@ -276,7 +286,7 @@ def campaigns_overview(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 @dataclass(frozen=True)
 class PeopleFilter:
-    group: str = ""     # "" | "flagged" | high | moderate | low | "errors" | "minors"
+    group: str = ""     # "" | "flagged" | high | moderate | low | "errors" | "minors" | "advise"
     status: str = ""
     query: str = ""
     page: int = 1
@@ -290,6 +300,8 @@ class PeopleFilter:
             params.append(self.group)
         elif self.group == "errors":
             clauses.append("ok = 0")
+        elif self.group == "advise":
+            clauses.append(ADVISE_SQL)
         elif self.group == "minors":
             clauses.append("ok = 1 AND json_extract(profile, '$.age') < ?")
             params.append(ADULT_AGE)
@@ -492,6 +504,18 @@ def export_bytes(conn: sqlite3.Connection, campaign_id: int, engine: PredictionE
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
         sheet_name = "Danh sách mời khám" if only_flagged else "Kết quả"
         frame.to_excel(writer, sheet_name=sheet_name, index=False)
+        if not only_flagged:
+            from . import analysis
+
+            summary = pd.DataFrame(analysis.sheet_rows(analysis.campaign_analysis(conn, campaign_id, engine)),
+                                   columns=["Phần", "Mục", "Số người", "Tỷ lệ", "Ghi chú và nguồn"])
+            summary.to_excel(writer, sheet_name="Phân tích", index=False)
+            page = writer.sheets["Phân tích"]
+            page.freeze_panes = "A2"
+            for letter, width in zip("ABCDE", (34, 58, 12, 10, 100)):
+                page.column_dimensions[letter].width = width
+            for cells in page.iter_rows(min_row=2):
+                cells[1].alignment = cells[4].alignment = Alignment(wrap_text=True, vertical="top")
         info.to_excel(writer, sheet_name="Ghi chú", index=False)
         sheet = writer.sheets[sheet_name]
         sheet.freeze_panes = "A2"

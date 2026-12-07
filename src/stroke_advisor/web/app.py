@@ -63,7 +63,7 @@ NOTICES = {
 
 AUDIT_LABELS = {
     "dang_nhap": "Đăng nhập", "dang_nhap_sai": "Đăng nhập sai", "dang_xuat": "Đăng xuất",
-    "tao_dot_kham": "Tạo đợt khám", "xem_dot_kham": "Xem đợt khám", "xem_nguoi": "Xem hồ sơ một người",
+    "tao_dot_kham": "Tạo đợt khám", "xem_dot_kham": "Xem đợt khám", "xem_phan_tich": "Xem phân tích đợt khám", "xem_nguoi": "Xem hồ sơ một người",
     "cap_nhat_trang_thai": "Cập nhật trạng thái", "tai_ve": "Tải tệp kết quả", "xoa_dot_kham": "Xoá đợt khám",
     "thay_tep": "Thay tệp đợt khám",
     "cham_mot_nguoi": "Chấm một người", "bao_cao": "Mở báo cáo in được", "tao_tai_khoan": "Tạo tài khoản",
@@ -410,6 +410,16 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             f"đợt #{campaign_id}: {changed} người -> {service.STATUS_LABELS[status]}")
         back = _safe_next(tiep) if tiep.startswith(f"/dot-kham/{campaign_id}") else f"/dot-kham/{campaign_id}"
         return redirect(back + ("&" if "?" in back else "?") + "tb=cap-nhat")
+
+    @app.get("/dot-kham/{campaign_id}/phan-tich", response_class=HTMLResponse)
+    def analysis_page(request: Request, campaign_id: int, user: Any = Depends(require_user)) -> Response:
+        from . import analysis
+
+        with database.connect() as conn:
+            row = load_campaign(conn, campaign_id)
+            data = analysis.campaign_analysis(conn, campaign_id, get_engine())
+        log(request, user, "xem_phan_tich", f"đợt #{campaign_id}")
+        return render(request, "analysis.html", campaign=row, a=data)
 
     @app.get("/dot-kham/{campaign_id}/tai-ve")
     def download(request: Request, campaign_id: int, dinh_dang: str = "xlsx", pham_vi: str = "tat-ca",

@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Phân tích · {{ campaign['name'] }}{% endblock %}
+{% macro group_table(caption, rows, first) %}
+<div class="table-wrap">
+  <table class="table">
+    <caption class="sr-only">{{ caption }}</caption>
+    <thead><tr><th>{{ first }}</th><th class="col-num">Số người</th><th class="col-num">Vượt ngưỡng</th><th class="col-num">Nhóm Cao</th><th>Tỷ lệ vượt ngưỡng</th><th class="col-num">Có yếu tố cần xử lý</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row['label'] }}{% if row['small'] %}<div class="small muted">Dưới 10 người: tỷ lệ dễ dao động</div>{% endif %}</td>
+        <td class="col-num">{{ row['n'] }}</td>
+        <td class="col-num">{{ row['flagged'] }}</td>
+        <td class="col-num">{{ row['high'] }}</td>
+        <td><div class="meter"><div class="progress"><span style="width: {{ (row['share'] * 100)|round(1) }}%"></span></div><span class="num">{{ pct(row['share'], 0) }}</span></div></td>
+        <td class="col-num">{{ row['with_actions'] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+{% block content %}
+{% set cid = campaign['id'] %}
+<div class="page-head">
+  <div class="page-head__text">
+    <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / <a href="/dot-kham/{{ cid }}">{{ campaign['name'] }}</a> / Phân tích</p>
+    <h1>Phân tích đợt khám</h1>
+    <p class="small muted">Mọi con số trên trang này đếm trực tiếp từ {{ a['scored'] }} người đã chấm của đợt khám{% if campaign['exam_date'] %} ngày {{ campaign['exam_date'] }}{% endif %}. Phần bằng chứng ghi rõ nguồn.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn--primary" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=tat-ca">Tải Excel kèm trang Phân tích</a>
+    <a class="btn btn--secondary" href="/dot-kham/{{ cid }}">Về danh sách</a>
+  </div>
+</div>
+
+{% if not a['scored'] %}
+<section class="box"><p>Đợt khám này chưa có người nào chấm được nên chưa có gì để phân tích. Sửa các dòng lỗi trong tệp rồi tải lại.</p></section>
+{% else %}
+<section class="kpis" aria-label="Tóm tắt">
+  <div class="kpi kpi--high"><span class="kpi__value">{{ a['flagged'] }}</span><span class="kpi__label">người nên mời khám chuyên sâu ({{ pct(a['flagged'] / a['scored'], 0) }})</span></div>
+  <div class="kpi"><span class="kpi__value">{{ a['with_actions'] }}</span><span class="kpi__label">người có ít nhất một yếu tố cần xử lý ({{ pct(a['with_actions'] / a['scored'], 0) }})</span></div>
+  <div class="kpi"><span class="kpi__value">{{ a['advise'] }}</span><span class="kpi__label">người không vượt ngưỡng nhưng có từ 2 yếu tố: nên tư vấn</span></div>
+  <div class="kpi"><span class="kpi__value">{{ a['contacted'] }}<span class="muted small"> / {{ a['flagged'] }}</span></span><span class="kpi__label">người vượt ngưỡng đã được liên hệ</span></div>
+</section>
+
+<section class="box" aria-labelledby="viec-tiep">
+  <div class="box__head"><h2 id="viec-tiep">Việc nên làm tiếp</h2></div>
+  <ol class="steps">
+    {% for step in a['steps'] %}<li>{{ step }}</li>{% endfor %}
+  </ol>
+  <p class="actions">
+    <a class="btn btn--secondary btn--sm" href="/dot-kham/{{ cid }}?nhom=flagged&trang_thai=chua_lien_he">Xem người vượt ngưỡng chưa liên hệ</a>
+    {% if a['advise'] %}<a class="btn btn--secondary btn--sm" href="/dot-kham/{{ cid }}?nhom=advise">Xem {{ a['advise'] }} người nên tư vấn</a>{% endif %}
+  </p>
+</section>
+
+<section class="box box--flush" aria-labelledby="van-de">
+  <div class="box__head" style="padding: 20px 20px 0"><h2 id="van-de">Vấn đề sức khỏe cần xử lý, từ nhiều đến ít</h2></div>
+  {% if a['issues'] %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Vấn đề</th><th class="col-num">Số người</th><th>Tỷ lệ trong danh sách</th><th class="col-num">Trong đó vượt ngưỡng</th><th>Nên làm gì</th><th>Nguồn</th></tr></thead>
+      <tbody>
+        {% for item in a['issues'] %}
+        <tr>
+          <td><strong>{{ item['label'] }}</strong></td>
+          <td class="col-num">{{ item['n'] }}</td>
+          <td><div class="meter"><div class="progress"><span style="width: {{ (item['share'] * 100)|round(1) }}%"></span></div><span class="num">{{ pct(item['share'], 0) }}</span></div></td>
+          <td class="col-num">{{ item['flagged'] }}</td>
+          <td class="why">{{ item['advice'] }}</td>
+          <td class="small"><a href="{{ item['url'] }}" target="_blank" rel="noopener noreferrer">{{ item['source'] }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted" style="padding: 0 20px 16px">Một người có thể có nhiều vấn đề nên các dòng không cộng lại thành tổng số người. Mốc đường huyết 100 và 126 mg/dL, mốc BMI 25 và 30. Tệp chỉ ghi có hay không tăng huyết áp, không có trị số đo.</p>
+  {% else %}
+  <p style="padding: 0 20px 20px">Không ai trong danh sách có yếu tố cần xử lý theo khuyến cáo.</p>
+  {% endif %}
+</section>
+
+<div class="cols cols--even">
+  <section class="box box--flush" aria-labelledby="theo-tuoi">
+    <div class="box__head" style="padding: 20px 20px 0"><h2 id="theo-tuoi">Theo nhóm tuổi</h2></div>
+    {{ group_table('Phân theo nhóm tuổi', a['by_age'], 'Nhóm tuổi') }}
+  </section>
+  <section class="box box--flush" aria-labelledby="theo-gioi">
+    <div class="box__head" style="padding: 20px 20px 0"><h2 id="theo-gioi">Theo giới tính</h2></div>
+    {{ group_table('Phân theo giới tính', a['by_gender'], 'Giới tính') }}
+  </section>
+</div>
+
+{% if a['by_unit'] %}
+<section class="box box--flush" aria-labelledby="theo-don-vi">
+  <div class="box__head" style="padding: 20px 20px 0"><h2 id="theo-don-vi">Theo {{ a['by_unit']['column'] }}</h2></div>
+  {{ group_table('Phân theo đơn vị', a['by_unit']['rows'], a['by_unit']['column']) }}
+</section>
+{% else %}
+<p class="notice">Muốn phân tích theo phòng ban, thêm một cột tên <strong>Phòng ban</strong> (hoặc Bộ phận, Đơn vị, Chi nhánh) vào tệp danh sách rồi tải lại. Cột này chỉ dùng để gom nhóm, không ảnh hưởng tới điểm.</p>
+{% endif %}
+
+<section class="box" aria-labelledby="tien-do">
+  <div class="box__head"><h2 id="tien-do">Tiến độ mời khám của {{ a['flagged'] }} người vượt ngưỡng</h2></div>
+  {% if a['flagged'] %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Trạng thái</th><th class="col-num">Số người</th><th>Tỷ lệ</th></tr></thead>
+      <tbody>
+        {% for item in a['follow'] %}
+        <tr><td>{{ item['label'] }}</td><td class="col-num">{{ item['n'] }}</td>
+          <td><div class="meter"><div class="progress"><span style="width: {{ (item['share'] * 100)|round(1) }}%"></span></div><span class="num">{{ pct(item['share'], 0) }}</span></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p>Không ai vượt ngưỡng sàng lọc trong đợt này.</p>{% endif %}
+</section>
+
+{% if a['previous'] %}
+<section class="box box--flush" aria-labelledby="so-sanh">
+  <div class="box__head" style="padding: 20px 20px 0"><h2 id="so-sanh">So với đợt trước: {{ a['previous']['name'] }}</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Chỉ số</th><th class="col-num">Đợt trước ({{ a['previous']['scored'] }} người)</th><th class="col-num">Đợt này ({{ a['scored'] }} người)</th><th class="col-num">Thay đổi (điểm phần trăm)</th></tr></thead>
+      <tbody>
+        {% for line in a['previous']['lines'] %}
+        <tr><td>{{ line['label'] }}</td><td class="col-num">{{ pct(line['before'], 0) }}</td><td class="col-num">{{ pct(line['now'], 0) }}</td>
+          <td class="col-num {{ 'delta-up' if line['change'] > 0 else 'delta-down' if line['change'] < 0 else '' }}">{{ '+' if line['change'] > 0 else '' }}{{ vi_number(line['change'], 1) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted" style="padding: 0 20px 16px">{% if a['previous']['small'] %}<strong>Một trong hai đợt có dưới 30 người: chênh lệch dễ do ngẫu nhiên, chỉ nên xem để tham khảo.</strong> {% endif %}Hai đợt có thể gồm những người khác nhau. Thay đổi cho thấy xu hướng của danh sách, chưa đủ để kết luận về hiệu quả của một chương trình can thiệp.</p>
+</section>
+{% endif %}
+
+<section class="box" aria-labelledby="bang-chung">
+  <div class="box__head"><h2 id="bang-chung">Bằng chứng: vì sao tin được thứ tự mời khám</h2></div>
+  {% set ev = a['evidence'] %}
+  {% if ev['bands'] %}
+  <p>Trước khi đưa vào dùng, phần mềm được thử lại trên {{ ev['n_test'] }} hồ sơ nó chưa từng thấy, đã biết ai thật sự bị đột quỵ. Kết quả theo từng nhóm:</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Nhóm phần mềm xếp</th><th class="col-num">Số hồ sơ thử lại</th><th class="col-num">Thật sự bị đột quỵ</th><th>Cứ 100 người thì</th></tr></thead>
+      <tbody>
+        {% for band in ev['bands'] %}
+        <tr><td><span class="chip chip--{{ band['key'] }}">{{ band['label'] }}</span></td><td class="col-num">{{ band['n'] }}</td><td class="col-num">{{ band['strokes'] }}</td><td>khoảng {{ band['per_100'] }} người</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if ev['effect'] %}<p>{{ ev['effect'] }}</p>{% endif %}
+  {% endif %}
+  {% if ev['ages'] %}
+  <p class="notice notice--warn"><strong>Giới hạn cần biết:</strong>
+    {% for group in ev['ages'] %}{{ group['label'] }}: {{ group['strokes'] }} ca, phần mềm tìm ra {{ group['caught'] }} ca{{ '; ' if not loop.last else '.' }}{% endfor %}
+    Với người trẻ, đừng chỉ dựa vào thứ tự mời khám: hãy xem thêm nhóm <a href="/dot-kham/{{ cid }}?nhom=advise">Nên tư vấn</a>.</p>
+  {% endif %}
+  <h3>Từ nghiên cứu đã công bố</h3>
+  <div class="evidence">
+    {% for item in ev['published'] %}
+    <div>
+      <p><strong>{{ item['claim'] }}</strong></p>
+      <p>{{ item['meaning'] }}</p>
+      <p class="src">{{ item['caveat'] }} Nguồn: <a href="{{ item['url'] }}" target="_blank" rel="noopener noreferrer">{{ item['source'] }}</a>.</p>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="small muted">{{ ev['time_frame'] }} Các con số thử lại lấy từ dữ liệu công khai của nước ngoài, không phải của doanh nghiệp bạn; phần mềm không dự đoán số ca sẽ xảy ra trong danh sách này.</p>
+</section>
+{% endif %}
+{% endblock %}

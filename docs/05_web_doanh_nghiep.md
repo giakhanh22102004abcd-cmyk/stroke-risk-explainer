@@ -61,6 +61,12 @@ ngưỡng mới tự hiện ở trang giới thiệu.
    hoặc lưu hồ sơ. Nút *CSV cho phần mềm khác* tạo tệp văn bản để nhập vào phần mềm nhân sự hoặc
    phần mềm y tế: tuổi, đường huyết, BMI, nguy cơ là số thuần với dấu chấm thập phân, đơn vị ghi ở
    tiêu đề cột; để đọc bằng mắt, dùng tệp Excel.
+7. **Phân tích đợt khám.** Nút *Phân tích đợt khám* mở trang tổng hợp cho người phụ trách:
+   việc nên làm tiếp, các vấn đề sức khỏe cần xử lý xếp từ nhiều đến ít (kèm việc nên làm và
+   nguồn), phân theo nhóm tuổi, giới tính và phòng ban (nếu tệp có cột *Phòng ban*, *Bộ phận*,
+   *Đơn vị* hoặc *Chi nhánh*), tiến độ mời khám, và so với đợt liền trước. Mọi con số đếm trực
+   tiếp từ danh sách đã chấm. Thẻ lọc *Nên tư vấn* liệt kê người không vượt ngưỡng nhưng có từ
+   hai yếu tố cần xử lý. Tệp Excel *Tải tất cả* có thêm trang tính *Phân tích* cùng nội dung.
 
 Cần kiểm tra nhanh một người (khám lẻ, người mới vào)? Trang *Chấm một người*: nhập 10 thông
 tin, xem kết quả ngay, không lưu. Đường huyết nhập theo mg/dL hoặc mmol/L; số thập phân dùng
@@ -218,3 +224,12 @@ quả cũ; đợt mới dùng mô hình mới.
 Ngưỡng, cách chia nhóm và các khuyến cáo y khoa dẫn theo danh mục ở
 [docs/04_tai_lieu_tham_khao.md](04_tai_lieu_tham_khao.md); trang giới thiệu có khối *Nguồn*
 với liên kết trực tiếp.
+
+Trang *Phân tích đợt khám* dẫn thêm hai nghiên cứu, con số chép đúng phần tóm tắt bài báo gốc:
+
+- O'Donnell và cộng sự, INTERSTROKE, Lancet 2016;388:761-775
+  (<https://doi.org/10.1016/S0140-6736(16)30506-2>): mười yếu tố thay đổi được gắn với 90,7%
+  nguy cơ đột quỵ trong dân số; riêng tăng huyết áp 47,9%.
+- Ettehad và cộng sự, Lancet 2016;387:957-967
+  (<https://doi.org/10.1016/S0140-6736(15)01225-8>): hạ huyết áp tâm thu mỗi 10 mmHg, nguy cơ
+  đột quỵ còn 0,73 lần (khoảng tin cậy 95%: 0,68 đến 0,77).
