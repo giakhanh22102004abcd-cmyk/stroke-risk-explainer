@@ -244,6 +244,29 @@ def test_demo_list_is_working_age(engine):
     assert len(frame) and frame["age"].between(18, 65).all()
 
 
+def test_vietnamese_template_reads_back_and_offers_choices(admin, engine):
+    """Tệp mẫu tiếng Việt (CSV và Excel) phải chấm được nguyên vẹn; Excel có ô chọn sẵn giá trị."""
+    openpyxl = pytest.importorskip("openpyxl")
+    for path in ("/tep-mau.csv", "/tep-mau.xlsx"):
+        data = admin.get(path).content
+        frame = batch.read_table(data, path.rsplit("/", 1)[1])
+        assert "Giới tính" in frame.columns and "gender" not in frame.columns
+        table = batch.score_frame(engine, frame, require_bmi=True).table
+        assert (table["status"] == batch.STATUS_OK).all(), table["note"].tolist()
+    book = openpyxl.load_workbook(io.BytesIO(data))
+    assert book.sheetnames == ["Danh sách", "Hướng dẫn"]
+    lists = [rule.formula1 for rule in book["Danh sách"].data_validations.dataValidation]
+    assert '"Không,Có"' in lists and any("Đang hút" in item for item in lists)
+
+
+def test_everyday_vietnamese_values_are_accepted(engine):
+    frame = batch.template_frame_vi().head(1)
+    frame["Loại công việc"], frame["Nơi cư trú"] = "Văn phòng", "Thành phố"
+    table = batch.score_frame(engine, frame, require_bmi=True).table
+    assert table.loc[0, "status"] == batch.STATUS_OK
+    assert table.loc[0, "work_type"] == "Private" and table.loc[0, "Residence_type"] == "Urban"
+
+
 def test_delete_campaign_needs_the_exact_name(admin):
     url = import_demo(admin, "Đợt sẽ xoá")
     assert admin.post(url + "/xoa", data={"csrf": csrf(admin), "confirm_name": "đợt sẽ xoá"}).status_code == 400

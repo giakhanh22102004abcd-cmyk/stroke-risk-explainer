@@ -332,11 +332,14 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         log(request, user, "tao_dot_kham", f"đợt #{campaign_id}: {name.strip()} ({filename})")
         return redirect(f"/dot-kham/{campaign_id}")
 
+    @app.get("/tep-mau.xlsx")
+    def template_excel(user: Any = Depends(require_user)) -> Response:
+        return Response(batch.template_excel_bytes(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": 'attachment; filename="tep-mau-danh-sach.xlsx"'})
+
     @app.get("/tep-mau.csv")
     def template_file(user: Any = Depends(require_user)) -> Response:
-        frame = batch.template_frame().rename(columns={batch.ID_TEMPLATE_COLUMN: "Mã nhân viên"})
-        frame.insert(1, "Họ tên", ["Nguyễn Thị A", "Trần Văn B", "Lê Văn C"])
-        return Response(frame.to_csv(index=False).encode("utf-8-sig"), media_type="text/csv",
+        return Response(batch.template_frame_vi().to_csv(index=False).encode("utf-8-sig"), media_type="text/csv",
                         headers={"Content-Disposition": 'attachment; filename="tep-mau-danh-sach.csv"'})
 
     def load_campaign(conn: Any, campaign_id: int) -> Any:

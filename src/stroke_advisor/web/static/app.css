@@ -43,7 +43,7 @@ code, .mono { font-family: var(--mono); font-size: 13.5px; }
 .who form { margin: 0; }
 @media (max-width: 860px) {
   .topbar__in { flex-wrap: wrap; height: auto; padding: 10px 16px; gap: 8px 16px; }
-  .mainnav { order: 3; flex-basis: 100%; margin: 0 -4px; }
+  .mainnav { order: 3; flex-basis: 100%; margin: 0 -4px; flex-wrap: wrap; overflow: visible; }
   .who { margin-left: auto; }
   .who__name { display: none; }
 }
@@ -162,6 +162,23 @@ legend { font-weight: 600; color: var(--ink); padding: 0; margin-bottom: 4px; }
 .table td a.rowlink:hover { text-decoration: underline; }
 .table input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--action); }
 .why { font-size: 13px; color: var(--muted); max-width: 42ch; }
+/* Điện thoại: mỗi người một thẻ, không phải vuốt ngang. */
+@media (max-width: 640px) {
+  .table--people, .table--people thead, .table--people tbody { display: block; }
+  .table--people thead th:not(.col-check) { display: none; }
+  .table--people thead tr { display: block; }
+  .table--people thead th.col-check { display: block; border: 0; padding: 0 0 6px; width: auto; }
+  .table--people tbody tr { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 3px 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .table--people tbody td { display: block; padding: 0; border: 0; width: auto; }
+  .table--people tbody td:nth-child(1) { grid-column: 1; grid-row: 1 / span 4; }
+  .table--people tbody td:nth-child(2) { display: none; }
+  .table--people tbody td:nth-child(3) { grid-column: 2; grid-row: 1; }
+  .table--people tbody td:nth-child(4) { grid-column: 2; grid-row: 2; color: var(--muted); font-size: 13px; max-width: none; white-space: normal; }
+  .table--people tbody td:nth-child(5) { grid-column: 3; grid-row: 1; text-align: right; }
+  .table--people tbody td:nth-child(6) { grid-column: 3; grid-row: 2; justify-self: end; }
+  .table--people tbody td:nth-child(7) { grid-column: 2 / span 2; grid-row: 3; max-width: none; }
+  .table--people tbody td:nth-child(8) { grid-column: 2 / span 2; grid-row: 4; }
+}
 .empty { padding: 32px 20px; text-align: center; color: var(--muted); display: grid; gap: 12px; justify-items: center; }
 
 /* --- Thanh lọc và thao tác hàng loạt ----------------------------------------------------------- */

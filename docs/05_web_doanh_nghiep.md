@@ -32,7 +32,7 @@ ngưỡng mới tự hiện ở trang giới thiệu.
 
 ## 3. Quy trình một đợt khám
 
-1. **Tải tệp mẫu.** Trang *Tạo đợt khám* có nút tải tệp mẫu CSV (đúng tên cột, có ba dòng ví dụ).
+1. **Tải tệp mẫu.** Trang *Tạo đợt khám* có nút tải tệp mẫu Excel tiếng Việt (tên cột tiếng Việt, ô chọn sẵn giá trị, trang hướng dẫn, ba dòng ví dụ) và bản CSV cùng nội dung.
    Dán dữ liệu đợt khám vào, giữ nguyên tên cột. Tệp có sẵn của công ty cũng dùng được nếu tên
    cột giống tên trong bảng hướng dẫn (ghi kèm đơn vị như "Đường huyết (mmol/L)" vẫn nhận).
 2. **Tạo đợt khám.** Đặt tên (ví dụ "Khám định kỳ tháng 12"), ngày khám, chọn tệp. Phần mềm

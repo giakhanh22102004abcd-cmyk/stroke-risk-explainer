@@ -18,7 +18,7 @@ import pandas as pd
 from .. import batch, guidelines
 from ..formatting import pct
 from ..prediction_engine import BAND_HIGH, BAND_LABELS, BAND_LOW, BAND_MODERATE, PredictionEngine
-from ..report import TIME_FRAME_NOTE
+from ..report import PLAIN_NOTES
 from ..schema import FEATURE_NAMES, FEATURES, consistency_issues, fold_text, format_value, parse_profile
 from ..ui import content
 from . import db as storage
@@ -324,6 +324,11 @@ ACTION_SHORT = {"hypertension": "huyết áp", "heart_disease": "bệnh tim", "s
                 "avg_glucose_level": "đường huyết", "bmi": "BMI"}
 
 
+def factor_names(text: str) -> str:
+    """'Tuổi (61 tuổi): +3.2; ...' -> 'Tuổi (61 tuổi); ...': người dùng chỉ cần thứ tự, không cần số tác động."""
+    return "; ".join(part.rsplit(": ", 1)[0] for part in text.split("; ") if part)
+
+
 def visible_factors(text: str, profile: dict[str, Any]) -> str:
     """Lọc lý do đã lưu theo quy tắc hiện hành (``guidelines.shown_as_reason``).
 
@@ -438,12 +443,12 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_flagged: bool 
             "Nguy cơ (%)": row["risk"],
             "Nhóm nguy cơ": BAND_LABELS.get(row["band"], "Lỗi"),
             "Vượt ngưỡng sàng lọc": {1: "Có", 0: "Không"}.get(row["flagged"], ""),
-            "Yếu tố làm tăng nguy cơ (điểm %)": visible_factors(row["top_increase"], profile) if row["ok"] else "",
-            "Yếu tố làm giảm nguy cơ (điểm %)": visible_factors(row["top_decrease"], profile) if row["ok"] else "",
+            "Yếu tố làm tăng nguy cơ": factor_names(visible_factors(row["top_increase"], profile)) if row["ok"] else "",
+            "Yếu tố làm giảm nguy cơ": factor_names(visible_factors(row["top_decrease"], profile)) if row["ok"] else "",
             "Nên xử lý theo khuyến cáo": actions_text(profile) if row["ok"] else "",
             "Trạng thái theo dõi": STATUS_LABELS.get(row["status"], row["status"]) if row["ok"] else "",
             "Ghi chú theo dõi": row["follow_note"],
-            "Ghi chú của mô hình": row["row_note"],
+            "Ghi chú khi đọc tệp": row["row_note"],
         })
         records.append(record)
     frame = pd.DataFrame(records)
@@ -461,7 +466,7 @@ def info_rows(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngi
         ("Ngày khám", row["exam_date"] or "không ghi"),
         ("Tệp gốc", row["source_name"]),
         ("Thời điểm chấm", storage.local_text(row["created_at"])),
-        ("Mô hình", f"{row['model_label']}, huấn luyện ngày {row['trained_on']}"),
+        ("Phiên bản chấm điểm", f"lập ngày {row['trained_on']}"),
         ("Tóm tắt", f"Đã chấm {counts['scored']}/{counts['total']} người. Cao {counts['high']}, Cần lưu ý "
                     f"{counts['moderate']}, Thấp {counts['low']}. Vượt ngưỡng sàng lọc: {counts['flagged']} người."),
         ("Nhóm Thấp", f"Nguy cơ dưới {pct(row['threshold_screening'])} (dưới ngưỡng sàng lọc)."),
@@ -469,11 +474,8 @@ def info_rows(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngi
         ("Nhóm Cao", f"Nguy cơ từ {pct(row['threshold_high'])} trở lên."),
     ]
     if facts is not None:
-        lines.append(("Độ chính xác đo trên tập kiểm thử",
-                      f"Ngưỡng sàng lọc tìm ra {facts.caught}/{facts.strokes} ca đột quỵ (khoảng tin cậy 95%: "
-                      f"{content.ci_text(facts.recall_ci)}); khoảng {pct(1 / facts.flagged_per_stroke, 0)} người "
-                      f"vượt ngưỡng thật sự bị đột quỵ (khoảng tin cậy 95%: {content.ci_text(facts.precision_ci)})."))
-    lines += [("Khung thời gian", TIME_FRAME_NOTE), ("Lưu ý", batch.DISCLAIMER)]
+        lines.append(("Hiệu quả khi thử lại", content.plain_effect(engine.metadata)["detail"]))
+    lines += [("Khung thời gian", PLAIN_NOTES[0]), ("Lưu ý", batch.DISCLAIMER)]
     return lines
 
 

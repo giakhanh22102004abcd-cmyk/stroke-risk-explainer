@@ -278,6 +278,16 @@ _OPTION_ALIASES: dict[str, dict[str, str]] = {
         **dict.fromkeys(("khong", "0", "0.0", "n", "false", "chua", "chua ket hon",
                          "chua lap gia dinh", "doc than"), "No"),
     },
+    # Danh sách nhân viên thường ghi vị trí thay cho khu vực làm việc. Nhân viên hưởng lương của một doanh
+    # nghiệp thuộc "Khu vực tư nhân"; cơ quan, đơn vị nhà nước thuộc "Cơ quan nhà nước".
+    "work_type": {
+        **dict.fromkeys(("tu nhan", "van phong", "nhan vien van phong", "nhan vien", "cong nhan", "cong ty",
+                         "doanh nghiep", "lam cong", "lam thue"), "Private"),
+        **dict.fromkeys(("nha nuoc", "cong chuc", "vien chuc", "co quan nha nuoc"), "Govt_job"),
+        **dict.fromkeys(("tu do", "kinh doanh", "tu kinh doanh", "buon ban", "ho kinh doanh"), "Self-employed"),
+    },
+    "Residence_type": {**dict.fromkeys(("thanh pho", "do thi", "tp"), "Urban"),
+                       **dict.fromkeys(("nong thon", "que", "ngoai thanh"), "Rural")},
     "gender": {**dict.fromkeys(("m", "nam gioi", "trai"), "Male"), **dict.fromkeys(("f", "nu gioi", "gai"), "Female")},
     "smoking_status": {
         **dict.fromkeys(("chua tung hut", "chua hut", "khong hut", "khong hut thuoc"), "never smoked"),

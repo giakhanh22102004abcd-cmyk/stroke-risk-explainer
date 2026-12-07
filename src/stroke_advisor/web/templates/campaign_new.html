@@ -34,13 +34,14 @@
         <label for="file">Tệp danh sách</label>
         <div class="dropzone">
           <input id="file" name="file" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-file>
-          <span class="field__hint">CSV hoặc Excel, tối đa {{ vi_number(max_rows, 0) }} dòng và 20 MB. Tên cột như tệp mẫu hoặc như cột Ý nghĩa bên dưới; thêm cột mã nhân viên, họ tên nếu muốn, các cột thêm được giữ nguyên khi xuất.</span>
+          <span class="field__hint">CSV hoặc Excel, tối đa {{ vi_number(max_rows, 0) }} dòng và 20 MB. Tệp mẫu Excel có sẵn tên cột tiếng Việt và ô chọn giá trị; tên cột cũng có thể ghi như cột Ý nghĩa bên dưới; thêm cột mã nhân viên, họ tên nếu muốn, các cột thêm được giữ nguyên khi xuất.</span>
           <span class="small" data-file-name></span>
         </div>
       </div>
       <div class="actions">
         <button class="btn btn--primary" type="submit">Chấm và lưu đợt khám</button>
-        <a class="btn btn--secondary" href="/tep-mau.csv">Tải tệp mẫu</a>
+        <a class="btn btn--secondary" href="/tep-mau.xlsx">Tải tệp mẫu Excel</a>
+        <a class="btn btn--secondary" href="/tep-mau.csv">Tệp mẫu CSV</a>
       </div>
     </form>
   </section>

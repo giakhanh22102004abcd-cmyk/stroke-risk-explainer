@@ -82,6 +82,10 @@ _EXTRA_ALIASES = {
     "avg glucose": "avg_glucose_level",
     "duong huyet": "avg_glucose_level",
     "chi so bmi": "bmi",
+    "chi so khoi co the": "bmi",
+    "duong huyet luc doi": "avg_glucose_level",
+    "khu vuc lam viec": "work_type",
+    "noi o": "Residence_type",
     "smoking": "smoking_status",
     "hut thuoc la": "smoking_status",
 }
@@ -500,6 +504,72 @@ def template_frame() -> pd.DataFrame:
     return frame
 
 
+def template_frame_vi(id_header: str = "Mã nhân viên") -> pd.DataFrame:
+    """Tệp mẫu tiếng Việt: tên cột và giá trị như người làm nhân sự, y tế vẫn ghi; đọc lại được nguyên vẹn."""
+    names = list(SAMPLE_PROFILES)
+    rows = []
+    for index, profile in enumerate(SAMPLE_PROFILES.values(), start=1):
+        row: dict[str, Any] = {id_header: f"NV{index:03d}", "Họ tên": f"Ví dụ {index} (xoá dòng này)"}
+        for name in FEATURE_NAMES:
+            feature = FEATURES[name]
+            header = feature.label if feature.kind != "numeric" or name == "age" else VI_TEMPLATE_HEADERS[name]
+            row[header] = profile[name] if feature.kind == "numeric" else format_value(name, profile[name])
+        rows.append(row)
+    assert len(rows) == len(names)
+    return pd.DataFrame(rows)
+
+
+VI_TEMPLATE_HEADERS = {"avg_glucose_level": "Đường huyết lúc đói (mg/dL)", "bmi": "BMI (kg/m²)"}
+
+
+def template_excel_bytes(id_header: str = "Mã nhân viên") -> bytes:
+    """Tệp mẫu .xlsx tiếng Việt: cột chọn sẵn giá trị (danh sách thả xuống) và một trang hướng dẫn."""
+    from openpyxl.styles import Alignment, Font
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.datavalidation import DataValidation
+
+    frame = template_frame_vi(id_header)
+    guide = pd.DataFrame(
+        [{"Cột": id_header + ", Họ tên", "Cách ghi": "Tuỳ ý; được giữ nguyên khi xuất kết quả. Có thể thêm cột khác."}]
+        + [{"Cột": frame.columns[2 + position],
+            "Cách ghi": (f"Số từ {FEATURES[name].minimum:g} đến {FEATURES[name].maximum:g}"
+                         + ("; ghi theo mmol/L cũng được, phần mềm tự đổi" if name == "avg_glucose_level" else "")
+                         + ("; bắt buộc: BMI = cân nặng (kg) chia bình phương chiều cao (m)" if name == "bmi" else "")
+                         if FEATURES[name].kind == "numeric"
+                         else "Chọn trong ô: " + ", ".join(_choices(name)))}
+           for position, name in enumerate(FEATURE_NAMES)]
+        + [{"Cột": "Ba dòng ví dụ", "Cách ghi": "Xoá trước khi tải lên."}])
+    buffer = io.BytesIO()
+    with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+        frame.to_excel(writer, sheet_name="Danh sách", index=False)
+        guide.to_excel(writer, sheet_name="Hướng dẫn", index=False)
+        sheet = writer.sheets["Danh sách"]
+        sheet.freeze_panes = "A2"
+        for index, column in enumerate(frame.columns, start=1):
+            letter = get_column_letter(index)
+            sheet.column_dimensions[letter].width = max(len(str(column)) + 4, 16)
+            name = resolve_column(column)
+            if name and FEATURES[name].kind != "numeric":
+                rule = DataValidation(type="list", formula1='"' + ",".join(_choices(name)) + '"', allow_blank=True)
+                rule.error, rule.errorTitle = "Hãy chọn một giá trị trong danh sách.", "Giá trị chưa đúng"
+                sheet.add_data_validation(rule)
+                rule.add(f"{letter}2:{letter}{MAX_ROWS + 1}")
+        notes = writer.sheets["Hướng dẫn"]
+        notes.column_dimensions["A"].width = 34
+        notes.column_dimensions["B"].width = 100
+        for row in notes.iter_rows(min_row=2):
+            row[0].font = Font(bold=True)
+            row[1].alignment = Alignment(wrap_text=True, vertical="top")
+    return buffer.getvalue()
+
+
+def _choices(name: str) -> list[str]:
+    """Giá trị cho ô chọn sẵn của một cột (nhãn tiếng Việt; bỏ 'Trẻ em' vì danh sách là nhân viên)."""
+    if name in ("hypertension", "heart_disease"):
+        return ["Không", "Có"]
+    return [label for value, label in FEATURES[name].options.items() if value != "children"]
+
+
 def template_csv_bytes() -> bytes:
     return template_frame().to_csv(index=False).encode("utf-8-sig")
 
@@ -527,6 +597,8 @@ def column_guide(bmi_required: bool = False) -> pd.DataFrame:
                 allowed += " (cũng nhận Có/Không, 1/0)"
             if name == "smoking_status":
                 allowed += "; bỏ trống = Không rõ"
+            if name == "work_type":
+                allowed += "; nhân viên của doanh nghiệp ghi Khu vực tư nhân (cũng nhận Văn phòng, Công nhân)"
         rows.append({"Cột": name, "Ý nghĩa": feature.label, "Giá trị hợp lệ": allowed})
     return pd.DataFrame(rows)
 
