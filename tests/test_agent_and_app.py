@@ -153,3 +153,41 @@ def test_streamlit_app_runs_end_to_end(monkeypatch):
     glucose = next(slider for slider in app.slider if slider.key.startswith("wi_glucose"))
     app = glucose.set_value(200).run()
     assert not app.exception
+
+
+def test_streamlit_form_and_step_navigation(monkeypatch):
+    """Luồng chính: nhập hồ sơ -> xem kết quả -> đi qua các bước -> sửa hồ sơ -> quay lại."""
+    if not config.ENGINE_PATH.exists():
+        pytest.skip("Chưa có mô hình: chạy python scripts/run_pipeline.py trước.")
+    from streamlit.testing.v1 import AppTest
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    monkeypatch.setattr(agent, "has_credentials", lambda: False)
+    app = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=90).run()
+
+    # Mâu thuẫn giữa các trường: báo lỗi ngay trên biểu mẫu, không chuyển sang kết quả.
+    app.number_input(key="in_age").set_value(40)
+    app.selectbox(key="in_work_type").set_value("children")
+    app = app.button(key="submit_profile").click().run()
+    assert not app.exception and not app.tabs
+    assert any("Trẻ em" in error.value for error in app.error)
+
+    app.selectbox(key="in_work_type").set_value("Private")
+    app.toggle(key="in_hypertension").set_value(True)
+    app = app.button(key="submit_profile").click().run()
+    assert not app.exception and len(app.tabs) == 5
+    assert app.session_state["profile"]["age"] == 40 and app.session_state["profile"]["hypertension"] == 1
+    assert app.session_state["step"] == "Kết quả"
+
+    app = app.button(key="next_1").click().run()                  # nút "Tiếp theo" chuyển sang thẻ kế
+    assert app.session_state["step"] == "Vì sao?"
+
+    app = app.button(key="edit_profile").click().run()            # sửa hồ sơ: biểu mẫu giữ giá trị đang xem
+    assert not app.exception and not app.tabs
+    assert app.number_input(key="in_age").value == 40 and app.toggle(key="in_hypertension").value
+
+    app.number_input(key="in_age").set_value(70)                  # đổi nhưng không gửi, rồi quay lại
+    app = app.button(key="back_to_result").click().run()
+    assert not app.exception and len(app.tabs) == 5
+    assert app.session_state["profile"]["age"] == 40 and app.session_state["in_age"] == 40

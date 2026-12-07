@@ -227,9 +227,9 @@ def test_streamlit_batch_mode_scores_the_demo_file(monkeypatch):
     sample = next(button for button in app.button if (button.key or "").startswith("sample_main_"))
     app = sample.click().run()
     assert any(item.proto.label.startswith("Tải báo cáo") for item in app.get("download_button"))
-    age = next(item for item in app.number_input if item.key == "in_age").value
+    age = app.session_state["in_age"]
 
-    app = next(radio for radio in app.radio if radio.key == "mode").set_value("Nhiều hồ sơ").run()
+    app = app.segmented_control(key="mode").set_value("Nhiều hồ sơ").run()
     assert not app.exception and not app.tabs
     app = next(button for button in app.button if button.key == "batch_demo").click().run()
     assert not app.exception
@@ -239,6 +239,7 @@ def test_streamlit_batch_mode_scores_the_demo_file(monkeypatch):
     labels = [item.proto.label for item in app.get("download_button")]
     assert "Tải kết quả (Excel)" in labels and "Tải kết quả (CSV)" in labels
 
-    app = next(radio for radio in app.radio if radio.key == "mode").set_value("Một hồ sơ").run()
+    app = app.segmented_control(key="mode").set_value("Một hồ sơ").run()
     assert not app.exception and len(app.tabs) == 5                 # kết quả một hồ sơ vẫn còn nguyên
-    assert next(item for item in app.number_input if item.key == "in_age").value == age
+    app = app.button(key="edit_profile").click().run()               # biểu mẫu vẫn giữ giá trị đã nhập
+    assert not app.exception and app.number_input(key="in_age").value == age

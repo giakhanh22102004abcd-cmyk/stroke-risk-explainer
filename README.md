@@ -131,7 +131,7 @@ Dự án đi theo đúng 5 giai đoạn của đề cương ([docs/01_de_cuong_d
 | 0 | Khám phá dữ liệu, xử lý mất cân bằng | `data`, `eda`, `imbalance` | `scripts/01_eda.py`, `scripts/02_imbalance.py` | `reports/imbalance_report.md`, hình 01-06 |
 | 1 | Huấn luyện, so sánh, đóng gói mô hình | `modeling`, `training`, `prediction_engine` | `scripts/03_train.py` | `models/prediction_engine.joblib`, `reports/model_card.md`, hình 07-12 |
 | 2 | Giải thích mô hình | `explanation_engine`, `guidelines`, `explain_report` | `scripts/04_explain.py` | `reports/explanation_report.md`, hình 13-15 |
-| 3 | Trợ lý LLM | `agent` | Bước 5 của ứng dụng, hoặc `.\run chat` | hội thoại + công cụ `simulate_risk` |
+| 3 | Trợ lý LLM | `agent` | thẻ *Hỏi trợ lý AI* của ứng dụng, hoặc `.\run chat` | hội thoại + công cụ `simulate_risk` |
 | 4 | Ứng dụng web | `ui/*`, `app.py` | `streamlit run app.py` | giao diện 5 bước |
 
 Ngoài 5 giai đoạn của đề cương, bản 1.1 thêm ba mô-đun tiện ích dùng lại nguyên lớp mô hình (không thêm logic dự đoán): `batch` (chấm điểm hàng loạt), `report` (báo cáo một hồ sơ) và `cli` (lệnh `stroke-advisor`). Bản 1.2 rà soát lại lớp trợ lý trước khi chạy với API thật: lệnh `chat`, tệp `.env`, và cảnh báo khi một mô phỏng đi ngược khuyến cáo y khoa hoặc vượt khỏi dữ liệu mô hình đã học.
@@ -183,14 +183,14 @@ Tệp `run.cmd` ở thư mục gốc gọi công cụ `stroke-advisor` bằng đ
 | Xem mô hình đang dùng (chất lượng, ngưỡng) | `.\run info` |
 | Chạy lại toàn bộ pipeline (3-4 phút) | `.\run pipeline` |
 | Chỉ chạy lại một số bước | `.\run pipeline --steps train explain` |
-| Chạy kiểm thử (128 bài, không gọi mạng) | `.\run test` |
+| Chạy kiểm thử (130 bài, không gọi mạng) | `.\run test` |
 | Dựng lại notebook trình bày | `.\run notebooks` |
 
 Mọi lệnh đều có `--help`. Giá trị gõ vào được hiểu rộng rãi: tiếng Việt có dấu hoặc không dấu (`nam`, `đang hút`, `dang hut`), Có/Không cho bệnh nền, dấu phẩy thập phân (`29,5`).
 
 #### Chấm điểm nhiều hồ sơ
 
-Dùng lệnh `score` hoặc chế độ **Nhiều hồ sơ** ở đầu thanh bên của ứng dụng web - hai cách cho cùng một kết quả.
+Dùng lệnh `score` hoặc công tắc **Nhiều hồ sơ** ở thanh trên cùng của ứng dụng web - hai cách cho cùng một kết quả.
 
 - **Đầu vào:** tệp `.csv` (dấu phẩy, chấm phẩy hoặc tab) hoặc `.xlsx`, mỗi dòng một hồ sơ, đủ 10 cột như tệp mẫu. Tên cột không phân biệt hoa/thường và nhận cả nhãn tiếng Việt (*Tuổi*, *Giới tính*...). Các cột khác (mã hồ sơ, họ tên) được giữ nguyên.
 - **Đầu ra:** mặc định là `<tên tệp>_ket_qua.xlsx` cạnh tệp gốc (đổi bằng `-o`, hỗ trợ `.csv`). Mỗi dòng có nguy cơ (%), nhóm nguy cơ, có vượt ngưỡng sàng lọc không, vị trí so với quần thể tham chiếu, ba yếu tố làm tăng và làm giảm nguy cơ mạnh nhất. Tệp Excel có thêm trang *Ghi chú* về mô hình, ngưỡng và ý nghĩa các nhóm.
@@ -203,7 +203,7 @@ Danh sách chấm điểm dùng để **sắp xếp ưu tiên tầm soát**, kh�
 
 #### Báo cáo một hồ sơ
 
-Nút **Tải báo cáo (HTML)** ở Bước 2 của ứng dụng (hoặc `--report` của lệnh `predict`) tạo một tệp tự chứa gồm kết quả, hồ sơ đã nhập, tác động của từng yếu tố, điều nên trao đổi với bác sĩ và các giới hạn. Mở bằng trình duyệt; muốn có PDF thì chọn In → Lưu thành PDF. Báo cáo được dựng từ mô hình và bảng khuyến cáo trong mã nguồn, không gọi trợ lý AI.
+Nút **Tải báo cáo** cạnh dòng tóm tắt hồ sơ trên màn hình kết quả (hoặc `--report` của lệnh `predict`) tạo một tệp tự chứa gồm kết quả, hồ sơ đã nhập, tác động của từng yếu tố, điều nên trao đổi với bác sĩ và các giới hạn. Mở bằng trình duyệt; muốn có PDF thì chọn In → Lưu thành PDF. Báo cáo được dựng từ mô hình và bảng khuyến cáo trong mã nguồn, không gọi trợ lý AI.
 
 ### Chạy từng phần
 
@@ -218,7 +218,7 @@ Các lệnh `.\run ...` ở trên là lối tắt của những lệnh gốc sau
 
 Thêm `--trials 10` (hoặc `--quick`, 5 phép thử) cho bước huấn luyện khi chỉ cần chạy thử; cả hai đều ghi đè mô hình và báo cáo bằng bản tinh chỉnh sơ sài hơn, nên hãy chạy lại bản đầy đủ trước khi dùng số liệu để báo cáo.
 
-### Bật trợ lý AI (Bước 5 của ứng dụng)
+### Bật trợ lý AI (thẻ "Hỏi trợ lý AI" của ứng dụng)
 
 Bốn bước đầu của ứng dụng chạy hoàn toàn cục bộ. Riêng phần trò chuyện gọi Claude qua Anthropic API nên cần **một khoá API của riêng bạn**. Khi chưa có khoá, ứng dụng vẫn hoạt động và hiển thị phần tóm tắt cùng gợi ý dựa trên khuyến cáo y khoa thay cho hội thoại.
 
@@ -236,9 +236,9 @@ Bốn bước đầu của ứng dụng chạy hoàn toàn cục bộ. Riêng ph
 .\run chat --smoke
 ```
 
-Lệnh in từng câu trả lời, các lần trợ lý gọi mô phỏng, số token đã dùng, rồi tự kiểm tra: cả ba câu đều có câu trả lời, câu hỏi giả định có gọi công cụ, con số công cụ trả về khớp với mô hình trên máy, câu hỏi về thuốc được hướng tới bác sĩ. Những mục nó không tự kết luận được (đánh dấu `[--]`) cần bạn đọc lại câu trả lời. Sau khi lệnh này đạt, mở `.\run app` và dùng Bước 5 như bình thường.
+Lệnh in từng câu trả lời, các lần trợ lý gọi mô phỏng, số token đã dùng, rồi tự kiểm tra: cả ba câu đều có câu trả lời, câu hỏi giả định có gọi công cụ, con số công cụ trả về khớp với mô hình trên máy, câu hỏi về thuốc được hướng tới bác sĩ. Những mục nó không tự kết luận được (đánh dấu `[--]`) cần bạn đọc lại câu trả lời. Sau khi lệnh này đạt, mở `.\run app` và dùng thẻ *Hỏi trợ lý AI* như bình thường.
 
-**Trợ lý dùng khoá nào.** Thứ tự ưu tiên: khoá trong tệp `.env` của dự án → biến môi trường `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` → phiên đăng nhập `ant auth login` (nếu máy có công cụ `ant`). Khoá trong `.env` thắng cả khi máy đã có sẵn biến `ANTHROPIC_*` do chương trình khác đặt. Bước 5 và lệnh `check` luôn ghi rõ đang dùng nguồn nào, gửi tới máy chủ nào, và cảnh báo nếu thông tin đăng nhập có vẻ được thừa hưởng từ một chương trình khác chứ không phải của bạn.
+**Trợ lý dùng khoá nào.** Thứ tự ưu tiên: khoá trong tệp `.env` của dự án → biến môi trường `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` → phiên đăng nhập `ant auth login` (nếu máy có công cụ `ant`). Khoá trong `.env` thắng cả khi máy đã có sẵn biến `ANTHROPIC_*` do chương trình khác đặt. Thẻ *Hỏi trợ lý AI* và lệnh `check` luôn ghi rõ đang dùng nguồn nào, gửi tới máy chủ nào, và cảnh báo nếu thông tin đăng nhập có vẻ được thừa hưởng từ một chương trình khác chứ không phải của bạn.
 
 **Tuỳ chỉnh** (ghi trong `.env` hoặc đặt biến môi trường cùng tên): `STROKE_ADVISOR_MODEL` (mặc định `claude-opus-5-5`), `STROKE_ADVISOR_EFFORT`, `STROKE_ADVISOR_MAX_TOKENS`, `STROKE_ADVISOR_FALLBACKS`.
 

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import math
 from html import escape
+from typing import Any
 
 import streamlit as st
 
 from .. import viz
-from ..formatting import in_100, pct
+from ..formatting import in_100, pct, relative_to_average, share_below, vi_number
 from ..prediction_engine import (
     BAND_GUIDANCE,
     BAND_HIGH,
@@ -17,17 +19,54 @@ from ..prediction_engine import (
     BAND_ORDER,
     RiskAssessment,
 )
+from ..schema import FEATURES, format_value
 from . import theme
 
-def disclaimer() -> None:
-    """Cảnh báo cố định đầu trang: giới hạn của công cụ và dấu hiệu cần cấp cứu."""
+
+def brand() -> None:
+    """Tên ứng dụng ở thanh trên cùng (không phải tiêu đề trang: mỗi màn hình có h1 riêng)."""
     st.html(
-        f'<div class="sa-callout" role="note">'
-        f'<h4>{theme.icon(BAND_MODERATE, viz.STATUS["warning"], 18)}Lưu ý quan trọng</h4>'
-        "<p>Đây là công cụ học thuật để tham khảo, <strong>không phải chẩn đoán y khoa</strong> và không "
-        "thay thế bác sĩ. Nếu bạn hoặc người bên cạnh đột ngột <strong>méo miệng, yếu tay chân một bên "
-        "hoặc nói khó</strong>, hãy gọi cấp cứu <strong>115</strong> ngay.</p></div>"
+        f'<div class="sa-brand">{theme.mark(34)}<div><strong>Stroke Risk Explainer</strong>'
+        "<span>Ước tính và giải thích nguy cơ đột quỵ</span></div></div>",
+        width="content",
     )
+
+
+def safety_strip() -> None:
+    """Lời nhắc cố định: giới hạn của công cụ và dấu hiệu cần gọi cấp cứu (hiện ở mọi màn hình)."""
+    st.html(
+        f'<div class="sa-safety" role="note">{theme.icon(BAND_MODERATE, viz.STATUS["warning"], 18)}'
+        "<p><strong>Công cụ tham khảo, không phải chẩn đoán y khoa.</strong> Nếu bạn hoặc người bên cạnh đột ngột "
+        "<strong>méo miệng, yếu tay chân một bên hoặc nói khó</strong>, hãy gọi cấp cứu <strong>115</strong> ngay.</p>"
+        "</div>"
+    )
+
+
+def group_title(title: str, note: str = "") -> None:
+    """Tiêu đề một nhóm câu hỏi trong biểu mẫu."""
+    note_html = f'<p class="sa-group-note">{escape(note)}</p>' if note else ""
+    st.html(f'<h3 class="sa-group-title">{escape(title)}</h3>{note_html}')
+
+
+def _is_missing(value: Any) -> bool:
+    return value is None or (isinstance(value, float) and math.isnan(value))
+
+
+def profile_line(profile: dict[str, Any]) -> tuple[str, str]:
+    """(tiêu đề ngắn, dòng tóm tắt) của hồ sơ, ví dụ ('Nam, 58 tuổi', 'Tăng huyết áp · Đang hút ...')."""
+    title = f"{format_value('gender', profile['gender'])}, {format_value('age', profile['age'])}"
+    conditions = [FEATURES[name].label for name in ("hypertension", "heart_disease") if profile[name]]
+    parts = [" và ".join(conditions) if conditions else "Không tăng huyết áp, không bệnh tim"]
+    parts.append(f"đường huyết {vi_number(float(profile['avg_glucose_level']), 0)} mg/dL")
+    parts.append("BMI không rõ" if _is_missing(profile["bmi"])
+                 else f"BMI {vi_number(float(profile['bmi']), 1)}")
+    parts.append(f"hút thuốc: {format_value('smoking_status', profile['smoking_status']).lower()}")
+    return title, " · ".join(parts)
+
+
+def profile_summary(profile: dict[str, Any]) -> None:
+    title, line = profile_line(profile)
+    st.html(f'<div class="sa-profile"><h1>Kết quả cho hồ sơ: {escape(title)}</h1><p>{escape(line)}</p></div>')
 
 
 def _scale_position(probability: float, low_cut: float, high_cut: float) -> float:
@@ -67,59 +106,75 @@ def risk_scale(assessment: RiskAssessment, thresholds: dict[str, float]) -> str:
         f'<div class="sa-marker {edge}" style="left:{position:.1f}%"><span>Hồ sơ này: '
         f"{pct(assessment.probability)}</span></div></div>"
         f'<div class="sa-scale-labels">{labels}</div></div>'
-        f'<p class="sa-muted" style="margin:.5rem 0 0">Vòng tròn rỗng: mức trung bình của quần thể tham '
-        f"chiếu ({pct(assessment.average_risk)}).</p>"
+        f'<p class="sa-scale-note">Vòng tròn rỗng trên thang: mức trung bình của quần thể tham chiếu '
+        f"({pct(assessment.average_risk)}).</p>"
     )
 
 
-def hero(assessment: RiskAssessment, thresholds: dict[str, float]) -> None:
-    """Con số chính, nhóm nguy cơ và thang ba nhóm."""
-    color = theme.BAND_COLORS[assessment.band]
-    st.html(
-        '<p class="sa-eyebrow">Nguy cơ đột quỵ ước tính</p>'
-        f'<div class="sa-hero-number">{pct(assessment.probability)}</div>'
-        f'<span class="sa-pill" style="--band:{color}">{theme.band_icon(assessment.band)}'
-        f"Nhóm nguy cơ: {escape(assessment.band_label)}</span>"
-        f'<p class="sa-frequency">Trong 100 người có hồ sơ tương tự, mô hình ước tính '
-        f"<strong>{in_100(assessment.probability).replace(' trong 100 người', '')} người</strong> "
-        "bị đột quỵ.</p>"
-        + risk_scale(assessment, thresholds)
-    )
-
-
-def icon_array(probability: float) -> None:
+def _people(probability: float) -> str:
     """Lưới 10 × 10: mỗi chấm là một người; chấm cam là người được ước tính bị đột quỵ."""
     affected = min(100, int(round(probability * 100)))
-    dots = []
-    for index in range(100):
-        row, column = divmod(index, 10)
-        fill = viz.STROKE if index < affected else "#d9dde3"
-        dots.append(f'<circle cx="{column * 20 + 10}" cy="{row * 20 + 10}" r="7" fill="{fill}"/>')
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">'
-           f'{"".join(dots)}</svg>')
-    image = theme.svg_image(svg, alt=f"{affected} trong 100 người được ước tính bị đột quỵ")
+    dots = "".join(f'<i class="on" style="--i:{index}"></i>' if index < affected else "<i></i>"
+                   for index in range(100))
+    return (
+        '<div class="sa-people-wrap"><h2>Hình dung trên 100 người</h2>'
+        f'<div class="sa-people" role="img" aria-label="{affected} trong 100 người được ước tính bị đột quỵ">'
+        f"{dots}</div>"
+        f'<div class="sa-legend"><span><b style="background:{viz.STROKE}"></b>{affected} người bị đột quỵ</span>'
+        f'<span><b style="background:{theme.EMPTY_DOT}"></b>{100 - affected} người không</span></div></div>'
+    )
+
+
+def result_panel(assessment: RiskAssessment, thresholds: dict[str, float]) -> None:
+    """Khối chính của màn hình kết quả: con số, nhóm nguy cơ, thang ba nhóm và lưới 100 người."""
+    color = theme.BAND_COLORS[assessment.band]
+    count = in_100(assessment.probability)
+    sentence = (f"Cứ 100 người có hồ sơ tương tự, mô hình ước tính <strong>{count.replace(' trong 100 người', '')} "
+                "người</strong> bị đột quỵ.") if count.startswith("khoảng") else (
+        "Cứ 100 người có hồ sơ tương tự, mô hình ước tính <strong>chưa tới 1 người</strong> bị đột quỵ.")
     st.html(
-        '<p class="sa-eyebrow">Hình dung trên 100 người</p>'
-        f'<div class="sa-array">{image}</div>'
-        f'<div class="sa-legend"><span><i style="background:{viz.STROKE}"></i>{affected} người bị đột quỵ'
-        f'</span><span><i style="background:#d9dde3"></i>{100 - affected} người không</span></div>'
+        '<section class="sa-panel sa-result"><div>'
+        '<h2>Nguy cơ đột quỵ ước tính</h2>'
+        f'<div class="sa-big">{pct(assessment.probability)}</div>'
+        f'<span class="sa-pill" style="--band:{color}">{theme.band_icon(assessment.band)}'
+        f"Nhóm nguy cơ: {escape(assessment.band_label)}</span>"
+        f'<p class="sa-frequency">{sentence}</p>'
+        + risk_scale(assessment, thresholds)
+        + "</div>"
+        + _people(assessment.probability)
+        + "</section>"
     )
 
 
 def care_card(band: str) -> None:
     title, body = BAND_GUIDANCE[band]
     st.html(
-        f'<div class="sa-care" style="--band:{theme.BAND_COLORS[band]}">'
-        f"<h4>{theme.band_icon(band, 18)}{escape(title)}</h4><p>{escape(body)}</p></div>"
+        f'<div class="sa-care" style="--band:{theme.BAND_COLORS[band]}">{theme.band_icon(band, 20)}'
+        f"<div><h3>{escape(title)}</h3><p>{escape(body)}</p></div></div>"
     )
+
+
+def context_list(assessment: RiskAssessment) -> None:
+    """Ba mốc so sánh, viết thành câu: so với trung bình, vị trí trong quần thể, tần suất thật ở nhóm."""
+    rows = [
+        (relative_to_average(assessment.ratio_to_average),
+         f"so với mức trung bình của quần thể tham chiếu ({pct(assessment.average_risk)})."),
+        (f"Cao hơn {share_below(assessment.percentile)}%",
+         "số hồ sơ trong dữ liệu huấn luyện (xét theo nguy cơ ước tính)."),
+        (pct(assessment.band_observed_rate),
+         f"số người trong nhóm \"{assessment.band_label}\" thực sự bị đột quỵ, đo trên tập kiểm thử mà mô hình "
+         "chưa từng thấy."),
+    ]
+    items = "".join(f"<li><strong>{escape(value)}</strong><span>{escape(text)}</span></li>" for value, text in rows)
+    st.html(f'<ul class="sa-context">{items}</ul>')
 
 
 def comparison(before: RiskAssessment, after: RiskAssessment, delta_text: str) -> None:
     """Hai con số trước / sau của một kịch bản mô phỏng."""
     st.html(
         '<div class="sa-compare">'
-        f'<div><p class="sa-eyebrow">Hiện tại</p><div class="sa-num sa-before">{pct(before.probability)}</div></div>'
-        '<div class="sa-arrow" aria-hidden="true">→</div>'
-        f'<div><p class="sa-eyebrow">Kịch bản</p><div class="sa-num">{pct(after.probability)}</div></div>'
+        f'<div><small>Hiện tại</small><div class="sa-num sa-before">{pct(before.probability)}</div></div>'
+        f'<div class="sa-arrow">{theme.icon("arrow", theme.INK_MUTED, 22)}</div>'
+        f'<div><small>Kịch bản</small><div class="sa-num">{pct(after.probability)}</div></div>'
         f'<div class="sa-delta">{escape(delta_text)}</div></div>'
     )

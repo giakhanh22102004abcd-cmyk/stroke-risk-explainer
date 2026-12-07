@@ -34,7 +34,7 @@ from urllib.parse import urlsplit
 
 from . import config, guidelines
 from .explanation_engine import Explanation
-from .formatting import in_100, pct, relative_to_average, signed_pp, vi_number
+from .formatting import in_100, pct, relative_to_average, share_below, signed_pp, vi_number
 from .prediction_engine import PredictionEngine, RiskAssessment
 from .schema import BINARY_FEATURES, FEATURES, ProfileError, describe_profile, format_value
 
@@ -250,7 +250,7 @@ def build_context(engine: PredictionEngine, profile: Mapping[str, Any],
             "tan_suat_dot_quy_that_trong_nhom_nay_tren_tap_kiem_thu": pct(assessment.band_observed_rate),
             "nguy_co_trung_binh_cua_quan_the_tham_chieu": pct(assessment.average_risk),
             "so_voi_trung_binh": relative_to_average(assessment.ratio_to_average),
-            "cao_hon_bao_nhieu_phan_tram_ho_so_tham_chieu": round(assessment.percentile),
+            "cao_hon_bao_nhieu_phan_tram_ho_so_tham_chieu": share_below(assessment.percentile),
             "yeu_to_ngoai_khoang_du_lieu_huan_luyen": [
                 FEATURES[name].label for name in assessment.out_of_range
             ],

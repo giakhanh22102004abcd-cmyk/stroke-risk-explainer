@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from . import __version__, batch, config, guidelines
-from .formatting import in_100, pct, relative_to_average, signed_pp
+from .formatting import in_100, pct, relative_to_average, share_below, signed_pp
 from .prediction_engine import BAND_GUIDANCE, BAND_LABELS, BAND_ORDER, PredictionEngine
 from .schema import (
     FEATURE_NAMES,
@@ -167,7 +167,7 @@ def _cmd_predict(args: argparse.Namespace) -> int:
         print(f"Nguy cơ ước tính : {pct(assessment.probability)}  ({in_100(assessment.probability)} có hồ sơ tương tự)")
         print(f"Nhóm nguy cơ     : {assessment.band_label} - {title}")
         print(f"So với trung bình: {relative_to_average(assessment.ratio_to_average)} "
-              f"(trung bình {pct(assessment.average_risk)}), cao hơn {assessment.percentile:.0f}% hồ sơ tham chiếu")
+              f"(trung bình {pct(assessment.average_risk)}), cao hơn {share_below(assessment.percentile)}% hồ sơ tham chiếu")
         if assessment.out_of_range:
             labels = ", ".join(FEATURES[name].label.lower() for name in assessment.out_of_range)
             print(f"Cảnh báo         : giá trị {labels} nằm ngoài khoảng mô hình đã gặp; kết quả kém tin cậy hơn.")

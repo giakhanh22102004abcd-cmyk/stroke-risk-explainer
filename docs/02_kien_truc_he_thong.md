@@ -108,7 +108,7 @@ data.split()                   80/20 phân tầng, seed 42
 ### 4.2. Một yêu cầu trong ứng dụng
 
 ```text
-Biểu mẫu (thanh bên)
+Biểu mẫu (sections.profile_form)
    │  schema.validate_profile()         kiểm tra kiểu và miền giá trị
    ▼
 PredictionEngine.assess(profile)        xác suất, nhóm nguy cơ, phân vị, cảnh báo ngoài phạm vi
@@ -216,13 +216,13 @@ Tối đa 6 vòng công cụ cho mỗi câu hỏi; ở vòng cuối trợ lý b�
 | Tệp | Phạm vi | Số bài |
 |---|---|---|
 | `tests/test_schema_and_data.py` | Kiểm tra hợp lệ hồ sơ, làm sạch, chia tập, ánh xạ cột mã hoá | 14 |
-| `tests/test_engine_and_explanation.py` | Thước đo, `PredictionEngine`, tính cộng của SHAP, đối chiếu khuyến cáo, LIME | 18 |
-| `tests/test_agent_and_app.py` | Vòng lặp công cụ với client giả lập; ứng dụng Streamlit chạy đầu-cuối | 8 |
+| `tests/test_engine_and_explanation.py` | Thước đo, `PredictionEngine`, tính cộng của SHAP, đối chiếu khuyến cáo, LIME, làm tròn phân vị | 19 |
+| `tests/test_agent_and_app.py` | Vòng lặp công cụ với client giả lập; ứng dụng Streamlit chạy đầu-cuối; luồng nhập hồ sơ và chuyển thẻ | 9 |
 | `tests/test_live_sdk_contract.py` | Thư viện `anthropic` thật nối với máy chủ giả lập (`httpx2.MockTransport`): hình dạng yêu cầu gửi đi, luồng sự kiện có gọi công cụ, từ chối, bị cắt, lỗi giữa luồng, mô hình dự phòng, thông báo lỗi theo mã trạng thái, lệnh `chat` | 29 |
 | `tests/test_assistant_safeguards.py` | Tệp `.env` và thứ tự ưu tiên thông tin đăng nhập; kiểu dữ liệu sai từ công cụ; `expected_change` và các cảnh báo mô phỏng; lượt hỏi chồng nhau; vòng công cụ cuối; Bước 4 và Bước 5 của ứng dụng (chú thích nguồn khoá, nút gợi ý, lượt lỗi, cuộc trò chuyện mới) | 32 |
 | `tests/test_batch_and_cli.py` | Đọc giá trị người dùng gõ; chấm điểm hàng loạt (tiêu đề tiếng Việt, dòng lỗi, khứ hồi Excel/CSV); báo cáo; lệnh `stroke-advisor`; chế độ Nhiều hồ sơ của ứng dụng | 27 |
 
-Tổng cộng 128 bài, chạy trong khoảng nửa phút.
+Tổng cộng 130 bài, chạy trong khoảng nửa phút.
 
 Đặc điểm:
 
@@ -237,7 +237,7 @@ Tổng cộng 128 bài, chạy trong khoảng nửa phút.
 |---|---|
 | Thêm một mô hình ứng viên | Thêm `ModelSpec` vào `MODEL_SPECS` trong `modeling.py` |
 | Thêm một chiến lược mất cân bằng | Thêm vào `STRATEGIES` và `build_pipeline` trong `modeling.py` |
-| Thêm một đặc trưng | Khai báo trong `schema.py` (tiền xử lý, kiểm tra hợp lệ, lược đồ công cụ của trợ lý, tuỳ chọn của lệnh `predict`, tệp mẫu và bảng hướng dẫn cột tự cập nhật), thêm ô nhập vào `ui/sections.sidebar_form`, thêm khuyến cáo vào `guidelines.py`, rồi huấn luyện lại |
+| Thêm một đặc trưng | Khai báo trong `schema.py` (tiền xử lý, kiểm tra hợp lệ, lược đồ công cụ của trợ lý, tuỳ chọn của lệnh `predict`, tệp mẫu và bảng hướng dẫn cột tự cập nhật), thêm ô nhập vào `ui/sections.profile_form`, thêm khuyến cáo vào `guidelines.py`, rồi huấn luyện lại |
 | Thêm một lệnh | Viết hàm `_cmd_...` và đăng ký trong `cli.build_parser` |
 | Thêm một cột vào kết quả hàng loạt | `batch.score_frame` và `batch.VI_HEADERS` |
 | Nhận thêm một cách đặt tên cột | `_EXTRA_ALIASES` trong `batch.py` |

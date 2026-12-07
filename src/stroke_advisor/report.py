@@ -20,7 +20,7 @@ from typing import Any, Mapping
 
 from . import __version__, guidelines, viz
 from .explanation_engine import METHOD_LABELS, Explanation, plain_language
-from .formatting import in_100, pct, relative_to_average, signed_pp
+from .formatting import in_100, pct, relative_to_average, share_below, signed_pp
 from .prediction_engine import (
     BAND_GUIDANCE,
     BAND_HIGH,
@@ -97,7 +97,7 @@ class Report:
             ("Nhóm nguy cơ", a.band_label),
             ("So với mức trung bình", f"{relative_to_average(a.ratio_to_average)} "
                                       f"(trung bình của quần thể tham chiếu: {pct(a.average_risk)})"),
-            ("Vị trí trong quần thể tham chiếu", f"Cao hơn {a.percentile:.0f}% số hồ sơ"),
+            ("Vị trí trong quần thể tham chiếu", f"Cao hơn {share_below(a.percentile)}% số hồ sơ"),
         ]
         if a.band_observed_rate == a.band_observed_rate:      # không phải NaN
             rows.append((f"Thực tế ở nhóm \"{a.band_label}\"",

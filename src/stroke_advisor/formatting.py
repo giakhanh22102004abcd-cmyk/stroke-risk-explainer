@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 
 def vi_number(value: float, digits: int = 1) -> str:
     """1234.5 -> '1.234,5'."""
@@ -29,6 +31,14 @@ def in_100(probability: float) -> str:
     if count < 0.5:
         return "dưới 1 trong 100 người"
     return f"khoảng {round(count)} trong 100 người"
+
+
+def share_below(percentile: float) -> int:
+    """Phần trăm hồ sơ tham chiếu có nguy cơ thấp hơn, làm tròn xuống.
+
+    Làm tròn xuống để câu "cao hơn X% số hồ sơ" luôn đúng: 99,7 thành 99 chứ không thành 100.
+    """
+    return int(math.floor(percentile))
 
 
 def relative_to_average(ratio: float) -> str:

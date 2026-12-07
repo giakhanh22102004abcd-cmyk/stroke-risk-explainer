@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from stroke_advisor import evaluation, guidelines
+from stroke_advisor.formatting import share_below
 from stroke_advisor.prediction_engine import BAND_ORDER, PredictionEngine
 from stroke_advisor.schema import FEATURE_NAMES, SAMPLE_PROFILES, ProfileError
 
@@ -117,3 +118,11 @@ def test_guideline_concordance_rules():
 def test_lime_returns_weighted_conditions(engine, profile):
     table = engine.explainer.lime(profile, num_features=4)
     assert len(table) == 4 and table["Trọng số LIME"].abs().sum() > 0
+
+
+def test_share_below_rounds_down_so_the_sentence_stays_true():
+    # "Cao hơn X% số hồ sơ": 99,7 phải thành 99 (làm tròn lên thành 100 là điều không thể).
+    assert share_below(99.7) == 99
+    assert share_below(100.0) == 100
+    assert share_below(31.2) == 31
+    assert share_below(0.0) == 0

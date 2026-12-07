@@ -225,7 +225,7 @@ Quy tắc: giữ các chiến lược có AUC-PR trong vòng một sai số chu�
 
 | Bước | Màn hình | Nội dung |
 |---|---|---|
-| 1 | Hồ sơ sức khỏe (thanh bên) | Biểu mẫu 10 trường chia bốn nhóm; có hồ sơ mẫu để thử nhanh |
+| 1 | Hồ sơ sức khỏe | Biểu mẫu 10 trường chia bốn nhóm ở vùng chính; có hồ sơ mẫu để thử nhanh |
 | 2 | Kết quả | Con số nguy cơ, nhóm nguy cơ, thang ba mức, lưới 100 chấm (mỗi chấm là một người), so sánh với quần thể, việc nên làm |
 | 3 | Vì sao? | Biểu đồ đóng góp của từng yếu tố, nhãn đối chiếu khuyến cáo, bảng số liệu, đối chứng LIME/Anchor |
 | 4 | Thử thay đổi | Thanh trượt cho các yếu tố thay đổi được, so sánh trước/sau |

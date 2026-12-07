@@ -1,14 +1,16 @@
 """Các phần của trang, theo đúng trình tự người dùng đi qua.
 
-    Bước 1  sidebar_form        nhập hồ sơ
+    top_bar                 tên ứng dụng, công tắc "Một hồ sơ / Nhiều hồ sơ", lời nhắc an toàn
+    Bước 1  profile_form        nhập hồ sơ (vùng chính, chia bốn nhóm câu hỏi)
+            result_view         dòng tóm tắt hồ sơ + năm thẻ bước
     Bước 2  result_section      con số và ý nghĩa của nó
     Bước 3  explanation_section vì sao mô hình đưa ra con số đó
     Bước 4  what_if_section     thử thay đổi các yếu tố
     Bước 5  chat_section        hỏi trợ lý AI
             about_section       mô hình, dữ liệu và giới hạn
 
-Ngoài luồng năm bước cho một hồ sơ còn có chế độ "Nhiều hồ sơ" (batch_section): tải một
-tệp CSV/Excel và nhận bảng kết quả cho cả loạt.
+Ngoài luồng cho một hồ sơ còn có chế độ "Nhiều hồ sơ" (batch_section): tải một tệp CSV/Excel và
+nhận bảng kết quả cho cả loạt.
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ import streamlit as st
 
 from .. import agent, batch, config, guidelines, report
 from ..explanation_engine import METHOD_LABELS, Explanation, plain_language
-from ..formatting import pct, relative_to_average, signed_pp, vi_number
+from ..formatting import pct, signed_pp, vi_number
 from ..prediction_engine import BAND_HIGH, BAND_LABELS, BAND_LOW, BAND_MODERATE, PredictionEngine, RiskAssessment
 from ..schema import (
     BINARY_FEATURES,
@@ -41,6 +43,14 @@ _IN = "in_"  # tiền tố khoá session_state của các ô nhập liệu
 logger = logging.getLogger(__name__)
 
 MODE_SINGLE, MODE_BATCH = "Một hồ sơ", "Nhiều hồ sơ"
+VIEW_FORM, VIEW_RESULT = "form", "result"
+STEPS = ("Kết quả", "Vì sao?", "Thử thay đổi", "Hỏi trợ lý AI", "Về mô hình")
+_STEP_KEY = "step"   # khoá của st.tabs: cho phép nút "Tiếp theo" chuyển thẻ
+_NEXT_LABELS = {
+    1: "Tiếp theo: vì sao lại là con số này?",
+    2: "Tiếp theo: thử thay đổi một vài yếu tố",
+    3: "Tiếp theo: hỏi trợ lý AI",
+}
 
 _BADGES = {
     guidelines.CONSISTENT: ":green-badge[:material/check_circle: Phù hợp khuyến cáo]",
@@ -59,11 +69,13 @@ _INTERRUPTED = ("Câu trả lời bị gián đoạn nên trợ lý không ghi n
 _NOT_RECORDED = " Câu hỏi này chưa được trợ lý ghi nhận; sau khi xử lý lỗi, bạn hãy gửi lại câu hỏi."
 
 
-# --- Bước 1: nhập hồ sơ ------------------------------------------------------
+# --- Trạng thái ------------------------------------------------------------------
 def _init_state() -> None:
     state = st.session_state
     state.setdefault("profile", None)
     state.setdefault("profile_version", 0)
+    state.setdefault("view", VIEW_FORM)
+    state.setdefault("mode", MODE_SINGLE)
     for name, feature in FEATURES.items():
         key = _IN + name
         if key in state:
@@ -79,26 +91,76 @@ def _init_state() -> None:
     state.setdefault(_IN + "bmi_unknown", False)
 
 
-def _set_profile(profile: dict[str, Any]) -> None:
-    st.session_state["profile"] = validate_profile(profile)
-    st.session_state["profile_version"] += 1
+def keep_form_values() -> None:
+    """Giữ giá trị đang nhập khi biểu mẫu không được vẽ (Streamlit xoá trạng thái của ô không hiện ra)."""
+    for key in [key for key in st.session_state if key.startswith(_IN)]:
+        st.session_state[key] = st.session_state[key]
 
 
-def _load_sample(name: str) -> None:
-    """Điền hồ sơ mẫu vào biểu mẫu và hiển thị ngay kết quả (dùng làm callback của nút)."""
-    profile = SAMPLE_PROFILES[name]
+def _fill_form(profile: dict[str, Any]) -> None:
+    """Điền một hồ sơ vào các ô nhập liệu."""
     state = st.session_state
     for key, value in profile.items():
+        feature = FEATURES[key]
         if key in BINARY_FEATURES:
             state[_IN + key] = bool(value)
         elif key == "age":
             state[_IN + key] = int(value)
-        elif FEATURES[key].kind == "numeric":
-            state[_IN + key] = float(value)
+        elif feature.kind == "numeric":
+            missing = value is None or (isinstance(value, float) and math.isnan(value))
+            if key == "bmi":
+                state[_IN + "bmi_unknown"] = missing
+            if not missing:
+                state[_IN + key] = float(value)
         else:
             state[_IN + key] = value
-    state[_IN + "bmi_unknown"] = False
-    _set_profile(profile)
+
+
+def _set_profile(profile: dict[str, Any]) -> None:
+    """Ghi hồ sơ mới, mở màn hình kết quả ở thẻ đầu tiên (chỉ gọi trong callback)."""
+    state = st.session_state
+    state["profile"] = validate_profile(profile)
+    state["profile_version"] += 1
+    state["view"] = VIEW_RESULT
+    state[_STEP_KEY] = STEPS[0]
+
+
+def _load_sample(name: str) -> None:
+    """Điền hồ sơ mẫu vào biểu mẫu và hiển thị ngay kết quả (dùng làm callback của nút)."""
+    _fill_form(SAMPLE_PROFILES[name])
+    _set_profile(SAMPLE_PROFILES[name])
+
+
+def _submit_profile() -> None:
+    """Callback của nút gửi: kiểm tra hồ sơ; lỗi được giữ lại để hiện ngay trên nút."""
+    state = st.session_state
+    profile = {name: state[_IN + name] for name in FEATURES}
+    profile["hypertension"] = int(profile["hypertension"])
+    profile["heart_disease"] = int(profile["heart_disease"])
+    if state[_IN + "bmi_unknown"]:
+        profile["bmi"] = None
+    issues = consistency_issues(profile)
+    if issues:
+        state["form_error"] = f"{' '.join(issues)} Hãy chọn lại."
+        return
+    try:
+        _set_profile(profile)
+    except ProfileError as error:
+        state["form_error"] = str(error)
+
+
+def _edit_profile() -> None:
+    st.session_state["view"] = VIEW_FORM
+
+
+def _back_to_result() -> None:
+    """Huỷ các thay đổi chưa gửi: biểu mẫu trở về đúng hồ sơ đang xem."""
+    _fill_form(st.session_state["profile"])
+    st.session_state["view"] = VIEW_RESULT
+
+
+def _go_to_step(label: str) -> None:
+    st.session_state[_STEP_KEY] = label
 
 
 def _choice(name: str, widget, **kwargs) -> None:
@@ -107,43 +169,58 @@ def _choice(name: str, widget, **kwargs) -> None:
            key=_IN + name, help=feature.help, **kwargs)
 
 
-def mode_switch() -> str:
-    """Công tắc ở đầu thanh bên: làm việc với một hồ sơ hay với cả một tệp nhiều hồ sơ."""
+# --- Thanh trên cùng --------------------------------------------------------------
+def top_bar() -> str:
+    """Tên ứng dụng và công tắc chế độ; ngay dưới là lời nhắc an toàn. Trả về chế độ đang chọn."""
     _init_state()
-    with st.sidebar:
-        mode = st.radio(
-            "Chế độ làm việc", [MODE_SINGLE, MODE_BATCH], horizontal=True, key="mode",
-            help="Một hồ sơ: nhập tay, xem giải thích chi tiết và hỏi trợ lý. "
-                 "Nhiều hồ sơ: tải một tệp CSV/Excel để chấm cả loạt.",
+    with st.container(key="topbar", horizontal=True, vertical_alignment="center",
+                      horizontal_alignment="distribute"):
+        components.brand()
+        mode = st.segmented_control(
+            "Chế độ làm việc", [MODE_SINGLE, MODE_BATCH], key="mode", required=True,
+            label_visibility="collapsed",
+            format_func=lambda m: f":material/person: {m}" if m == MODE_SINGLE else f":material/table_view: {m}",
         )
-        if mode == MODE_BATCH:
-            # Biểu mẫu không được vẽ ở chế độ này; gán lại để Streamlit không xoá giá trị đang nhập dở.
-            for key in [key for key in st.session_state if key.startswith(_IN)]:
-                st.session_state[key] = st.session_state[key]
-            st.markdown("### Chấm điểm nhiều hồ sơ")
-            st.caption("Tải tệp ở khung chính. Mô hình chạy ngay trên máy này; tệp không được gửi đi đâu. "
-                       f"Chuyển về **{MODE_SINGLE}** để nhập tay và xem giải thích chi tiết.")
+    components.safety_strip()
     return mode
 
 
-def sidebar_form() -> dict[str, Any] | None:
-    """Biểu mẫu hồ sơ ở thanh bên; trả về hồ sơ đã gửi gần nhất (hoặc None)."""
-    _init_state()
+# --- Bước 1: nhập hồ sơ ------------------------------------------------------------
+def profile_form() -> None:
+    """Màn hình nhập hồ sơ: bốn nhóm câu hỏi trong một khối, lối tắt bằng hồ sơ mẫu."""
     state = st.session_state
-    with st.sidebar:
-        st.markdown("### Bước 1 · Hồ sơ sức khỏe")
-        st.caption("Điền thông tin rồi bấm **Ước tính nguy cơ**. Mô hình chạy ngay trên máy này.")
-        with st.form("profile_form", border=False):
-            st.markdown("**Thông tin cơ bản**")
+    if state["profile"] is not None:
+        st.button("Quay lại kết quả", key="back_to_result", icon=":material/arrow_back:", type="tertiary",
+                  on_click=_back_to_result, help="Bỏ qua các thay đổi chưa gửi.")
+        st.title("Sửa hồ sơ")
+        st.markdown("Đổi những thông tin cần thiết rồi bấm **Xem kết quả**. Kết quả, lời giải thích và cuộc trò "
+                    "chuyện với trợ lý sẽ được làm mới theo hồ sơ mới.")
+    else:
+        st.title("Ước tính nguy cơ đột quỵ")
+        st.markdown(
+            "Trả lời 10 câu hỏi ngắn, mất khoảng hai phút. Bạn nhận được con số nguy cơ, lý do đằng sau con số "
+            "đó và những gì có thể thay đổi. Mô hình chạy ngay trên máy này, thông tin không được gửi đi đâu."
+        )
+
+    st.markdown("**Chưa có số liệu trong tay?** Xem ngay kết quả của một hồ sơ mẫu:")
+    with st.container(horizontal=True, gap="small", key="samples"):
+        for name in SAMPLE_PROFILES:
+            st.button(name, key=f"sample_main_{name}", on_click=_load_sample, args=(name,),
+                      icon=":material/person:")
+
+    with st.form("profile_form", enter_to_submit=False):
+        left, right = st.columns(2, gap="large")
+        with left:
+            components.group_title("Về bạn")
             st.number_input("Tuổi", min_value=1, max_value=100, step=1, key=_IN + "age",
                             help=FEATURES["age"].help)
-            _choice("gender", st.radio, horizontal=True)
-
-            st.markdown("**Bệnh nền**")
+            _choice("gender", st.segmented_control, required=True)
+            st.space("small")
+            components.group_title("Bệnh nền", "Chỉ bật khi đã được bác sĩ chẩn đoán.")
             st.toggle("Tăng huyết áp", key=_IN + "hypertension", help=FEATURES["hypertension"].help)
             st.toggle("Bệnh tim", key=_IN + "heart_disease", help=FEATURES["heart_disease"].help)
-
-            st.markdown("**Chỉ số sức khỏe**")
+        with right:
+            components.group_title("Chỉ số sức khỏe", "Lấy từ lần khám hoặc xét nghiệm gần nhất.")
             st.number_input("Đường huyết trung bình (mg/dL)", min_value=40.0, max_value=400.0, step=1.0,
                             format="%.0f", key=_IN + "avg_glucose_level",
                             help=FEATURES["avg_glucose_level"].help)
@@ -151,95 +228,77 @@ def sidebar_form() -> dict[str, Any] | None:
                             key=_IN + "bmi", help=FEATURES["bmi"].help)
             st.checkbox("Tôi không biết BMI của mình", key=_IN + "bmi_unknown",
                         help="Mô hình sẽ dùng giá trị trung vị của dữ liệu huấn luyện.")
-
-            st.markdown("**Lối sống và hoàn cảnh**")
+        st.space("small")
+        components.group_title("Lối sống và hoàn cảnh")
+        first, second = st.columns(2, gap="large")
+        with first:
             _choice("smoking_status", st.selectbox)
             _choice("work_type", st.selectbox)
-            _choice("ever_married", st.radio, horizontal=True)
-            _choice("Residence_type", st.radio, horizontal=True)
-            submitted = st.form_submit_button("Ước tính nguy cơ", type="primary", width="stretch")
+        with second:
+            _choice("ever_married", st.segmented_control, required=True)
+            _choice("Residence_type", st.segmented_control, required=True)
 
-        if submitted:
-            profile = {name: state[_IN + name] for name in FEATURES}
-            profile["hypertension"] = int(profile["hypertension"])
-            profile["heart_disease"] = int(profile["heart_disease"])
-            if state[_IN + "bmi_unknown"]:
-                profile["bmi"] = None
-            issues = consistency_issues(profile)
-            if issues:
-                st.error(f"{' '.join(issues)} Hãy chọn lại.")
-            else:
-                try:
-                    _set_profile(profile)
-                except ProfileError as error:
-                    st.error(str(error))
-
-        with st.expander("Dùng thử hồ sơ mẫu"):
-            for name in SAMPLE_PROFILES:
-                st.button(name, key=f"sample_side_{name}", on_click=_load_sample, args=(name,),
-                          width="stretch")
-    return state["profile"]
+        error = state.pop("form_error", None)
+        if error:
+            st.error(error, icon=":material/error:")
+        st.space("small")
+        with st.container(horizontal=True, vertical_alignment="center", horizontal_alignment="distribute"):
+            st.caption("Kết quả hiện ngay sau khi bấm. Bạn có thể sửa hồ sơ bất cứ lúc nào.")
+            st.form_submit_button("Xem kết quả", type="primary", icon=":material/arrow_forward:",
+                                  icon_position="right", on_click=_submit_profile, key="submit_profile")
 
 
-# --- Đầu trang và trạng thái ban đầu -----------------------------------------
-def header() -> None:
-    st.title("Stroke Risk Explainer")
-    st.markdown(
-        "Ước tính nguy cơ đột quỵ bằng mô hình học máy, giải thích **vì sao** mô hình đưa ra con số đó "
-        "và cho bạn **thử các thay đổi** để xem nguy cơ dịch chuyển thế nào."
-    )
-    components.disclaimer()
-
-
-def welcome() -> None:
-    """Trạng thái ban đầu: hướng dẫn ba bước và lối tắt bằng hồ sơ mẫu."""
-    st.markdown("#### Bắt đầu như thế nào?")
-    steps = [
-        ("1 · Nhập hồ sơ", "Điền 10 thông tin ở thanh bên trái: tuổi, bệnh nền, chỉ số sức khỏe, lối sống."),
-        ("2 · Xem kết quả", "Nhận nguy cơ ước tính, nhóm nguy cơ và lời giải thích từng yếu tố."),
-        ("3 · Thử và hỏi", "Kéo thanh trượt để thử các thay đổi, hoặc hỏi trợ lý AI bằng tiếng Việt."),
-    ]
-    for column, (title, body) in zip(st.columns(3), steps):
-        with column.container(border=True):
-            st.markdown(f"**{title}**")
-            st.markdown(body)
-    st.markdown("Chưa có số liệu trong tay? Xem nhanh với một hồ sơ mẫu:")
-    for column, name in zip(st.columns(len(SAMPLE_PROFILES)), SAMPLE_PROFILES):
-        column.button(name, key=f"sample_main_{name}", on_click=_load_sample, args=(name,), width="stretch")
-    st.caption(f"Cần chấm nhiều hồ sơ cùng lúc? Chọn **{MODE_BATCH}** ở đầu thanh bên trái.")
-
-
+# --- Màn hình kết quả ---------------------------------------------------------------
 def missing_model() -> None:
-    st.title("Stroke Risk Explainer")
-    st.error("Chưa tìm thấy mô hình đã huấn luyện.")
+    st.title("Chưa có mô hình")
+    st.error("Chưa tìm thấy mô hình đã huấn luyện.", icon=":material/error:")
     st.markdown("Hãy chạy pipeline một lần (khoảng 4 phút), sau đó tải lại trang:")
     st.code(".\\run pipeline", language="powershell")
 
 
+def result_view(engine: PredictionEngine, profile: dict[str, Any], assessment: RiskAssessment,
+                explanation: Explanation) -> None:
+    """Dòng tóm tắt hồ sơ (kèm nút sửa và tải báo cáo) và năm thẻ bước."""
+    with st.container(key="profilebar", horizontal=True, vertical_alignment="center",
+                      horizontal_alignment="distribute", gap="medium"):
+        components.profile_summary(profile)
+        with st.container(horizontal=True, width="content", gap="small"):
+            st.button("Sửa hồ sơ", key="edit_profile", icon=":material/edit:", on_click=_edit_profile)
+            report_download(engine, profile, assessment, explanation)
+
+    result, why, what_if, chat, about = st.tabs(list(STEPS), key=_STEP_KEY, on_change="rerun")
+    with result:
+        result_section(engine, profile, assessment)
+        _next_button(1)
+    with why:
+        explanation_section(engine, profile, explanation)
+        _next_button(2)
+    with what_if:
+        what_if_section(engine, profile)
+        _next_button(3)
+    with chat:
+        chat_section(engine, profile, assessment, explanation)
+    with about:
+        about_section(engine)
+
+
+def _next_button(index: int) -> None:
+    st.space("small")
+    st.button(_NEXT_LABELS[index], key=f"next_{index}", icon=":material/arrow_forward:", icon_position="right",
+              on_click=_go_to_step, args=(STEPS[index],))
+
+
 # --- Bước 2: kết quả ---------------------------------------------------------
 def result_section(engine: PredictionEngine, profile: dict[str, Any], assessment: RiskAssessment) -> None:
-    left, right = st.columns([3, 2], gap="large")
-    with left:
-        components.hero(assessment, engine.thresholds)
-    with right:
-        components.icon_array(assessment.probability)
-
-    first, second, third = st.columns(3)
-    first.metric("So với mức trung bình", relative_to_average(assessment.ratio_to_average), border=True,
-                 help=f"Nguy cơ trung bình của quần thể tham chiếu là {pct(assessment.average_risk)}.")
-    second.metric("Vị trí trong quần thể tham chiếu", f"Cao hơn {assessment.percentile:.0f}%", border=True,
-                  help="Tỉ lệ hồ sơ trong dữ liệu huấn luyện có nguy cơ ước tính thấp hơn hồ sơ này.")
-    third.metric(f"Thực tế ở nhóm \"{assessment.band_label}\"", pct(assessment.band_observed_rate),
-                 border=True,
-                 help="Tỉ lệ người thực sự bị đột quỵ trong nhóm nguy cơ này, đo trên tập kiểm thử "
-                      "mà mô hình chưa từng thấy.")
-
+    components.result_panel(assessment, engine.thresholds)
     components.care_card(assessment.band)
     if assessment.out_of_range:
         labels = ", ".join(FEATURES[name].label.lower() for name in assessment.out_of_range)
         st.warning(f"Giá trị {labels} nằm ngoài khoảng mô hình đã gặp khi huấn luyện; kết quả kém tin cậy hơn.",
                    icon=":material/warning:")
-    with st.expander("Hồ sơ đã nhập"):
+    st.markdown("### Để so sánh")
+    components.context_list(assessment)
+    with st.expander("Xem đầy đủ hồ sơ đã nhập", icon=":material/list_alt:"):
         described = describe_profile(profile)
         st.dataframe(pd.DataFrame({"Thông tin": described.keys(), "Giá trị": described.values()}),
                      hide_index=True, width="stretch")
@@ -247,16 +306,18 @@ def result_section(engine: PredictionEngine, profile: dict[str, Any], assessment
 
 def report_download(engine: PredictionEngine, profile: dict[str, Any], assessment: RiskAssessment,
                     explanation: Explanation) -> None:
-    """Nút tải báo cáo của hồ sơ đang xem: một tệp HTML tự chứa, in ra PDF được."""
+    """Nút tải báo cáo của hồ sơ đang xem: một tệp HTML tự chứa, in ra PDF được.
+
+    Báo cáo chỉ được dựng khi người dùng bấm nút (``data`` là hàm), không phải ở mỗi lượt vẽ trang.
+    """
     built = report.build_report(engine, profile, assessment=assessment, explanation=explanation)
-    left, right = st.columns([1, 2], vertical_alignment="center")
-    left.download_button(
-        "Tải báo cáo (HTML)", data=built.to_html(), file_name=f"{built.filename_stem}.html",
-        mime="text/html", icon=":material/download:", on_click="ignore", width="stretch",
+    st.download_button(
+        "Tải báo cáo", data=built.to_html, file_name=f"{built.filename_stem}.html",
+        mime="text/html", icon=":material/download:", on_click="ignore",
         key=f"report_html_{st.session_state['profile_version']}",
+        help="Tệp HTML gồm kết quả, hồ sơ đã nhập, tác động của từng yếu tố và điều nên trao đổi với bác sĩ. "
+             "Mở bằng trình duyệt; muốn có PDF thì chọn In → Lưu thành PDF.",
     )
-    right.caption("Gồm kết quả, hồ sơ đã nhập, tác động của từng yếu tố và điều nên trao đổi với bác sĩ. "
-                  "Mở bằng trình duyệt; muốn có PDF thì chọn In → Lưu thành PDF.")
 
 
 # --- Chế độ nhiều hồ sơ --------------------------------------------------------
@@ -273,7 +334,7 @@ def _use_demo() -> None:
 
 
 def batch_section(engine: PredictionEngine) -> None:
-    st.markdown("#### Chấm điểm nhiều hồ sơ cùng lúc")
+    st.title("Chấm điểm nhiều hồ sơ cùng lúc")
     st.markdown(
         "Tải lên một tệp CSV hoặc Excel, mỗi dòng là một hồ sơ. Ứng dụng trả về nguy cơ ước tính, nhóm "
         "nguy cơ và các yếu tố ảnh hưởng chính của từng dòng. Tệp được xử lý ngay trên máy đang chạy ứng "
@@ -288,7 +349,7 @@ def batch_section(engine: PredictionEngine) -> None:
                               help="Tính bằng SHAP, mất thêm khoảng 2 giây cho mỗi 1.000 hồ sơ.")
     with right:
         with st.container(border=True):
-            st.markdown("**Chưa có tệp?**")
+            st.markdown("**Chưa có tệp?** Tải tệp mẫu về điền, hoặc xem thử ngay với dữ liệu có sẵn.")
             st.download_button("Tải tệp mẫu (CSV)", data=batch.template_csv_bytes(), file_name="ho_so_mau.csv",
                                mime="text/csv", icon=":material/download:", on_click="ignore",
                                key="batch_template", width="stretch")
@@ -311,7 +372,7 @@ def batch_section(engine: PredictionEngine) -> None:
         st.error(str(error), icon=":material/error:")
         return
 
-    st.markdown(f"#### Kết quả · {name}")
+    st.markdown(f"## Kết quả · {name}")
     counts = result.band_counts
     tiles = st.columns(4)
     tiles[0].metric("Hồ sơ đã chấm", f"{vi_number(result.n_scored, 0)}/{vi_number(result.n_total, 0)}", border=True)
@@ -351,7 +412,7 @@ def batch_section(engine: PredictionEngine) -> None:
 
 # --- Bước 3: giải thích ------------------------------------------------------
 def explanation_section(engine: PredictionEngine, profile: dict[str, Any], explanation: Explanation) -> None:
-    st.markdown("#### Vì sao mô hình đưa ra con số này?")
+    st.markdown("## Vì sao mô hình đưa ra con số này?")
     for line in plain_language(explanation):
         st.markdown(line)
     st.plotly_chart(charts.contribution_chart(explanation), width="stretch", config=charts.CONFIG)
@@ -360,7 +421,7 @@ def explanation_section(engine: PredictionEngine, profile: dict[str, Any], expla
     with st.expander("Xem số liệu dạng bảng"):
         st.dataframe(explanation.to_frame(), hide_index=True, width="stretch")
 
-    st.markdown("#### Điều này có hợp lý về mặt y khoa không?")
+    st.markdown("## Điều này có hợp lý về mặt y khoa không?")
     st.caption("Mỗi yếu tố được đối chiếu với khuyến cáo của CDC, AHA/ASA 2024 và WHO.")
     shown = [c for c in explanation.contributions if c.concordance != guidelines.NEGLIGIBLE_EFFECT][:6]
     for item in shown:
@@ -376,7 +437,7 @@ def explanation_section(engine: PredictionEngine, profile: dict[str, Any], expla
 
     actions = agent.suggested_actions(profile)
     if actions:
-        st.markdown("#### Điều bạn có thể trao đổi với bác sĩ")
+        st.markdown("## Điều bạn có thể trao đổi với bác sĩ")
         st.markdown("\n".join(f"- {action}" for action in actions))
 
     with st.expander("Dành cho người quan tâm kỹ thuật: phương pháp và đối chứng LIME, Anchor"):
@@ -414,14 +475,14 @@ def explanation_section(engine: PredictionEngine, profile: dict[str, Any], expla
 # --- Bước 4: mô phỏng what-if ------------------------------------------------
 def what_if_section(engine: PredictionEngine, profile: dict[str, Any]) -> None:
     version = st.session_state["profile_version"]
-    st.markdown("#### Nếu thay đổi một vài yếu tố thì sao?")
+    st.markdown("## Nếu thay đổi một vài yếu tố thì sao?")
     st.info("Đây là **mô phỏng trên mô hình**: nó cho biết mô hình ước tính gì cho một người có hồ sơ khác "
             "đi. Nó không chứng minh rằng thay đổi lối sống sẽ làm nguy cơ của bạn giảm đúng bấy nhiêu "
             "(tương quan không phải nhân quả).", icon=":material/info:")
 
     controls, output = st.columns([2, 3], gap="large")
     changes: dict[str, Any] = {}
-    with controls:
+    with controls.container(border=True):
         glucose = st.slider("Đường huyết trung bình (mg/dL)", 40, 400,
                             int(round(profile["avg_glucose_level"])), key=f"wi_glucose_{version}")
         if glucose != int(round(profile["avg_glucose_level"])):
@@ -449,7 +510,8 @@ def what_if_section(engine: PredictionEngine, profile: dict[str, Any]) -> None:
 
     with output:
         if not changes:
-            st.markdown("Điều chỉnh các ô bên trái để tạo một kịch bản. Kết quả cập nhật ngay.")
+            st.markdown("**Chưa có kịch bản nào.** Kéo một thanh trượt hoặc đổi tình trạng hút thuốc ở khung bên "
+                        "cạnh; con số mới hiện ngay tại đây, đặt cạnh con số hiện tại.")
             return
         result = engine.what_if(profile, changes)
         delta = result.delta
@@ -560,7 +622,7 @@ def chat_section(engine: PredictionEngine, profile: dict[str, Any], assessment: 
         state.pop("pending_question", None)
     advisor: agent.StrokeAdvisor = state["advisor"]
 
-    st.markdown("#### Hỏi trợ lý AI về kết quả của bạn")
+    st.markdown("## Hỏi trợ lý AI về kết quả của bạn")
     st.markdown(agent.opening_summary(assessment, explanation))
 
     if not agent.has_credentials():
@@ -621,7 +683,7 @@ def chat_section(engine: PredictionEngine, profile: dict[str, Any], assessment: 
 def about_section(engine: PredictionEngine) -> None:
     meta = engine.metadata
     test, at = meta["test"], meta["test_at_screening"]
-    st.markdown("#### Mô hình đứng sau con số")
+    st.markdown("## Mô hình đứng sau con số")
     st.markdown(
         f"Mô hình **{meta['model_label']}** được huấn luyện ngày "
         f"{'/'.join(reversed(meta['trained_on'].split('-')))} trên "
@@ -644,7 +706,8 @@ def about_section(engine: PredictionEngine) -> None:
                       help="Trong số người bị gắn cờ, tỉ lệ thực sự bị đột quỵ. Thấp là bình thường với "
                            "bệnh hiếm: công cụ dùng để sàng lọc, không để chẩn đoán.")
 
-    st.markdown("**So sánh các mô hình đã thử** (kiểm định chéo trên tập huấn luyện)")
+    st.markdown("### So sánh các mô hình đã thử")
+    st.caption("Kiểm định chéo trên tập huấn luyện; hai cột cuối đo trên tập kiểm thử.")
     comparison = pd.DataFrame(meta["comparison"]).sort_values("cv_auc_pr_mean", ascending=False)
     st.dataframe(
         pd.DataFrame(
@@ -661,7 +724,7 @@ def about_section(engine: PredictionEngine) -> None:
         hide_index=True, width="stretch",
     )
 
-    st.markdown("**Ba nhóm nguy cơ và tần suất thật trên tập kiểm thử**")
+    st.markdown("### Ba nhóm nguy cơ và tần suất thật trên tập kiểm thử")
     bands = pd.DataFrame(meta["bands"])
     st.dataframe(
         pd.DataFrame(
@@ -675,7 +738,7 @@ def about_section(engine: PredictionEngine) -> None:
         hide_index=True, width="stretch",
     )
 
-    st.markdown("**Giới hạn cần biết**")
+    st.markdown("### Giới hạn cần biết")
     st.markdown(
         "- Dữ liệu công khai, không rõ nơi và cách thu thập; chưa được thẩm định lâm sàng và không đại "
         "diện cho người Việt Nam.\n"
@@ -687,11 +750,12 @@ def about_section(engine: PredictionEngine) -> None:
     )
     figures = [("07_model_comparison.png", "So sánh mô hình"), ("13_shap_importance.png", "Tầm quan trọng SHAP"),
                ("10_calibration.png", "Hiệu chuẩn xác suất")]
-    available = [(config.FIGURES_DIR / name, caption) for name, caption in figures
+    available = [(config.FIGURES_DIR / name, title) for name, title in figures
                  if (config.FIGURES_DIR / name).exists()]
     if available:
         with st.expander("Biểu đồ đánh giá chi tiết"):
-            for path, caption in available:
-                st.image(str(path), caption=caption)
+            for path, title in available:
+                st.markdown(f"**{title}**")
+                st.image(str(path))
     st.caption("Tài liệu đầy đủ: reports/model_card.md, reports/imbalance_report.md, "
                "reports/explanation_report.md và thư mục docs/.")
