@@ -164,6 +164,39 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible {{
 .sa-group-title {{ font-size: 1rem; font-weight: 650; margin: .2rem 0 .1rem; color: {INK}; }}
 .sa-group-note {{ font-size: .85rem; color: {INK_MUTED}; margin: 0 0 .4rem; }}
 
+/* --- Công cụ này làm gì: Đầu vào → Đầu ra → Dùng để ------------------------------------------ */
+.sa-flow {{ display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch; gap: .5rem; margin: .1rem 0 0; }}
+.sa-flow-item {{ border: 1px solid {BORDER}; border-radius: 12px; background: {SURFACE_MUTED}; padding: .8rem .95rem; }}
+.sa-flow-item h2 {{ font-size: .95rem; font-weight: 650; margin: 0 0 .3rem; padding: 0; color: {INK}; }}
+.sa-flow-item p {{ margin: 0; font-size: .9rem; line-height: 1.5; color: {INK}; }}
+.sa-flow-arrow {{ display: flex; align-items: center; opacity: .75; }}
+.sa-flow-note {{ margin: .55rem 0 0; font-size: .85rem; line-height: 1.5; color: {INK_MUTED}; }}
+.sa-flow-note a, .sa-sources a, .sa-effect a {{ color: {ACTION}; text-underline-offset: 2px; }}
+
+/* Quy trình đánh số cho doanh nghiệp (chế độ Nhiều hồ sơ, khi chưa có tệp) */
+.sa-steps-title {{ font-size: 1.125rem; font-weight: 650; margin: 1.2rem 0 .6rem; padding: 0; color: {INK}; }}
+.stHtml ol.sa-steps {{ list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }}
+.sa-steps li {{ counter-increment: step; margin: 0; border: 1px solid {BORDER}; border-radius: 12px; padding: .75rem .85rem;
+  font-size: .9rem; line-height: 1.5; background: #fff; }}
+.sa-steps li::before {{ content: counter(step); display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem;
+  border-radius: 50%; background: color-mix(in srgb, {ACTION} 10%, white); color: {ACTION}; font-weight: 700;
+  font-size: .82rem; margin-bottom: .4rem; }}
+.sa-steps strong {{ display: block; color: {INK}; font-weight: 650; margin-bottom: .15rem; }}
+.sa-steps span {{ color: {INK_MUTED}; }}
+.sa-effect {{ margin: .9rem 0 0; font-size: .93rem; line-height: 1.6; color: {INK}; max-width: 75ch; }}
+@media (max-width: 1000px) {{ .stHtml ol.sa-steps {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
+
+/* Nguồn (thẻ Về mô hình) */
+.sa-sources h4 {{ font-size: .95rem; font-weight: 650; margin: .9rem 0 .3rem; padding: 0; color: {INK}; }}
+.sa-sources h4:first-child {{ margin-top: .2rem; }}
+.stHtml .sa-sources ul {{ list-style: none; margin: 0; padding: 0; }}
+.sa-sources li {{ margin: 0; padding: .35rem 0; border-top: 1px solid {BORDER}; font-size: .92rem; line-height: 1.5;
+  display: grid; grid-template-columns: minmax(14rem, 22rem) 1fr; gap: 1rem; }}
+.sa-sources li:first-child {{ border-top: 0; }}
+.sa-sources span {{ color: {INK_MUTED}; }}
+
 /* --- Thanh bước (st.tabs, Streamlit 1.68 dùng react-aria) ------------------------------- */
 [data-testid="stTabs"] [role="tablist"] {{ gap: .35rem; flex-wrap: wrap; overflow: visible;
   border-bottom: 1px solid {BORDER}; padding: .15rem 0 .6rem; margin-bottom: 1rem; }}
@@ -270,6 +303,11 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible {{
   /* Gọn trên điện thoại: phần đầu trang không được chiếm nửa màn hình trước khi tới nội dung. */
   .st-key-topbar {{ row-gap: .6rem; padding-bottom: .6rem; }}
   .sa-safety {{ font-size: .875rem; line-height: 1.45; padding: .6rem .75rem; }}
+  .sa-flow {{ grid-template-columns: 1fr; gap: .35rem; }}
+  .sa-flow-arrow {{ justify-content: center; transform: rotate(90deg); height: 1rem; }}
+  .sa-flow-item {{ padding: .65rem .8rem; }}
+  .stHtml ol.sa-steps {{ grid-template-columns: 1fr; }}
+  .sa-sources li {{ grid-template-columns: 1fr; gap: .1rem; }}
   .sa-safety .sa-long {{ display: none; }}
   .sa-safety .sa-short {{ display: block; }}
   .st-key-profilebar {{ row-gap: .6rem; padding: .8rem .9rem; }}

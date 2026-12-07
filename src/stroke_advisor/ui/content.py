@@ -1,0 +1,157 @@
+"""Nội dung giải thích công cụ cho người dùng và doanh nghiệp: đầu vào, đầu ra, cách ứng dụng, nguồn.
+
+Mọi con số đều lấy từ metadata của mô hình đang chạy (đo trên tập kiểm thử), không viết cứng, để
+huấn luyện lại thì lời giới thiệu tự khớp với mô hình mới. Danh sách nguồn lấy từ
+docs/04_tai_lieu_tham_khao.md.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from .. import batch
+from ..formatting import pct, vi_number
+from ..prediction_engine import BAND_HIGH
+
+
+@dataclass(frozen=True)
+class ScreeningFacts:
+    """Hiệu quả của ngưỡng sàng lọc trên tập kiểm thử, viết được thành câu cho người không chuyên."""
+
+    n_test: int
+    strokes: int
+    caught: int
+    flagged_share: float        # tỉ lệ số người bị gắn cờ (vượt ngưỡng sàng lọc)
+    flagged_per_stroke: float   # số người được mời khám cho mỗi ca đột quỵ thật
+    random_caught: float        # số ca bắt được nếu chọn ngẫu nhiên cùng số người
+    high_share: float | None    # tỉ lệ người thuộc nhóm Cao
+    high_strokes: int | None    # số ca đột quỵ nằm trong nhóm Cao
+
+
+def screening_facts(meta: dict[str, Any]) -> ScreeningFacts | None:
+    at = meta.get("test_at_screening")
+    if not at:
+        return None
+    strokes = at["tp"] + at["fn"]
+    flagged = at["tp"] + at["fp"]
+    high = next((band for band in meta.get("bands", []) if band["band"] == BAND_HIGH), None)
+    return ScreeningFacts(
+        n_test=int(meta["n_test"]), strokes=strokes, caught=at["tp"], flagged_share=at["flagged_share"],
+        flagged_per_stroke=flagged / at["tp"] if at["tp"] else float("nan"),
+        random_caught=strokes * at["flagged_share"],
+        high_share=high["share_of_people"] if high else None, high_strokes=high["strokes"] if high else None,
+    )
+
+
+def _effect(facts: ScreeningFacts | None) -> str:
+    if facts is None:
+        return ""
+    return (f" Trên {vi_number(facts.n_test, 0)} hồ sơ kiểm thử: gắn cờ {pct(facts.flagged_share, 0)} số người, "
+            f"tìm ra <strong>{facts.caught}/{facts.strokes} ca đột quỵ</strong>.")
+
+
+def single_overview(meta: dict[str, Any]) -> list[tuple[str, str]]:
+    """Ba ô Đầu vào → Đầu ra → Dùng để của màn hình đầu tiên (ngắn: mười ô nhập đã hiện ngay bên dưới)."""
+    return [
+        ("Đầu vào",
+         "<strong>10 thông tin sức khỏe cơ bản</strong> của một người, nhập trong khoảng hai phút ở biểu mẫu "
+         "bên dưới. Cả danh sách: tệp CSV/Excel ở chế độ <em>Nhiều hồ sơ</em>."),
+        ("Đầu ra",
+         "<strong>% nguy cơ đột quỵ ước tính</strong>, nhóm Thấp / Cần lưu ý / Cao, các yếu tố làm nguy cơ tăng "
+         "hay giảm, mô phỏng khi thay đổi lối sống và báo cáo in được."),
+        ("Dùng để",
+         "<strong>Xếp thứ tự ưu tiên khám tầm soát</strong> và tư vấn yếu tố thay đổi được."
+         + _effect(screening_facts(meta)) + " Không dùng để chẩn đoán."),
+    ]
+
+
+def batch_overview(meta: dict[str, Any]) -> list[tuple[str, str]]:
+    """Ba ô Đầu vào → Đầu ra → Dùng để của chế độ Nhiều hồ sơ."""
+    return [
+        ("Đầu vào",
+         "<strong>Tệp CSV hoặc Excel</strong>, mỗi dòng một người, 10 cột như biểu mẫu (nhận cả tên cột tiếng "
+         f"Việt), tối đa {vi_number(batch.MAX_ROWS, 0)} dòng. Các cột khác (mã nhân viên, họ tên...) được giữ "
+         "nguyên."),
+        ("Đầu ra",
+         "<strong>Bảng xếp người có nguy cơ cao nhất lên đầu</strong>: % nguy cơ, nhóm, có vượt ngưỡng sàng lọc "
+         "không, ba yếu tố ảnh hưởng chính. Tải về Excel (kèm trang Ghi chú về ngưỡng và các nhóm) hoặc CSV."),
+        ("Dùng để",
+         "<strong>Chọn ai được mời khám chuyên sâu trước</strong> sau đợt khám sức khỏe định kỳ của doanh "
+         "nghiệp, hoặc trong danh sách khách hàng của phòng khám." + _effect(screening_facts(meta))),
+    ]
+
+
+BUSINESS_STEPS = [
+    ("Chuẩn bị danh sách",
+     "Lấy kết quả đợt khám sức khỏe định kỳ (hoặc hồ sơ khách hàng), điền theo tệp mẫu: mỗi người một dòng."),
+    ("Tải tệp lên",
+     "Bảng kết quả hiện ngay, người có nguy cơ cao nhất ở đầu bảng; bấm thử với 50 hồ sơ có sẵn nếu chưa có tệp."),
+    ("Mời khám theo thứ tự",
+     "Mời trước những người vượt ngưỡng sàng lọc, nhóm Cao ưu tiên nhất; nhóm Thấp theo lịch khám thường lệ."),
+    ("Tư vấn và lưu hồ sơ",
+     "Lưu tệp Excel vào hồ sơ đợt khám. Với từng người, nhập ở chế độ Một hồ sơ để xem lý do và in báo cáo tư vấn."),
+]
+
+
+def business_effect(meta: dict[str, Any]) -> str:
+    """Hiệu quả kỳ vọng và cái giá phải trả, viết bằng lời (HTML)."""
+    facts = screening_facts(meta)
+    if facts is None:
+        return ""
+    high = ""
+    if facts.high_share is not None:
+        high = (f" Riêng nhóm Cao chỉ chiếm {pct(facts.high_share, 0)} danh sách nhưng chứa "
+                f"{facts.high_strokes}/{facts.strokes} ca.")
+    return (
+        f"<strong>Hiệu quả trên {vi_number(facts.n_test, 0)} hồ sơ kiểm thử mô hình chưa từng thấy:</strong> mời "
+        f"khám những người vượt ngưỡng sàng lọc ({pct(facts.flagged_share, 0)} danh sách) thì tìm ra "
+        f"{facts.caught}/{facts.strokes} ca đột quỵ; chọn ngẫu nhiên cùng số người chỉ tìm ra khoảng {vi_number(facts.random_caught, 0)} ca.{high} "
+        f"Cái giá: cứ khoảng {vi_number(facts.flagged_per_stroke, 0)} người được mời mới có 1 người thật sự bị đột "
+        "quỵ - chấp nhận mời dư để không bỏ sót. Dữ liệu huấn luyện là bộ dữ liệu công khai, chưa kiểm định trên "
+        "người Việt Nam: cần bác sĩ thẩm định trước khi dùng chính thức."
+    )
+
+
+# (nhóm, [(tên nguồn, đường dẫn, dùng vào việc gì)])
+SOURCES: list[tuple[str, list[tuple[str, str, str]]]] = [
+    ("Dữ liệu", [
+        ("fedesoriano - Stroke Prediction Dataset (Kaggle)",
+         "https://www.kaggle.com/datasets/fedesoriano/stroke-prediction-dataset",
+         "5.110 hồ sơ, 10 thông tin đầu vào và nhãn đột quỵ; dùng để huấn luyện và kiểm thử mô hình."),
+    ]),
+    ("Khuyến cáo y khoa dùng để đối chiếu", [
+        ("CDC - Risk Factors for Stroke", "https://www.cdc.gov/stroke/risk-factors/index.html",
+         "Tuổi, bệnh tim, giới tính, đường huyết."),
+        ("AHA/ASA 2024 - Guideline for the Primary Prevention of Stroke",
+         "https://www.ahajournals.org/doi/10.1161/STR.0000000000000475", "Tăng huyết áp, hút thuốc, BMI."),
+        ("ADA - Standards of Care in Diabetes", "https://professional.diabetes.org/standards-of-care",
+         "Ngưỡng đường huyết bình thường và cao."),
+        ("WHO - Obesity and overweight", "https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight",
+         "Phân loại BMI."),
+    ]),
+    ("Phương pháp", [
+        ("Ke và cs. (2017) - LightGBM, NeurIPS",
+         "https://papers.nips.cc/paper/6907-lightgbm-a-highly-efficient-gradient-boosting-decision-tree",
+         "Mô hình ước tính nguy cơ."),
+        ("Lundberg, Lee (2017) - SHAP, NeurIPS",
+         "https://papers.nips.cc/paper/7062-a-unified-approach-to-interpreting-model-predictions",
+         "Giải thích từng yếu tố đóng góp bao nhiêu vào con số."),
+        ("Ribeiro và cs. (2016) - LIME, KDD", "https://doi.org/10.1145/2939672.2939778",
+         "Phương pháp độc lập thứ nhất để kiểm tra chéo lời giải thích."),
+        ("Ribeiro và cs. (2018) - Anchors, AAAI", "https://doi.org/10.1609/aaai.v32i1.11491",
+         "Phương pháp độc lập thứ hai: luật NẾU-THÌ giữ nguyên quyết định sàng lọc."),
+        ("Collins và cs. (2024) - TRIPOD+AI, BMJ", "https://www.bmj.com/content/385/bmj-2023-078378",
+         "Chuẩn báo cáo mô hình dự đoán lâm sàng; thẻ mô hình viết theo chuẩn này."),
+    ]),
+]
+
+
+def source_note() -> str:
+    """Một dòng nguồn ngắn cho màn hình đầu (HTML)."""
+    data = SOURCES[0][1][0]
+    guides = ", ".join(f'<a href="{url}" target="_blank" rel="noopener">{name.split(" - ")[0]}</a>'
+                       for name, url, _ in SOURCES[1][1])
+    return (f'Dữ liệu: <a href="{data[1]}" target="_blank" rel="noopener">Stroke Prediction Dataset</a> '
+            f"(Kaggle, 5.110 hồ sơ). Đối chiếu khuyến cáo: {guides}. Mô hình chạy ngay trên máy này; thông tin "
+            "bạn nhập không được gửi đi đâu.")

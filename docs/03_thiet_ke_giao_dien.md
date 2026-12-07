@@ -48,7 +48,8 @@ Bên dưới là **một trong hai màn hình** của chế độ *Một hồ s�
 
 ```text
 MÀN HÌNH NHẬP (chưa có hồ sơ, hoặc bấm "Sửa hồ sơ")
-  Ước tính nguy cơ đột quỵ  + một đoạn dẫn (10 câu hỏi, khoảng hai phút, chạy trên máy)
+  Ước tính nguy cơ đột quỵ
+  [ Đầu vào ] → [ Đầu ra ] → [ Dùng để ]      + một dòng nguồn dữ liệu, khuyến cáo
   Chưa có số liệu trong tay? [Nữ 35 tuổi…] [Nam 58 tuổi…] [Nam 76 tuổi…]
   ┌─ Biểu mẫu ──────────────────────────────────────────────────────────────────┐
   │ Về bạn: Tuổi, Giới tính            │ Chỉ số sức khỏe:                       │
@@ -90,12 +91,20 @@ Trong tài liệu, các bước vẫn được gọi bằng số để dễ đ�
 | **Hiệu quả** | Ba hồ sơ mẫu cho kết quả sau một lần bấm; biểu mẫu có sẵn giá trị hợp lệ; nút *Xem kết quả* dính ở đáy màn hình; nhập đường huyết theo mmol/L hoặc BMI theo chiều cao, cân nặng mà không phải tự quy đổi; ở *Thử thay đổi* các kịch bản thường gặp chỉ cần một lần bấm; *Sửa hồ sơ* và *Tải báo cáo* luôn trong tầm tay ở dòng tóm tắt; nút *Tiếp theo* dẫn hết luồng; chuyển màn hình mất khoảng 0,3 giây (không phải chờ khởi động nguội, mục 9) |
 | **Màu sắc rõ ràng** | Một màu nhấn cho mọi thứ bấm được hoặc đang chọn; xanh lá / vàng / đỏ chỉ nói về nhóm nguy cơ và luôn kèm hình dạng và chữ; phần còn lại là trắng và xám (mục 5.1) |
 | **Bố cục rõ ràng** | Thứ tự cố định: thanh trên cùng → dải lưu ý → tiêu đề màn hình → nội dung; khung trắng viền mảnh nhóm những gì đi cùng nhau; con số chính lớn nhất trang, mọi thứ khác nhỏ dần theo mức quan trọng |
+| **Rõ đầu vào, đầu ra** | Màn hình đầu và chế độ *Nhiều hồ sơ* mở bằng ba ô *Đầu vào → Đầu ra → Dùng để* (mục 4.1, 4.7): nhập gì, nhận lại gì, dùng vào việc gì, ngay trên giao diện chứ không chỉ trong tài liệu |
+| **Rõ ứng dụng thực tế** | Ô *Dùng để* nêu việc cụ thể (xếp thứ tự ưu tiên khám tầm soát, tư vấn yếu tố thay đổi được) kèm hiệu quả đo trên tập kiểm thử: gắn cờ 27% số người thì tìm ra 40/50 ca đột quỵ. Chế độ *Nhiều hồ sơ* nói thêm cái giá (khoảng 7 người được mời mới có 1 ca thật) và giới hạn (chưa kiểm định trên người Việt Nam). Mọi con số đọc từ metadata của mô hình đang chạy (`ui/content.py`), huấn luyện lại thì câu chữ tự khớp |
+| **Dùng được cho doanh nghiệp** | Chế độ *Nhiều hồ sơ* chấm cả danh sách khám sức khỏe định kỳ từ tệp CSV/Excel, có quy trình bốn bước (chuẩn bị danh sách → tải tệp → mời khám theo thứ tự → tư vấn và lưu hồ sơ), xuất Excel kèm trang ghi chú để lưu hồ sơ đợt khám; tệp xử lý ngay trên máy |
+| **Có nguồn** | Dòng nguồn ngay dưới ba ô ở màn hình đầu (bộ dữ liệu Kaggle [21], CDC [16], AHA/ASA [17], ADA [20], WHO [19]); danh sách nguồn đầy đủ có đường dẫn và ghi rõ mỗi nguồn dùng vào việc gì ở cuối *Về mô hình* (mục 4.6); nhãn đối chiếu khuyến cáo ở *Vì sao?* có đường dẫn tới nguồn |
 
 ## 4. Đặc tả từng màn hình
 
 ### 4.1. Trạng thái ban đầu (chưa có hồ sơ)
 
-- Tiêu đề "Ước tính nguy cơ đột quỵ" và một đoạn dẫn: bao nhiêu câu hỏi, mất bao lâu, nhận được gì, dữ liệu có rời khỏi máy không.
+- Tiêu đề "Ước tính nguy cơ đột quỵ" và **ba ô nối bằng mũi tên** (trên điện thoại xếp dọc, mũi tên quay xuống):
+  - *Đầu vào*: 10 thông tin sức khỏe cơ bản, khoảng hai phút; cả danh sách thì dùng chế độ *Nhiều hồ sơ*.
+  - *Đầu ra*: % nguy cơ ước tính, nhóm Thấp / Cần lưu ý / Cao, các yếu tố làm nguy cơ tăng hay giảm, mô phỏng thay đổi lối sống, báo cáo in được.
+  - *Dùng để*: xếp thứ tự ưu tiên khám tầm soát và tư vấn yếu tố thay đổi được, kèm hiệu quả đo trên tập kiểm thử (gắn cờ 27% số người, tìm ra 40/50 ca đột quỵ) và câu "Không dùng để chẩn đoán".
+- Dưới ba ô là một dòng nguồn: bộ dữ liệu (có đường dẫn), các khuyến cáo dùng để đối chiếu, và câu nói thông tin nhập vào không được gửi đi đâu. Ba ô thay cho đoạn dẫn cũ vì người dùng doanh nghiệp cần biết công cụ nhận gì, trả gì và giải quyết việc gì trước khi đọc biểu mẫu.
 - Ba nút hồ sơ mẫu ("Chưa có số liệu trong tay?") đặt **trước** biểu mẫu để xem ngay một kết quả mà không cần nhập liệu - cách thử ít cam kết giúp người dùng mới làm quen [4].
 - Biểu mẫu hiện luôn, chia bốn nhóm câu hỏi trong một khung; mỗi ô có giá trị mặc định hợp lệ nên có thể bấm *Xem kết quả* ngay.
 - **Nhập theo con số người dùng đang có trong tay.** Đường huyết nhập được bằng mg/dL (đơn vị của mô hình) hoặc mmol/L (đơn vị thường in trên phiếu xét nghiệm ở Việt Nam); đổi đơn vị thì con số đang nhập được quy đổi theo (1 mmol/L ≈ 18 mg/dL) và khi gửi luôn được chuyển về mg/dL. BMI có ba cách: nhập số, tính từ chiều cao và cân nặng (BMI hiện ngay dưới hai ô, báo lỗi nếu ra ngoài khoảng 10-70), hoặc *Không biết* (mô hình dùng giá trị trung vị).
@@ -187,16 +196,20 @@ Căn cứ cho cách trình bày này: các nghiên cứu lấy người dùng l�
 
 Thước đo chính dạng ô số, bảng so sánh mô hình, bảng ba nhóm nguy cơ, danh sách giới hạn, các hình đánh giá trong phần mở rộng. Nội dung theo tinh thần báo cáo minh bạch của TRIPOD+AI [18] và nguyên tắc minh bạch, giải thích được của WHO [12].
 
+Cuối thẻ là mục **Nguồn**, chia ba nhóm: *Dữ liệu* [21], *Khuyến cáo y khoa dùng để đối chiếu* [16] [17] [19] [20], *Phương pháp* (LightGBM, SHAP, LIME, Anchors, TRIPOD+AI). Mỗi nguồn có đường dẫn mở ở thẻ mới và một dòng nói nó được dùng vào việc gì; một dòng chú thích trỏ tới thẻ mô hình và danh sách đầy đủ trong `docs/04`.
+
 ### 4.7. Chế độ Nhiều hồ sơ
 
 Dành cho người cần chấm cả một danh sách (ví dụ một đợt khám sàng lọc) thay vì nhập tay từng người.
 
 | Thành phần | Thiết kế | Lý do |
 |---|---|---|
-| Lời dẫn | Một đoạn: tệp cần gì, ứng dụng trả về gì, và câu "tệp được xử lý ngay trên máy, **không** gửi cho trợ lý AI" | Dữ liệu sức khỏe của nhiều người: nói rõ dữ liệu đi đâu trước khi người dùng tải lên [3] [12] |
+| Ba ô Đầu vào → Đầu ra → Dùng để | Đầu vào: tệp CSV/Excel, mỗi dòng một người, 10 cột (nhận cả tên cột tiếng Việt), giới hạn số dòng, cột khác được giữ. Đầu ra: bảng xếp người nguy cơ cao nhất lên đầu, tải Excel hoặc CSV. Dùng để: chọn ai được mời khám chuyên sâu trước, kèm hiệu quả trên tập kiểm thử. Dưới ba ô là câu "tệp được xử lý ngay trên máy, **không** gửi cho trợ lý AI hay dịch vụ nào" | Cùng khuôn với màn hình đầu; dữ liệu sức khỏe của nhiều người nên nói rõ dữ liệu đi đâu trước khi tải lên [3] [12] |
 | Tải tệp | Một ô tải tệp (`.csv`, `.xlsx`) và một ô đánh dấu "Kèm các yếu tố ảnh hưởng chính" | Một hành động chính; tuỳ chọn duy nhất có giải thích chi phí thời gian |
 | "Chưa có tệp?" | Nút tải tệp mẫu và nút "Xem thử với 50 hồ sơ có sẵn" | Lối thử ít cam kết, tương tự hồ sơ mẫu ở màn hình chào [4] |
 | Hướng dẫn cột | Phần mở rộng với bảng sinh từ lược đồ: cột, ý nghĩa, giá trị hợp lệ | Không bao giờ lệch với phép kiểm tra thật |
+| Quy trình gợi ý (khi chưa có tệp) | Bốn bước đánh số: Chuẩn bị danh sách → Tải tệp lên → Mời khám theo thứ tự → Tư vấn và lưu hồ sơ (bốn cột, hai cột dưới 1000px, một cột trên điện thoại) | Doanh nghiệp, phòng khám thấy công cụ nằm ở đâu trong quy trình khám sức khỏe định kỳ của họ |
+| Hiệu quả và cái giá (khi chưa có tệp) | Một đoạn: mời khám người vượt ngưỡng (27% danh sách) tìm ra 40/50 ca, chọn ngẫu nhiên cùng số người chỉ khoảng 14 ca; nhóm Cao chiếm 14% danh sách nhưng chứa 29/50 ca; cứ khoảng 7 người được mời mới có 1 ca thật; chưa kiểm định trên người Việt Nam | Người ra quyết định cần cả lợi ích lẫn chi phí, đo trên dữ liệu mô hình chưa từng thấy, không phải lời quảng cáo [3] G2 |
 | Tóm tắt | Bốn ô số: số hồ sơ đã chấm, rồi ba nhóm theo thứ tự Cao → Cần lưu ý → Thấp | Ba con số thì dùng ô số, không cần biểu đồ; nhóm cần chú ý nhất đứng trước |
 | Câu đọc kết quả | Số hồ sơ vượt ngưỡng, nguy cơ trung bình, và nhắc rằng trên tập kiểm thử chỉ khoảng 14% người được gắn cờ thật sự bị đột quỵ | Danh sách dễ bị hiểu thành "danh sách người sắp đột quỵ"; phải nói ngay độ chính xác thật [3] G2 |
 | Dòng lỗi | Hộp cảnh báo nêu số dòng + bảng "Dòng / Ghi chú" trong phần mở rộng | Người dùng biết chính xác dòng nào của tệp gốc cần sửa và sửa gì |
@@ -344,7 +357,7 @@ Các hình trong `reports/figures/` (matplotlib) dùng cùng bảng màu và quy
 | Nút "Thử nhanh" đặt giá trị thanh trượt | Thanh trượt ở Bước 4 không truyền giá trị mặc định mà lấy từ `st.session_state` (khởi tạo bằng `setdefault`); callback của nút gán khoá `wi_*` trước lượt vẽ kế tiếp, tránh cảnh báo "giá trị đặt hai nơi" của Streamlit |
 | Chấm lại tệp ở mỗi lượt chạy | Kết quả và hai tệp tải về được `st.cache_data` ghi nhớ theo nội dung tệp, tuỳ chọn và phiên bản mô hình |
 | Nút tải về làm trang chạy lại | `on_click="ignore"` cho mọi nút tải |
-| Kiểm thử giao diện | `streamlit.testing.v1.AppTest` chạy đầu-cuối trong `tests/test_agent_and_app.py` (luồng một hồ sơ; nhập biểu mẫu, lỗi mâu thuẫn, nút "Tiếp theo", sửa hồ sơ rồi quay lại; đường huyết theo mmol/L, BMI từ chiều cao và cân nặng; nút "Thử nhanh" và "Đặt lại như hồ sơ"), `tests/test_batch_and_cli.py` (chế độ Nhiều hồ sơ, nút tải báo cáo) và `tests/test_assistant_safeguards.py` (cảnh báo ở Bước 4, hội thoại ở Bước 5) |
+| Kiểm thử giao diện | `streamlit.testing.v1.AppTest` chạy đầu-cuối trong `tests/test_agent_and_app.py` (luồng một hồ sơ; nhập biểu mẫu, lỗi mâu thuẫn, nút "Tiếp theo", sửa hồ sơ rồi quay lại; đường huyết theo mmol/L, BMI từ chiều cao và cân nặng; nút "Thử nhanh" và "Đặt lại như hồ sơ"; ba ô Đầu vào / Đầu ra / Dùng để, quy trình cho doanh nghiệp và đủ đường dẫn của mục Nguồn), `tests/test_batch_and_cli.py` (chế độ Nhiều hồ sơ, nút tải báo cáo) và `tests/test_assistant_safeguards.py` (cảnh báo ở Bước 4, hội thoại ở Bước 5) |
 | Trả lời theo luồng mà vẫn lưu được lịch sử | Bước 5 tự ghi từng đoạn chữ và từng dòng mô phỏng vào `st.session_state` ngay khi nhận, rồi `st.rerun()` khi xong; nếu lượt chạy bị ngắt giữa chừng thì phần đã nhận vẫn còn và được ghi chú là gián đoạn |
 | Nút gợi ý gửi trùng câu hỏi | Nút dùng `on_click` để xếp câu hỏi vào hàng chờ trước lượt vẽ kế tiếp; `st.chat_input(submit_mode="disable")` khoá ô nhập khi đang trả lời |
 
@@ -366,3 +379,5 @@ Dùng khi rà soát một thay đổi giao diện:
 - [ ] Màu nhấn vẫn chỉ có một (`#1f4e8c`), và màu nhóm nguy cơ không bị dùng cho việc khác?
 - [ ] Mọi nút, thẻ, phần mở rộng có viền tiêu điểm thấy được khi dùng bàn phím?
 - [ ] Trang vẫn đọc được ở chiều rộng 390px (điện thoại), tiêu đề không bị đẩy xuống nửa dưới màn hình?
+- [ ] Màn hình mới vẫn nói rõ đầu vào, đầu ra và dùng để làm gì? Con số hiệu quả lấy từ metadata, không viết cứng?
+- [ ] Mọi khẳng định về dữ liệu, khuyến cáo, phương pháp có nguồn kèm đường dẫn?

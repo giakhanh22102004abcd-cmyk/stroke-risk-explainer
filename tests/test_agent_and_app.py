@@ -257,3 +257,35 @@ def test_step_four_quick_scenarios_and_reset(monkeypatch):
     app = app.button(key=f"wi_reset_{version}").click().run()
     assert not app.exception and app.slider(key=f"wi_years_{version}").value == 0
     assert not any((button.key or "") == f"wi_reset_{version}" for button in app.button)
+
+
+def test_screens_state_input_output_use_and_sources(monkeypatch):
+    """Tiêu chí của chủ dự án: thấy ngay đầu vào, đầu ra, cách ứng dụng (số đo thật) và nguồn có đường dẫn."""
+    if not config.ENGINE_PATH.exists():
+        pytest.skip("Chưa có mô hình: chạy python scripts/run_pipeline.py trước.")
+    from streamlit.testing.v1 import AppTest
+
+    from stroke_advisor.prediction_engine import PredictionEngine
+    from stroke_advisor.ui import content
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    monkeypatch.setattr(agent, "has_credentials", lambda: False)
+    at = PredictionEngine.load().metadata["test_at_screening"]
+    caught = f"{at['tp']}/{at['tp'] + at['fn']} ca đột quỵ"
+
+    app = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=90).run()
+    first = " ".join(block.value for block in app.html)
+    assert all(title in first for title in ("Đầu vào", "Đầu ra", "Dùng để")) and caught in first
+    assert "kaggle.com/datasets/fedesoriano/stroke-prediction-dataset" in first
+
+    app = app.segmented_control(key="mode").set_value("Nhiều hồ sơ").run()
+    batch_page = " ".join(block.value for block in app.html)
+    assert "Quy trình gợi ý cho doanh nghiệp" in batch_page and caught in batch_page
+    assert not app.exception
+
+    app = app.segmented_control(key="mode").set_value("Một hồ sơ").run()
+    app = next(button for button in app.button if (button.key or "").startswith("sample_main_")).click().run()
+    about = " ".join(block.value for block in app.html)
+    for _, items in content.SOURCES:
+        assert all(url in about for _, url, _ in items)

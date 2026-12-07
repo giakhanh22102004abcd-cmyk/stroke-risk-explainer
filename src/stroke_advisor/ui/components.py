@@ -48,6 +48,36 @@ def safety_strip() -> None:
     )
 
 
+def overview(items: list[tuple[str, str]], note: str = "") -> None:
+    """Ba ô Đầu vào → Đầu ra → Dùng để, nối bằng mũi tên (trên điện thoại xếp dọc).
+
+    Nội dung ô là HTML do ứng dụng tự viết (``ui/content.py``), không chứa dữ liệu người dùng nhập.
+    """
+    arrow = f'<div class="sa-flow-arrow" aria-hidden="true">{theme.icon("arrow", theme.INK_MUTED, 18)}</div>'
+    cells = arrow.join(f'<div class="sa-flow-item"><h2>{escape(title)}</h2><p>{body}</p></div>'
+                       for title, body in items)
+    note_html = f'<p class="sa-flow-note">{note}</p>' if note else ""
+    st.html(f'<section class="sa-flow" aria-label="Công cụ này làm gì">{cells}</section>{note_html}')
+
+
+def steps(items: list[tuple[str, str]], title: str) -> None:
+    """Quy trình đánh số, mỗi bước một tiêu đề ngắn và một câu (HTML do ứng dụng tự viết)."""
+    rows = "".join(f"<li><strong>{escape(name)}</strong><span>{escape(text)}</span></li>" for name, text in items)
+    st.html(f'<h2 class="sa-steps-title">{escape(title)}</h2><ol class="sa-steps">{rows}</ol>')
+
+
+def sources(groups: list[tuple[str, list[tuple[str, str, str]]]]) -> None:
+    """Danh sách nguồn theo nhóm, mỗi nguồn có đường dẫn và một dòng nói nó được dùng vào việc gì."""
+    html = "".join(
+        f"<h4>{escape(group)}</h4><ul>"
+        + "".join(f'<li><a href="{escape(url)}" target="_blank" rel="noopener">{escape(name)}</a>'
+                  f"<span>{escape(use)}</span></li>" for name, url, use in items)
+        + "</ul>"
+        for group, items in groups
+    )
+    st.html(f'<div class="sa-sources">{html}</div>')
+
+
 def group_title(title: str, note: str = "") -> None:
     """Tiêu đề một nhóm câu hỏi trong biểu mẫu."""
     note_html = f'<p class="sa-group-note">{escape(note)}</p>' if note else ""

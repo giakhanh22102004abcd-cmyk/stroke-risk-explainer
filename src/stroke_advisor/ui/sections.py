@@ -36,7 +36,7 @@ from ..schema import (
     format_value,
     validate_profile,
 )
-from . import charts, components
+from . import charts, components, content
 
 _IN = "in_"  # tiền tố khoá session_state của các ô nhập liệu
 
@@ -249,7 +249,7 @@ def top_bar() -> str:
 
 
 # --- Bước 1: nhập hồ sơ ------------------------------------------------------------
-def profile_form() -> None:
+def profile_form(engine: PredictionEngine) -> None:
     """Màn hình nhập hồ sơ: bốn nhóm câu hỏi trong một khối, lối tắt bằng hồ sơ mẫu."""
     state = st.session_state
     if state["profile"] is not None:
@@ -260,10 +260,7 @@ def profile_form() -> None:
                     "chuyện với trợ lý sẽ được làm mới theo hồ sơ mới.")
     else:
         st.title("Ước tính nguy cơ đột quỵ")
-        st.markdown(
-            "Trả lời 10 câu hỏi ngắn, mất khoảng hai phút. Bạn nhận được con số nguy cơ, lý do đằng sau con số "
-            "đó và những gì có thể thay đổi. Mô hình chạy ngay trên máy này, thông tin không được gửi đi đâu."
-        )
+        components.overview(content.single_overview(engine.metadata), content.source_note())
 
     st.markdown("**Chưa có số liệu trong tay?** Xem ngay kết quả của một hồ sơ mẫu:")
     with st.container(horizontal=True, gap="small", key="samples"):
@@ -428,10 +425,10 @@ def report_download(engine: PredictionEngine, profile: dict[str, Any], assessmen
 
 # --- Chế độ nhiều hồ sơ --------------------------------------------------------
 @st.cache_data(show_spinner="Đang chấm điểm các hồ sơ...", max_entries=4)
-def _score_file(_engine: PredictionEngine, content: bytes, name: str, explain: bool,
+def _score_file(_engine: PredictionEngine, data: bytes, name: str, explain: bool,
                 model_stamp: str) -> tuple[batch.BatchResult, bytes, bytes]:
     """Kết quả chấm điểm cùng hai tệp tải về; ``model_stamp`` làm mới bộ nhớ đệm khi đổi mô hình."""
-    result = batch.score_frame(_engine, batch.read_table(content, name), explain=explain)
+    result = batch.score_frame(_engine, batch.read_table(data, name), explain=explain)
     return result, batch.to_excel_bytes(result, _engine), batch.to_csv_bytes(result)
 
 
@@ -441,11 +438,9 @@ def _use_demo() -> None:
 
 def batch_section(engine: PredictionEngine) -> None:
     st.title("Chấm điểm nhiều hồ sơ cùng lúc")
-    st.markdown(
-        "Tải lên một tệp CSV hoặc Excel, mỗi dòng là một hồ sơ. Ứng dụng trả về nguy cơ ước tính, nhóm "
-        "nguy cơ và các yếu tố ảnh hưởng chính của từng dòng. Tệp được xử lý ngay trên máy đang chạy ứng "
-        "dụng và **không** được gửi cho trợ lý AI hay bất kỳ dịch vụ nào."
-    )
+    components.overview(content.batch_overview(engine.metadata),
+                        "Tệp được xử lý ngay trên máy đang chạy ứng dụng và <strong>không</strong> được gửi cho "
+                        "trợ lý AI hay bất kỳ dịch vụ nào.")
     st.session_state.setdefault("batch_demo_on", False)
     left, right = st.columns([3, 2], gap="large")
     with left:
@@ -466,14 +461,18 @@ def batch_section(engine: PredictionEngine) -> None:
         st.dataframe(batch.column_guide(), hide_index=True, width="stretch")
 
     if uploaded is not None:
-        content, name = uploaded.getvalue(), uploaded.name
+        data, name = uploaded.getvalue(), uploaded.name
     elif st.session_state["batch_demo_on"]:
-        content, name = batch.demo_frame(engine).to_csv(index=False).encode("utf-8-sig"), "50_ho_so_co_san.csv"
-    else:
+        data, name = batch.demo_frame(engine).to_csv(index=False).encode("utf-8-sig"), "50_ho_so_co_san.csv"
+    else:   # chưa có tệp: cho doanh nghiệp thấy quy trình dùng và hiệu quả kỳ vọng
+        components.steps(content.BUSINESS_STEPS, "Quy trình gợi ý cho doanh nghiệp, phòng khám")
+        effect = content.business_effect(engine.metadata)
+        if effect:
+            st.html(f'<p class="sa-effect">{effect}</p>')
         return
     stamp = f"{engine.metadata.get('model_key', '')}|{engine.metadata.get('trained_on', '')}"
     try:
-        result, excel_bytes, csv_bytes = _score_file(engine, content, name, explain, stamp)
+        result, excel_bytes, csv_bytes = _score_file(engine, data, name, explain, stamp)
     except batch.BatchError as error:
         st.error(str(error), icon=":material/error:")
         return
@@ -910,5 +909,7 @@ def about_section(engine: PredictionEngine) -> None:
             for path, title in available:
                 st.markdown(f"**{title}**")
                 st.image(str(path))
-    st.caption("Tài liệu đầy đủ: reports/model_card.md, reports/imbalance_report.md, "
-               "reports/explanation_report.md và thư mục docs/.")
+    st.markdown("### Nguồn")
+    components.sources(content.SOURCES)
+    st.caption("Tài liệu đầy đủ: reports/model_card.md (thẻ mô hình theo TRIPOD+AI), reports/imbalance_report.md, "
+               "reports/explanation_report.md và docs/04_tai_lieu_tham_khao.md (31 nguồn có chú giải).")

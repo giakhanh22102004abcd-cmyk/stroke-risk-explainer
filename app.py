@@ -59,7 +59,7 @@ def main() -> None:
 
     profile = st.session_state["profile"]
     if profile is None or st.session_state["view"] == sections.VIEW_FORM:
-        sections.profile_form()
+        sections.profile_form(engine)
         return
 
     sections.keep_form_values()
