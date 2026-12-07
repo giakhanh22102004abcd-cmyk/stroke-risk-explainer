@@ -216,14 +216,14 @@ Tối đa 6 vòng công cụ cho mỗi câu hỏi; ở vòng cuối trợ lý b�
 | Tệp | Phạm vi | Số bài |
 |---|---|---|
 | `tests/test_schema_and_data.py` | Kiểm tra hợp lệ hồ sơ, làm sạch, chia tập, ánh xạ cột mã hoá | 14 |
-| `tests/test_engine_and_explanation.py` | Thước đo, `PredictionEngine`, tính cộng của SHAP, đối chiếu khuyến cáo, LIME, làm tròn phân vị | 19 |
+| `tests/test_engine_and_explanation.py` | Thước đo, `PredictionEngine`, tính cộng của SHAP, đối chiếu khuyến cáo, lý do nêu cho người dùng, việc nên xử lý theo khuyến cáo, hiệu quả theo nhóm tuổi, LIME, làm tròn phân vị | 23 |
 | `tests/test_agent_and_app.py` | Vòng lặp công cụ với client giả lập; ứng dụng Streamlit chạy đầu-cuối; luồng nhập hồ sơ và chuyển thẻ | 13 |
 | `tests/test_live_sdk_contract.py` | Thư viện `anthropic` thật nối với máy chủ giả lập (`httpx2.MockTransport`): hình dạng yêu cầu gửi đi, luồng sự kiện có gọi công cụ, từ chối, bị cắt, lỗi giữa luồng, mô hình dự phòng, thông báo lỗi theo mã trạng thái, lệnh `chat` | 29 |
 | `tests/test_assistant_safeguards.py` | Tệp `.env` và thứ tự ưu tiên thông tin đăng nhập; kiểu dữ liệu sai từ công cụ; `expected_change` và các cảnh báo mô phỏng; lượt hỏi chồng nhau; vòng công cụ cuối; Bước 4 và Bước 5 của ứng dụng (chú thích nguồn khoá, nút gợi ý, lượt lỗi, cuộc trò chuyện mới) | 32 |
-| `tests/test_batch_and_cli.py` | Đọc giá trị người dùng gõ; chấm điểm hàng loạt (tiêu đề tiếng Việt, dòng lỗi, khứ hồi Excel/CSV, đường huyết mmol/L, Có/Không); báo cáo; lệnh `stroke-advisor`; chế độ Nhiều hồ sơ của ứng dụng | 35 |
-| `tests/test_web.py` | Web doanh nghiệp: trang công khai và CSP, đăng nhập, CSRF, khoá khi sai mật khẩu, đổi mật khẩu tạm, phân quyền, đợt khám (lọc, trạng thái, xuất Excel/CSV, tải tệp, chặn tải trùng, thay tệp đã sửa, người dưới 18 tuổi, nâng cấp cơ sở dữ liệu cũ), chấm một người, quản trị tài khoản, nhật ký không chứa dữ liệu sức khỏe, API | 15 |
+| `tests/test_batch_and_cli.py` | Đọc giá trị người dùng gõ; chấm điểm hàng loạt (tiêu đề tiếng Việt, dòng lỗi, khứ hồi Excel/CSV, đường huyết mmol/L, Có/Không, dòng thiếu BMI, cột lý do); báo cáo; lệnh `stroke-advisor`; chế độ Nhiều hồ sơ của ứng dụng | 37 |
+| `tests/test_web.py` | Web doanh nghiệp: trang công khai và CSP, đăng nhập, CSRF, khoá khi sai mật khẩu, đổi mật khẩu tạm, phân quyền, đợt khám (lọc, trạng thái, xuất Excel/CSV, tải tệp, chặn tải trùng, thay tệp đã sửa, người dưới 18 tuổi, nâng cấp cơ sở dữ liệu cũ, người thiếu BMI, việc nên xử lý theo khuyến cáo), trang giới thiệu nói hiệu quả bằng lời thường, chấm một người, quản trị tài khoản, nhật ký không chứa dữ liệu sức khỏe, API | 17 |
 
-Tổng cộng 157 bài, chạy trong khoảng một phút.
+Tổng cộng 165 bài, chạy trong khoảng một phút.
 
 Đặc điểm:
 

@@ -6,7 +6,7 @@
 
 [Bài viết đầy đủ trên Notion](https://www.notion.so/42dadf769ce0816cb68bf00b5a2d2890) · [Hồ sơ tác giả](https://github.com/giakhanh22102004abcd-cmyk) · Vai trò: **Trưởng nhóm**
 
-| **80%** | **0,833** | **0,229** | **157** |
+| **80%** | **0,833** | **0,229** | **165** |
 |:---:|:---:|:---:|:---:|
 | Recall ở ngưỡng sàng lọc | ROC-AUC tập kiểm thử | AUC-PR (ngẫu nhiên 0,049) | bài kiểm thử |
 
@@ -185,7 +185,7 @@ Tệp `run.cmd` ở thư mục gốc gọi công cụ `stroke-advisor` bằng đ
 | Xem mô hình đang dùng (chất lượng, ngưỡng) | `.\run info` |
 | Chạy lại toàn bộ pipeline (3-4 phút) | `.\run pipeline` |
 | Chỉ chạy lại một số bước | `.\run pipeline --steps train explain` |
-| Chạy kiểm thử (157 bài, không gọi mạng) | `.\run test` |
+| Chạy kiểm thử (165 bài, không gọi mạng) | `.\run test` |
 | Dựng lại notebook trình bày | `.\run notebooks` |
 
 Mọi lệnh đều có `--help`. Giá trị gõ vào được hiểu rộng rãi: tiếng Việt có dấu hoặc không dấu (`nam`, `đang hút`, `dang hut`), Có/Không cho bệnh nền, dấu phẩy thập phân (`29,5`).
