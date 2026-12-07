@@ -81,6 +81,13 @@ huyết áp* ghi dạng 130/85. Hai trị số này không bắt buộc và khô
 Phần mềm dùng chúng để chỉ ra người có số đo từ 140/90 nhưng tệp ghi không tăng huyết áp (thẻ
 lọc *Cần đo lại huyết áp* và mục *Huyết áp đo được* ở trang Phân tích).
 
+Một số cách ghi của tệp nhân sự được nhận sẵn: tệp có *Năm sinh* hoặc *Ngày sinh* thay cho
+*Tuổi* (tuổi tính đến ngày tải tệp); cột *Huyết áp* ghi dạng 130/80 được hiểu là số đo, không
+phải mục có hay không tăng huyết áp; mã nhân viên, số điện thoại giữ nguyên số 0 ở đầu; cột
+*STT* chỉ được dùng làm mã khi tệp không có cột mã nào khác. Mã xuất hiện hơn một lần được
+cảnh báo trên trang đợt khám. Phần *So với đợt trước* chỉ so với đợt gần nhất có chung ít nhất
+nửa số mã nhân viên, để không so nhầm giữa hai cơ sở.
+
 Cần kiểm tra nhanh một người (khám lẻ, người mới vào)? Trang *Chấm một người*: nhập 10 thông
 tin, xem kết quả ngay, không lưu. Đường huyết nhập theo mg/dL hoặc mmol/L; số thập phân dùng
 dấu phẩy hay dấu chấm đều được.

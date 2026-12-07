@@ -541,3 +541,47 @@ def test_everyday_smoking_answers_and_duplicate_codes(admin, engine):
     page = admin.get(response.headers["location"]).text
     assert "1 mã xuất hiện hơn một lần" in page and str(frame.iloc[0, 0]) in page
     assert "mã xuất hiện hơn một lần" not in admin.get(import_demo(admin, "Không trùng")).text
+
+
+def test_vietnamese_hr_file_quirks(admin, engine):
+    """Tệp nhân sự thật: STT trước mã, mã có số 0 đầu, năm sinh thay tuổi, cột "Huyết áp" ghi 130/80."""
+    from datetime import date
+
+    frame = batch.template_frame_vi().head(3)
+    age = next(column for column in frame.columns if batch.resolve_column(column) == "age")
+    born = [date.today().year - int(value) for value in frame[age]]
+    frame = frame.drop(columns=[age, frame.columns[0]])
+    frame.insert(0, "STT", [1, 2, 3])
+    frame.insert(1, "Mã NV", ["000052", "000053", "000054"])
+    frame.insert(2, "Huyết áp", ["150/95 mmHg", "118/76", "310/85"])      # đứng trước cột Tăng huyết áp
+    frame["Năm sinh"] = born
+    table = batch.score_frame(engine, batch.read_table(frame.to_csv(index=False).encode("utf-8-sig"), "nhan-su.csv"),
+                              require_bmi=True).table
+    assert (table["status"] == batch.STATUS_OK).all(), table["note"].tolist()
+    assert batch.measured_bp({"Huyết áp": "150/95 mmHg"}) == (150.0, 95.0)
+    assert batch.measured_bp({"HA": "310/85"}) == (None, None)
+    response = upload(admin, "/dot-kham/moi", frame.to_csv(index=False).encode("utf-8-sig"), name="Tệp nhân sự")
+    assert response.status_code == 303, response.text[:300]
+    url = response.headers["location"]
+    csv = admin.get(url + "/tai-ve?dinh_dang=csv").content.decode("utf-8-sig")
+    assert "000052" in csv
+    page = admin.get(url).text
+    assert ">000052<" in page or "000052" in page
+    assert "Huyết áp đo được" in admin.get(url + "/phan-tich").text and "Tệp chưa có số đo" not in admin.get(url + "/phan-tich").text
+
+
+def test_previous_campaign_is_the_one_with_the_same_people(admin, engine):
+    """Ba đợt: nhà máy, văn phòng (mã khác), nhà máy năm sau. Đợt cuối phải so với nhà máy, không so với văn phòng."""
+    people = batch.demo_frame(engine, 40, working_age=True)
+    factory, office = people.head(20).copy(), people.tail(20).copy()
+    factory[batch.ID_TEMPLATE_COLUMN] = [f"NM{index:03d}" for index in range(20)]
+    office[batch.ID_TEMPLATE_COLUMN] = [f"VP{index:03d}" for index in range(20)]
+    later = factory.copy()
+    later["age"] = later["age"] + 1
+    for name, frame in (("Nhà máy 2025", factory), ("Văn phòng 2026", office), ("Nhà máy 2026", later)):
+        response = upload(admin, "/dot-kham/moi", frame.to_csv(index=False).encode("utf-8-sig"), name=name)
+        assert response.status_code == 303, response.text[:300]
+        url = response.headers["location"]
+        if name == "Văn phòng 2026":
+            assert "So với đợt trước" not in admin.get(url + "/phan-tich").text
+    assert "So với đợt trước: Nhà máy 2025" in admin.get(url + "/phan-tich").text

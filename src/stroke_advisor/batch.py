@@ -20,6 +20,7 @@ import zipfile
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from datetime import date
 from typing import Any, Iterable, Mapping
 
 import numpy as np
@@ -191,16 +192,28 @@ def read_table(source: str | Path | bytes, name: str | None = None) -> pd.DataFr
     suffix = Path(name or "").suffix.lower()
     try:
         if suffix in (".xlsx", ".xlsm"):
-            return pd.read_excel(io.BytesIO(data))
+            return _keep_text(pd.read_excel(io.BytesIO(data)), pd.read_excel(io.BytesIO(data), dtype=str))
         if suffix in ("", ".csv", ".txt", ".tsv"):
             for encoding in ("utf-8-sig", "cp1258", "latin-1"):
                 try:
-                    return pd.read_csv(io.BytesIO(data), sep=None, engine="python", encoding=encoding)
+                    return _keep_text(
+                        pd.read_csv(io.BytesIO(data), sep=None, engine="python", encoding=encoding),
+                        pd.read_csv(io.BytesIO(data), sep=None, engine="python", encoding=encoding, dtype=str))
                 except UnicodeDecodeError:
                     continue
     except (pd.errors.ParserError, pd.errors.EmptyDataError, ValueError, OSError, KeyError, zipfile.BadZipFile) as error:
         raise BatchError(f"Không đọc được tệp {name or ''}: {error}") from error
     raise BatchError(f"Định dạng '{suffix}' chưa được hỗ trợ. Hãy dùng tệp .csv hoặc .xlsx.")
+
+
+def _keep_text(frame: pd.DataFrame, as_text: pd.DataFrame) -> pd.DataFrame:
+    """Cột không dùng để chấm (mã nhân viên, số điện thoại...) giữ nguyên chữ như trong tệp, kể cả số 0 ở đầu."""
+    if list(frame.columns) != list(as_text.columns) or len(frame) != len(as_text):
+        return frame
+    for column in frame.columns:
+        if resolve_column(column) is None:
+            frame[column] = as_text[column]
+    return frame
 
 
 _UNIT_SUFFIX = re.compile(r"\s*(\(.*?\)|\[.*?\]|\b(?:mmol/l|mmol l|mmol|mg/dl|mg dl|kg/m2)\b)\s*")
@@ -325,11 +338,61 @@ def fill_bmi(frame: pd.DataFrame) -> pd.DataFrame:
     return frame
 
 
+# --- Tuổi từ năm sinh hoặc ngày sinh ---------------------------------------------
+_BIRTH_YEAR_COLUMNS = {"nam sinh", "birth year", "year of birth"}
+_BIRTH_DATE_COLUMNS = {"ngay sinh", "ngay thang nam sinh", "date of birth", "dob", "birthday"}
+
+
+def fill_age(frame: pd.DataFrame, today: date | None = None) -> pd.DataFrame:
+    """Tệp không có cột Tuổi nhưng có Năm sinh hoặc Ngày sinh: thêm cột Tuổi (tính đến hôm nay)."""
+    if any(resolve_column(column) == "age" for column in frame.columns):
+        return frame
+    today = today or date.today()
+    year_column = next((column for column in frame.columns if _plain_name(column) in _BIRTH_YEAR_COLUMNS), None)
+    date_column = next((column for column in frame.columns if _plain_name(column) in _BIRTH_DATE_COLUMNS), None)
+    if year_column is None and date_column is None:
+        return frame
+    frame = frame.copy()
+    ages: list[Any] = []
+    if date_column is not None:
+        born = pd.to_datetime(frame[date_column], dayfirst=True, errors="coerce")
+        for moment, raw in zip(born, frame[date_column]):
+            if pd.isna(moment):
+                year = _number(raw)       # ô chỉ ghi năm
+                ages.append(today.year - int(year) if year is not None and 1900 <= year <= today.year else None)
+            else:
+                ages.append(today.year - moment.year - ((today.month, today.day) < (moment.month, moment.day)))
+    else:
+        for raw in frame[year_column]:
+            year = _number(raw)
+            ages.append(today.year - int(year) if year is not None and 1900 <= year <= today.year else None)
+    frame["Tuổi"] = pd.Series(ages, index=frame.index, dtype=object)
+    return frame
+
+
 # --- Huyết áp đo được (không bắt buộc) ------------------------------------------
 # Phần mềm KHÔNG dùng trị số này để xếp thứ tự; chỉ dùng để chỉ ra người có số đo cao cần đo lại.
 _SBP_COLUMNS = {"huyet ap tam thu", "ha tam thu", "tam thu", "sbp", "systolic"}
 _DBP_COLUMNS = {"huyet ap tam truong", "ha tam truong", "tam truong", "dbp", "diastolic"}
-_BP_COLUMNS = {"huyet ap do", "huyet ap do duoc", "chi so huyet ap", "so do huyet ap", "blood pressure", "bp"}
+_BP_COLUMNS = {"huyet ap do", "huyet ap do duoc", "chi so huyet ap", "so do huyet ap", "blood pressure", "bp",
+               "huyet ap", "ha"}
+_BP_PAIR = re.compile(r"^\s*(\d+(?:[.,]\d+)?)\s*/\s*(\d+(?:[.,]\d+)?)")
+BP_READING_COLUMN = "Chỉ số huyết áp"
+
+
+def _is_reading(value: Any) -> bool:
+    return isinstance(value, str) and _BP_PAIR.match(value) is not None
+
+
+def split_bp_column(frame: pd.DataFrame) -> pd.DataFrame:
+    """Cột tên "Huyết áp" mà ô ghi dạng 130/80 là SỐ ĐO: đổi tên để không bị đọc thành mục có/không tăng huyết áp."""
+    renames = {}
+    for column in frame.columns:
+        if resolve_column(column) == "hypertension":
+            values = frame[column].dropna()
+            if len(values) and sum(_is_reading(value) for value in values) > len(values) / 2:
+                renames[column] = BP_READING_COLUMN if BP_READING_COLUMN not in frame.columns else f"{column} (số đo)"
+    return frame.rename(columns=renames) if renames else frame
 BP_HIGH = (140, 90)   # mmHg; cùng mốc với định nghĩa tăng huyết áp trong nghiên cứu INTERSTROKE
 
 
@@ -347,9 +410,11 @@ def measured_bp(row: Mapping[str, Any]) -> tuple[float | None, float | None]:
             systolic = _pressure(value, 60, 300)
         elif name in _DBP_COLUMNS:
             diastolic = _pressure(value, 30, 200)
-        elif name in _BP_COLUMNS and isinstance(value, str) and "/" in value:
-            first, second = value.split("/", 1)
+        elif (name in _BP_COLUMNS or name.endswith("so do")) and _is_reading(value):
+            first, second = _BP_PAIR.match(value).groups()
             systolic, diastolic = _pressure(first, 60, 300), _pressure(second, 30, 200)
+            if systolic is None or diastolic is None:      # một nửa vô lý thì bỏ cả cặp, không giữ nửa còn lại
+                systolic = diastolic = None
     return systolic, diastolic
 
 
@@ -418,7 +483,7 @@ def score_frame(
         raise BatchError(
             f"Tệp có {len(frame)} dòng, vượt giới hạn {MAX_ROWS} dòng mỗi lần. Hãy tách thành nhiều tệp."
         )
-    frame = fill_bmi(frame.reset_index(drop=True))
+    frame = fill_bmi(fill_age(split_bp_column(frame.reset_index(drop=True))))
     mapping = match_columns(frame.columns)
     used = set(mapping.values())
     reserved = set(VI_HEADERS) | set(VI_HEADERS.values())   # chấm lại tệp kết quả cũ: thay cột kết quả

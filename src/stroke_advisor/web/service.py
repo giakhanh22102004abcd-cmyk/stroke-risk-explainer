@@ -86,7 +86,9 @@ def _text(value: Any) -> str:
 
 
 def _pick_column(columns: list[Any], names: set[str]) -> Any | None:
-    return next((column for column in columns if fold_text(column) in names), None)
+    """Cột đầu tiên khớp; "stt" chỉ dùng làm mã khi tệp không có cột mã nào khác."""
+    matches = [column for column in columns if fold_text(column) in names]
+    return next((column for column in matches if fold_text(column) != "stt"), matches[0] if matches else None)
 
 
 # --- Đợt khám -------------------------------------------------------------------

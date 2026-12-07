@@ -45,6 +45,7 @@ PUBLISHED_EVIDENCE = (
     },
 )
 SMALL_GROUP = 10
+MIN_SHARED_CODES = 0.5   # hai đợt được coi là cùng cơ sở khi chung ít nhất nửa số mã nhân viên
 SMALL_COMPARISON = 30   # dưới mức này, chênh lệch giữa hai đợt chủ yếu là ngẫu nhiên
 
 
@@ -200,9 +201,17 @@ def _evidence(engine: PredictionEngine) -> dict[str, Any]:
 
 def _previous(conn: sqlite3.Connection, campaign_id: int, current: dict[str, Any]) -> dict[str, Any] | None:
     """So với đợt khám liền trước (nếu có): tỷ lệ từng nhóm và từng vấn đề."""
-    row = conn.execute(
-        "SELECT id, name, exam_date FROM campaigns WHERE id < ? AND n_scored > 0 ORDER BY id DESC LIMIT 1", (campaign_id,)
-    ).fetchone()
+    codes = {r[0] for r in conn.execute("SELECT code FROM people WHERE campaign_id = ? AND code != ''", (campaign_id,))}
+    row = None
+    for candidate in conn.execute(
+            "SELECT id, name, exam_date FROM campaigns WHERE id < ? AND n_scored > 0 ORDER BY id DESC", (campaign_id,)):
+        if not codes:
+            row = candidate        # tệp không có cột mã: chỉ còn cách lấy đợt liền trước
+            break
+        other = {r[0] for r in conn.execute("SELECT code FROM people WHERE campaign_id = ? AND code != ''", (candidate["id"],))}
+        if len(codes & other) >= MIN_SHARED_CODES * min(len(codes), len(other) or 1):
+            row = candidate        # đợt gần nhất có phần lớn mã nhân viên trùng: cùng một cơ sở
+            break
     if row is None:
         return None
     people = _load(conn, row["id"])
