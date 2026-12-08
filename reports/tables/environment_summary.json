@@ -1,0 +1,139 @@
+{
+  "predictive_gain": {
+    "cv_delta_auc_pr": -0.0012256251977203648,
+    "cv_folds_better": 1,
+    "cv_folds": 5,
+    "test_delta_auc_pr": 0.0002460473204766722,
+    "test_delta_auc_pr_lower": -0.0024602282855027678,
+    "test_delta_auc_pr_upper": 0.0027541091965053864,
+    "test_delta_roc_auc": -1.0008331326583075e-05,
+    "test_delta_roc_auc_lower": -0.0007908322371756532,
+    "test_delta_roc_auc_upper": 0.000751649157714776,
+    "verdict": "no_detectable_change"
+  },
+  "odds_ratios": {
+    "pm25": {
+      "label": "Bụi mịn PM2.5",
+      "unit": "µg/m³",
+      "iqr": 1.3129997253417969,
+      "odds_ratio": 1.042434114544363,
+      "ci_lower": 1.0154283797293449,
+      "ci_upper": 1.0701580779685649,
+      "p_value": 0.0019138792902406606,
+      "replication_odds_ratio": 1.0696313877821269,
+      "replication_ci_lower": 1.0243207686472333,
+      "replication_ci_upper": 1.1169463128622164,
+      "replicated": true
+    },
+    "ozone": {
+      "label": "Ozone mặt đất",
+      "unit": "ppb",
+      "iqr": 4.46099853515625,
+      "odds_ratio": 1.0279068667938311,
+      "ci_lower": 0.9976823842689635,
+      "ci_upper": 1.0590469907676208,
+      "p_value": 0.07066585795473987,
+      "replication_odds_ratio": 0.9993961260188381,
+      "replication_ci_lower": 0.9398578343427908,
+      "replication_ci_upper": 1.0627060606457375,
+      "replicated": false
+    },
+    "no2": {
+      "label": "Khí NO2",
+      "unit": "ppb",
+      "iqr": 5.128000259399414,
+      "odds_ratio": 0.9558395450869533,
+      "ci_lower": 0.9114460692965084,
+      "ci_upper": 1.002395277931486,
+      "p_value": 0.06268755752929941,
+      "replication_odds_ratio": 0.9634772393806628,
+      "replication_ci_lower": 0.9006295474097326,
+      "replication_ci_upper": 1.0307105662637863,
+      "replicated": false
+    },
+    "unhealthy_days": {
+      "label": "Ngày không khí xấu",
+      "unit": "% số ngày",
+      "iqr": 3.2850000262260437,
+      "odds_ratio": 0.9986946383817203,
+      "ci_lower": 0.9923630872287469,
+      "ci_upper": 1.0050665865834338,
+      "p_value": 0.6872840990811405,
+      "replication_odds_ratio": 1.003070172612926,
+      "replication_ci_lower": 0.9788865899738587,
+      "replication_ci_upper": 1.0278512153410895,
+      "replicated": false
+    },
+    "temperature": {
+      "label": "Nhiệt độ trung bình năm",
+      "unit": "°C",
+      "iqr": 3.2259998321533203,
+      "odds_ratio": 1.0230517817957747,
+      "ci_lower": 1.0012511148926166,
+      "ci_upper": 1.0453271239031379,
+      "p_value": 0.03810036251767348,
+      "replication_odds_ratio": 1.0235349778060057,
+      "replication_ci_lower": 1.0006319979157197,
+      "replication_ci_upper": 1.0469621728812424,
+      "replicated": true
+    }
+  },
+  "model_response": {
+    "pm25": {
+      "label": "Bụi mịn PM2.5",
+      "unit": "µg/m³",
+      "low": 6.183000087738037,
+      "high": 9.015999794006348,
+      "risk_low": 0.037297617818838946,
+      "risk_high": 0.040472387200802026,
+      "ratio": 1.085119896862676
+    },
+    "ozone": {
+      "label": "Ozone mặt đất",
+      "unit": "ppb",
+      "low": 35.902000427246094,
+      "high": 45.0620002746582,
+      "risk_low": 0.03915747047700221,
+      "risk_high": 0.039105522856298335,
+      "ratio": 0.9986733662805317
+    },
+    "no2": {
+      "label": "Khí NO2",
+      "unit": "ppb",
+      "low": 5.247000217437744,
+      "high": 14.086000442504883,
+      "risk_low": 0.03924321394578658,
+      "risk_high": 0.039659724200552804,
+      "ratio": 1.0106135612475986
+    },
+    "unhealthy_days": {
+      "label": "Ngày không khí xấu",
+      "unit": "% số ngày",
+      "low": 0.27300000190734863,
+      "high": 7.208000183105469,
+      "risk_low": 0.03929027734904172,
+      "risk_high": 0.03958999548806976,
+      "ratio": 1.0076283029606905
+    },
+    "temperature": {
+      "label": "Nhiệt độ trung bình năm",
+      "unit": "°C",
+      "low": 9.37600040435791,
+      "high": 19.121000289916992,
+      "risk_low": 0.03833799439666712,
+      "risk_high": 0.04146542453641183,
+      "ratio": 1.081575215108712
+    },
+    "joint": {
+      "features": [
+        "pm25",
+        "no2",
+        "unhealthy_days"
+      ],
+      "risk_low": 0.03704656219201353,
+      "risk_high": 0.040908865280186314,
+      "ratio": 1.1042553710693679
+    }
+  },
+  "monotone": true
+}

@@ -9,16 +9,13 @@
 
 # Bí mật và dữ liệu chạy thật: không bao giờ vào image
 .env
-.streamlit/secrets.toml
 instance
 
 # Không cần khi chạy web
 .taste-skill
 data
 docs
-notebooks
 reports
 scripts
 tests
-app.py
 run.cmd

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ui.html" import flow, threshold_ruler, mini_ruler, rule %}
 {% block title %}{{ campaign['name'] }}{% endblock %}
 {% macro link(nhom, trang_thai, q, trang) -%}
 {%- set parts = [] -%}
@@ -10,6 +11,8 @@
 {%- endmacro %}
 {% block content %}
 {% set cid = campaign['id'] %}
+{% set t_screen = campaign['threshold_screening'] %}
+{% set t_high = campaign['threshold_high'] %}
 <div class="page-head">
   <div class="page-head__text">
     <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / {{ campaign['name'] }}</p>
@@ -20,37 +23,64 @@
     </p>
   </div>
   <div class="actions">
-    <a class="btn btn--secondary" href="/dot-kham/{{ cid }}/phan-tich">Phân tích đợt khám</a>
     <a class="btn btn--primary" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=moi-kham">Tải danh sách mời khám (Excel)</a>
+    <a class="btn btn--secondary" href="/dot-kham/{{ cid }}/kham">Danh sách khám cho bác sĩ</a>
+    <a class="btn btn--secondary" href="/dot-kham/{{ cid }}/phan-tich">Phân tích đợt khám</a>
     <a class="btn btn--secondary" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=tat-ca">Tải tất cả (Excel)</a>
     <a class="btn btn--quiet" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=csv&pham_vi=tat-ca" title="Tệp văn bản để nhập vào phần mềm nhân sự hoặc phần mềm y tế; số thập phân dùng dấu chấm">CSV cho phần mềm khác</a>
     {% if user['role'] == 'admin' %}<a class="btn btn--quiet" href="/dot-kham/{{ cid }}/xoa">Xoá đợt khám</a>{% endif %}
   </div>
 </div>
 
-<section class="kpis" aria-label="Tóm tắt đợt khám">
-  <div class="kpi"><span class="kpi__value">{{ counts['scored'] }}<span class="muted small"> / {{ counts['total'] }}</span></span><span class="kpi__label">người đã chấm / dòng trong tệp</span></div>
-  <div class="kpi kpi--high"><span class="kpi__value">{{ counts['flagged'] }}</span><span class="kpi__label">vượt ngưỡng sàng lọc: nên mời khám</span></div>
-  <div class="kpi"><span class="kpi__value">{{ counts['contacted'] }}<span class="muted small"> / {{ counts['flagged'] }}</span></span><span class="kpi__label">người vượt ngưỡng đã được liên hệ</span></div>
-  <div class="kpi"><span class="kpi__value">{{ counts['examined'] }}</span><span class="kpi__label">đã khám chuyên sâu</span></div>
-</section>
+{{ flow(3, cid=cid, screening=t_screen, high=t_high, progress=counts['contacted'] ~ ' / ' ~ counts['flagged'] ~ ' người vượt ngưỡng đã liên hệ') }}
 
-<section class="box" aria-labelledby="doc-ket-qua">
-  <div class="box__head"><h2 id="doc-ket-qua">Đọc kết quả</h2></div>
-  {% if counts['scored'] %}
-  <div class="bandbar" role="img" aria-label="{% for key, label, n in bands %}{{ label }} {{ n }} người{{ ', ' if not loop.last }}{% endfor %}">
-    {% for key, label, n in bands %}<span class="b-{{ key }}" style="width: {{ (n / counts['scored'] * 100)|round(2) }}%"></span>{% endfor %}
-  </div>
-  <div class="legend">
-    {% for key, label, n in bands %}<span><i class="b-{{ key }}"></i>{{ label }}: <strong>{{ n }}</strong> người ({{ pct(n / counts['scored'], 0) }})</span>{% endfor %}
-  </div>
-  {% endif %}
-  <p>Người <strong>vượt ngưỡng sàng lọc</strong> (nhóm Cao và Cần lưu ý, nguy cơ từ {{ pct(campaign['threshold_screening']) }}) đứng đầu bảng: mời những người này khám chuyên sâu trước, nhóm Cao trước nhất (từ {{ pct(campaign['threshold_high']) }}).</p>
-  <p class="small muted">{{ time_frame_note }} Kết quả dùng để xếp thứ tự mời khám, không phải chẩn đoán.</p>
-  {% if errors %}<p class="notice notice--warn">{{ errors }} dòng không chấm được vì thiếu hoặc sai thông tin. <a href="{{ link('errors', '', '', 1) }}">Xem các dòng lỗi</a>, sửa trong tệp gốc rồi {% if can_replace %}<a href="/dot-kham/{{ cid }}/thay-tep">thay bằng tệp đã sửa</a>{% else %}tải lên thành một đợt mới (đợt này đã có ghi nhận theo dõi nên không thay tệp){% endif %}.</p>{% endif %}
-  {% if duplicates %}<p class="notice notice--warn">{{ duplicates|length }} mã xuất hiện hơn một lần trong tệp ({{ duplicates[:5]|join(', ') }}{% if duplicates|length > 5 %}, ...{% endif %}). Nếu là dán trùng dòng, một người đang bị tính hai lần: tìm mã này ở ô tìm kiếm, xoá dòng thừa trong tệp gốc rồi tải lại.</p>{% endif %}
-  {% if counts['minors'] %}<p class="notice notice--warn">{{ counts['minors'] }} người dưới 18 tuổi trong danh sách. Danh sách người lao động thường không có người dưới 18 tuổi: <a href="{{ link('minors', '', '', 1) }}">xem những dòng này</a> và kiểm tra lại cột tuổi trong tệp.</p>{% endif %}
-</section>
+<dl class="facts" aria-label="Tóm tắt đợt khám">
+  <div><dt>người đã chấm / dòng trong tệp</dt><dd>{{ counts['scored'] }}<small> / {{ counts['total'] }}</small></dd></div>
+  <div class="is-high"><dt>vượt ngưỡng sàng lọc: nên mời khám</dt><dd>{{ counts['flagged'] }}</dd></div>
+  <div><dt>người vượt ngưỡng đã được liên hệ</dt><dd>{{ counts['contacted'] }}<small> / {{ counts['flagged'] }}</small></dd></div>
+  <div><dt>đã khám chuyên sâu</dt><dd>{{ counts['examined'] }}</dd></div>
+</dl>
+
+<div class="cols">
+  <section class="box" aria-labelledby="doc-ket-qua">
+    <div class="box__head"><h2 id="doc-ket-qua">Đọc kết quả</h2></div>
+    {% if counts['scored'] %}
+    <div>
+      {% if histogram %}
+      <div class="dist" aria-hidden="true">
+        {% for bar in histogram %}{% if bar['n'] %}<span class="dist__bar b-{{ bar['band'] }}" style="left: calc({{ bar['left'] }}% + 1px); width: calc({{ bar['width'] }}% - 2px); height: max(3px, {{ bar['height'] * 0.78 }}%)"><span>{{ bar['n'] }}</span></span>{% endif %}{% endfor %}
+      </div>
+      {% endif %}
+      {{ threshold_ruler(t_screen, t_high, counts=counts, label='Phân bố của đợt khám trên thước ngưỡng: ' ~ counts['low'] ~ ' người nhóm Thấp, ' ~ counts['moderate'] ~ ' người nhóm Cần lưu ý, ' ~ counts['high'] ~ ' người nhóm Cao') }}
+    </div>
+    <p class="small muted">Mỗi cột là số người có con số rơi vào khoảng đó của thước. Hai vạch đứng là hai ngưỡng đặt trước; thước chia ba đoạn rộng cố định để so với ngưỡng, không phải trục tỉ lệ đều.</p>
+    {% endif %}
+    {% call rule() %}Người <strong>vượt ngưỡng sàng lọc</strong> (nhóm Cao và Cần lưu ý, con số từ {{ pct(t_screen) }}) đứng đầu bảng: mời những người này khám chuyên sâu trước, nhóm Cao trước nhất (từ {{ pct(t_high) }}).{% endcall %}
+    <p class="small muted">{{ score_meaning }}</p>
+    <p class="small muted">{{ data_origin }} {{ time_frame_note }} <a href="/tieu-chi#nguong">Hai ngưỡng được đặt như thế nào</a>.</p>
+    {% if errors %}<p class="notice notice--warn">{{ errors }} dòng không chấm được vì thiếu hoặc sai thông tin. <a href="{{ link('errors', '', '', 1) }}">Xem các dòng lỗi</a>, sửa trong tệp gốc rồi {% if can_replace %}<a href="/dot-kham/{{ cid }}/thay-tep">thay bằng tệp đã sửa</a>{% else %}tải lên thành một đợt mới (đợt này đã có ghi nhận theo dõi nên không thay tệp){% endif %}.</p>{% endif %}
+    {% if duplicates %}<p class="notice notice--warn">{{ duplicates|length }} mã xuất hiện hơn một lần trong tệp ({{ duplicates[:5]|join(', ') }}{% if duplicates|length > 5 %}, ...{% endif %}). Nếu là dán trùng dòng, một người đang bị tính hai lần: tìm mã này ở ô tìm kiếm, xoá dòng thừa trong tệp gốc rồi tải lại.</p>{% endif %}
+  </section>
+
+  <section class="box" id="moi-truong" aria-labelledby="moi-truong-h">
+    <div class="box__head"><h2 id="moi-truong-h">Môi trường sống khai cho cả đợt</h2></div>
+    {% if environment %}
+    <dl class="dl">
+      {% for item in environment %}
+      <dt>{{ item['label'] }}{% if item['context'] %} <span class="small muted">(bối cảnh)</span>{% endif %}</dt>
+      <dd>{{ item['value_text'] }} <span class="small muted">· phần mềm đã học trong khoảng {{ item['range_text'] }}</span>{% if item['outside'] %} <strong>Ngoài khoảng này: kết quả kém tin cậy hơn.</strong>{% endif %}</dd>
+      {% endfor %}
+    </dl>
+    <p class="small muted">Số khai ở đây dùng cho những dòng không có số đo riêng trong tệp. Ozone và nhiệt độ là thông tin bối cảnh: không được nêu là lý do hay việc cần làm.</p>
+    {% else %}
+    <p class="muted">Đợt này không khai số đo môi trường chung. Dòng nào trong tệp không có số đo riêng thì phần mềm dùng mức ở giữa của dữ liệu đã học (các vùng đô thị Hoa Kỳ).{% if can_replace %} Muốn khai, hãy <a href="/dot-kham/{{ cid }}/thay-tep">chấm lại đợt khám</a>.{% endif %}</p>
+    {% endif %}
+    {% if notices %}
+    <h3>Ghi chú khi đọc tệp</h3>
+    <ul class="notices">{% for notice in notices %}<li>{{ notice }}</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+</div>
 
 <section class="box box--flush" aria-labelledby="ds-nguoi">
   <h2 class="sr-only" id="ds-nguoi">Danh sách người trong đợt khám</h2>
@@ -60,7 +90,6 @@
       {% if counts['advise'] %}{% set groups = groups + [('advise', 'Nên tư vấn', counts['advise'])] %}{% endif %}
       {% if counts['bp_unrecorded'] %}{% set groups = groups + [('bp', 'Cần đo lại huyết áp', counts['bp_unrecorded'])] %}{% endif %}
       {% if errors %}{% set groups = groups + [('errors', 'Lỗi', errors)] %}{% endif %}
-      {% if counts['minors'] %}{% set groups = groups + [('minors', 'Dưới 18 tuổi', counts['minors'])] %}{% endif %}
       {% for key, label, n in groups %}
       <a href="{{ link(key, filter.status, filter.query, 1) }}" {% if filter.group == key %}aria-current="true"{% endif %}>{{ label }} {{ n }}</a>
       {% endfor %}
@@ -95,7 +124,7 @@
       <table class="table table--people">
         <thead><tr>
           <th class="col-check"><input type="checkbox" data-check-all aria-label="Chọn tất cả người trên trang này"></th>
-          <th class="col-num">Thứ tự</th><th>Người</th><th>Giới, tuổi</th><th class="col-num">Nguy cơ</th><th>Nhóm</th><th>Yếu tố đẩy lên nhiều nhất</th><th>Trạng thái</th>
+          <th class="col-num">Thứ tự</th><th>Người</th><th>Giới, tuổi</th><th class="col-num">Con số</th><th>Nhóm</th><th>Yếu tố đẩy lên nhiều nhất</th><th>Trạng thái</th>
         </tr></thead>
         <tbody>
           {% for item in people %}
@@ -105,7 +134,7 @@
             <td class="col-num">{{ item['rank'] }}</td>
             <td><a class="rowlink" href="/nguoi/{{ item['id'] }}">{{ item['label'] }}</a>{% if item['code'] and item['name'] %}<div class="small muted">{{ item['code'] }}</div>{% endif %}</td>
             <td class="nowrap">{{ item['gender_text'] }}, {{ item['age_text'] }}</td>
-            <td class="col-num"><strong>{{ item['risk_text'] }}</strong></td>
+            <td class="col-num"><span class="riskcell"><strong>{{ item['risk_text'] }}</strong>{{ mini_ruler(item['risk_share'], t_screen, t_high, item['band']) }}</span></td>
             <td><span class="chip chip--{{ item['band'] }}">{{ item['band_label'] }}</span></td>
             <td class="why">{{ item['first_increase'] or 'Không có yếu tố nổi bật' }}{% if item['action_states'] %}<div class="small muted">Cần xử lý: {{ item['action_states'] }}</div>{% endif %}</td>
             <td><span class="status status--{{ item['status'] }}">{{ item['status_label'] }}</span>{% if item['follow_note'] %}<div class="small muted">{{ item['follow_note'][:60] }}</div>{% endif %}</td>
@@ -116,7 +145,7 @@
             <td class="col-num">—</td>
             <td><a class="rowlink" href="/nguoi/{{ item['id'] }}">{{ item['label'] }}</a><div class="small muted">Dòng {{ item['row_no'] }} trong tệp</div></td>
             <td colspan="4" class="why">{{ item['row_note'] }}</td>
-            <td><span class="chip chip--error">{{ 'Thiếu BMI' if item['row_note'].startswith('Thiếu BMI') else 'Lỗi' }}</span></td>
+            <td><span class="chip chip--error">Lỗi</span></td>
           </tr>
           {% endif %}
           {% endfor %}

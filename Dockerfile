@@ -1,6 +1,6 @@
 # Web doanh nghiệp của Stroke Risk Explainer (FastAPI + uvicorn), một máy chủ, dữ liệu trong một tệp SQLite.
 #
-# Trước khi build cần có mô hình: models/prediction_engine.joblib (tạo bằng: .\run pipeline).
+# Mô hình đã huấn luyện (models/prediction_engine.joblib) nằm sẵn trong kho mã; huấn luyện lại bằng: run pipeline.
 #   docker compose up -d --build
 #   docker compose run --rm web python -m stroke_advisor.web create-admin --username quantri --full-name "Quản trị"
 FROM python:3.11-slim

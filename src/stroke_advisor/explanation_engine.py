@@ -24,6 +24,7 @@ from .preprocessing import encoded_feature_groups
 from .schema import (
     FEATURE_NAMES,
     FEATURES,
+    NUMERIC_FEATURES,
     ORDINAL_CATEGORICAL_INDICES,
     ORDINAL_CATEGORICAL_NAMES,
     format_value,
@@ -130,7 +131,8 @@ class ExplanationEngine:
         self._clf = engine.pipeline.named_steps["clf"]
         self._groups = np.array(encoded_feature_groups(self._preprocess))
         self._background = engine.background.reset_index(drop=True)
-        self._bmi_fill = float(self._background["bmi"].median())
+        # LIME và Anchor không nhận giá trị thiếu: điền trung vị của hồ sơ nền cho các biến số được phép bỏ trống.
+        self._fills = {name: float(self._background[name].median()) for name in NUMERIC_FEATURES}
         self._tree_explainer = None
         self._permutation_explainer = None
         self._lime = None
@@ -232,11 +234,11 @@ class ExplanationEngine:
 
     # --- LIME ----------------------------------------------------------------
     def _ordinal_background(self) -> np.ndarray:
-        """Dữ liệu nền dạng số cho LIME/Anchor (BMI thiếu được điền trung vị)."""
-        return to_ordinal(self._background.fillna({"bmi": self._bmi_fill}))
+        """Dữ liệu nền dạng số cho LIME/Anchor (giá trị thiếu được điền trung vị)."""
+        return to_ordinal(self._background.fillna(self._fills))
 
     def _ordinal_instance(self, instance: Mapping[str, Any]) -> np.ndarray:
-        frame = profiles_to_frame(instance).fillna({"bmi": self._bmi_fill})
+        frame = profiles_to_frame(instance).fillna(self._fills)
         return to_ordinal(frame)[0]
 
     def lime(self, instance: Mapping[str, Any], num_features: int = 6) -> pd.DataFrame:

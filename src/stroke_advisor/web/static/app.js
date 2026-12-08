@@ -51,24 +51,50 @@
     });
   });
 
-  // Chấm một người: đổi đơn vị đường huyết thì đổi gợi ý khoảng giá trị.
-  var unit = document.querySelectorAll('input[name="glucose_unit"]');
-  var hint = document.querySelector('[data-glucose-hint]');
-  if (unit.length && hint) {
-    var update = function () {
-      var mmol = document.querySelector('input[name="glucose_unit"]:checked');
-      hint.textContent = mmol && mmol.value === 'mmol' ? hint.getAttribute('data-mmol') : hint.getAttribute('data-mg');
-    };
-    unit.forEach(function (input) { input.addEventListener('change', update); });
-    update();
-  }
-
   // Tải tệp lên: hiện tên tệp đã chọn; nút "Dùng 50 hồ sơ mẫu" bỏ yêu cầu chọn tệp.
   var file = document.querySelector('input[type="file"][data-file]');
   var fileName = document.querySelector('[data-file-name]');
   if (file && fileName) {
     file.addEventListener('change', function () {
-      fileName.textContent = file.files && file.files.length ? file.files[0].name : '';
+      var count = file.files ? file.files.length : 0;
+      fileName.textContent = count > 1 ? count + ' tệp đã chọn' : count ? file.files[0].name : '';
+    });
+  }
+
+  // Biểu mẫu chạy lâu (đọc tệp, chấm cả danh sách): báo đang làm và chặn bấm lần hai.
+  document.querySelectorAll('form[data-busy]').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      var button = event.submitter || form.querySelector('button[type="submit"]');
+      if (!button || button.getAttribute('aria-busy') === 'true') return;
+      var text = button.getAttribute('data-busy-text');
+      button.setAttribute('aria-busy', 'true');
+      if (text) button.textContent = text;
+      // Tắt nút sau khi trình duyệt đã gom dữ liệu biểu mẫu, để giá trị của nút không bị mất.
+      setTimeout(function () { button.disabled = true; }, 0);
+    });
+  });
+  // Quay lại bằng nút Back: trả nút về trạng thái bấm được.
+  window.addEventListener('pageshow', function () {
+    document.querySelectorAll('form[data-busy] button[aria-busy="true"]').forEach(function (button) {
+      button.removeAttribute('aria-busy');
+      button.disabled = false;
+    });
+  });
+
+  // Phiếu khám của bác sĩ: phím 1, 2, 3 chọn nhanh kết quả khi con trỏ không nằm trong ô chữ.
+  var exam = document.querySelector('form[data-exam]');
+  if (exam) {
+    var outcomes = Array.prototype.slice.call(exam.querySelectorAll('input[name="outcome"]'));
+    document.addEventListener('keydown', function (event) {
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
+      var target = event.target || {};
+      var tag = (target.tagName || '').toLowerCase();
+      if (tag === 'textarea' || tag === 'select' || (tag === 'input' && target.type !== 'radio')) return;
+      var index = ['1', '2', '3'].indexOf(event.key);
+      if (index < 0 || !outcomes[index]) return;
+      outcomes[index].checked = true;
+      outcomes[index].focus();
+      event.preventDefault();
     });
   }
 

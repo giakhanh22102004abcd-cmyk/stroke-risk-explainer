@@ -1,11 +1,24 @@
 {
   "strategy": "none",
   "label": "Giữ nguyên phân bố",
-  "best_auc_pr_strategy": "class_weight",
-  "auc_pr_cutoff": 0.1840412414527603,
-  "shortlist": [
-    "none",
-    "class_weight"
-  ],
-  "reference_model": "LightGBM"
+  "best_auc_pr_strategy": "none",
+  "best_auc_pr": 0.1453057032779116,
+  "baseline_auc_pr": 0.1453057032779116,
+  "gap_to_baseline": 0.0,
+  "tolerance_one_fold_sd": 0.008786726883329397,
+  "within_tolerance": true,
+  "rule": "AUC-PR trung bình cao nhất; nếu không hơn 'Giữ nguyên phân bố' quá một độ lệch chuẩn giữa các fold thì chọn 'Giữ nguyên phân bố'",
+  "reference_model": "LightGBM",
+  "training_strategy": "none",
+  "agrees_with_training": true,
+  "sample": {
+    "fast": false,
+    "rows": 200000,
+    "development_rows": 647463,
+    "strokes": 7197,
+    "prevalence": 0.035985,
+    "areas": 145,
+    "folds": 5,
+    "seed": 42
+  }
 }

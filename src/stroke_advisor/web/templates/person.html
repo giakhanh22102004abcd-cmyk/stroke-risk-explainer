@@ -1,83 +1,164 @@
 {% extends "base.html" %}
+{% from "_fields.html" import profile_fields %}
+{% from "_ui.html" import flow, threshold_ruler, rule %}
 {% block title %}{{ person['label'] }}{% endblock %}
-{% macro factor_list(text, kind) -%}
-<ul class="factors factors--{{ kind }}">
-  {% for part in text.split('; ') if part %}
-  {% set pieces = part.rsplit(': ', 1) %}
-  <li><span>{{ pieces[0] }}</span></li>
-  {% endfor %}
-</ul>
-{%- endmacro %}
 {% block content %}
+{% set t_screen = campaign['threshold_screening'] %}
+{% set t_high = campaign['threshold_high'] %}
 <div class="page-head">
   <div class="page-head__text">
     <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / <a href="/dot-kham/{{ campaign['id'] }}">{{ campaign['name'] }}</a> / {{ person['label'] }}</p>
     <h1>{{ person['label'] }}</h1>
-    <p class="small muted">{% if person['code'] %}Mã {{ person['code'] }} · {% endif %}Dòng {{ person['row_no'] }} trong tệp {{ campaign['source_name'] }}</p>
+    <p class="small muted">{% if person['code'] %}Mã {{ person['code'] }} · {% endif %}Dòng {{ person['row_no'] }} trong tệp {{ campaign['source_name'] }}{% if person['ok'] and person['rank'] %} · Thứ tự mời khám: {{ person['rank'] }}{% endif %}</p>
   </div>
-  {% if person['ok'] %}
-  <div class="actions"><a class="btn btn--secondary" href="/nguoi/{{ person['id'] }}/bao-cao" target="_blank" rel="noopener">Mở báo cáo in được</a></div>
+  {% if person['ok'] and not person['legacy'] %}
+  <div class="actions"><a class="btn btn--secondary" href="/kham/{{ person['id'] }}">Mở phiếu khám</a><a class="btn btn--secondary" href="/nguoi/{{ person['id'] }}/bao-cao" target="_blank" rel="noopener">Mở báo cáo in được</a></div>
   {% endif %}
 </div>
+
+{{ flow(4, cid=campaign['id'], screening=t_screen, high=t_high) }}
 
 {% if not person['ok'] %}
 <p class="notice notice--error" role="alert"><strong>Dòng này không chấm được.</strong> {{ person['row_note'] }} Sửa trong tệp gốc rồi <a href="/dot-kham/{{ campaign['id'] }}/thay-tep">thay tệp của đợt khám</a>.</p>
 <section class="box" aria-labelledby="gia-tri">
   <h2 id="gia-tri">Giá trị đọc được trong tệp</h2>
-  <dl class="dl">{% for key, value in person['profile'].items() %}<dt><code>{{ key }}</code></dt><dd>{{ value if value not in (none, '') else 'trống' }}</dd>{% endfor %}</dl>
+  {% for group in groups %}
+  <h3>{{ group['title'] }}</h3>
+  <dl class="dl">{% for row in group['rows'] %}<dt>{{ row['label'] }}</dt><dd>{{ row['value_text'] or 'trống' }}</dd>{% endfor %}</dl>
+  {% endfor %}
+  {% if person['extra'] %}
+  <h3>Các cột khác trong tệp</h3>
+  <dl class="dl">{% for key, value in person['extra'].items() %}<dt>{{ key }}</dt><dd>{{ value or '—' }}</dd>{% endfor %}</dl>
+  {% endif %}
 </section>
 {% else %}
-{% if person['row_note'] %}<p class="notice{% if 'dưới 18' in person['row_note'] %} notice--warn{% endif %}">Khi đọc tệp: {{ person['row_note'] }}</p>{% endif %}
-<div class="cols">
+{% if person['row_note'] %}<p class="notice notice--warn">Khi đọc tệp: {{ person['row_note'] }}</p>{% endif %}
+{% if person['legacy'] %}<p class="notice notice--warn">Đợt khám này được chấm bằng phiên bản cũ của phần mềm (ít thông tin hơn). Vẫn xem được kết quả đã lưu; muốn có lời giải thích, phần thử thay đổi và báo cáo in được, hãy <a href="/dot-kham/{{ campaign['id'] }}/thay-tep">chấm lại bằng tệp theo mẫu mới</a>.</p>{% endif %}
+<div class="cols cols--aside">
   <div class="stack">
     <section class="box" aria-labelledby="ket-qua">
       <div class="box__head"><h2 id="ket-qua">Kết quả</h2><span class="chip chip--{{ person['band'] }}">Nhóm {{ person['band_label'] }}</span></div>
-      <div class="stack-sm">
+      <div class="result">
         <span class="result-number">{{ person['risk_text'] }}</span>
-        <p class="muted">Nguy cơ đột quỵ ước tính. Cao hơn {{ person['percentile']|int }}% hồ sơ mẫu của phần mềm.
-        {% if person['flagged'] %}<strong>Vượt ngưỡng sàng lọc</strong> ({{ pct(campaign['threshold_screening']) }}).{% else %}Dưới ngưỡng sàng lọc ({{ pct(campaign['threshold_screening']) }}).{% endif %}</p>
+        <p class="muted">Cao hơn {{ person['percentile']|int }}% hồ sơ mẫu của phần mềm.
+        {% if person['flagged'] %}<strong>Vượt ngưỡng sàng lọc</strong> ({{ pct(t_screen) }}).{% else %}Dưới ngưỡng sàng lọc ({{ pct(t_screen) }}).{% endif %}</p>
       </div>
+      {{ threshold_ruler(t_screen, t_high, risk=person['risk_share'], band=person['band'], label='Con số ' ~ person['risk_text'] ~ ', nhóm ' ~ person['band_label'] ~ '; ngưỡng sàng lọc ' ~ pct(t_screen) ~ ', ngưỡng nhóm Cao ' ~ pct(t_high)) }}
       <p class="notice{% if person['band'] == 'high' %} notice--error{% elif person['band'] == 'moderate' %} notice--warn{% endif %}">
         {% if person['band'] == 'high' %}Gợi ý: mời khám chuyên sâu trước nhất trong đợt này.
         {% elif person['band'] == 'moderate' %}Gợi ý: mời khám chuyên sâu trong đợt này.
-        {% else %}Gợi ý: chưa ưu tiên mời khám chuyên sâu trong đợt này{% if person['actions'] %}; vẫn cần xử lý các yếu tố bên dưới theo khuyến cáo{% endif %}.{% endif %}
+        {% else %}Gợi ý: chưa ưu tiên mời khám chuyên sâu trong đợt này{% if actions %}; vẫn cần xử lý các yếu tố bên dưới theo khuyến cáo{% endif %}.{% endif %}
       </p>
       {% if young_note %}<p class="notice notice--warn">{{ young_note }}</p>{% endif %}
+      {% for note in notes %}<p class="notice notice--warn">{{ note }}</p>{% endfor %}
       {% if person['bp_text'] %}<p class="notice{% if person['bp_high'] %} notice--warn{% endif %}">Huyết áp đo được: <strong>{{ person['bp_text'] }}</strong>.{% if person['bp_unrecorded'] %} Số đo từ 140/90 nhưng tệp ghi không tăng huyết áp: nên đo lại vào một ngày khác, nếu vẫn cao thì đi khám.{% elif person['bp_high'] %} Số đo từ 140/90: nên được bác sĩ xem lại việc điều trị.{% endif %} Trị số này chưa được dùng để xếp thứ tự.</p>{% endif %}
-      <p class="small muted">{{ time_frame_note }} Con số dùng để xếp thứ tự mời khám, không phải chẩn đoán.</p>
+      <p class="small muted">{{ score_meaning }}</p>
+      <p class="small muted">{{ data_origin }} {{ time_frame_note }}</p>
     </section>
 
+    {% if explained %}
+    <section class="box" aria-labelledby="yeu-to">
+      <div class="box__head"><h2 id="yeu-to">Vì sao ra con số này</h2></div>
+      {% call rule() %}Xếp từ yếu tố ảnh hưởng nhiều nhất. Chỉ nêu yếu tố đúng với hiểu biết y khoa; ozone và nhiệt độ là thông tin bối cảnh nên không được nêu.{% endcall %}
+      {% if reasons_up or reasons_down %}
+      <div class="cols cols--even">
+        <div class="stack-sm">
+          <h3>Đẩy con số lên</h3>
+          {% if reasons_up %}<ul class="factors factors--up">{% for item in reasons_up %}<li><span>{{ item['label'] }} ({{ item['value_text'] }})</span></li>{% endfor %}</ul>
+          {% else %}<p class="small muted">Không có yếu tố nổi bật.</p>{% endif %}
+        </div>
+        <div class="stack-sm">
+          <h3>Kéo con số xuống</h3>
+          {% if reasons_down %}<ul class="factors factors--down">{% for item in reasons_down %}<li><span>{{ item['label'] }} ({{ item['value_text'] }})</span></li>{% endfor %}</ul>
+          {% else %}<p class="small muted">Không có yếu tố nổi bật.</p>{% endif %}
+        </div>
+      </div>
+      {% else %}<p class="muted">Không có yếu tố nổi bật để nêu.</p>{% endif %}
+    </section>
+    {% endif %}
+
     <section class="box" aria-labelledby="xu-ly">
-      <h2 id="xu-ly">Nên xử lý theo khuyến cáo</h2>
-      {% if person['actions'] %}
-      <ul class="sources">{% for _, state, advice in person['actions'] %}<li><strong>{{ state }}:</strong> {{ advice }}</li>{% endfor %}</ul>
-      <p class="small muted">Áp dụng ở mọi nhóm nguy cơ, kể cả nhóm Thấp. Mốc đường huyết theo ADA, mốc BMI theo WHO.</p>
+      <div class="box__head"><h2 id="xu-ly">Nên xử lý theo khuyến cáo</h2></div>
+      {% if actions %}
+      <ul class="todo">{% for _, state, advice in actions %}<li><strong>{{ state }}:</strong> {{ advice }}</li>{% endfor %}</ul>
+      <p class="small muted">Áp dụng ở mọi nhóm, kể cả nhóm Thấp. Các việc này lấy từ khuyến cáo y khoa theo hồ sơ của người này, không phụ thuộc vào con số của phần mềm.</p>
       {% else %}
-      <p class="muted">Trong 10 thông tin, không có yếu tố kiểm soát được nào cần xử lý thêm (huyết áp, bệnh tim, hút thuốc, đường huyết, BMI).</p>
+      <p class="muted">Trong hồ sơ không có yếu tố nào cần xử lý thêm theo khuyến cáo.</p>
       {% endif %}
     </section>
 
-    <section class="box" aria-labelledby="yeu-to">
-      <h2 id="yeu-to">Vì sao ra con số này</h2>
-      <p class="small muted">Xếp từ yếu tố ảnh hưởng nhiều nhất. Chỉ nêu yếu tố đúng với hiểu biết y khoa; hôn nhân, công việc, nơi ở không được nêu.</p>
-      {% if person['top_increase'] %}<h3>Đẩy nguy cơ lên</h3>{{ factor_list(person['top_increase'], 'up') }}{% endif %}
-      {% if person['top_decrease'] %}<h3>Kéo nguy cơ xuống</h3>{{ factor_list(person['top_decrease'], 'down') }}{% endif %}
-      {% if not person['top_increase'] and not person['top_decrease'] %}<p class="muted">Không có yếu tố nổi bật để nêu.</p>{% endif %}
-    </section>
-
     <section class="box" aria-labelledby="dau-vao">
-      <h2 id="dau-vao">10 thông tin đầu vào</h2>
-      <dl class="dl">{% for label, value in values %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+      <div class="box__head"><h2 id="dau-vao">Thông tin đầu vào</h2></div>
+      {% for group in groups %}
+      <div class="table-wrap">
+        <table class="table table--factors{% if group['environment'] %} table--environment{% endif %}">
+          <caption>{{ group['title'] }}</caption>
+          <thead><tr><th>Thông tin</th><th>Giá trị</th>{% if explained %}<th>Tác động lên con số</th><th>Đối chiếu khuyến cáo</th>{% endif %}</tr></thead>
+          <tbody>
+            {% for row in group['rows'] %}
+            <tr{% if row['context'] %} class="is-context"{% endif %}>
+              <td>{{ row['label'] }}{% if row['context'] %} <span class="small muted">(bối cảnh)</span>{% endif %}</td>
+              <td>{{ row['value_text'] or '—' }}</td>
+              {% if explained %}
+              <td class="dir-{{ row['direction'] }}">{{ row['direction_label'] }}{% if row['direction'] and row['direction'] != 'neutral' %} ({{ row['contribution_text'] }} điểm phần trăm){% endif %}</td>
+              <td class="small">{{ row['check_label'] }}</td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if group['environment'] %}<p class="small muted">Số đo môi trường lấy từ tệp hoặc từ phần khai chung của đợt khám. Ozone và nhiệt độ là thông tin bối cảnh của nơi sống: phần mềm có dùng khi tính, nhưng không nêu là lý do hay việc cần làm.</p>{% endif %}
+      {% endfor %}
       {% if person['extra'] %}
       <h3>Các cột khác trong tệp</h3>
       <dl class="dl">{% for key, value in person['extra'].items() %}<dt>{{ key }}</dt><dd>{{ value or '—' }}</dd>{% endfor %}</dl>
       {% endif %}
     </section>
+
+    {% if explained %}
+    <section class="box" id="thu-thay-doi" aria-labelledby="thu-thay-doi-h">
+      <div class="box__head"><h2 id="thu-thay-doi-h">Thử thay đổi</h2></div>
+      <p class="small muted">Đổi một vài mục rồi bấm tính để xem con số của một hồ sơ giống hệt nhưng khác ở các mục đó. Không có gì được lưu.</p>
+      {% if what_if %}
+      {% if what_if['error'] %}
+      <p class="notice notice--error" role="alert">{{ what_if['error'] }}</p>
+      {% else %}
+      <div class="what-if stack" aria-live="polite">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Mục đã đổi</th><th>Hiện tại</th><th>Giả định</th></tr></thead>
+            <tbody>{% for change in what_if['changes'] %}<tr><td>{{ change['label'] }}</td><td>{{ change['before'] }}</td><td>{{ change['after'] }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+        {% if what_if['after'] is defined %}
+        {{ threshold_ruler(t_screen, t_high, risk=what_if['after'], band=what_if['band_after_key'], before=what_if['before'], label='Con số hiện tại ' ~ what_if['before_text'] ~ ', con số giả định ' ~ what_if['after_text']) }}
+        <p class="small muted">Chấm rỗng là con số hiện tại, chấm đặc là con số của hồ sơ giả định.</p>
+        {% endif %}
+        <p>Con số: <strong>{{ what_if['before_text'] }}</strong> thành <strong>{{ what_if['after_text'] }}</strong>
+          {% if what_if['direction'] == 'same' %}(gần như không đổi){% else %}({{ 'tăng' if what_if['direction'] == 'increase' else 'giảm' }}, chênh {{ what_if['delta_text'] }} điểm phần trăm){% endif %}.
+          Nhóm: {{ what_if['band_before'] }}{% if what_if['band_changed'] %} thành <strong>{{ what_if['band_after'] }}</strong>{% else %} (không đổi){% endif %}.</p>
+        {% for caution in what_if['cautions'] %}
+        <p class="notice notice--warn" data-caution="{{ caution['kind'] }}">{{ caution['text'] }}</p>
+        {% endfor %}
+        <p class="small muted">Đây là phép so sánh giữa hai hồ sơ theo dữ liệu phần mềm đã học, không phải cam kết rằng thay đổi một yếu tố sẽ làm con số của chính người này đổi đúng như vậy.</p>
+      </div>
+      {% endif %}
+      {% endif %}
+      <form class="form" method="get" action="/nguoi/{{ person['id'] }}#thu-thay-doi">
+        {{ profile_fields(field_groups, what_if_form, what_if_prefix, ()) }}
+        <div class="actions">
+          <button class="btn btn--secondary" type="submit">Tính với thay đổi này</button>
+          {% if what_if %}<a class="btn btn--quiet" href="/nguoi/{{ person['id'] }}#thu-thay-doi">Về hồ sơ hiện tại</a>{% endif %}
+        </div>
+      </form>
+    </section>
+    {% endif %}
   </div>
 
-  <aside class="stack">
+  <aside class="stack sticky">
     <section class="box" aria-labelledby="theo-doi">
-      <h2 id="theo-doi">Theo dõi mời khám</h2>
+      <div class="box__head"><h2 id="theo-doi">Theo dõi mời khám</h2></div>
       <form class="form" method="post" action="/nguoi/{{ person['id'] }}">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <fieldset>
@@ -108,10 +189,11 @@
     <section class="box box--soft" aria-labelledby="nhom-y-nghia">
       <h2 id="nhom-y-nghia">Ba nhóm nghĩa là gì</h2>
       <dl class="dl">
-        <dt><span class="chip chip--high">Cao</span></dt><dd>Từ {{ pct(campaign['threshold_high']) }}: mời khám trước nhất.</dd>
-        <dt><span class="chip chip--moderate">Cần lưu ý</span></dt><dd>Từ {{ pct(campaign['threshold_screening']) }} đến dưới {{ pct(campaign['threshold_high']) }}: mời trong đợt.</dd>
-        <dt><span class="chip chip--low">Thấp</span></dt><dd>Dưới {{ pct(campaign['threshold_screening']) }}: chưa ưu tiên mời trong đợt này; vẫn xử lý các yếu tố theo khuyến cáo.</dd>
+        <dt><span class="chip chip--high">Cao</span></dt><dd>Từ {{ pct(t_high) }}: mời khám trước nhất.</dd>
+        <dt><span class="chip chip--moderate">Cần lưu ý</span></dt><dd>Từ {{ pct(t_screen) }} đến dưới {{ pct(t_high) }}: mời trong đợt.</dd>
+        <dt><span class="chip chip--low">Thấp</span></dt><dd>Dưới {{ pct(t_screen) }}: chưa ưu tiên mời trong đợt này; vẫn xử lý các yếu tố theo khuyến cáo.</dd>
       </dl>
+      <p class="small"><a href="/tieu-chi#nguong">Hai ngưỡng được đặt như thế nào</a></p>
     </section>
   </aside>
 </div>

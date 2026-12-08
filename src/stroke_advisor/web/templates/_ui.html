@@ -1,0 +1,69 @@
+{# Thành phần dùng chung của các trang ứng dụng. Đây là macro, không phải một trang.
+
+   flow(current, through, cid, screening, high, progress)
+     Thanh quy trình 5 bước. Bước từ ``current`` tới ``through`` là bước đang làm; các bước trước đó đã xong.
+     ``cid`` là mã đợt khám (có thì bước 3-5 thành liên kết); ``screening``/``high`` là hai ngưỡng của đợt;
+     ``progress`` là câu tiến độ thay cho tiêu chí của bước 5.
+
+   threshold_ruler(screening, high, risk, band, before, counts, label)
+     Thước ngưỡng: ba đoạn Thấp / Cần lưu ý / Cao rộng cố định, hai vạch là hai ngưỡng. ``risk`` (và ``band``)
+     đặt một chấm cho một người; ``before`` thêm chấm rỗng cho con số trước khi thử thay đổi; ``counts`` ghi số
+     người của từng nhóm.
+
+   mini_ruler(risk, screening, high, band)   bản nhỏ cho một dòng của bảng (trang trí, con số đã ở cột bên cạnh).
+   rule()                                   dòng "Tiêu chí" của một bước; nội dung đặt trong khối call. #}
+
+{% macro flow(current, through=none, cid=none, screening=none, high=none, progress='') %}
+{% set last = through if through else current %}
+{% set invite = 'Mời từ ' ~ pct(screening) ~ ', nhóm Cao từ ' ~ pct(high) if screening and high else 'Theo hai ngưỡng đặt trước' %}
+{% set steps = [
+  ('Chuẩn bị tệp', 'Có cột Tuổi và Giới tính', '/dot-kham/moi#cot'),
+  ('Tạo đợt khám', 'Khai môi trường của địa bàn', '/dot-kham/moi'),
+  ('Xếp ưu tiên', invite, '/dot-kham/' ~ cid if cid else ''),
+  ('Giải thích từng người', 'Lý do khớp khuyến cáo y khoa', '/dot-kham/' ~ cid ~ '?nhom=flagged' if cid else ''),
+  ('Theo dõi và báo cáo', progress or 'Liên hệ đủ người vượt ngưỡng', '/dot-kham/' ~ cid ~ '/phan-tich' if cid else ''),
+] %}
+<nav class="flow" aria-label="Quy trình một đợt khám">
+  <ol>
+    {% for title, criterion, href in steps %}
+    {% set n = loop.index %}
+    {% set here = current <= n <= last %}
+    <li class="{{ 'is-current' if here else 'is-done' if n < current else '' }}"{% if here %} aria-current="step"{% endif %}>
+      {% if href and not here %}<a class="flow__step" href="{{ href }}">{% else %}<span class="flow__step">{% endif %}
+        <span class="flow__n">{{ n }}</span>
+        <span class="flow__t">{{ title }}{% if n < current %}<span class="sr-only"> (đã xong)</span>{% endif %}</span>
+        <span class="flow__c">{{ criterion }}</span>
+      {% if href and not here %}</a>{% else %}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+{% endmacro %}
+
+{% macro threshold_ruler(screening, high, risk=none, band='', before=none, counts=none, label='') %}
+<div class="ruler" role="img" aria-label="{{ label or 'Thước ngưỡng: ngưỡng sàng lọc ' ~ pct(screening) ~ ', ngưỡng nhóm Cao ' ~ pct(high) }}">
+  <div class="ruler__zones" aria-hidden="true">
+    <span class="z-low">Thấp{% if counts %} <b>{{ counts['low'] }}</b>{% endif %}</span>
+    <span class="z-moderate">Cần lưu ý{% if counts %} <b>{{ counts['moderate'] }}</b>{% endif %}</span>
+    <span class="z-high">Cao{% if counts %} <b>{{ counts['high'] }}</b>{% endif %}</span>
+  </div>
+  <div class="ruler__track">
+    <span class="ruler__tick" style="left: {{ ruler_screening }}%"></span>
+    <span class="ruler__tick" style="left: {{ ruler_high }}%"></span>
+    {% if before is not none %}<span class="ruler__pin ruler__pin--ghost" style="left: {{ ruler(before, screening, high) }}%"></span>{% endif %}
+    {% if risk is not none %}<span class="ruler__pin ruler__pin--{{ band }}" style="left: {{ ruler(risk, screening, high) }}%"></span>{% endif %}
+  </div>
+  <div class="ruler__scale" aria-hidden="true">
+    <span class="at-start">0%</span>
+    <span style="left: {{ ruler_screening }}%"><b>{{ pct(screening) }}</b><i>ngưỡng sàng lọc</i></span>
+    <span style="left: {{ ruler_high }}%"><b>{{ pct(high) }}</b><i>ngưỡng nhóm Cao</i></span>
+    <span class="at-end">từ 50%</span>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro mini_ruler(risk, screening, high, band) -%}
+<span class="ruler ruler--mini" aria-hidden="true"><span class="ruler__track"><span class="ruler__tick" style="left: {{ ruler_screening }}%"></span><span class="ruler__tick" style="left: {{ ruler_high }}%"></span><span class="ruler__pin ruler__pin--{{ band }}" style="left: {{ ruler(risk, screening, high) }}%"></span></span></span>
+{%- endmacro %}
+
+{% macro rule() %}<p class="rule"><b>Tiêu chí</b><span>{{ caller() }}</span></p>{% endmacro %}

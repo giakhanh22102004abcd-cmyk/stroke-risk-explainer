@@ -1,0 +1,34 @@
+{
+  "2019": {
+    "raw": 210771,
+    "stroke_answered": 210097,
+    "core_complete": 204449,
+    "with_pm25": 197285,
+    "strokes": 8068,
+    "mmsa": 136
+  },
+  "2021": {
+    "raw": 227792,
+    "stroke_answered": 227061,
+    "core_complete": 220800,
+    "with_pm25": 209181,
+    "strokes": 7515,
+    "mmsa": 126
+  },
+  "2023": {
+    "raw": 229226,
+    "stroke_answered": 228511,
+    "core_complete": 222214,
+    "with_pm25": 213677,
+    "strokes": 8146,
+    "mmsa": 128
+  },
+  "2025": {
+    "raw": 169221,
+    "stroke_answered": 168671,
+    "core_complete": 162637,
+    "with_pm25": 156361,
+    "strokes": 6396,
+    "mmsa": 103
+  }
+}

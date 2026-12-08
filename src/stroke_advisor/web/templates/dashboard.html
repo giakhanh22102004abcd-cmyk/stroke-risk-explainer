@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ui.html" import flow %}
 {% block title %}Đợt khám{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -10,33 +11,33 @@
 </div>
 
 {% if not campaigns %}
+{{ flow(1, 2) }}
 <section class="box box--flush" aria-labelledby="bat-dau">
-  <div class="box" style="border:0">
+  <div class="box__head">
     <h2 id="bat-dau">Bắt đầu bằng một tệp danh sách</h2>
-    <p class="muted">Chưa có đợt khám nào. Tải tệp sau khám định kỳ lên, hoặc xem thử với 50 hồ sơ mẫu trước.</p>
+  </div>
+  <div class="box__body">
+    <p class="muted">Chưa có đợt khám nào. Một đợt khám đi qua năm bước ở thanh phía trên; mỗi bước ghi rõ tiêu chí của nó. Tải tệp sau khám định kỳ lên, hoặc xem thử với 50 hồ sơ mẫu trước.</p>
   </div>
   <div class="io">
-    <div><b>Đầu vào</b><span>Tệp CSV hoặc Excel, mỗi dòng một người, 10 thông tin có sẵn sau khám định kỳ.</span></div>
-    <div><b>Đầu ra</b><span>Nguy cơ của từng người, nhóm Cao, Cần lưu ý, Thấp và các yếu tố đóng góp.</span></div>
+    <div><b>Đầu vào</b><span>Tệp CSV hoặc Excel, mỗi dòng một người, theo tệp mẫu; tuổi và giới tính không thể thiếu. Thêm số đo không khí của địa bàn nếu có.</span></div>
+    <div><b>Đầu ra</b><span>Con số của từng người, nhóm Cao, Cần lưu ý, Thấp và các yếu tố đóng góp.</span></div>
     <div><b>Dùng để</b><span>Lập danh sách mời khám chuyên sâu, ghi trạng thái từng người đến khi khám xong.</span></div>
   </div>
-  <div class="box" style="border:0">
+  <div class="box__body">
     <div class="actions">
       <a class="btn btn--primary" href="/dot-kham/moi">Tải danh sách mới</a>
-      <form method="post" action="/dot-kham/moi"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="demo" value="1"><button class="btn btn--secondary" type="submit">Dùng thử 50 hồ sơ mẫu</button></form>
+      <form method="post" action="/dot-kham/moi" data-busy><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="demo" value="1"><button class="btn btn--secondary" type="submit" data-busy-text="Đang chấm 50 hồ sơ">Dùng thử 50 hồ sơ mẫu</button></form>
+      <a class="btn btn--quiet" href="/tieu-chi">Xem tiêu chí và bằng chứng</a>
     </div>
   </div>
 </section>
 {% else %}
-<section class="kpis" aria-label="Tổng hợp mọi đợt khám">
-  <div class="kpi"><span class="kpi__value">{{ totals['scored'] }}</span><span class="kpi__label">người đã chấm</span></div>
-  <div class="kpi kpi--high"><span class="kpi__value">{{ totals['flagged'] }}</span><span class="kpi__label">vượt ngưỡng sàng lọc</span></div>
-  <div class="kpi"><span class="kpi__value">{{ totals['contacted'] }}<span class="muted small"> / {{ totals['flagged'] }}</span></span><span class="kpi__label">người vượt ngưỡng đã được liên hệ</span></div>
-  <div class="kpi"><span class="kpi__value">{{ totals['examined'] }}</span><span class="kpi__label">đã khám chuyên sâu</span></div>
-</section>
-
 <section class="box box--flush" aria-labelledby="ds-dot">
-  <div class="box" style="border:0;padding-bottom:0"><h2 id="ds-dot">Các đợt khám</h2></div>
+  <div class="box__head">
+    <h2 id="ds-dot">Các đợt khám</h2>
+    <p class="small muted">Trong mọi đợt: {{ totals['contacted'] }} / {{ totals['flagged'] }} người vượt ngưỡng đã được liên hệ.</p>
+  </div>
   <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Đợt khám</th><th>Ngày khám</th><th class="col-num">Đã chấm</th><th class="col-num">Cao</th><th class="col-num">Cần lưu ý</th><th class="col-num">Vượt ngưỡng</th><th>Tiến độ mời khám</th><th class="col-num">Đã khám</th></tr></thead>
@@ -58,8 +59,16 @@
         </tr>
         {% endfor %}
       </tbody>
+      {% if campaigns|length > 1 %}
+      <tfoot><tr>
+        <td colspan="2">Tất cả {{ campaigns|length }} đợt</td>
+        <td class="col-num">{{ totals['scored'] }}</td><td class="col-num">{{ totals['high'] }}</td><td class="col-num">{{ totals['moderate'] }}</td>
+        <td class="col-num">{{ totals['flagged'] }}</td><td>{{ totals['contacted'] }} / {{ totals['flagged'] }} đã liên hệ</td><td class="col-num">{{ totals['examined'] }}</td>
+      </tr></tfoot>
+      {% endif %}
     </table>
   </div>
 </section>
+<p class="small muted">{{ score_meaning }} {{ data_origin }} <a href="/tieu-chi">Tiêu chí của từng bước và bằng chứng kèm theo</a>.</p>
 {% endif %}
 {% endblock %}

@@ -1,20 +1,31 @@
-feature,feature_label,category,category_label,count,strokes,stroke_rate_percent
-gender,Giới tính,Female,Nữ,2994,141,4.71
-gender,Giới tính,Male,Nam,2115,108,5.11
-hypertension,Tăng huyết áp,0,Không,4611,183,3.97
-hypertension,Tăng huyết áp,1,Có,498,66,13.25
-heart_disease,Bệnh tim,0,Không,4833,202,4.18
-heart_disease,Bệnh tim,1,Có,276,47,17.03
-ever_married,Tình trạng hôn nhân,No,Chưa từng kết hôn,1756,29,1.65
-ever_married,Tình trạng hôn nhân,Yes,Đã từng kết hôn,3353,220,6.56
-work_type,Loại công việc,Private,Khu vực tư nhân,2924,149,5.1
-work_type,Loại công việc,Self-employed,Tự kinh doanh,819,65,7.94
-work_type,Loại công việc,Govt_job,Cơ quan nhà nước,657,33,5.02
-work_type,Loại công việc,children,Trẻ em,687,2,0.29
-work_type,Loại công việc,Never_worked,Chưa từng đi làm,22,0,0.0
-Residence_type,Nơi cư trú,Rural,Nông thôn,2513,114,4.54
-Residence_type,Nơi cư trú,Urban,Thành thị,2596,135,5.2
-smoking_status,Hút thuốc,never smoked,Chưa bao giờ hút,1892,90,4.76
-smoking_status,Hút thuốc,formerly smoked,Đã bỏ thuốc,884,70,7.92
-smoking_status,Hút thuốc,smokes,Đang hút,789,42,5.32
-smoking_status,Hút thuốc,Unknown,Không rõ,1544,47,3.04
+feature,feature_label,category,category_label,count,share_percent,strokes,stroke_rate_percent
+gender,Giới tính,Female,Nữ,345835,53.41,12800,3.7
+gender,Giới tính,Male,Nam,301628,46.59,10929,3.62
+hypertension,Tăng huyết áp,0,Không,403114,62.26,6741,1.67
+hypertension,Tăng huyết áp,1,Có,244349,37.74,16988,6.95
+high_cholesterol,Mỡ máu cao,no,Không,355168,54.86,8840,2.49
+high_cholesterol,Mỡ máu cao,yes,Có,222800,34.41,13450,6.04
+high_cholesterol,Mỡ máu cao,Unknown,Không rõ,69495,10.73,1439,2.07
+diabetes,Đái tháo đường,no,Không,552921,85.4,15590,2.82
+diabetes,Đái tháo đường,prediabetes,Tiền đái tháo đường,14418,2.23,792,5.49
+diabetes,Đái tháo đường,yes,Có,80124,12.38,7347,9.17
+heart_attack,Từng nhồi máu cơ tim,0,Không,618099,95.46,18121,2.93
+heart_attack,Từng nhồi máu cơ tim,1,Có,29364,4.54,5608,19.1
+coronary_disease,Bệnh mạch vành,0,Không,616186,95.17,18806,3.05
+coronary_disease,Bệnh mạch vành,1,Có,31277,4.83,4923,15.74
+kidney_disease,Bệnh thận mạn,0,Không,622543,96.15,20637,3.31
+kidney_disease,Bệnh thận mạn,1,Có,24920,3.85,3092,12.41
+copd,Bệnh phổi tắc nghẽn mạn tính,0,Không,603765,93.25,19131,3.17
+copd,Bệnh phổi tắc nghẽn mạn tính,1,Có,43698,6.75,4598,10.52
+depression,Rối loạn trầm cảm,0,Không,520971,80.46,16805,3.23
+depression,Rối loạn trầm cảm,1,Có,126492,19.54,6924,5.47
+smoking_status,Hút thuốc,never smoked,Chưa bao giờ hút,380073,58.7,10464,2.75
+smoking_status,Hút thuốc,formerly smoked,Đã bỏ thuốc,163443,25.24,8302,5.08
+smoking_status,Hút thuốc,smokes,Đang hút,68707,10.61,3788,5.51
+smoking_status,Hút thuốc,Unknown,Không rõ,35240,5.44,1175,3.33
+heavy_drinking,Uống rượu bia nhiều,no,Không,562002,86.8,21197,3.77
+heavy_drinking,Uống rượu bia nhiều,yes,Có,35511,5.48,864,2.43
+heavy_drinking,Uống rượu bia nhiều,Unknown,Không rõ,49950,7.71,1668,3.34
+physical_activity,Vận động thể lực,no,Không,146840,22.68,9151,6.23
+physical_activity,Vận động thể lực,yes,Có,488578,75.46,14134,2.89
+physical_activity,Vận động thể lực,Unknown,Không rõ,12045,1.86,444,3.69

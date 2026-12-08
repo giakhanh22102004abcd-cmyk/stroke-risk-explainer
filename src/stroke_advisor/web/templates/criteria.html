@@ -1,0 +1,349 @@
+{% extends "base.html" %}
+{% from "_ui.html" import threshold_ruler, rule %}
+{% block title %}Tiêu chí và bằng chứng{% endblock %}
+{% macro threshold_table(rows) %}
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Ngưỡng</th><th class="col-num">Mức con số</th><th class="col-num">Số hồ sơ</th><th class="col-num">Được mời</th><th class="col-num">Người từng đột quỵ</th><th class="col-num">Tìm ra</th><th class="col-num">Bỏ sót</th><th class="col-num">Tỉ lệ từng đột quỵ trong số được mời</th><th class="col-num">Số người mời để tìm ra 1 người</th></tr></thead>
+    <tbody>
+      {% for row in rows if row %}
+      <tr>
+        <td>{{ row['label'] }}</td>
+        <td class="col-num">từ {{ row['threshold_text'] }}</td>
+        <td class="col-num">{{ row['n_text'] }}</td>
+        <td class="col-num">{{ row['flagged_text'] }} ({{ row['flagged_share_text'] }})</td>
+        <td class="col-num">{{ row['strokes_text'] }}</td>
+        <td class="col-num">{{ row['caught_text'] }} ({{ row['recall_text'] }}; khoảng tin cậy 95%: {{ row['recall_ci_text'] }})</td>
+        <td class="col-num">{{ row['missed_text'] }}</td>
+        <td class="col-num">{{ row['precision_text'] }}</td>
+        <td class="col-num">{{ row['per_stroke_text'] or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+{% block content %}
+{% set t_screen = thresholds['screening'] %}
+{% set t_high = thresholds['high'] %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Tiêu chí và bằng chứng</h1>
+    <p class="muted">Mỗi bước của một đợt khám có một tiêu chí viết sẵn. Trang này ghi các tiêu chí đó và những con số kiểm định đứng sau chúng; mọi số lấy từ kết quả kiểm định đi kèm phần mềm.</p>
+  </div>
+</div>
+
+<nav aria-label="Các phần của trang">
+  <ul class="toc">
+    <li><a href="#cac-buoc">Năm bước và tiêu chí</a></li>
+    <li><a href="#nguong">Hai ngưỡng</a></li>
+    {% if ev['external'] or ev['bands'] %}<li><a href="#kiem-dinh">Kiểm định{% if ev['test_year'] %} năm {{ ev['test_year'] }}{% endif %}</a></li>{% endif %}
+    {% if ev['baselines'] %}<li><a href="#so-voi-tuoi">So với xếp theo tuổi</a></li>{% endif %}
+    {% if ev['environment'] %}<li><a href="#moi-truong">Yếu tố môi trường</a></li>{% endif %}
+    {% if ev['comparison'] or ev['selection'] %}<li><a href="#mo-hinh">So sánh mô hình và luật chọn</a></li>{% endif %}
+    <li><a href="#gioi-han">Giới hạn và nguồn</a></li>
+  </ul>
+</nav>
+
+<section class="box box--flush" id="cac-buoc" aria-labelledby="cac-buoc-h">
+  <div class="box__head"><h2 id="cac-buoc-h">Năm bước và tiêu chí của từng bước</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th class="col-num">Bước</th><th>Việc làm</th><th>Tiêu chí</th><th>Khi không đạt</th></tr></thead>
+      <tbody>
+        <tr><td class="col-num">1</td><td><strong>Chuẩn bị tệp</strong><div class="small muted">Điền danh sách sau khám định kỳ theo tệp mẫu, mỗi người một dòng.</div></td>
+          <td>Có cột Tuổi và Giới tính; tối đa {{ vi_number(max_rows, 0) }} dòng và 20 MB. Tuổi từ 18.</td>
+          <td>Tệp thiếu một trong hai cột thì không được nhận. Dòng thiếu tuổi hoặc giới tính bị đánh dấu lỗi kèm lý do; các dòng khác vẫn được chấm.</td></tr>
+        <tr><td class="col-num">2</td><td><strong>Tạo đợt khám</strong><div class="small muted">Tải tệp lên, khai số đo không khí của địa bàn một lần cho cả đợt.</div></td>
+          <td>Số đo môi trường nằm trong khoảng phần mềm đã học:
+            {% for feature in environment_fields %}{{ feature.label }} {{ '%g'|format(feature.train_min) }} đến {{ '%g'|format(feature.train_max) }} {{ feature.unit }}{{ '; ' if not loop.last else '.' }}{% endfor %}</td>
+          <td>Số đo ngoài khoảng vẫn được chấm, kèm cảnh báo là kết quả kém tin cậy hơn. Ô để trống dùng mức ở giữa của dữ liệu đã học.</td></tr>
+        <tr><td class="col-num">3</td><td><strong>Xếp ưu tiên</strong><div class="small muted">Cả danh sách xếp theo con số, cao nhất ở đầu.</div></td>
+          <td>Mời khám chuyên sâu khi con số từ <strong>{{ pct(t_screen) }}</strong> (ngưỡng sàng lọc). Nhóm Cao, mời trước nhất, từ <strong>{{ pct(t_high) }}</strong>.</td>
+          <td>Dưới ngưỡng: chưa ưu tiên mời trong đợt này. Ai có từ 2 yếu tố cá nhân cần xử lý (bệnh nền, lối sống, BMI) thì vào nhóm Nên tư vấn; số đo không khí của địa bàn không tính vào số này.</td></tr>
+        <tr><td class="col-num">4</td><td><strong>Giải thích từng người</strong><div class="small muted">Mỗi người có danh sách yếu tố đẩy con số lên, kéo xuống.</div></td>
+          <td>Một yếu tố chỉ được nêu là lý do khi chiều tác động của nó khớp với khuyến cáo y khoa và giá trị không bị bỏ trống.</td>
+          <td>Yếu tố không khớp vẫn hiện trong bảng thông tin đầu vào nhưng không được nêu là lý do. Ozone và nhiệt độ luôn chỉ là bối cảnh.</td></tr>
+        <tr><td class="col-num">5</td><td><strong>Theo dõi và báo cáo</strong><div class="small muted">Ghi trạng thái từng người, xuất danh sách, xem phân tích.</div></td>
+          <td>Mọi người vượt ngưỡng đã được liên hệ; người đã khám có kết quả ghi lại để đối chiếu nhóm Cao với nhóm Thấp.</td>
+          <td>Trang đợt khám và trang Phân tích chỉ ra ai chưa được liên hệ và việc nên làm tiếp.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box__foot stack-sm">
+    <p class="small muted">{{ ev['meaning'] }}</p>
+    <p class="small muted">{{ ev['origin'] }} {{ ev['time_frame'] }}</p>
+  </div>
+</section>
+
+<section class="box" id="nguong" aria-labelledby="nguong-h">
+  <div class="box__head"><h2 id="nguong-h">Hai ngưỡng được đặt như thế nào</h2></div>
+  {{ threshold_ruler(t_screen, t_high) }}
+  {% call rule() %}Hai ngưỡng được ấn định trên dữ liệu để học, trước khi mở dữ liệu kiểm định{% if ev['test_year'] %} năm {{ ev['test_year'] }}{% endif %}{% if ev['target_recall_text'] %}: ngưỡng sàng lọc là mức con số tìm ra khoảng {{ ev['target_recall_text'] }} số người từng đột quỵ, ngưỡng nhóm Cao là mức tìm ra khoảng một nửa{% endif %}. Sau đó không chỉnh lại.{% endcall %}
+  {% if ev['screening'] or ev['high'] %}
+  <h3>Hiệu quả tại hai ngưỡng{% if ev['test_year'] %}, trên dữ liệu năm {{ ev['test_year'] }}{% endif %}</h3>
+  <p class="small muted">Dữ liệu năm này phần mềm chưa từng thấy khi học.</p>
+  {{ threshold_table([ev['screening'], ev['high']]) }}
+  {% if ev['effect'] %}<p>{{ ev['effect'] }}</p>{% endif %}
+  {% endif %}
+  {% if ev['bands'] %}
+  <h3>Ba nhóm khi thử lại</h3>
+  <p class="small muted">Trên {{ ev['n_test'] }} hồ sơ thử lại, đã biết ai từng được chẩn đoán đột quỵ:</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Nhóm phần mềm xếp</th><th class="col-num">Số hồ sơ thử lại</th><th class="col-num">Phần của danh sách</th><th class="col-num">Từng được chẩn đoán đột quỵ</th><th class="col-num">Phần của số người từng đột quỵ</th><th>Cứ 100 người thì</th></tr></thead>
+      <tbody>
+        {% for band in ev['bands'] %}
+        <tr><td><span class="chip chip--{{ band['key'] }}">{{ band['label'] }}</span></td><td class="col-num">{{ vi_number(band['n'], 0) }}</td><td class="col-num">{{ band['share_of_people_text'] }}</td><td class="col-num">{{ vi_number(band['strokes'], 0) }}</td><td class="col-num">{{ band['share_of_strokes_text'] }}</td><td>khoảng {{ band['per_100'] }} người</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+
+{% if ev['external'] or ev['ages'] or ev['priority'] or ev['gains'] or ev['calibration'] %}
+<section class="box" id="kiem-dinh" aria-labelledby="kiem-dinh-h">
+  <div class="box__head"><h2 id="kiem-dinh-h">Thử lại trên dữ liệu phần mềm chưa từng thấy</h2></div>
+  {% if ev['external'] %}
+  <h3>Kiểm định ngoài theo thời gian{% if ev['test_year'] %}: năm {{ ev['test_year'] }}{% endif %}</h3>
+  <p class="small muted">Mô hình học từ các năm trước rồi được chấm một lần trên dữ liệu của năm sau đó.</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Chỉ số</th><th class="col-num">Giá trị</th><th class="col-num">Khoảng tin cậy 95%</th><th>Cách hiểu</th></tr></thead>
+      <tbody>
+        {% for row in ev['external'] %}
+        <tr><td>{{ row['label'] }}</td><td class="col-num">{{ row['estimate_text'] }}</td><td class="col-num">{{ row['ci_text'] }}</td><td class="small">{{ row['meaning'] }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if ev['priority'] or ev['gains'] %}
+  <h3>Mời theo thứ tự thì được gì</h3>
+  {% if ev['priority'] %}
+  <ul>
+    {% for item in ev['priority'] %}<li>Mời {{ item['share_text'] }} người có con số cao nhất thì tìm ra {{ item['captured_text'] }} số người từng đột quỵ, gấp {{ item['lift_text'] }} lần so với chọn ngẫu nhiên.</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if ev['gains'] %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th class="col-num">Mời đến hết phần này của danh sách</th><th class="col-num">Số hồ sơ trong phần</th><th class="col-num">Người từng đột quỵ trong phần</th><th class="col-num">Tỉ lệ trong phần</th><th class="col-num">Con số thấp nhất trong phần</th><th class="col-num">Cộng dồn: phần số người từng đột quỵ tìm ra</th><th class="col-num">Gấp mấy lần chọn ngẫu nhiên</th></tr></thead>
+      <tbody>
+        {% for row in ev['gains'] %}
+        <tr><td class="col-num">{{ row['share_text'] }}</td><td class="col-num">{{ row['n_text'] }}</td><td class="col-num">{{ row['strokes_text'] }}</td><td class="col-num">{{ row['rate_text'] }}</td><td class="col-num">{{ row['min_risk_text'] }}</td><td class="col-num">{{ row['captured_text'] }}</td><td class="col-num">{{ row['lift_text'] }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  {% if ev['ages'] %}
+  <h3>Theo tuổi khi thử lại</h3>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Nhóm tuổi</th><th class="col-num">Số hồ sơ</th><th class="col-num">Người từng đột quỵ</th><th class="col-num">Phần mềm tìm ra</th><th class="col-num">Phần được mời</th></tr></thead>
+      <tbody>
+        {% for group in ev['ages'] %}
+        <tr><td>{{ group['label'] }}</td><td class="col-num">{{ vi_number(group['n'], 0) }}</td><td class="col-num">{{ vi_number(group['strokes'], 0) }}</td><td class="col-num">{{ vi_number(group['caught'], 0) }}{% if group['caught_share_text'] %} ({{ group['caught_share_text'] }}){% endif %}</td><td class="col-num">{{ pct(group['flagged_share'], 0) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="notice notice--warn"><strong>Giới hạn cần biết:</strong> với người trẻ, nhóm Thấp không có nghĩa là an toàn; ai có triệu chứng phải đi khám ngay. Nhóm Nên tư vấn là để xử lý yếu tố nguy cơ theo khuyến cáo, không phải cách tìm thêm người bị sót.</p>
+  {% endif %}
+
+  {% if ev['calibration'] %}
+  <h3>Con số có khớp với thực tế không</h3>
+  <p class="small muted">So xác suất phần mềm ước tính với tỉ lệ người thật sự từng được chẩn đoán đột quỵ. Tỉ số gần 1 và độ dốc gần 1 là khớp; sai số càng nhỏ càng tốt.</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Dữ liệu</th><th class="col-num">Ước tính trung bình</th><th class="col-num">Tỉ lệ thật</th><th class="col-num">Tỉ số thật / ước tính</th><th class="col-num">Độ dốc</th><th class="col-num">Hệ số chặn</th><th class="col-num">Sai số hiệu chuẩn (ECE)</th></tr></thead>
+      <tbody>
+        {% for row in ev['calibration'] %}<tr><td>{{ row['label'] }}</td><td class="col-num">{{ row['predicted_text'] }}</td><td class="col-num">{{ row['observed_text'] }}</td><td class="col-num">{{ row['ratio_text'] }}</td><td class="col-num">{{ row['slope_text'] }}</td><td class="col-num">{{ row['intercept_text'] }}</td><td class="col-num">{{ row['ece_text'] }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if ev['baselines'] %}
+<section class="box" id="so-voi-tuoi" aria-labelledby="so-voi-tuoi-h">
+  <div class="box__head"><h2 id="so-voi-tuoi-h">So với cách xếp đơn giản hơn</h2></div>
+  <p class="muted">Cùng một dữ liệu kiểm định, cùng số người được mời: mỗi cách xếp tìm ra bao nhiêu người từng đột quỵ. Xếp theo tuổi là cách nhiều nơi đang làm.</p>
+  {% for block in ev['baselines'] %}
+  <h3>{{ block['population'] }}</h3>
+  <p class="small muted">{{ block['n_text'] }} hồ sơ, {{ block['strokes_text'] }} người từng đột quỵ; mỗi cách đều mời {{ block['invited_text'] }} người.</p>
+  <div class="versus">
+    {% for row in block['rows'] %}
+    <div class="versus__row{% if row['key'] == 'model' %} is-model{% endif %}">
+      <span>{{ row['label'] }}</span>
+      <span class="versus__bar" role="img" aria-label="Tìm ra {{ row['recall_text'] }} số người từng đột quỵ"><span style="width: {{ (row['share'] * 100)|round(1) }}%"></span></span>
+      <span class="num">{{ row['found_text'] }} người ({{ row['recall_text'] }})</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Cách xếp</th><th class="col-num">Tìm ra</th><th class="col-num">Ít hơn mô hình</th><th class="col-num">AUC-ROC</th><th class="col-num">AUC-PR</th></tr></thead>
+      <tbody>
+        {% for row in block['rows'] %}
+        <tr{% if row['key'] == 'model' %} class="is-chosen"{% endif %}><td>{{ row['label'] }}</td><td class="col-num">{{ row['found_text'] }} ({{ row['recall_text'] }})</td><td class="col-num">{{ row['behind_text'] ~ ' người' if row['behind_text'] else '—' }}</td><td class="col-num">{{ row['roc_auc_text'] }}</td><td class="col-num">{{ row['auc_pr_text'] }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if ev['environment'] %}
+{% set env = ev['environment'] %}
+<section class="box" id="moi-truong" aria-labelledby="moi-truong-h">
+  <div class="box__head"><h2 id="moi-truong-h">Yếu tố môi trường: dùng để làm gì và không dùng để làm gì</h2></div>
+  <h3>Có giúp xếp thứ tự chính xác hơn không</h3>
+  <p>{{ env['verdict'] }}{% if env['delta_text'] %} Chênh AUC-PR trên dữ liệu kiểm định khi thêm nhóm biến môi trường: {{ env['delta_text'] }} (khoảng tin cậy 95%: {{ env['delta_ci_text'] }}).{% endif %}</p>
+  <h3>Có liên hệ với đột quỵ không, và phần mềm phản ứng thế nào</h3>
+  <p class="small muted">Tỉ số chênh đã hiệu chỉnh theo tuổi, giới và bệnh nền, tính cho mỗi bước tăng bằng một khoảng tứ phân vị; lớn hơn 1 nghĩa là không khí xấu hơn đi kèm tỉ lệ từng đột quỵ cao hơn. Cột cuối là con số trung bình của phần mềm thay đổi bao nhiêu lần khi số đo đi từ mức thấp lên mức cao của dữ liệu.</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Số đo</th><th class="col-num">Một bước tăng</th><th class="col-num">Tỉ số chênh (khoảng tin cậy 95%)</th><th class="col-num">Lặp lại trên năm kiểm định</th><th>Vai trò trong phần mềm</th><th class="col-num">Con số của phần mềm đổi</th></tr></thead>
+      <tbody>
+        {% for row in env['rows'] %}
+        <tr{% if row['context'] %} class="is-context"{% endif %}>
+          <td>{{ row['label'] }}{% if row['context'] %} <span class="small muted">(bối cảnh)</span>{% endif %}</td>
+          <td class="col-num">{{ row['iqr_text'] }} {{ row['unit'] }}</td>
+          <td class="col-num">{% if row['clear'] %}<strong>{{ row['odds_text'] }}</strong>{% else %}{{ row['odds_text'] }}{% endif %} ({{ row['odds_ci_text'] }})</td>
+          <td class="col-num">{{ row['replication_text'] or '—' }}{% if row['replicated'] %} · lặp lại được{% endif %}</td>
+          <td class="small">{% if row['context'] %}Chỉ là bối cảnh: không nêu là lý do hay việc cần làm.{% elif row['constrained'] %}Ràng buộc: số đo xấu hơn thì con số không được giảm.{% else %}Dùng khi tính, không ràng buộc.{% endif %}</td>
+          <td class="col-num">{% if row['ratio_text'] %}×{{ row['ratio_text'] }}<div class="small muted">{{ row['range_text'] }}</div>{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% call rule() %}Số đo môi trường là thông tin về nơi sống, không phải về một cá nhân. Phần mềm dùng chúng như bối cảnh có bằng chứng dịch tễ; chúng không được dùng để hứa rằng dự đoán chính xác hơn.{% endcall %}
+</section>
+{% endif %}
+
+{% if ev['comparison'] or ev['selection'] or ev['cv'] %}
+<section class="box" id="mo-hinh" aria-labelledby="mo-hinh-h">
+  <div class="box__head"><h2 id="mo-hinh-h">{% if ev['comparison'] or ev['selection'] %}So sánh mô hình và luật chọn{% else %}Kiểm định chéo{% endif %}</h2></div>
+  {% if ev['selection'] %}
+  {% set sel = ev['selection'] %}
+  <p class="small muted">Luật chọn được ấn định trước khi xem kết quả:</p>
+  <ol>{% for line in sel['rule'] %}<li>{{ line }}</li>{% endfor %}</ol>
+  <p>Mô hình được chọn: <strong>{{ sel['chosen_label'] }}</strong>{% if sel['reason'] %} (lý do ghi lại khi chọn: {{ sel['reason'] }}){% endif %}.</p>
+  {% if sel['ladder'] %}
+  <h3>Bậc thang ràng buộc đơn điệu</h3>
+  <p class="small muted">Xét từ mức chặt nhất; mức đầu tiên kém mô hình cây tốt nhất không quá {{ sel['tolerance_text'] }} AUC-PR kiểm định chéo thì được chọn.</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Mức ràng buộc</th><th class="col-num">Số yếu tố bị ràng buộc</th><th class="col-num">Kém mô hình cây tốt nhất</th><th>Trong dung sai</th></tr></thead>
+      <tbody>
+        {% for step in sel['ladder'] %}
+        <tr{% if step['chosen'] %} class="is-chosen"{% endif %}><td>{{ step['label'] }}{% if step['chosen'] %} <strong>(được chọn)</strong>{% endif %}</td><td class="col-num">{{ step['features'] }}</td><td class="col-num">{{ step['gap_text'] }}</td><td>{{ 'Có' if step['within'] else 'Không' }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if sel['amendment'] %}<p class="small muted">{{ sel['amendment'] }}</p>{% endif %}
+  {% endif %}
+  {% set audit = ev['age_audit'] %}
+  {% if audit %}
+  <h3>Thêm {{ audit['step'] }} tuổi thì con số đi hướng nào</h3>
+  <p>Phép soi: lấy {{ audit['n_text'] }} hồ sơ{% if ev['test_year'] %} năm {{ ev['test_year'] }}{% endif %} (những hồ sơ mà thêm {{ audit['step'] }} tuổi vẫn không quá {{ audit['cap'] }}), giữ nguyên mọi mục khác và thêm {{ audit['step'] }} tuổi. <strong>{{ audit['fell_text'] }} hồ sơ ({{ audit['fell_share_text'] }})</strong> có con số giảm; <strong>{{ audit['band_down_text'] }} hồ sơ ({{ audit['band_down_share_text'] }})</strong> tụt xuống nhóm thấp hơn.</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Nhóm trước khi thêm tuổi</th><th class="col-num">Số hồ sơ</th><th class="col-num">Con số giảm</th><th class="col-num">Tụt nhóm</th></tr></thead>
+      <tbody>
+        {% for group in audit['groups'] %}
+        <tr><td>{{ group['label'] }}</td><td class="col-num">{{ group['n_text'] }}</td><td class="col-num">{{ group['fell_text'] }}{% if group['fell_share_text'] %} <span class="muted">({{ group['fell_share_text'] }})</span>{% endif %}</td><td class="col-num">{{ group['band_down_text'] }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if audit['fell'] %}
+  <p class="notice notice--warn"><strong>Giới hạn cần biết:</strong> ở hồ sơ có nhiều bệnh nền nặng, con số có thể không tăng theo tuổi (mức giảm trung vị {{ audit['median_drop_text'] }} điểm phần trăm, lớn nhất {{ audit['largest_drop_text'] }}). Lý do nằm ở dữ liệu khảo sát: người trẻ khai rất nhiều bệnh nền có tỉ lệ từng đột quỵ cao hơn người lớn tuổi khai như vậy. Việc ai thuộc nhóm nào gần như không đổi; thứ tự giữa những người cùng ở nhóm Cao thì có thể không theo tuổi. Không dùng con số để so tuổi này với tuổi khác của cùng một người.</p>
+  {% else %}
+  <p class="small muted">Mô hình được chọn bị ràng buộc không cho con số giảm khi tuổi tăng.</p>
+  {% endif %}
+  {% endif %}
+  {% if sel['refinement'] %}
+  <p>Sau khi chọn, riêng {{ sel['refinement']['model'] }} được tinh chỉnh thêm {{ sel['refinement']['trials'] }} phép thử: AUC-PR kiểm định chéo từ {{ sel['refinement']['before_text'] }} thành {{ sel['refinement']['after_text'] }}; {{ 'bộ tham số mới được nhận' if sel['refinement']['accepted'] else 'giữ bộ tham số vòng đầu vì không tốt hơn' }}.</p>
+  {% endif %}
+  {% if sel['challenger_label'] %}
+  <p>Đối chứng mạnh nhất: {{ sel['challenger_label'] }}{% if sel['challenger_delta_text'] %}, chênh AUC-PR so với mô hình được chọn {{ sel['challenger_delta_text'] }} (khoảng tin cậy 95%: {{ sel['challenger_ci_text'] }}){% endif %}.
+    {% if sel['headroom'] %}Mức chênh này đạt điều kiện đã định: ghi nhận là còn dư địa cho bản sau.{% else %}Mức chênh này chưa đạt điều kiện đã định nên không coi là còn dư địa.{% endif %}</p>
+  {% endif %}
+  {% endif %}
+  {% if ev['comparison'] %}
+  <h3>So sánh các mô hình</h3>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Mô hình</th><th>Họ</th><th class="col-num">AUC-PR kiểm định chéo</th><th class="col-num">AUC-ROC kiểm định chéo</th><th class="col-num">Brier kiểm định chéo</th><th class="col-num">AUC-PR kiểm định ngoài</th><th class="col-num">AUC-ROC kiểm định ngoài</th><th class="col-num">Brier kiểm định ngoài</th></tr></thead>
+      <tbody>
+        {% for row in ev['comparison'] %}
+        <tr{% if row['chosen'] %} class="is-chosen"{% endif %}><td>{{ row['model'] }}{% if row['chosen'] %} <strong>(đang dùng)</strong>{% endif %}</td><td>{{ row['family_label'] }}</td><td class="col-num">{{ row['cv_auc_pr_text'] }}</td><td class="col-num">{{ row['cv_roc_auc_text'] }}</td><td class="col-num">{{ row['cv_brier_text'] }}</td><td class="col-num">{{ row['test_auc_pr_text'] }}</td><td class="col-num">{{ row['test_roc_auc_text'] }}</td><td class="col-num">{{ row['test_brier_text'] }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if ev['cv'] %}
+  <h3>Kiểm định chéo theo vùng đô thị</h3>
+  <p class="small muted">Dữ liệu để học được chia {{ ev['cv']['n_folds'] or 'nhiều' }} phần theo vùng đô thị{% if ev['cv']['n_areas_text'] %} ({{ ev['cv']['n_areas_text'] }} vùng){% endif %}: mỗi lượt, mô hình học trên các vùng còn lại và được chấm trên những vùng nó chưa từng thấy.</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Chỉ số</th><th class="col-num">Trung bình các lượt</th><th class="col-num">Độ lệch chuẩn</th></tr></thead>
+      <tbody>
+        {% for row in ev['cv']['rows'] %}<tr><td>{{ row['label'] }}</td><td class="col-num">{{ row['mean_text'] }}</td><td class="col-num">{{ row['std_text'] }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if ev['cv']['folds'] %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th class="col-num">Lượt</th><th class="col-num">Số hồ sơ</th><th class="col-num">Người từng đột quỵ</th><th class="col-num">AUC-PR</th><th class="col-num">AUC-ROC</th><th class="col-num">Brier</th></tr></thead>
+      <tbody>
+        {% for fold in ev['cv']['folds'] %}<tr><td class="col-num">{{ fold['fold'] }}</td><td class="col-num">{{ fold['n_text'] }}</td><td class="col-num">{{ fold['strokes_text'] }}</td><td class="col-num">{{ fold['auc_pr_text'] }}</td><td class="col-num">{{ fold['roc_auc_text'] }}</td><td class="col-num">{{ fold['brier_text'] }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% if ev['cv']['at_screening'] %}{{ threshold_table([ev['cv']['at_screening']]) }}{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="box" id="gioi-han" aria-labelledby="gioi-han-h">
+  <div class="box__head"><h2 id="gioi-han-h">Giới hạn và nguồn</h2></div>
+  {% if ev['data'] %}
+  <h3>Dữ liệu</h3>
+  <dl class="dl">{% for label, text in ev['data'] %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}</dl>
+  {% endif %}
+  <h3>Từ nghiên cứu đã công bố</h3>
+  <div class="evidence">
+    {% for item in ev['published'] %}
+    <div>
+      <p><strong>{{ item['claim'] }}</strong></p>
+      <p>{{ item['meaning'] }}</p>
+      <p class="src">{{ item['caveat'] }} Nguồn: <a href="{{ item['url'] }}" target="_blank" rel="noopener noreferrer">{{ item['source'] }}</a>.</p>
+    </div>
+    {% endfor %}
+  </div>
+  <h3>Nguồn</h3>
+  {% for group, items in sources %}
+  <p class="small muted">{{ group }}</p>
+  <ul class="sources">
+    {% for name, url, note in items %}<li><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ name }}</a>: {{ note }}</li>{% endfor %}
+  </ul>
+  {% endfor %}
+  <p class="small muted">{{ ev['time_frame'] }} Các con số kiểm định lấy từ dữ liệu khảo sát của Hoa Kỳ, không phải của doanh nghiệp bạn; phần mềm không dự đoán số ca sẽ xảy ra trong danh sách này.</p>
+</section>
+{% endblock %}

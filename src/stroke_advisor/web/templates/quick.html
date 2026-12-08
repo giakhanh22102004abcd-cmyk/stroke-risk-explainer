@@ -1,94 +1,298 @@
 {% extends "base.html" %}
-{% block title %}Chấm một người{% endblock %}
+{% from "_fields.html" import profile_fields %}
+{% from "_ui.html" import threshold_ruler, rule %}
+{% from "_charts.html" import waterfall, domain_chips, peer_strip, age_curve, scenario_table, gap_table %}
+{% block title %}Phân tích hồ sơ{% endblock %}
+
+{% macro entry_form() %}
+<form class="form" method="post" action="/cham-nhanh">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {{ profile_fields(field_groups, form, '', required_fields) }}
+  <div class="field">
+    <label for="label">Tên hoặc mã ghi trên báo cáo</label>
+    <input id="label" name="label" type="text" maxlength="80" value="{{ form.get('label', '') }}" placeholder="Không bắt buộc">
+  </div>
+  <div class="actions">
+    <button class="btn btn--primary" type="submit" name="action" value="score">Phân tích hồ sơ</button>
+    <button class="btn btn--secondary" type="submit" name="action" value="report" formtarget="_blank">Mở báo cáo in được</button>
+  </div>
+</form>
+{% endmacro %}
+
+{# Ô tải ảnh bệnh án. Ảnh đi ra một dịch vụ ngoài nên phải có ô xác nhận; không có khoá riêng của ứng dụng thì ô này tắt. #}
+{% macro photo_form() %}
+{% if photo_error %}<p class="notice notice--error" role="alert">{{ photo_error }}</p>{% endif %}
+{% if reader['ready'] %}
+<form class="form" method="post" action="/cham-nhanh/anh" enctype="multipart/form-data" data-busy>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="field">
+    <label for="anh">Ảnh bệnh án</label>
+    <div class="dropzone">
+      <input id="anh" name="anh" type="file" accept="image/jpeg,image/png,image/webp" multiple required data-file aria-describedby="anh-hint">
+      <span class="field__hint" id="anh-hint">Chụp bằng điện thoại hoặc chọn ảnh có sẵn: JPEG, PNG hoặc WebP, tối đa {{ reader['max_images'] }} trang của cùng một bệnh án, mỗi ảnh {{ reader['max_mb'] }} MB. Chụp thẳng, đủ sáng, lấy trọn trang.</span>
+      <span class="small" data-file-name></span>
+    </div>
+  </div>
+  <label class="check"><input type="checkbox" name="consent" value="1" required><span>Tôi được phép gửi ảnh bệnh án này tới dịch vụ đọc ảnh bên ngoài (Anthropic API). Phần mềm không lưu ảnh.</span></label>
+  <div class="actions">
+    <button class="btn btn--primary" type="submit" data-busy-text="Đang đọc ảnh, khoảng nửa phút">Đọc ảnh và phân tích</button>
+  </div>
+  <p class="small muted">{{ reader['message'] }} Nếu quy định của cơ sở yêu cầu, hãy che họ tên và số định danh trước khi chụp: phần mềm chỉ cần tuổi, giới tính, tiền sử, chẩn đoán và chỉ số.</p>
+</form>
+{% else %}
+<p class="notice notice--warn">{{ reader['message'] }}</p>
+<p class="small muted">Trong lúc đó, hãy nhập thông tin bằng tay ở biểu mẫu bên dưới: kết quả phân tích giống hệt.</p>
+{% endif %}
+{% endmacro %}
+
+{# Những gì đọc được từ ảnh, mỗi mục kèm chữ trích từ bệnh án để người khám đối chiếu. #}
+{% macro reading_panel(reading) %}
+<div class="{% if reading['outside'] %}cols{% else %}stack{% endif %}">
+  <section class="box" aria-labelledby="doc-anh">
+    <div class="box__head"><h2 id="doc-anh">Đọc được từ ảnh bệnh án</h2><span class="chip">{{ reading['found'] }}/{{ reading['total'] }} mục</span></div>
+    {% if reading['legibility_note'] %}<p class="notice notice--warn">{{ reading['legibility_note'] }}</p>{% endif %}
+    {% for note in reading['notes'] %}<p class="notice notice--warn">{{ note }}</p>{% endfor %}
+    {% if reading['rows'] %}
+    <div class="table-wrap">
+      <table class="table table--reading">
+        <thead><tr><th>Mục</th><th>Phần mềm ghi là</th><th>Chữ trong bệnh án</th></tr></thead>
+        <tbody>
+          {% for row in reading['rows'] %}
+          <tr>
+            <td>{{ row['label'] }}</td>
+            <td><strong>{{ row['value_text'] }}</strong>{% if row['derived'] %}<div class="small muted">{{ row['derived'] }}</div>{% endif %}</td>
+            <td><q>{{ row['quote'] }}</q></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">Không đọc được mục nào mà mô hình dùng.</p>
+    {% endif %}
+    {% if reading['missing'] %}<p class="small"><strong>Bệnh án không ghi:</strong> {{ reading['missing']|join(', ') }}.</p>{% endif %}
+    <p class="small muted">Hãy đối chiếu từng dòng với bệnh án; mục nào sai thì sửa ở biểu mẫu cuối trang rồi phân tích lại. Mục không có chữ trích bị bỏ, coi như bệnh án không ghi. Ảnh không được lưu.</p>
+  </section>
+  {% if reading['outside'] %}
+  <section class="box" aria-labelledby="ngoai-mo-hinh">
+    <div class="box__head"><h2 id="ngoai-mo-hinh">Bệnh án còn ghi, mô hình chưa tính</h2></div>
+    <ul class="todo">
+      {% for item in reading['outside'] %}
+      <li><strong>{{ item['label'] }}</strong><q>{{ item['quote'] }}</q><span class="small muted">{{ item['note'] }}</span></li>
+      {% endfor %}
+    </ul>
+    <p class="small muted">Con số của phần mềm không gồm các điều này. Bác sĩ cân nhắc chúng bên cạnh con số.</p>
+  </section>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# Ba câu bác sĩ hỏi, trả lời bằng chữ trước khi tới biểu đồ. #}
+{% macro short_answer(result, reading) %}
+{% set g = result['gaps'] %}
+<section class="box answer" aria-labelledby="tra-loi">
+  <div class="box__head"><h2 id="tra-loi">Trả lời ngắn</h2><span class="chip chip--{{ result['band'] }}">Nhóm {{ result['band_label'] }}</span></div>
+  {% if reading and reading['prior_stroke'] %}
+  <p class="notice notice--error" role="alert"><strong>Bệnh án ghi người này đã từng đột quỵ hoặc thiếu máu não thoáng qua.</strong> Họ thuộc diện dự phòng tái phát; con số sàng lọc dưới đây không dùng để quyết định cho họ.</p>
+  {% endif %}
+  <dl class="answer__list">
+    <div>
+      <dt>Có nguy cơ không</dt>
+      <dd>
+        {% if result['band'] == 'high' %}<p class="answer__lead">Có, ở mức cao.</p><p>Con số {{ result['risk_text'] }} vượt cả ngưỡng sàng lọc {{ pct(result['screening']) }} và ngưỡng nhóm Cao {{ pct(result['high']) }}: nên mời khám chuyên sâu.</p>
+        {% elif result['flagged'] %}<p class="answer__lead">Có, ở mức cần lưu ý.</p><p>Con số {{ result['risk_text'] }} vượt ngưỡng sàng lọc {{ pct(result['screening']) }}: nên mời khám chuyên sâu.</p>
+        {% else %}<p class="answer__lead">Chưa tới ngưỡng.</p><p>Con số {{ result['risk_text'] }} thấp hơn ngưỡng sàng lọc {{ pct(result['screening']) }}: chưa ưu tiên mời khám chuyên sâu.</p>
+        {% endif %}
+        <p class="small muted">Đây là mức ưu tiên khám, không phải chẩn đoán.</p>
+      </dd>
+    </div>
+    <div>
+      <dt>Vì đang có gì</dt>
+      <dd>
+        {% if result['reasons_up'] %}
+        <p class="answer__lead">{% for item in result['reasons_up'] %}{{ item['label'] }} ({{ item['value_text'] }}){% if not loop.last %}, {% endif %}{% endfor %}.</p>
+        {% else %}<p class="answer__lead">Không có yếu tố nào đẩy con số lên rõ rệt.</p>
+        {% endif %}
+        {% set stated_down = result['reasons_down']|rejectattr('assumed')|list %}
+        {% if stated_down %}<p class="small muted">Kéo xuống: {% for item in stated_down %}{{ item['label'] }} ({{ item['value_text'] }}){% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+        {% if reading and reading['outside'] %}<p class="small">Bệnh án còn ghi, mô hình chưa tính: {% for item in reading['outside'] %}{{ item['label'] }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+      </dd>
+    </div>
+    <div>
+      <dt>Hồ sơ còn thiếu gì</dt>
+      <dd>
+        {% if g %}
+        <p class="answer__lead">{{ g['labels']|join(', ') }}.</p>
+        <p class="small{% if not g['decisive'] %} muted{% endif %}">{% if g['decisive'] %}Bổ sung trước: {{ g['decisive']|join(', ') }}, vì có thể đổi nhóm của người này.{% else %}Thử từng mục một thì không mục nào đổi được nhóm của người này.{% endif %} <a href="#thieu">Xem từng mục</a></p>
+        {% else %}<p class="answer__lead">Không thiếu mục cá nhân nào.</p><p class="small muted">Mọi thông tin cá nhân mà mô hình dùng đều đã có.</p>
+        {% endif %}
+      </dd>
+    </div>
+  </dl>
+</section>
+{% endmacro %}
+
 {% block content %}
+{% if not result %}
 <div class="page-head">
   <div class="page-head__text">
-    <h1>Chấm một người</h1>
-    <p class="muted">Dùng khi có một hồ sơ lẻ (nhân viên mới, khám bổ sung). Kết quả không được lưu; nhật ký chỉ ghi là đã có một lần chấm.</p>
+    <h1>Phân tích hồ sơ</h1>
+    <p class="muted">Chụp ảnh bệnh án hoặc nhập thông tin của một người. Phần mềm trả lời ba câu: có nguy cơ không, vì đang có gì, hồ sơ còn thiếu gì; rồi vẽ kết quả thành biểu đồ để đọc ngay trong buổi khám. Kết quả không được lưu; nhật ký chỉ ghi là đã có một lần phân tích.</p>
   </div>
 </div>
 
-<div class="cols">
-  <section class="box" aria-labelledby="nhap">
-    <h2 id="nhap">10 thông tin từ phiếu khám</h2>
-    {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
-    <form class="form" method="post" action="/cham-nhanh">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      {% for group, features in groups %}
-      <fieldset>
-        <legend>{{ group }}</legend>
-        <div class="form-row">
-          {% for feature in features %}
-          {% set current = form.get(feature.name, '') %}
-          <div class="field">
-            {% if feature.kind == 'numeric' %}
-            <label for="f-{{ feature.name }}">{{ feature.label }}{% if feature.unit and feature.name != 'avg_glucose_level' %} ({{ feature.unit }}){% endif %}</label>
-            <input id="f-{{ feature.name }}" name="{{ feature.name }}" type="text" inputmode="decimal" autocomplete="off" value="{{ '' if current is none else (current|string).replace('.', ',') if current is number else current }}" required>
-            {% if feature.name == 'avg_glucose_level' %}
-            <div class="choice" role="radiogroup" aria-label="Đơn vị đường huyết">
-              <label><input type="radio" name="glucose_unit" value="mg" {% if form.get('glucose_unit', 'mg') != 'mmol' %}checked{% endif %}>mg/dL</label>
-              <label><input type="radio" name="glucose_unit" value="mmol" {% if form.get('glucose_unit') == 'mmol' %}checked{% endif %}>mmol/L</label>
-            </div>
-            <span class="field__hint" data-glucose-hint data-mg="Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }} mg/dL. Lấy số đường huyết lúc đói trên phiếu khám; bình thường dưới 100." data-mmol="Từ 2,2 đến 22,2 mmol/L; phần mềm đổi sang mg/dL (nhân 18).">Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }} mg/dL. Lấy số đường huyết lúc đói trên phiếu khám; bình thường dưới 100.</span>
-            {% else %}
-            <span class="field__hint">Từ {{ feature.minimum|int }} đến {{ feature.maximum|int }}{% if feature.name == 'bmi' %}. BMI = cân nặng (kg) chia bình phương chiều cao (m){% endif %}.</span>
-            {% endif %}
-            {% else %}
-            <label for="f-{{ feature.name }}">{{ feature.label }}</label>
-            <select id="f-{{ feature.name }}" name="{{ feature.name }}">
-              {% for value, label in feature.options.items() %}<option value="{{ value }}" {% if current|string == value|string %}selected{% endif %}>{{ label }}</option>{% endfor %}
-            </select>
-            {% endif %}
-          </div>
-          {% endfor %}
-        </div>
-      </fieldset>
-      {% endfor %}
-      <div class="field">
-        <label for="label">Tên hoặc mã ghi trên báo cáo</label>
-        <input id="label" name="label" type="text" maxlength="80" value="{{ form.get('label', '') }}" placeholder="Không bắt buộc">
-      </div>
-      <div class="actions">
-        <button class="btn btn--primary" type="submit" name="action" value="score">Chấm nguy cơ</button>
-        <button class="btn btn--secondary" type="submit" name="action" value="report" formtarget="_blank">Mở báo cáo in được</button>
-      </div>
-    </form>
-  </section>
+{% if reading %}{{ reading_panel(reading) }}{% endif %}
 
-  <aside class="stack">
-    {% if result %}
-    {% set a = result['assessment'] %}
-    <section class="box" aria-labelledby="kq" aria-live="polite">
-      <div class="box__head"><h2 id="kq">Kết quả</h2><span class="chip chip--{{ a.band }}">Nhóm {{ a.band_label }}</span></div>
-      <span class="result-number">{{ pct(a.probability) }}</span>
-      <p class="muted">Cao hơn {{ a.percentile|int }}% hồ sơ mẫu của phần mềm. {% if a.flagged %}<strong>Vượt ngưỡng sàng lọc:</strong> nên mời khám chuyên sâu.{% else %}Dưới ngưỡng sàng lọc: chưa ưu tiên mời khám chuyên sâu.{% endif %}</p>
-      {% if result['young_note'] %}<p class="notice notice--warn">{{ result['young_note'] }}</p>{% endif %}
-      {% if a.out_of_range %}<p class="notice notice--warn">Có giá trị nằm ngoài khoảng phần mềm đã học ({{ a.out_of_range|join(', ') }}): con số kém tin cậy hơn.</p>{% endif %}
-      {% if result['increasing'] %}
-      <h3>Đẩy nguy cơ lên</h3>
-      <ul class="factors factors--up">{% for c in result['increasing'] %}<li><span>{{ c.label }} ({{ c.value_text }})</span></li>{% endfor %}</ul>
-      {% endif %}
-      {% if result['decreasing'] %}
-      <h3>Kéo nguy cơ xuống</h3>
-      <ul class="factors factors--down">{% for c in result['decreasing'] %}<li><span>{{ c.label }} ({{ c.value_text }})</span></li>{% endfor %}</ul>
-      {% endif %}
-      <h3>Nên xử lý theo khuyến cáo</h3>
-      {% if result['actions'] %}
-      <ul class="sources">{% for _, state, advice in result['actions'] %}<li><strong>{{ state }}:</strong> {{ advice }}</li>{% endfor %}</ul>
-      {% else %}<p class="small muted">Không có yếu tố kiểm soát được nào cần xử lý thêm.</p>{% endif %}
-      <p class="small muted">Đường huyết dùng để tính: {{ vi_number(result['glucose_mg'], 1) }} mg/dL. {{ time_frame_note }}</p>
+<div class="cols">
+  <div class="stack">
+    {% if not reading %}
+    <section class="box" aria-labelledby="chup">
+      <div class="box__head"><h2 id="chup">Cách 1: chụp ảnh bệnh án</h2></div>
+      {{ photo_form() }}
     </section>
-    {% else %}
+    {% endif %}
+    <section class="box" aria-labelledby="nhap">
+      <div class="box__head"><h2 id="nhap">{% if reading %}Bổ sung rồi phân tích{% else %}Cách 2: nhập bằng tay{% endif %}</h2></div>
+      {% call rule() %}Chỉ tuổi và giới tính là bắt buộc. Mục nào không biết thì để trống hoặc chọn "Không rõ"; bệnh nền không khai được coi là "Không" và kết quả sẽ ghi rõ điều đó.{% endcall %}
+      {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
+      {{ entry_form() }}
+    </section>
+  </div>
+
+  <aside class="stack sticky">
     <section class="box box--soft" aria-labelledby="ra-gi">
       <h2 id="ra-gi">Bạn sẽ nhận được</h2>
       <ul class="sources">
-        <li>Nguy cơ đột quỵ ước tính và nhóm Cao, Cần lưu ý hoặc Thấp.</li>
-        <li>Người này có vượt ngưỡng sàng lọc không, tức có nên mời khám chuyên sâu.</li>
-        <li>Những yếu tố đẩy nguy cơ lên hoặc kéo xuống, xếp từ yếu tố ảnh hưởng nhiều nhất.</li>
+        <li>Câu trả lời ngắn: có nguy cơ không, vì đang có gì, hồ sơ còn thiếu gì.</li>
+        <li>Một con số, nhóm Cao, Cần lưu ý hoặc Thấp, và vị trí của nó so với hai ngưỡng.</li>
+        <li>Biểu đồ từng yếu tố cộng vào hay trừ đi bao nhiêu, đi từ mức nền tới con số.</li>
+        <li>So sánh với người cùng giới, cùng lứa tuổi.</li>
+        <li>Đường con số của cùng hồ sơ ở các tuổi khác.</li>
+        <li>Con số thay đổi thế nào nếu khác đi một yếu tố lối sống.</li>
+        <li>Từng mục còn thiếu có đủ sức đổi nhóm hay không, và cách bổ sung.</li>
+        <li>Việc nên xử lý theo khuyến cáo y khoa.</li>
       </ul>
-      <p class="small muted">{{ time_frame_note }}</p>
+      <p class="small muted">{{ score_meaning }}</p>
+      <p class="small muted">{{ data_origin }} {{ time_frame_note }}</p>
+      <p class="small"><a href="/tieu-chi">Tiêu chí của từng bước và bằng chứng</a></p>
     </section>
-    {% endif %}
   </aside>
 </div>
+{% else %}
+{% set charts = result['charts'] %}
+<div class="page-head">
+  <div class="page-head__text">
+    <p class="crumbs"><a href="/cham-nhanh">Phân tích hồ sơ</a> / Kết quả</p>
+    <h1>{{ result['label'] or 'Hồ sơ vừa nhập' }}</h1>
+    <p class="patient">{% for fact in result['facts'] %}<span>{{ fact }}</span>{% endfor %}</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn--secondary" href="#sua">Sửa thông tin</a>
+    <a class="btn btn--primary" href="/cham-nhanh">Hồ sơ mới</a>
+  </div>
+</div>
+
+{{ short_answer(result, reading) }}
+
+{% if reading %}{{ reading_panel(reading) }}{% endif %}
+
+<div class="cols cols--result" aria-live="polite">
+  <div class="stack">
+    <section class="box" aria-labelledby="kq">
+      <div class="box__head"><h2 id="kq">Kết quả</h2><span class="chip chip--{{ result['band'] }}">Nhóm {{ result['band_label'] }}</span></div>
+      <div class="result">
+        <span class="result-number">{{ result['risk_text'] }}</span>
+        <p class="muted">{% if result['flagged'] %}<strong>Vượt ngưỡng sàng lọc:</strong> nên mời khám chuyên sâu.{% else %}Dưới ngưỡng sàng lọc: chưa ưu tiên mời khám chuyên sâu.{% endif %} Cao hơn {{ result['percentile'] }}% hồ sơ mẫu của phần mềm.</p>
+      </div>
+      {{ threshold_ruler(result['screening'], result['high'], risk=result['risk'], band=result['band'], label='Con số ' ~ result['risk_text'] ~ ', nhóm ' ~ result['band_label'] ~ '; ngưỡng sàng lọc ' ~ pct(result['screening']) ~ ', ngưỡng nhóm Cao ' ~ pct(result['high'])) }}
+      {% if charts['peers'] %}{{ peer_strip(charts['peers']) }}{% endif %}
+      {% if result['young_note'] %}<p class="notice notice--warn">{{ result['young_note'] }}</p>{% endif %}
+      {% for note in result['notes'] %}<p class="notice notice--warn">{{ note }}</p>{% endfor %}
+      <p class="small muted">{{ score_meaning }}</p>
+    </section>
+
+    <section class="box" aria-labelledby="xu-ly">
+      <div class="box__head"><h2 id="xu-ly">Nên xử lý theo khuyến cáo</h2></div>
+      {% if result['actions'] %}
+      <ul class="todo">{% for _, state, advice in result['actions'] %}<li><strong>{{ state }}:</strong> {{ advice }}</li>{% endfor %}</ul>
+      {% else %}<p class="muted">Không có yếu tố kiểm soát được nào cần xử lý thêm.</p>{% endif %}
+      <p class="small muted">Danh sách này dựa vào hồ sơ, không dựa vào mô hình: người có yếu tố cần xử lý vẫn được nhắc dù con số thấp.</p>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="box" aria-labelledby="tu-dau">
+      <div class="box__head"><h2 id="tu-dau">Con số này từ đâu ra</h2></div>
+      {{ domain_chips(charts['domains']) }}
+      {{ waterfall(charts['waterfall']) }}
+    </section>
+
+    <section class="box" aria-labelledby="theo-tuoi">
+      <div class="box__head"><h2 id="theo-tuoi">Cùng hồ sơ ở các tuổi khác</h2></div>
+      {{ age_curve(charts['age_curve']) }}
+    </section>
+  </div>
+</div>
+
+<div class="cols cols--result">
+  <section class="box" aria-labelledby="ly-do">
+    <div class="box__head"><h2 id="ly-do">Lý do nêu được với người bệnh</h2></div>
+    {% if result['reasons_up'] %}
+    <h3>Đẩy con số lên</h3>
+    <ul class="factors factors--up">{% for item in result['reasons_up'] %}<li><span>{{ item['label'] }} ({{ item['value_text'] }})</span></li>{% endfor %}</ul>
+    {% endif %}
+    {% if result['reasons_down'] %}
+    <h3>Kéo con số xuống</h3>
+    <ul class="factors factors--down">{% for item in result['reasons_down'] %}<li><span>{{ item['label'] }} ({{ item['value_text'] }}{% if item['assumed'] %}, tạm coi vì hồ sơ không ghi{% endif %})</span></li>{% endfor %}</ul>
+    {% endif %}
+    {% if not result['reasons_up'] and not result['reasons_down'] %}<p class="muted">Không có yếu tố nổi bật để nêu.</p>{% endif %}
+    <p class="small muted">Chỉ gồm yếu tố có hướng tác động khớp khuyến cáo y khoa; ozone và nhiệt độ là bối cảnh của nơi sống nên không nằm ở đây.</p>
+  </section>
+
+  <section class="box" aria-labelledby="neu-khac">
+    <div class="box__head"><h2 id="neu-khac">Nếu khác đi một yếu tố lối sống</h2></div>
+    {% if charts['scenarios'] %}
+    {{ scenario_table(charts['scenarios']) }}
+    {% else %}
+    <p class="muted">Hồ sơ không ghi yếu tố lối sống nào đang ở mức bất lợi (đang hút thuốc, ít vận động, uống rượu bia nhiều, BMI từ 25), nên không có gì để so sánh.</p>
+    {% endif %}
+  </section>
+</div>
+
+{% if result['gaps'] %}
+<section class="box" id="thieu" aria-labelledby="thieu-h">
+  <div class="box__head"><h2 id="thieu-h">Hồ sơ còn thiếu gì</h2></div>
+  {{ gap_table(result['gaps']) }}
+</section>
+{% endif %}
+
+<details class="box box--details">
+  <summary>Mọi thông tin đã dùng và tác động của từng mục ({{ result['groups']|map(attribute='rows')|map('length')|sum }} mục)</summary>
+  <div class="cols cols--even">
+    {% for group in result['groups'] %}
+    <div class="table-wrap">
+      <table class="table table--factors{% if group['environment'] %} table--environment{% endif %}">
+        <caption>{{ group['title'] }}</caption>
+        <thead><tr><th>Thông tin</th><th>Giá trị</th><th>Tác động</th></tr></thead>
+        <tbody>
+          {% for row in group['rows'] %}
+          <tr{% if row['context'] %} class="is-context"{% endif %}>
+            <td>{{ row['label'] }}{% if row['context'] %} <span class="small muted">(bối cảnh)</span>{% endif %}</td>
+            <td>{{ row['value_text'] }}</td>
+            <td class="dir-{{ row['direction'] }}">{{ row['direction_label'] }}{% if row['direction'] != 'neutral' %} ({{ row['contribution_text'] }}){% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="small muted">Tác động tính bằng điểm phần trăm. {{ data_origin }} {{ time_frame_note }}</p>
+</details>
+
+<section class="box" id="sua" aria-labelledby="sua-h">
+  <div class="box__head"><h2 id="sua-h">Sửa thông tin và phân tích lại</h2></div>
+  {{ entry_form() }}
+</section>
+{% endif %}
 {% endblock %}

@@ -19,26 +19,16 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, create_model
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
-from .. import __version__, batch, config, guidelines, report
-from ..formatting import pct, vi_number
+from .. import __version__, batch, config, content, guidelines, record_reader, report
+from ..formatting import pct, share_below, vi_number
 from ..prediction_engine import BAND_LABELS, BAND_LOW, PredictionEngine
-from ..schema import (
-    FEATURE_NAMES,
-    FEATURES,
-    GROUP_BASIC,
-    GROUP_CONDITIONS,
-    GROUP_LIFESTYLE,
-    GROUP_VITALS,
-    SAMPLE_PROFILES,
-    features_in_group,
-    format_value,
-)
-from ..ui import content
+from ..schema import ENVIRONMENT_FEATURES, FEATURE_NAMES, FEATURES, GROUPS, SAMPLE_PROFILES, features_in_group
 from . import db as storage
-from . import security, service
+from . import charts, security, service
 
 HERE = Path(__file__).resolve().parent
 SESSION_COOKIE, CSRF_COOKIE = "sa_session", "sa_csrf"
@@ -59,14 +49,20 @@ NOTICES = {
     "da-thay-tep": "Đã chấm lại đợt khám bằng tệp đã sửa.",
     "thu-hoi": "Đã thu hồi khoá API.",
     "da-dang-xuat": "Đã đăng xuất.",
+    "da-ghi-kham": "Đã ghi kết quả khám.",
+    "kham-xong": "Đã ghi kết quả khám. Không còn ai chờ khám trong đợt này.",
+    "da-bo-qua": "Đã ghi là không đến khám.",
 }
 
 AUDIT_LABELS = {
     "dang_nhap": "Đăng nhập", "dang_nhap_sai": "Đăng nhập sai", "dang_xuat": "Đăng xuất",
     "tao_dot_kham": "Tạo đợt khám", "xem_dot_kham": "Xem đợt khám", "xem_phan_tich": "Xem phân tích đợt khám", "xem_nguoi": "Xem hồ sơ một người",
+    "xem_danh_sach_kham": "Xem danh sách khám", "xem_phieu_kham": "Xem phiếu khám",
+    "ghi_ket_qua_kham": "Ghi kết quả khám",
     "cap_nhat_trang_thai": "Cập nhật trạng thái", "tai_ve": "Tải tệp kết quả", "xoa_dot_kham": "Xoá đợt khám",
     "thay_tep": "Thay tệp đợt khám",
-    "cham_mot_nguoi": "Chấm một người", "bao_cao": "Mở báo cáo in được", "tao_tai_khoan": "Tạo tài khoản",
+    "cham_mot_nguoi": "Phân tích một hồ sơ", "doc_anh_benh_an": "Đọc ảnh bệnh án",
+    "bao_cao": "Mở báo cáo in được", "tao_tai_khoan": "Tạo tài khoản",
     "khoa_tai_khoan": "Khoá tài khoản", "mo_khoa_tai_khoan": "Mở khoá tài khoản",
     "dat_lai_mat_khau": "Đặt lại mật khẩu", "doi_mat_khau": "Đổi mật khẩu", "tao_khoa_api": "Tạo khoá API",
     "thu_hoi_khoa_api": "Thu hồi khoá API", "api_cham": "API: chấm hồ sơ", "api_doc": "API: đọc đợt khám",
@@ -104,12 +100,46 @@ class Forbidden(Exception):
 
 # --- Mô hình API -------------------------------------------------------------------
 _EXAMPLE = {"id": "NV0042", **SAMPLE_PROFILES["Nam 58 tuổi, tăng huyết áp, đang hút thuốc"]}
+_MINIMAL_EXAMPLE = {"id": "NV0043", "age": 45, "gender": "Female"}   # chỉ hai trường bắt buộc
+
+
+def field_doc(name: str) -> str:
+    """Mô tả một trường của hồ sơ cho tài liệu API, sinh từ lược đồ: ý nghĩa, giá trị hợp lệ, bỏ trống thì sao."""
+    feature = FEATURES[name]
+    if feature.kind == "numeric":
+        text = f"{feature.label} ({feature.unit}), từ {feature.minimum:g} đến {feature.maximum:g}"
+        blank = "bỏ trống thì phần mềm dùng mức ở giữa của dữ liệu đã học"
+    else:
+        text = feature.label + ": " + "; ".join(f"{value!r} = {label}" for value, label in feature.options.items())
+        blank = (f"bỏ trống = {feature.options[feature.blank]}" if feature.blank is not None
+                 else f"bỏ trống được coi là {feature.options[feature.default]}")
+    if name in service.REQUIRED_FIELDS:
+        return f"BẮT BUỘC. {text}."
+    return f"{text}. Không bắt buộc: {blank}."
+
+
+# Hồ sơ gửi lên API: đủ các trường của lược đồ, chỉ tuổi và giới tính là bắt buộc. Kiểu để mở (Any) vì API nhận cả
+# cách ghi của tệp mẫu ("Nam", "Có", "28,5"); việc kiểm tra từng giá trị do lược đồ làm, lỗi trả riêng từng hồ sơ.
+Profile = create_model(
+    "Profile",
+    __config__=ConfigDict(extra="allow"),
+    id=(Any, Field(None, description="Mã tuỳ ý để đối chiếu; được trả lại nguyên vẹn.")),
+    **{name: (Any, Field(None, description=field_doc(name))) for name in FEATURE_NAMES},
+)
+Environment = create_model(
+    "Environment",
+    __config__=ConfigDict(extra="forbid"),
+    **{name: (float | None, Field(None, description=field_doc(name))) for name in ENVIRONMENT_FEATURES},
+)
 
 
 class ScoreRequest(BaseModel):
-    profiles: list[dict[str, Any]] = Field(
-        ..., description="Mỗi phần tử một người: 10 trường như tệp mẫu, thêm 'id' tuỳ ý để đối chiếu.",
-        examples=[[_EXAMPLE]])
+    profiles: list[Profile] = Field(
+        ..., description=f"Mỗi phần tử một người: {len(FEATURE_NAMES)} trường như tệp mẫu, chỉ 'age' và 'gender' là "
+                         "bắt buộc; thêm 'id' tuỳ ý để đối chiếu.",
+        examples=[[_EXAMPLE, _MINIMAL_EXAMPLE]])
+    environment: Environment | None = Field(
+        None, description="Số đo môi trường của địa bàn, dùng cho những hồ sơ không có số riêng. Mọi trường đều tuỳ chọn.")
     explain: bool = Field(True, description="Kèm các yếu tố làm tăng, giảm nguy cơ nhiều nhất.")
 
 
@@ -130,6 +160,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     app = FastAPI(title="Stroke Risk Explainer - API sàng lọc cho doanh nghiệp", version=__version__,
                   docs_url=None, redoc_url=None, openapi_url="/api/v1/openapi.json")
     app.state.db, app.state.settings = database, settings
+    # Đọc ảnh bệnh án gọi một dịch vụ ngoài: để ở app.state cho kiểm thử thay bằng bản giả, không gọi mạng.
+    app.state.read_record, app.state.reader_status = record_reader.read_record, record_reader.status
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     templates = Jinja2Templates(directory=HERE / "templates")
 
@@ -195,7 +227,19 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         version=__version__, band_labels=BAND_LABELS, status_labels=service.STATUS_LABELS, outcome_labels=service.OUTCOME_LABELS,
         role_labels=storage.ROLE_LABELS, audit_labels=AUDIT_LABELS, pct=pct, vi_number=vi_number,
         local_text=storage.local_text, time_frame_note=report.PLAIN_NOTES[0], sources=content.SOURCES,
+        score_meaning=service.SCORE_MEANING, data_origin=service.DATA_ORIGIN, n_features=len(FEATURE_NAMES),
+        required_fields=service.REQUIRED_FIELDS, context_features=guidelines.PROXY_FEATURES,
+        ruler=service.ruler_position, ruler_screening=service.RULER_SCREENING, ruler_high=service.RULER_HIGH,
     )
+    templates.env.filters["input_value"] = service.input_value
+
+    def field_groups() -> list[tuple[str, list[Any]]]:
+        """(tên nhóm, các trường của nhóm) theo lược đồ: biểu mẫu nhập hồ sơ dựng từ đây, không viết cứng trường nào."""
+        return [(group, features_in_group(group)) for group in GROUPS]
+
+    def environment_fields() -> list[Any]:
+        """Các số đo môi trường (đều tuỳ chọn) cho biểu mẫu khai chung của đợt khám."""
+        return [FEATURES[name] for name in ENVIRONMENT_FEATURES]
 
     # --- Bảo mật cho mọi phản hồi -------------------------------------------------------
     @app.middleware("http")
@@ -250,9 +294,12 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         with engine_lock:
             if "showcase" not in state:
                 state["showcase"] = service.showcase(engine)
-        response = render(request, "landing.html", meta=engine.metadata, max_rows=batch.MAX_ROWS,
+        meta = engine.metadata
+        response = render(request, "landing.html", meta=meta, max_rows=batch.MAX_ROWS,
                           show=state["showcase"], thresholds=engine.thresholds,
-                          effect=content.plain_effect(engine.metadata), young=content.young_low_note(engine.metadata))
+                          effect=content.plain_effect(meta), young=content.young_low_note(meta),
+                          priority=content.priority_facts(meta), steps=content.BUSINESS_STEPS,
+                          field_groups=field_groups())
         response.headers["Cache-Control"] = "no-cache"
         return response
 
@@ -304,10 +351,13 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                   for key in ("scored", "high", "moderate", "low", "flagged", "contacted", "examined")}
         return render(request, "dashboard.html", campaigns=campaigns, totals=totals)
 
+    def new_campaign_context() -> dict[str, Any]:
+        return {"guide": batch.column_guide().to_dict("records"), "max_rows": batch.MAX_ROWS,
+                "environment_fields": environment_fields()}
+
     @app.get("/dot-kham/moi", response_class=HTMLResponse)
     def new_campaign_page(request: Request, user: Any = Depends(require_user)) -> Response:
-        return render(request, "campaign_new.html", error="", form={}, guide=batch.column_guide(True).to_dict("records"),
-                      max_rows=batch.MAX_ROWS)
+        return render(request, "campaign_new.html", error="", form={}, existing=None, **new_campaign_context())
 
     @app.post("/dot-kham/moi")
     async def new_campaign(request: Request, user: Any = Depends(require_user), csrf: str = Form(""),
@@ -321,17 +371,21 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         else:
             filename = (file.filename or "") if file is not None else ""
             data = await file.read(MAX_UPLOAD_BYTES + 1) if file is not None else b""
-        form = {"name": name, "exam_date": exam_date, "note": note}
+        submitted = await request.form()     # đã được FastAPI đọc sẵn; lấy thêm các ô môi trường theo lược đồ
+        environment_raw = {field: str(submitted.get(field) or "") for field in ENVIRONMENT_FEATURES}
+        form = {"name": name, "exam_date": exam_date, "note": note, **environment_raw}
         try:
             if len(data) > MAX_UPLOAD_BYTES:
                 raise service.ServiceError("Tệp lớn hơn 20 MB. Hãy tách danh sách thành nhiều tệp.")
+            environment = service.parse_environment(environment_raw)
             campaign_id = service.import_campaign(database, engine, user=user, name=name, exam_date=exam_date,
-                                                  note=note, filename=filename, data=data, allow_same_file=bool(demo))
+                                                  note=note, filename=filename, data=data, allow_same_file=bool(demo),
+                                                  environment=environment)
         except service.ServiceError as error:
             return render(request, "campaign_new.html", 400, error=str(error), form=form,
-                          existing=getattr(error, "campaign_id", None),
-                          guide=batch.column_guide(True).to_dict("records"), max_rows=batch.MAX_ROWS)
-        log(request, user, "tao_dot_kham", f"đợt #{campaign_id}: {name.strip()} ({filename})")
+                          existing=getattr(error, "campaign_id", None), **new_campaign_context())
+        log(request, user, "tao_dot_kham", f"đợt #{campaign_id}: {name.strip()} ({filename})"
+            + ("; có khai môi trường chung" if environment else ""))
         return redirect(f"/dot-kham/{campaign_id}")
 
     @app.get("/tep-mau.xlsx")
@@ -360,17 +414,22 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             items, total = service.people(conn, campaign_id, chosen)
             followed = service.followed_count(conn, campaign_id)
             duplicates = service.duplicate_codes(conn, campaign_id)
+            histogram = service.risk_histogram(conn, campaign_id, row["threshold_screening"], row["threshold_high"])
         log(request, user, "xem_dot_kham", f"đợt #{campaign_id}, trang {chosen.page}")
         pages = max(1, math.ceil(total / service.PER_PAGE))
         return render(request, "campaign.html", campaign=row, counts=counts, people=items, total=total,
                       filter=chosen, pages=pages, can_replace=not followed, duplicates=duplicates,
-                      bands=service.band_summary(counts), errors=counts["total"] - counts["scored"])
+                      bands=service.band_summary(counts), errors=counts["total"] - counts["scored"],
+                      environment=service.environment_items(service.stored_environment(row)),
+                      notices=service.stored_notices(row), histogram=histogram)
 
-    def replace_page_context(conn: Any, campaign_id: int) -> dict[str, Any]:
+    def replace_page_context(conn: Any, campaign_id: int, form: dict[str, Any] | None = None) -> dict[str, Any]:
         row = load_campaign(conn, campaign_id)
         counts = service.stats(conn, campaign_id)
         return {"campaign": row, "counts": counts, "errors": counts["total"] - counts["scored"],
-                "blocked": service.replace_blocked_reason(service.followed_count(conn, campaign_id))}
+                "blocked": service.replace_blocked_reason(service.followed_count(conn, campaign_id)),
+                "environment_fields": environment_fields(),
+                "form": form if form is not None else service.stored_environment(row)}
 
     @app.get("/dot-kham/{campaign_id}/thay-tep", response_class=HTMLResponse)
     def replace_page(request: Request, campaign_id: int, user: Any = Depends(require_user)) -> Response:
@@ -386,13 +445,20 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             load_campaign(conn, campaign_id)
         filename = (file.filename or "") if file is not None else ""
         data = await file.read(MAX_UPLOAD_BYTES + 1) if file is not None else b""
+        submitted = await request.form()
+        # Biểu mẫu thay tệp gửi đủ các ô môi trường (điền sẵn số đang lưu): ô để trống nghĩa là bỏ số đó.
+        # Yêu cầu không mang ô môi trường nào (gọi từ nơi khác) thì giữ nguyên số đang lưu của đợt.
+        has_environment = any(field in submitted for field in ENVIRONMENT_FEATURES)
+        environment_raw = {field: str(submitted.get(field) or "") for field in ENVIRONMENT_FEATURES}
         try:
             if len(data) > MAX_UPLOAD_BYTES:
                 raise service.ServiceError("Tệp lớn hơn 20 MB. Hãy tách danh sách thành nhiều tệp.")
-            result = service.replace_file(database, get_engine(), campaign_id, filename=filename, data=data)
+            environment = service.parse_environment(environment_raw) if has_environment else None
+            result = service.replace_file(database, get_engine(), campaign_id, filename=filename, data=data,
+                                          environment=environment)
         except service.ServiceError as error:
             with database.connect() as conn:
-                context = replace_page_context(conn, campaign_id)
+                context = replace_page_context(conn, campaign_id, environment_raw if has_environment else None)
             return render(request, "campaign_replace.html", 400, error=str(error),
                           existing=getattr(error, "campaign_id", None), **context)
         log(request, user, "thay_tep", f"đợt #{campaign_id}: {filename}, {result['scored']}/{result['total']} dòng chấm"
@@ -423,6 +489,15 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             data = analysis.campaign_analysis(conn, campaign_id, get_engine())
         log(request, user, "xem_phan_tich", f"đợt #{campaign_id}")
         return render(request, "analysis.html", campaign=row, a=data)
+
+    @app.get("/tieu-chi", response_class=HTMLResponse)
+    def criteria_page(request: Request, user: Any = Depends(require_user)) -> Response:
+        """Tiêu chí của từng bước và bằng chứng đi kèm phần mềm; không phụ thuộc đợt khám nào."""
+        from . import analysis
+
+        engine = get_engine()
+        return render(request, "criteria.html", ev=analysis.evidence(engine), thresholds=engine.thresholds,
+                      meta=engine.metadata, max_rows=batch.MAX_ROWS, environment_fields=environment_fields())
 
     @app.get("/dot-kham/{campaign_id}/tai-ve")
     def download(request: Request, campaign_id: int, dinh_dang: str = "xlsx", pham_vi: str = "tat-ca",
@@ -472,14 +547,29 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             row = load_campaign(conn, item["campaign_id"])
             updater = database.user(item["updated_by"]) if item["updated_by"] else None
         log(request, user, "xem_nguoi", f"đợt #{row['id']}, dòng {item['row_no']}")
-        values, young_note = [], ""
-        if item["ok"]:
+        context: dict[str, Any] = {
+            "explained": False, "reasons_up": [], "reasons_down": [], "actions": item["actions"], "notes": [],
+            "young_note": "", "what_if": None, "what_if_form": {}, "what_if_prefix": service.WHAT_IF_PREFIX,
+            "field_groups": field_groups(),
+        }
+        if not item["ok"]:                 # dòng lỗi: in lại nguyên văn những gì đọc được từ tệp
+            context["groups"] = service.profile_groups(item["profile"], raw=True)
+        elif item["legacy"]:               # đợt chấm bằng phiên bản cũ: chỉ còn danh sách giá trị
+            context["groups"] = service.profile_groups(service.profile_for_model(item["profile"]))
+        else:
+            engine = get_engine()
             profile = service.profile_for_model(item["profile"])
-            values = [(FEATURES[name].label, format_value(name, profile[name])) for name in FEATURE_NAMES]
+            explanation = service.explain_profile(engine, profile)
+            scenario = service.what_if(engine, profile, request.query_params)
+            context.update(
+                explained=True, groups=explanation["groups"], reasons_up=explanation["reasons_up"],
+                reasons_down=explanation["reasons_down"], actions=explanation["actions"],
+                notes=service.profile_notes(profile, tuple(engine.assess(profile).out_of_range)),
+                what_if=scenario, what_if_form=scenario["form"] if scenario else item["profile"],
+            )
             if item["band"] == BAND_LOW:
-                young_note = content.young_low_note(get_engine().metadata, profile["age"])
-        return render(request, "person.html", person=item, campaign=row, values=values, updater=updater,
-                      young_note=young_note)
+                context["young_note"] = content.young_low_note(engine.metadata, profile["age"])
+        return render(request, "person.html", person=item, campaign=row, updater=updater, **context)
 
     @app.post("/nguoi/{person_id}")
     def person_update(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""),
@@ -507,19 +597,156 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             item = load_person(conn, person_id)
         if not item["ok"]:
             raise HTTPException(400, "Dòng này không chấm được nên không có báo cáo.")
+        if item["legacy"]:
+            raise HTTPException(400, "Đợt khám này được chấm bằng phiên bản cũ của phần mềm. Hãy chấm lại bằng tệp "
+                                     "theo mẫu mới rồi mở báo cáo.")
         log(request, user, "bao_cao", f"đợt #{item['campaign_id']}, dòng {item['row_no']}")
         return report_response(get_engine(), service.profile_for_model(item["profile"]), item["label"])
 
-    # --- Chấm một người (không lưu) -----------------------------------------------------------
-    def quick_fields() -> list[tuple[str, list[Any]]]:
-        return [(group, features_in_group(group))
-                for group in (GROUP_BASIC, GROUP_CONDITIONS, GROUP_VITALS, GROUP_LIFESTYLE)]
+    # --- Phòng khám: màn hình làm việc của bác sĩ ---------------------------------------------
+    @app.get("/kham", response_class=HTMLResponse)
+    def exam_home(request: Request, user: Any = Depends(require_user)) -> Response:
+        """Chọn đợt để khám. Chỉ một đợt còn người chờ thì vào thẳng danh sách khám của đợt đó."""
+        with database.connect() as conn:
+            rows = service.exam_campaigns(conn)
+        open_rows = [row for row in rows if row["waiting"]]
+        if len(open_rows) == 1:
+            return redirect(f"/dot-kham/{open_rows[0]['id']}/kham")
+        return render(request, "exam_home.html", campaigns=rows)
+
+    @app.get("/dot-kham/{campaign_id}/kham", response_class=HTMLResponse)
+    def exam_list_page(request: Request, campaign_id: int, xem: str = "cho", q: str = "", trang: int = 1,
+                       user: Any = Depends(require_user)) -> Response:
+        view = xem if xem in service.EXAM_VIEWS else "cho"
+        with database.connect() as conn:
+            row = load_campaign(conn, campaign_id)
+            progress = service.exam_progress(conn, campaign_id)
+            items, total = service.exam_list(conn, campaign_id, view, q[:80], max(1, trang))
+            first = service.exam_position(conn, campaign_id, 0)["next_waiting_id"]
+        log(request, user, "xem_danh_sach_kham", f"đợt #{campaign_id}")
+        return render(request, "exam_list.html", campaign=row, progress=progress, people=items, total=total,
+                      view=view, views=service.EXAM_VIEWS, query=q[:80], page=max(1, trang),
+                      pages=max(1, math.ceil(total / service.PER_PAGE)), first_waiting=first)
+
+    def exam_context(conn: Any, item: dict[str, Any]) -> dict[str, Any]:
+        """Mọi thứ phiếu khám cần: lý do được mời, việc nên xử lý, toàn bộ thông tin đầu vào, vị trí trong hàng chờ."""
+        context: dict[str, Any] = {"explained": False, "reasons_up": [], "reasons_down": [], "notes": [],
+                                   "actions": item["actions"], "groups": [], "charts": None}
+        if item["ok"] and not item["legacy"]:
+            engine = get_engine()
+            profile = service.profile_for_model(item["profile"])
+            raw = engine.explain(profile)
+            explanation = service.explain_profile(engine, profile, top=4, explanation=raw)
+            context.update(explained=True, groups=explanation["groups"], reasons_up=explanation["reasons_up"],
+                           reasons_down=explanation["reasons_down"], actions=explanation["actions"],
+                           charts=charts.profile_charts(engine, profile, raw),
+                           notes=service.profile_notes(profile, tuple(engine.assess(profile).out_of_range)))
+        elif item["ok"]:
+            context["groups"] = service.profile_groups(service.profile_for_model(item["profile"]))
+        context["position"] = service.exam_position(conn, item["campaign_id"], item["id"])
+        return context
+
+    @app.get("/kham/{person_id}", response_class=HTMLResponse)
+    def exam_sheet(request: Request, person_id: int, user: Any = Depends(require_user)) -> Response:
+        with database.connect() as conn:
+            item = load_person(conn, person_id)
+            if not item["ok"]:
+                return redirect(f"/nguoi/{person_id}")      # dòng lỗi không có gì để khám: về trang hồ sơ
+            row = load_campaign(conn, item["campaign_id"])
+            context = exam_context(conn, item)
+            updater = database.user(item["updated_by"]) if item["updated_by"] else None
+        log(request, user, "xem_phieu_kham", f"đợt #{row['id']}, dòng {item['row_no']}")
+        return render(request, "exam_sheet.html", person=item, campaign=row, updater=updater, error="", **context)
+
+    @app.post("/kham/{person_id}")
+    def exam_save(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""),
+                  outcome: str = Form(""), follow_note: str = Form(""), viec: str = Form("luu")) -> Response:
+        """``viec``: ``luu`` (lưu, ở lại phiếu), ``tiep`` (lưu rồi sang người chờ kế tiếp), ``vang`` (không đến khám)."""
+        check_csrf(request, csrf)
+        with database.connect() as conn:
+            item = load_person(conn, person_id)
+            if not item["ok"]:
+                raise HTTPException(400, "Dòng này không chấm được nên không ghi được kết quả khám.")
+            try:
+                service.record_exam(conn, item, user, outcome, follow_note, absent=viec == "vang")
+            except service.ServiceError as error:
+                row = load_campaign(conn, item["campaign_id"])
+                form = {**item, "outcome": outcome, "follow_note": follow_note}
+                return render(request, "exam_sheet.html", 400, person=form, campaign=row, updater=None,
+                              error=str(error), **exam_context(conn, item))
+            position = service.exam_position(conn, item["campaign_id"], person_id)
+        absent = viec == "vang"
+        log(request, user, "ghi_ket_qua_kham", f"đợt #{item['campaign_id']}, dòng {item['row_no']} -> "
+            + ("không đến khám" if absent else service.OUTCOME_LABELS[outcome]))
+        if viec == "luu":
+            return redirect(f"/kham/{person_id}?tb=da-ghi-kham")
+        if position["next_waiting_id"]:
+            return redirect(f"/kham/{position['next_waiting_id']}?tb={'da-bo-qua' if absent else 'da-ghi-kham'}")
+        return redirect(f"/dot-kham/{item['campaign_id']}/kham?xem=da-kham&tb=kham-xong")
+
+    # --- Phân tích một hồ sơ (không lưu) -----------------------------------------------------------
+    def quick_defaults() -> dict[str, Any]:
+        """Giá trị ban đầu của biểu mẫu: ô số và giới tính để trống (không gợi ý sẵn một người mẫu); biến có mức
+        "Không rõ" chọn sẵn "Không rõ"; bệnh nền chọn sẵn "Không"."""
+        defaults: dict[str, Any] = {}
+        for name, feature in FEATURES.items():
+            if feature.kind == "numeric" or name in service.REQUIRED_FIELDS:
+                defaults[name] = None
+            else:
+                defaults[name] = feature.blank if feature.blank is not None else feature.default
+        return defaults
+
+    def reader_info() -> dict[str, Any]:
+        ready, message = app.state.reader_status()
+        return {"ready": ready, "message": message, "max_images": record_reader.MAX_IMAGES,
+                "max_mb": record_reader.MAX_IMAGE_BYTES // (1024 * 1024)}
+
+    def quick_render(request: Request, status_code: int = 200, *, form: Any, error: str = "", result: Any = None,
+                     reading: Any = None, photo_error: str = "") -> Response:
+        return render(request, "quick.html", status_code, field_groups=field_groups(), form=form, error=error,
+                      result=result, reading=reading, photo_error=photo_error, reader=reader_info())
+
+    def quick_result(engine: PredictionEngine, profile: dict[str, Any], remarks: list[str], label: str,
+                     unstated: Any = ()) -> dict[str, Any]:
+        """Mọi thứ trang kết quả cần cho một hồ sơ hợp lệ. ``unstated``: bệnh nền không được ghi, đang coi là Không."""
+        assessment = engine.assess(profile)
+        explanation = engine.explain(profile)
+        explained = service.explain_profile(engine, profile, top=4, explanation=explanation)
+        assumed = set(unstated)
+        for key in ("reasons_up", "reasons_down"):   # "Không" do phần mềm tạm coi không phải điều bệnh án đã ghi
+            for item in explained[key]:
+                item["assumed"] = item["name"] in assumed
+        return {
+            "risk_text": pct(assessment.probability), "band": assessment.band, "band_label": assessment.band_label,
+            "risk": assessment.probability, "screening": engine.thresholds["screening"],
+            "high": engine.thresholds["high"],
+            "flagged": assessment.flagged, "percentile": share_below(assessment.percentile),
+            "label": label.strip()[:80],
+            "facts": [service.format_value("gender", profile["gender"]), service.format_value("age", profile["age"]),
+                      *([f"BMI {bmi}"] if (bmi := service._bmi_text(profile["bmi"])) else [])],
+            **explained,
+            "charts": charts.profile_charts(engine, profile, explanation),
+            "gaps": charts.gaps(engine, profile, float(assessment.probability), unstated),
+            "notes": service.profile_notes(profile, tuple(assessment.out_of_range), remarks),
+            "young_note": (content.young_low_note(engine.metadata, profile["age"])
+                           if assessment.band == BAND_LOW else ""),
+        }
+
+    def reading_view(reading: record_reader.Reading) -> dict[str, Any]:
+        """Kết quả đọc ảnh, ở dạng mẫu trang đặt thẳng vào: mục nào cũng đi kèm chữ trích từ bệnh án."""
+        return {
+            "rows": [{"label": item.label, "value_text": item.value_text, "quote": item.quote,
+                      "derived": item.derived} for item in reading.items.values()],
+            "missing": reading.missing_labels, "found": len(reading.items), "total": len(record_reader.READ_FIELDS),
+            "outside": [{"label": finding.label, "quote": finding.quote, "note": finding.note}
+                        for finding in reading.outside],
+            "prior_stroke": reading.prior_stroke, "legibility_note": reading.legibility_note,
+            "notes": list(reading.notes), "pages": reading.pages, "model": reading.model,
+        }
 
     @app.get("/cham-nhanh", response_class=HTMLResponse)
     def quick_page(request: Request, user: Any = Depends(require_user)) -> Response:
-        defaults = {name: None if feature.kind == "numeric" else feature.default
-                    for name, feature in FEATURES.items()}       # ô số để trống: không gợi ý sẵn một người mẫu
-        return render(request, "quick.html", groups=quick_fields(), form=defaults, error="", result=None)
+        return quick_render(request, form=quick_defaults())
 
     @app.post("/cham-nhanh", response_class=HTMLResponse)
     async def quick_score(request: Request, user: Any = Depends(require_user)) -> Response:
@@ -527,24 +754,67 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         check_csrf(request, str(form.get("csrf", "")))
         engine = get_engine()
         try:
-            profile = service.parse_form_profile(form)
+            profile, remarks = service.parse_form_profile(form)
         except service.ServiceError as error:
-            return render(request, "quick.html", 400, groups=quick_fields(), form=form, error=str(error), result=None)
+            return quick_render(request, 400, form=form, error=str(error))
+        label = str(form.get("label", ""))[:80]
         if form.get("action") == "report":
             log(request, user, "bao_cao", "chấm một người")
-            return report_response(engine, profile, str(form.get("label", ""))[:80])
-        assessment, explanation = engine.assess(profile), engine.explain(profile)
+            return report_response(engine, profile, label)
         log(request, user, "cham_mot_nguoi")
-        result = {
-            "assessment": assessment,
-            "increasing": explanation.reasons_up[:3],
-            "decreasing": explanation.reasons_down[:3],
-            "actions": guidelines.action_items(profile),
-            "young_note": (content.young_low_note(engine.metadata, profile["age"])
-                           if assessment.band == BAND_LOW else ""),
-            "glucose_mg": profile["avg_glucose_level"],
-        }
-        return render(request, "quick.html", groups=quick_fields(), form=form, error="", result=result)
+        unstated = service.complete_profile(form)[1]
+        return quick_render(request, form=form, result=quick_result(engine, profile, remarks, label, unstated))
+
+    @app.post("/cham-nhanh/anh", response_class=HTMLResponse)
+    async def quick_photo(request: Request, user: Any = Depends(require_user), csrf: str = Form(""),
+                          consent: str = Form(""), label: str = Form(""),
+                          anh: list[UploadFile] | None = File(None)) -> Response:
+        """Đọc ảnh bệnh án rồi phân tích ngay. Ảnh chỉ nằm trong bộ nhớ của lần gọi này; nhật ký chỉ ghi số ảnh và
+        số mục đọc được, không ghi nội dung."""
+        check_csrf(request, csrf)
+
+        def fail(text: str, status_code: int = 400) -> Response:
+            return quick_render(request, status_code, form=quick_defaults(), photo_error=text)
+
+        ready, message = app.state.reader_status()
+        if not ready:
+            return fail(message, 503)
+        if consent != "1":
+            return fail("Hãy đánh dấu xác nhận bạn được phép gửi ảnh bệnh án này đi để đọc.")
+        files = [item for item in (anh or []) if item is not None and item.filename]
+        if not files:
+            return fail("Chưa chọn ảnh.")
+        if len(files) > record_reader.MAX_IMAGES:
+            return fail(f"Mỗi lần đọc tối đa {record_reader.MAX_IMAGES} ảnh của cùng một bệnh án.")
+        images = []
+        for item in files:
+            data = await item.read(record_reader.MAX_IMAGE_BYTES + 1)
+            if len(data) > record_reader.MAX_IMAGE_BYTES:
+                return fail(f"Mỗi ảnh tối đa {record_reader.MAX_IMAGE_BYTES // (1024 * 1024)} MB.")
+            images.append(data)
+        engine = get_engine()
+        try:
+            reading = await run_in_threadpool(app.state.read_record, images)
+        except record_reader.ReaderError as error:
+            log(request, user, "doc_anh_benh_an", f"{len(images)} ảnh, không đọc được")
+            return fail(str(error), 422)
+        log(request, user, "doc_anh_benh_an",
+            f"{len(images)} ảnh, đọc được {len(reading.items)}/{len(record_reader.READ_FIELDS)} mục")
+        # Mục bệnh án không ghi thì để trống (không phải "Không"): quy ước bỏ trống của lược đồ sẽ báo lại từng mục.
+        form: dict[str, Any] = {**dict.fromkeys(FEATURE_NAMES), **reading.values(), "label": label[:80]}
+        view = reading_view(reading)
+        absent = [FEATURES[name].label.lower() for name in service.REQUIRED_FIELDS if form.get(name) is None]
+        if absent:
+            return quick_render(request, form=form, reading=view,
+                                error=f"Ảnh không cho biết {' và '.join(absent)}. Hãy điền vào ô bên dưới rồi bấm "
+                                      "Phân tích hồ sơ.")
+        unstated = service.complete_profile(form)[1]
+        try:
+            profile, remarks = service.parse_form_profile(form)
+        except service.ServiceError as error:
+            return quick_render(request, form=form, reading=view, error=str(error))
+        return quick_render(request, form=form, reading=view,
+                            result=quick_result(engine, profile, remarks, label, unstated))
 
     # --- Tài khoản và khoá API ------------------------------------------------------------------
     @app.get("/tai-khoan", response_class=HTMLResponse)
@@ -591,9 +861,13 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
 
     @app.get("/tai-lieu-api", response_class=HTMLResponse)
     def api_docs(request: Request, user: Any = Depends(require_user)) -> Response:
-        sample = service.score_profiles(get_engine(), [_EXAMPLE], explain=True)[0]   # kết quả thật, không gõ tay
-        return render(request, "api.html", example=_EXAMPLE, sample=sample, statuses=service.STATUS_LABELS,
-                      max_profiles=service.MAX_API_PROFILES, base_url=str(request.base_url).rstrip("/"))
+        results, _ = service.score_profiles(get_engine(), [_EXAMPLE, _MINIMAL_EXAMPLE], explain=True)  # kết quả thật
+        fields = [{"name": name, "label": FEATURES[name].label, "required": name in service.REQUIRED_FIELDS,
+                   "doc": field_doc(name)} for name in FEATURE_NAMES]
+        return render(request, "api.html", example=_EXAMPLE, sample=results[0], minimal_example=_MINIMAL_EXAMPLE,
+                      minimal_sample=results[1], fields=fields, environment_names=ENVIRONMENT_FEATURES,
+                      statuses=service.STATUS_LABELS, max_profiles=service.MAX_API_PROFILES,
+                      base_url=str(request.base_url).rstrip("/"))
 
     # --- Quản trị -------------------------------------------------------------------------------
     @app.get("/quan-tri/nguoi-dung", response_class=HTMLResponse)
@@ -667,11 +941,15 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     @app.post("/api/v1/score", tags=["Chấm điểm"], summary="Chấm một hoặc nhiều hồ sơ (không lưu)")
     def api_score(request: Request, body: ScoreRequest, user: Any = Depends(api_user)) -> dict[str, Any]:
         try:
-            results = service.score_profiles(get_engine(), body.profiles, body.explain)
+            environment = service.parse_environment(body.environment.model_dump() if body.environment else {})
+            results, notices = service.score_profiles(get_engine(), [profile.model_dump() for profile in body.profiles],
+                                                      body.explain, environment)
         except service.ServiceError as error:
             raise HTTPException(400, str(error)) from error
         log(request, user, "api_cham", f"{len(results)} hồ sơ")
-        return {"results": results, "time_frame_note": report.TIME_FRAME_NOTE, "disclaimer": batch.DISCLAIMER}
+        return {"results": results, "notices": notices, "score_meaning": service.SCORE_MEANING,
+                "data_origin": service.DATA_ORIGIN, "time_frame_note": report.TIME_FRAME_NOTE,
+                "disclaimer": batch.DISCLAIMER}
 
     @app.get("/api/v1/campaigns", tags=["Đợt khám"], summary="Danh sách đợt khám và số liệu tổng hợp")
     def api_campaigns(request: Request, user: Any = Depends(api_user)) -> dict[str, Any]:

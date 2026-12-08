@@ -24,7 +24,14 @@ import pandas as pd
 
 from . import config, guidelines
 from .formatting import pct, signed_pp, vi_number
-from .schema import FEATURES, format_value, profiles_to_frame, validate_changes, validate_profile
+from .schema import (
+    FEATURES,
+    GROUP_ENVIRONMENT,
+    format_value,
+    profiles_to_frame,
+    validate_changes,
+    validate_profile,
+)
 
 if TYPE_CHECKING:  # tránh import vòng; ExplanationEngine chỉ được nạp khi cần
     from .explanation_engine import Explanation, ExplanationEngine
@@ -38,7 +45,7 @@ BAND_GUIDANCE = {
     BAND_LOW: (
         "Chưa thuộc nhóm ưu tiên khám tầm soát",
         "Nguy cơ ước tính nằm dưới ngưỡng sàng lọc của mô hình, nên chưa ưu tiên mời khám chuyên sâu trong "
-        "đợt này. Điều này không có nghĩa là không có nguy cơ: tăng huyết áp, hút thuốc, đường huyết cao vẫn "
+        "đợt này. Điều này không có nghĩa là không có nguy cơ: tăng huyết áp, hút thuốc, đái tháo đường vẫn "
         "cần được xử lý theo khuyến cáo, và vẫn khám sức khỏe định kỳ.",
     ),
     BAND_MODERATE: (
@@ -78,7 +85,9 @@ CAUTION_AGAINST_GUIDELINE = "against_guideline"  # mô hình đi ngược khuy�
 CAUTION_NO_RESPONSE = "no_response"              # mô hình không phản ứng dù y văn có kỳ vọng
 
 # Với biến số, chỉ nói "mô hình không phản ứng" khi bước thay đổi đủ lớn để đáng kỳ vọng một khác biệt.
-_MEANINGFUL_STEP = {"age": 3, "avg_glucose_level": 20, "bmi": 3}
+_MEANINGFUL_STEP = {"age": 3, "bmi": 3, "pm25": 2, "no2": 4, "unhealthy_days": 5}
+# Bệnh nền được ghi theo "đã từng được chẩn đoán": mô hình không biểu diễn được trạng thái "đã kiểm soát tốt".
+_DIAGNOSES = ("hypertension", "heart_attack", "coronary_disease", "kidney_disease", "copd", "depression")
 
 
 @dataclass(frozen=True)
@@ -132,10 +141,14 @@ class WhatIfResult:
             elif name == "age" and new < old:
                 found.append(Caution(CAUTION_UNREACHABLE, name,
                                      "Tuổi không thể giảm; kịch bản này chỉ để so sánh với một người trẻ hơn."))
-            elif name in ("hypertension", "heart_disease") and int(new) < int(old):
+            elif name in _DIAGNOSES and int(new) < int(old):
                 found.append(Caution(CAUTION_UNREACHABLE, name,
                                      f'"Không" nghĩa là chưa từng được chẩn đoán {label.lower()}; mô hình không biểu '
                                      "diễn được trường hợp bệnh đã được điều trị và kiểm soát tốt."))
+            elif name == "diabetes" and old == "yes" and new != "yes":
+                found.append(Caution(CAUTION_UNREACHABLE, name,
+                                     "Đái tháo đường đã được chẩn đoán thì không trở lại trạng thái chưa từng mắc; "
+                                     "kịch bản này chỉ để so sánh với một người không mắc bệnh."))
             effect = self.effects.get(name)
             if effect is None:
                 continue
@@ -162,7 +175,8 @@ class WhatIfResult:
                 CAUTION_OUT_OF_RANGE, name,
                 f"{feature.label}: {format_value(name, value)} nằm ngoài khoảng dữ liệu mô hình đã học "
                 f"({limits} {feature.unit}); ở vùng này ước tính kém tin cậy và mô hình có thể không phản ứng với "
-                "thay đổi."))
+                "thay đổi." + (" Mô hình học từ các vùng đô thị Hoa Kỳ, nơi không khí sạch hơn nhiều thành phố châu Á."
+                               if feature.group == GROUP_ENVIRONMENT else "")))
         return found
 
     @staticmethod

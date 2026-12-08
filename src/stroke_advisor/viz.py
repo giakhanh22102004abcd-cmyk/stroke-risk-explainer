@@ -8,7 +8,7 @@ Màu không được chọn theo cảm tính: mỗi màu làm đúng một nhi�
 * Trạng thái          thang cố định tốt/cảnh báo/nghiêm trọng, luôn đi kèm nhãn chữ
 
 Hai cặp màu định danh và phân cực đã được kiểm tra tách biệt cho người mù màu
-(deuteranopia/protanopia) và độ tương phản; xem docs/03_thiet_ke_giao_dien.md.
+(deuteranopia/protanopia) và độ tương phản.
 """
 
 from __future__ import annotations

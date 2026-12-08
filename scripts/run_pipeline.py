@@ -1,14 +1,28 @@
-"""Chạy toàn bộ pipeline theo đúng thứ tự: EDA -> mất cân bằng -> huấn luyện -> giải thích.
+"""Chạy lại toàn bộ pipeline bằng một lệnh.
 
-Chạy:  python scripts/run_pipeline.py [--trials 30] [--quick] [--steps train explain]
+    python scripts/run_pipeline.py            # tương đương: python -m stroke_advisor pipeline
+    python scripts/run_pipeline.py --help     # các tuỳ chọn (được chuyển nguyên cho lệnh pipeline)
 
-Tương đương lệnh ``stroke-advisor pipeline`` (cùng một phần cài đặt trong ``stroke_advisor.cli``).
-Sau khi chạy xong, mở ứng dụng bằng:  stroke-advisor app   (hoặc: streamlit run app.py)
+Muốn chạy từng bước thì dùng các script đánh số, theo đúng thứ tự:
+
+    python scripts/00_download_data.py     # tải dữ liệu gốc CDC SMART BRFSS + EPA AQS (một lần)
+    python scripts/01_build_dataset.py     # ghép thành data/processed/dataset.parquet (một lần)
+    python scripts/02_eda.py               # khám phá dữ liệu
+    python scripts/03_imbalance.py         # so sánh chiến lược xử lý mất cân bằng lớp
+    python scripts/04_train.py             # huấn luyện, chọn mô hình, kiểm định ngoài 2025, lưu Prediction Engine
+    python scripts/05_sensitivity.py       # phân tích độ nhạy của các yếu tố môi trường
+    python scripts/06_explain.py           # giải thích mô hình (SHAP)
+
+Các bước 02-06 nhận ``--fast`` để chạy thử trên mẫu con. Khi đã có mô hình, mở ứng dụng web bằng:
+
+    python -m stroke_advisor.web serve
 """
-
 import sys
+from pathlib import Path
 
-from stroke_advisor.cli import main
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from stroke_advisor.cli import main  # noqa: E402
 
 if __name__ == "__main__":
     raise SystemExit(main(["pipeline", *sys.argv[1:]]))

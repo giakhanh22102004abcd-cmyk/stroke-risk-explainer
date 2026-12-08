@@ -13,11 +13,14 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DATA_DIR = PROJECT_ROOT / "data"
-RAW_DATA_PATH = DATA_DIR / "raw" / "healthcare-dataset-stroke-data.csv"
+RAW_DIR = DATA_DIR / "raw"                         # tệp nén gốc của CDC và EPA (không sửa, không đưa lên git)
 PROCESSED_DIR = DATA_DIR / "processed"
+DATASET_PATH = PROCESSED_DIR / "dataset.parquet"   # bộ dữ liệu đã ghép: cá nhân (BRFSS) + môi trường (EPA)
 
 MODELS_DIR = PROJECT_ROOT / "models"
 ENGINE_PATH = MODELS_DIR / "prediction_engine.joblib"
+# Mô hình của lần chạy thử (--fast) lưu riêng để không bao giờ ghi đè mô hình đã chốt.
+FAST_ENGINE_PATH = MODELS_DIR / "fast" / "prediction_engine.joblib"
 
 REPORTS_DIR = PROJECT_ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
@@ -25,10 +28,17 @@ TABLES_DIR = REPORTS_DIR / "tables"
 
 # --- Thí nghiệm ------------------------------------------------------------
 RANDOM_STATE = 42
-TEST_SIZE = 0.20          # 20% dữ liệu giữ lại, chỉ dùng một lần để đánh giá cuối
-CV_FOLDS = 5              # kiểm định chéo phân tầng
-CV_REPEATS = 3            # lặp lại để ước lượng ổn định hơn (tập dương tính rất nhỏ)
-OPTUNA_TRIALS = 30        # số phép thử Optuna cho mỗi mô hình boosting
+DEV_YEARS = (2019, 2021, 2023)   # dữ liệu phát triển: huấn luyện, kiểm định chéo, chọn mô hình, chọn ngưỡng
+TEST_YEAR = 2025                 # kiểm định ngoài theo thời gian: chỉ dùng một lần cho mô hình đã chốt
+CV_FOLDS = 5                     # GroupKFold theo vùng đô thị: mỗi fold kiểm định trên các vùng chưa từng thấy
+TUNING_FOLDS = 3                 # số fold (cũng theo vùng) dùng trong vòng lặp Optuna
+OPTUNA_TRIALS = 12               # số phép thử Optuna cho mỗi mô hình boosting (mỗi phép thử = 3 lần huấn luyện trên ~430.000 hồ sơ)
+BOOTSTRAP_ROUNDS = 1000          # số lần lấy mẫu lại khi tính khoảng tin cậy 95%
+# Số luồng cho các thư viện boosting. Mặc định tối đa 8 để máy vẫn dùng được việc khác; đổi bằng STROKE_ADVISOR_JOBS.
+N_JOBS = int(os.getenv("STROKE_ADVISOR_JOBS") or max(1, min(8, (os.cpu_count() or 2) - 2)))
+# Luật chọn mô hình được ấn định TRƯỚC khi nhìn kết quả: mô hình cây tốt nhất được triển khai (TreeSHAP chính
+# xác), trừ khi mô hình học sâu hoặc mô hình ghép hơn nó ít nhất chừng này AUC-PR với khoảng tin cậy không chứa 0.
+SWITCH_MARGIN = 0.005
 
 # --- Ngưỡng quyết định -----------------------------------------------------
 # Bài toán sàng lọc: bỏ sót ca dương tính nguy hiểm hơn báo động giả, nên ngưỡng
@@ -93,6 +103,11 @@ LLM_MAX_TOKENS = int(setting("STROKE_ADVISOR_MAX_TOKENS", "16000"))
 # Nếu mô hình chính từ chối một yêu cầu vì chính sách, API tự chuyển sang mô hình dự phòng.
 # Đặt STROKE_ADVISOR_FALLBACKS=0 nếu tài khoản không dùng được tính năng (beta) này.
 LLM_FALLBACKS = setting("STROKE_ADVISOR_FALLBACKS", "1").strip().lower() not in _OFF_WORDS
+
+
+def engine_path(fast: bool = False) -> Path:
+    """Tệp mô hình ứng với chế độ chạy: bản chạy thử nằm riêng trong ``models/fast``."""
+    return FAST_ENGINE_PATH if fast else ENGINE_PATH
 
 
 def ensure_dirs() -> None:

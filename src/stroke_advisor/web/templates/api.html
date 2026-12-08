@@ -4,7 +4,7 @@
 <div class="page-head">
   <div class="page-head__text">
     <h1>API cho phần mềm khác</h1>
-    <p class="muted">Phần mềm nhân sự hoặc phần mềm của đơn vị khám gửi hồ sơ, nhận nguy cơ và nhóm dạng JSON; đọc đợt khám và cập nhật trạng thái mời khám.</p>
+    <p class="muted">Phần mềm nhân sự hoặc phần mềm của đơn vị khám gửi hồ sơ, nhận con số và nhóm dạng JSON; đọc đợt khám và cập nhật trạng thái mời khám.</p>
   </div>
   <div class="actions"><a class="btn btn--secondary" href="/tai-khoan#khoa-api">Tạo khoá API</a><a class="btn btn--quiet" href="/api/v1/openapi.json">Mô tả OpenAPI (JSON)</a></div>
 </div>
@@ -12,29 +12,72 @@
 <section class="box box--flush" aria-labelledby="tom-tat">
   <div class="box" style="border:0;padding-bottom:0"><h2 id="tom-tat">Tóm tắt</h2></div>
   <div class="io">
-    <div><b>Đầu vào</b><span>Danh sách hồ sơ JSON, mỗi hồ sơ 10 trường như tệp mẫu, thêm <code>id</code> tuỳ ý. Tối đa {{ max_profiles }} hồ sơ mỗi lần.</span></div>
-    <div><b>Đầu ra</b><span>Với mỗi hồ sơ: nguy cơ (%), nhóm, có vượt ngưỡng sàng lọc không, các yếu tố đóng góp; hồ sơ sai trả lỗi riêng.</span></div>
+    <div><b>Đầu vào</b><span>Danh sách hồ sơ JSON, mỗi hồ sơ tối đa {{ n_features }} trường như tệp mẫu; chỉ <code>age</code> và <code>gender</code> là bắt buộc. Thêm <code>id</code> tuỳ ý. Tối đa {{ max_profiles }} hồ sơ mỗi lần.</span></div>
+    <div><b>Đầu ra</b><span>Với mỗi hồ sơ: con số (%), nhóm, có vượt ngưỡng sàng lọc không, các yếu tố đóng góp, việc nên xử lý theo khuyến cáo; hồ sơ sai trả lỗi riêng.</span></div>
     <div><b>Xác thực</b><span>Tiêu đề <code>Authorization: Bearer &lt;khoá&gt;</code>. Khoá gắn với tài khoản tạo ra nó; mỗi lần gọi được ghi nhật ký.</span></div>
+  </div>
+  <div class="box" style="border:0">
+    <p class="small muted">{{ score_meaning }}</p>
+    <p class="small muted">{{ data_origin }}</p>
   </div>
 </section>
 
 <section class="box" aria-labelledby="score">
   <h2 id="score"><code>POST /api/v1/score</code>: chấm hồ sơ, không lưu</h2>
+  <h3>Hồ sơ đầy đủ</h3>
   <pre class="code">curl -X POST {{ base_url }}/api/v1/score \
   -H "Authorization: Bearer sa_..." \
   -H "Content-Type: application/json" \
   -d '{"profiles": [{{ example|json_vi }}], "explain": true}'</pre>
   <p class="small muted">Trả về (kết quả thật của hồ sơ trên, tính lúc mở trang này):</p>
   <pre class="code">{"results": [{{ sample|json_vi(2) }}],
- "time_frame_note": "...", "disclaimer": "..."}</pre>
-  <p class="small muted"><code>higher_than_percent</code>: nguy cơ cao hơn bao nhiêu phần trăm hồ sơ tham chiếu. <code>top_increase</code>, <code>top_decrease</code>: yếu tố và số điểm phần trăm chúng thêm hoặc bớt. Chuỗi trả về là tiếng Việt UTF-8.</p>
+ "notices": [],
+ "score_meaning": "...", "data_origin": "...", "time_frame_note": "...", "disclaimer": "..."}</pre>
+
+  <h3>Hồ sơ tối thiểu: chỉ tuổi và giới tính</h3>
+  <pre class="code">{"profiles": [{{ minimal_example|json_vi }}]}</pre>
+  <p class="small muted">Trả về:</p>
+  <pre class="code">{{ minimal_sample|json_vi(2) }}</pre>
+  <p class="small muted">Trường không gửi được xử lý như ô bỏ trống: số đo (BMI, môi trường) để phần mềm dùng mức ở giữa của dữ liệu đã học; mỡ máu, hút thuốc, rượu bia, vận động thành "Không rõ"; bệnh nền và đái tháo đường được coi là "Không". <code>assumed</code> liệt kê các trường được coi là "Không", và <code>note</code> nhắc lại điều đó bằng lời.</p>
+
+  <h3>Môi trường dùng chung cho cả lần gọi</h3>
+  <pre class="code">{"profiles": [...],
+ "environment": {{ '{' }}{% for name in environment_names %}"{{ name }}": ...{{ ', ' if not loop.last }}{% endfor %}{{ '}' }}}</pre>
+  <p class="small muted"><code>environment</code> không bắt buộc, mọi trường trong đó đều tuỳ chọn. Số ở đây dùng cho những hồ sơ không có số đo riêng. <code>notices</code> trong kết quả là các ghi chú chung của lần chấm (ví dụ số đo môi trường nằm ngoài khoảng phần mềm đã học).</p>
+
+  <h3>Ý nghĩa các trường kết quả</h3>
+  <dl class="dl">
+    <dt><code>risk_percent</code></dt><dd>Con số, tính bằng phần trăm.</dd>
+    <dt><code>band</code>, <code>band_label</code></dt><dd>Nhóm: <code>high</code> (Cao), <code>moderate</code> (Cần lưu ý), <code>low</code> (Thấp).</dd>
+    <dt><code>flagged</code></dt><dd>Có vượt ngưỡng sàng lọc không (nên mời khám chuyên sâu).</dd>
+    <dt><code>higher_than_percent</code></dt><dd>Con số cao hơn bao nhiêu phần trăm hồ sơ mẫu của phần mềm.</dd>
+    <dt><code>top_increase</code>, <code>top_decrease</code></dt><dd>Yếu tố đẩy con số lên, kéo xuống và số điểm phần trăm tương ứng. Ozone và nhiệt độ là thông tin bối cảnh nên không bao giờ được nêu.</dd>
+    <dt><code>actions</code></dt><dd>Việc nên xử lý theo khuyến cáo y khoa, dựa trên hồ sơ: <code>factor</code> và <code>advice</code>.</dd>
+    <dt><code>ok</code>, <code>note</code></dt><dd><code>ok</code> là <code>false</code> khi hồ sơ không chấm được; <code>note</code> nói rõ lý do, hoặc ghi chú của hồ sơ đã chấm.</dd>
+  </dl>
+  <p class="small muted">Chuỗi trả về là tiếng Việt UTF-8.</p>
+</section>
+
+<section class="box box--flush" aria-labelledby="truong">
+  <div class="box" style="border:0;padding-bottom:0"><h2 id="truong">Các trường của một hồ sơ</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Trường</th><th>Tên</th><th>Bắt buộc</th><th>Giá trị và cách xử lý khi bỏ trống</th></tr></thead>
+      <tbody>
+        {% for field in fields %}
+        <tr><td><code>{{ field['name'] }}</code></td><td>{{ field['label'] }}</td><td>{{ 'Có' if field['required'] else 'Không' }}</td><td class="small">{{ field['doc'] }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted" style="padding: 0 20px 16px">Giá trị nhận cả cách ghi của tệp mẫu ("Nam", "Có", "28,5"). Hồ sơ sai không làm hỏng các hồ sơ khác trong cùng lần gọi.</p>
 </section>
 
 <section class="box" aria-labelledby="campaigns">
   <h2 id="campaigns">Đọc đợt khám</h2>
   <dl class="dl">
     <dt><code>GET /api/v1/campaigns</code></dt><dd>Mọi đợt khám, kèm số đã chấm, số mỗi nhóm, số vượt ngưỡng, đã liên hệ, đã khám.</dd>
-    <dt><code>GET /api/v1/campaigns/{id}/people</code></dt><dd>Người trong một đợt, nguy cơ cao nhất trước, 50 người một trang. Tham số: <code>flagged_only=true</code>, <code>status=da_moi</code>, <code>page=2</code>.</dd>
+    <dt><code>GET /api/v1/campaigns/{id}/people</code></dt><dd>Người trong một đợt, con số cao nhất trước, 50 người một trang. Tham số: <code>flagged_only=true</code>, <code>status=da_moi</code>, <code>page=2</code>.</dd>
     <dt><code>PATCH /api/v1/people/{id}</code></dt><dd>Cập nhật trạng thái theo dõi: <code>{"status": "da_kham", "note": "Khám ngày 12/1"}</code>.</dd>
     <dt><code>GET /api/v1/health</code></dt><dd>Máy chủ và mô hình đang chạy (không cần khoá).</dd>
   </dl>
@@ -47,7 +90,7 @@
 <section class="box box--soft" aria-labelledby="loi">
   <h2 id="loi">Mã lỗi</h2>
   <dl class="dl">
-    <dt><code>400</code></dt><dd>Dữ liệu không dùng được (danh sách trống, quá {{ max_profiles }} hồ sơ, trạng thái sai); <code>detail</code> nói rõ lý do bằng tiếng Việt.</dd>
+    <dt><code>400</code></dt><dd>Dữ liệu không dùng được (danh sách trống, quá {{ max_profiles }} hồ sơ, số đo môi trường ngoài khoảng cho phép, trạng thái sai); <code>detail</code> nói rõ lý do bằng tiếng Việt.</dd>
     <dt><code>401</code></dt><dd>Thiếu khoá, khoá sai hoặc đã bị thu hồi, hoặc tài khoản đã bị khoá.</dd>
     <dt><code>404</code></dt><dd>Không có đợt khám hoặc người với mã đó.</dd>
     <dt><code>422</code></dt><dd>JSON gửi lên không đúng dạng.</dd>

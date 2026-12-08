@@ -1,6 +1,6 @@
 """Lớp trợ lý chạy trên SDK Anthropic *thật*, nối với một máy chủ giả lập tại chỗ.
 
-``tests/test_agent_and_app.py`` thay cả client bằng một đối tượng giả, nên không thấy được những gì
+``tests/test_agent.py`` thay cả client bằng một đối tượng giả, nên không thấy được những gì
 SDK thật làm: tên tham số, cách đóng gói yêu cầu, cách đọc luồng sự kiện (SSE), cách gửi lại các khối
 nội dung của lượt trước. Ở đây client là ``anthropic.Anthropic`` thật; chỉ tầng vận chuyển HTTP được
 thay bằng ``MockTransport``, nên không có gì rời khỏi máy và không tốn phí.
@@ -144,12 +144,12 @@ def _assert_valid_history(messages: list[dict]) -> None:
 
 # --- Yêu cầu gửi đi và vòng lặp công cụ ---------------------------------------
 def test_real_sdk_builds_the_request_and_completes_a_tool_round_trip(server, engine, profile):
-    changes = {"smoking_status": "never smoked", "bmi": 24}
+    changes = {"smoking_status": "formerly smoked", "bmi": 24}
     server.queue(_events(_text("Để tôi mô phỏng giúp bạn."), _tool_use(changes), stop_reason="tool_use"),
-                 _events(_text("Với một hồ sơ giống bạn nhưng không hút thuốc, mô hình ước tính thấp hơn.")))
+                 _events(_text("Với một hồ sơ giống bạn nhưng đã bỏ thuốc lá, mô hình ước tính thấp hơn.")))
     advisor = StrokeAdvisor(engine, profile, client=server.client())
 
-    items = list(advisor.ask("Nếu tôi bỏ thuốc và giảm BMI xuống 24 thì sao?"))
+    items = list(advisor.ask("Nếu tôi bỏ thuốc lá và giảm BMI xuống 24 thì sao?"))
 
     assert _texts(items).startswith("Để tôi mô phỏng giúp bạn.") and _texts(items).endswith("thấp hơn.")
     (event,) = _tool_events(items)
@@ -176,7 +176,8 @@ def test_real_sdk_builds_the_request_and_completes_a_tool_round_trip(server, eng
     assert sent_back[1]["input"] == {"changes": changes} and sent_back[1]["id"] == "toolu_01"
     result = second["messages"][2]["content"][0]
     assert result["is_error"] is False
-    assert json.loads(result["content"])["risk_after"] == event.result["risk_after"]
+    assert json.loads(result["content"]) == event.result           # con số, lời lưu ý và loại lưu ý đi nguyên vẹn
+    assert {"risk_after", "cautions", "caution_kinds", "note"} <= set(event.result)
 
 
 def test_usage_and_model_are_recorded_for_every_api_call(server, engine, profile):
@@ -248,7 +249,7 @@ def live_cli(server, monkeypatch) -> FakeServer:
 
 def _smoke_replies(engine, call_tool: bool = True) -> list:
     sample = dict(list(SAMPLE_PROFILES.values())[cli.SMOKE_SAMPLE - 1])
-    changes = {"smoking_status": "never smoked", "bmi": 24}
+    changes = {"smoking_status": "formerly smoked", "bmi": 24}
     after = pct(engine.what_if(sample, changes).scenario.probability)
     what_if = ([_events(_text("Để tôi mô phỏng."), _tool_use(changes), stop_reason="tool_use"),
                 _events(_text(f"Với hồ sơ như vậy, mô hình ước tính khoảng {after}."))]
@@ -362,7 +363,7 @@ def test_a_long_answer_cut_by_the_token_limit_is_kept_and_can_be_continued(serve
 
 
 def test_abandoning_the_answer_midway_rolls_the_whole_exchange_back(server, engine, profile):
-    """Streamlit chạy lại kịch bản (hoặc Ctrl+C) đóng generator ngay tại điểm đang ``yield``."""
+    """Giao diện bỏ dở câu trả lời (hoặc Ctrl+C) đóng generator ngay tại điểm đang ``yield``."""
     server.queue(_events(_tool_use({"bmi": 24}), stop_reason="tool_use"), _events(_text("Lần hai.")))
     advisor = StrokeAdvisor(engine, profile, client=server.client())
     stream = advisor.ask("Giảm BMI thì sao?")

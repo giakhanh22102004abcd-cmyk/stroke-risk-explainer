@@ -1,0 +1,61 @@
+{
+  "chosen": "lightgbm_env_monotone",
+  "reason": "mô hình cây có AUC-PR kiểm định chéo cao nhất, đồng thời bị cấm học ngược y văn ở 3 yếu tố; mức chặt hơn (LightGBM ràng buộc đơn điệu) kém 0,0035, mức chặt hơn (LightGBM ràng buộc đơn điệu (tuổi + môi trường)) kém 0,0028 nên vượt dung sai",
+  "best_tree": "lightgbm_env_monotone",
+  "tree_ranking": [
+    "lightgbm_env_monotone",
+    "catboost",
+    "lightgbm",
+    "xgboost",
+    "lightgbm_age_env_monotone",
+    "hist_gradient_boosting",
+    "lightgbm_monotone"
+  ],
+  "headroom": false,
+  "ladder": [
+    {
+      "key": "lightgbm_monotone",
+      "label": "LightGBM ràng buộc đơn điệu",
+      "features": 10,
+      "gap": 0.0034554181003486617,
+      "within": false
+    },
+    {
+      "key": "lightgbm_age_env_monotone",
+      "label": "LightGBM ràng buộc đơn điệu (tuổi + môi trường)",
+      "features": 4,
+      "gap": 0.002814884136035284,
+      "within": false
+    },
+    {
+      "key": "lightgbm_env_monotone",
+      "label": "LightGBM ràng buộc đơn điệu (môi trường)",
+      "features": 3,
+      "gap": 0.0,
+      "within": true
+    }
+  ],
+  "tolerance": 0.001,
+  "amendment": "Luật ban đầu chỉ có một mức ràng buộc (10 yếu tố). Sau khi kiểm định chéo cho thấy mức đó vượt dung sai, mức 'chỉ ràng buộc 3 biến ô nhiễm' được bổ sung - vì bản không ràng buộc có thể học ngược y văn đúng ở nhóm biến môi trường (tín hiệu yếu, đo ở cấp vùng). Khi soi kết quả trên hồ sơ mẫu, bản 3 biến đó cho con số giảm khi tuổi tăng ở hồ sơ có rất nhiều bệnh nền (dữ liệu khảo sát có những người trẻ trả lời 'có' cho mọi câu hỏi), nên mức 'tuổi + 3 biến ô nhiễm' được bổ sung vào giữa. Dung sai 0,001 giữ nguyên qua cả hai lần sửa; quyết định chỉ dựa trên kết quả kiểm định chéo của dữ liệu phát triển, kết quả năm 2025 không tham gia.",
+  "challenger": "blend",
+  "challenger_label": "Trung bình logit: LightGBM ràng buộc đơn điệu (môi trường) + FT-Transformer (PyTorch)",
+  "challenger_delta": {
+    "auc_pr": {
+      "delta": 0.00043225799616744554,
+      "ci_lower": -0.00021356866033301128,
+      "ci_upper": 0.001072797411807121
+    },
+    "roc_auc": {
+      "delta": 0.00011000461134091921,
+      "ci_lower": -0.0001905144402388398,
+      "ci_upper": 0.00040457738031858813
+    }
+  },
+  "refinement": {
+    "model": "LightGBM ràng buộc đơn điệu (môi trường)",
+    "trials": 24,
+    "before": 0.15847991052513827,
+    "after": 0.1584071621236354,
+    "accepted": false
+  }
+}

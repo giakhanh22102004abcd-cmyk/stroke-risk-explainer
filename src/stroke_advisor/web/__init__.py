@@ -1,6 +1,6 @@
 """Web doanh nghiệp: sàng lọc nguy cơ đột quỵ sau đợt khám sức khỏe định kỳ.
 
-Khác ứng dụng Streamlit (một người, một máy), phần này chạy trên máy chủ của công ty cho nhiều người dùng:
+Khác bản 1.x (một người, một máy), phần này chạy trên máy chủ của công ty cho nhiều người dùng:
 
     db.py        lưu trữ SQLite: tài khoản, phiên đăng nhập, khoá API, đợt khám, người, nhật ký truy cập
     security.py  băm mật khẩu (scrypt), mã phiên, khoá API, chặn đoán mật khẩu

@@ -1,7 +1,8 @@
 """Báo cáo kết quả của một hồ sơ - bản để lưu, in hoặc mang đi khám.
 
-Cùng nội dung với Bước 2 và Bước 3 của ứng dụng, đóng gói thành một tệp đứng độc lập:
-HTML (mở bằng trình duyệt, in ra PDF được) hoặc Markdown.
+Kết quả, lời giải thích, đối chiếu khuyến cáo và bối cảnh môi trường của một hồ sơ, đóng gói thành một tệp
+đứng độc lập: HTML (mở bằng trình duyệt, in ra PDF được) hoặc Markdown. ``to_html(plain=True)`` là bản cho
+người dùng của web doanh nghiệp: cùng con số, bỏ phần đánh giá kỹ thuật.
 
     report = build_report(engine, profile)
     Path("bao_cao.html").write_text(report.to_html(), encoding="utf-8")
@@ -11,6 +12,7 @@ Báo cáo được dựng hoàn toàn từ mô hình và bảng khuyến cáo tr
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from datetime import datetime
@@ -18,9 +20,9 @@ from html import escape
 from pathlib import Path
 from typing import Any, Mapping
 
-from . import __version__, guidelines, viz
+from . import __version__, config, guidelines, viz
 from .explanation_engine import METHOD_LABELS, Explanation, plain_language
-from .formatting import in_100, pct, relative_to_average, share_below, signed_pp
+from .formatting import in_100, pct, relative_to_average, share_below, signed_pp, vi_number
 from .prediction_engine import (
     BAND_GUIDANCE,
     BAND_HIGH,
@@ -31,21 +33,37 @@ from .prediction_engine import (
     PredictionEngine,
     RiskAssessment,
 )
-from .schema import FEATURES, describe_profile, format_value, validate_profile
+from .schema import (
+    ENVIRONMENT_FEATURES,
+    FEATURE_NAMES,
+    FEATURES,
+    INDIVIDUAL_FEATURES,
+    describe_profile,
+    format_value,
+    validate_profile,
+)
 
 TITLE = "Báo cáo ước tính nguy cơ đột quỵ"
 DISCLAIMER = (
-    "Đây là kết quả của một công cụ học thuật để tham khảo, **không phải chẩn đoán y khoa** và không thay "
+    "Đây là kết quả của một công cụ hỗ trợ sàng lọc, chỉ để tham khảo, **không phải chẩn đoán y khoa** và không thay "
     "thế bác sĩ. Nếu đột ngột **méo miệng, yếu tay chân một bên hoặc nói khó**, hãy gọi cấp cứu **115** ngay."
 )
 TIME_FRAME_NOTE = (
-    "Con số không phải nguy cơ trong một khoảng thời gian cụ thể (chẳng hạn 10 năm tới): dữ liệu huấn luyện "
-    "chỉ ghi một người có bị đột quỵ hay không, không ghi đã theo dõi trong bao lâu."
+    "Con số không phải nguy cơ trong một khoảng thời gian cụ thể (chẳng hạn 10 năm tới): dữ liệu xây dựng mô hình "
+    "chỉ ghi một người tự khai đã từng được bác sĩ cho biết bị đột quỵ hay chưa (tỉ lệ hiện mắc), không theo dõi "
+    "ai để biết ca đột quỵ mới."
 )
+_DEV_YEARS = f"{min(config.DEV_YEARS)}–{max(config.DEV_YEARS)}"
 LIMITATIONS = (
-    "Mô hình học từ một bộ dữ liệu công khai nhỏ, không rõ nơi và cách thu thập, chưa được thẩm định lâm "
-    "sàng và không đại diện cho người Việt Nam.",
-    "Chỉ dùng 10 thông tin cơ bản; không có trị số huyết áp, mỡ máu, rung nhĩ hay tiền sử gia đình.",
+    f"Mô hình học từ khảo sát BRFSS {_DEV_YEARS} của CDC trên người trưởng thành ở Hoa Kỳ, ghép với số đo chất "
+    "lượng không khí của EPA tại các vùng đô thị Hoa Kỳ. Mô hình chưa được kiểm định trên dữ liệu Việt Nam và "
+    "chưa được thẩm định lâm sàng.",
+    f"Dùng {len(FEATURE_NAMES)} thông tin: {len(INDIVIDUAL_FEATURES)} thông tin cá nhân theo lời tự khai (không có "
+    f"trị số huyết áp, mỡ máu, rung nhĩ hay tiền sử gia đình) và {len(ENVIRONMENT_FEATURES)} số đo môi trường là "
+    "trung bình của cả vùng, không phải mức phơi nhiễm của riêng từng người.",
+    "Số đo môi trường ở Việt Nam thường vượt khoảng mô hình đã học từ các vùng đô thị Hoa Kỳ (ví dụ bụi mịn PM2.5 "
+    f"{vi_number(FEATURES['pm25'].train_min, 1)}–{vi_number(FEATURES['pm25'].train_max, 1)} µg/m³); khi đó mô hình "
+    "coi giá trị như ở mép khoảng và kết quả kém tin cậy hơn.",
     "Tác động của từng yếu tố mô tả cách mô hình tính ra con số, không chứng minh quan hệ nhân quả.",
     TIME_FRAME_NOTE,
 )
@@ -59,11 +77,41 @@ SCREENING_ADVICE = {       # cùng lời với trang kết quả của web
     BAND_MODERATE: "Mời khám chuyên sâu trong đợt này.",
     BAND_LOW: "Chưa ưu tiên mời khám chuyên sâu trong đợt này.",
 }
-PLAIN_NOTES = (
+PLAIN_NOTES = (     # mục đầu là câu về khung thời gian: web trích riêng mục này
     "Con số dùng để xếp thứ tự mời khám, không phải nguy cơ trong một khoảng thời gian cụ thể (chẳng hạn 10 năm tới).",
-    "Phần mềm chỉ dùng 10 thông tin cơ bản; không có trị số huyết áp, mỡ máu, rung nhĩ hay tiền sử gia đình.",
-    "Phần mềm chưa được thẩm định lâm sàng tại Việt Nam; việc khám và điều trị do bác sĩ quyết định.",
+    f"Phần mềm dùng {len(FEATURE_NAMES)} thông tin về sức khỏe, lối sống và môi trường sống; không có trị số huyết "
+    "áp, mỡ máu, rung nhĩ hay tiền sử gia đình.",
+    "Phần mềm được xây dựng từ dữ liệu khảo sát người trưởng thành và chất lượng không khí ở Hoa Kỳ, chưa được kiểm "
+    "chứng trên dữ liệu Việt Nam; số đo môi trường vượt khoảng phần mềm đã học thì kết quả kém tin cậy hơn.",
+    "Việc khám và điều trị do bác sĩ quyết định.",
 )
+# --- Môi trường sống: lời dùng chung cho cả hai bản, nên không dùng từ kỹ thuật ----------------------
+ENVIRONMENT_INTRO = (
+    "Năm số đo mô tả không khí và khí hậu nơi sống, là trung bình của cả vùng chứ không phải mức phơi nhiễm của "
+    "riêng người này. Ozone và nhiệt độ là biến bối cảnh: chỉ dùng để hiệu chỉnh theo vùng, không nêu thành lý do."
+)
+ENVIRONMENT_MISSING = "Không có số đo: phần mềm dùng mức ở giữa của dữ liệu đã học."
+
+
+def _environment_remark(name: str, value: float) -> str:
+    """Một số đo môi trường so với mốc khuyến cáo (WHO, EPA); biến bối cảnh thì nói rõ là bối cảnh."""
+    if name in guidelines.PROXY_FEATURES:
+        return f"{guidelines.STATUS_LABELS[guidelines.PROXY]}: dùng để hiệu chỉnh theo vùng, không coi là nguyên nhân."
+    if name == "pm25":
+        who, epa = f"{guidelines.PM25_WHO:g} µg/m³", f"{guidelines.PM25_EPA:g} µg/m³"
+        if value >= guidelines.PM25_EPA:
+            return f"Vượt chuẩn trung bình năm của Hoa Kỳ ({epa}) và mức khuyến nghị của WHO ({who})."
+        if value >= guidelines.PM25_WHO:
+            return f"Trên mức khuyến nghị của WHO ({who}), dưới chuẩn trung bình năm của Hoa Kỳ ({epa})."
+        return f"Dưới mức khuyến nghị của WHO ({who})."
+    if name == "no2":
+        who = f"{vi_number(guidelines.NO2_WHO, 1)} ppb"
+        if value >= guidelines.NO2_HIGH:
+            return f"Từ gấp đôi mức khuyến nghị của WHO ({who}) trở lên."
+        if value >= guidelines.NO2_WHO:
+            return f"Trên mức khuyến nghị của WHO ({who})."
+        return f"Dưới mức khuyến nghị của WHO ({who})."
+    return "Tỉ lệ số ngày trong năm có chỉ số AQI trên 100 (không khí xấu cho nhóm nhạy cảm)."
 _DIRECTIONS = {"increase": "Tăng nguy cơ", "decrease": "Giảm nguy cơ", "neutral": "Không đáng kể"}
 _BAND_COLORS = {
     BAND_LOW: viz.STATUS["good"],
@@ -121,8 +169,26 @@ class Report:
         ]
         if a.band_observed_rate == a.band_observed_rate:      # không phải NaN
             rows.append((f"Thực tế ở nhóm \"{a.band_label}\"",
-                         f"{pct(a.band_observed_rate)} số người trong nhóm này thật sự bị đột quỵ "
-                         "(đo trên tập kiểm thử)"))
+                         f"{pct(a.band_observed_rate)} số người trong nhóm này đã từng bị đột quỵ "
+                         "(đo trên dữ liệu kiểm định ngoài)"))
+        return rows
+
+    @property
+    def environment_rows(self) -> list[tuple[str, str, str]]:
+        """(chỉ số, giá trị, nhận xét) của năm số đo môi trường: so với mốc khuyến cáo và khoảng mô hình đã học."""
+        rows = []
+        for name in ENVIRONMENT_FEATURES:
+            feature, value = FEATURES[name], self.profile[name]
+            if isinstance(value, float) and math.isnan(value):
+                rows.append((feature.label, "Không có số đo", ENVIRONMENT_MISSING))
+                continue
+            remark = _environment_remark(name, value)
+            if not feature.train_min <= value <= feature.train_max:
+                learned = (f"{vi_number(feature.train_min, feature.decimals)}–"
+                           f"{vi_number(feature.train_max, feature.decimals)} {feature.unit}")
+                remark += (f" Nằm ngoài khoảng phần mềm đã học ({learned}): giá trị được coi như ở mép khoảng, kết "
+                           "quả kém tin cậy hơn.")
+            rows.append((feature.label, format_value(name, value), remark))
         return rows
 
     @property
@@ -170,12 +236,14 @@ class Report:
         lines = [f"# {TITLE}", "", f"*{self.byline}*", "", f"> **Lưu ý quan trọng.** {DISCLAIMER}", "",
                  "## Kết quả", ""]
         lines += [f"- **{name}:** {value}" for name, value in self.facts]
-        lines += ["", f"**{title}.** {body}", "", "| Nhóm | Nguy cơ ước tính | Tần suất đột quỵ thật | |",
+        lines += ["", f"**{title}.** {body}", "", "| Nhóm | Nguy cơ ước tính | Tỉ lệ đã từng đột quỵ | |",
                   "|---|---|---|---|"]
         lines += [f"| {name} | {span} | {rate} | {'← hồ sơ này' if current else ''} |"
                   for name, span, rate, current in self.band_rows]
         lines += ["", "## Hồ sơ đã nhập", "", "| Thông tin | Giá trị |", "|---|---|"]
         lines += [f"| {name} | {value} |" for name, value in describe_profile(self.profile).items()]
+        lines += ["", "## Môi trường sống", "", ENVIRONMENT_INTRO, "", "| Chỉ số | Giá trị | Nhận xét |", "|---|---|---|"]
+        lines += [f"| {name} | {value} | {remark} |" for name, value, remark in self.environment_rows]
         lines += ["", "## Vì sao mô hình đưa ra con số này", ""]
         lines += [text for line in plain_language(self.explanation) for text in (line, "")][:-1]
         lines += ["", "| Yếu tố | Giá trị | Tác động (điểm %) | Hướng | Đối chiếu khuyến cáo |",
@@ -208,6 +276,9 @@ class Report:
         )
         profile = "".join(f"<tr><th scope='row'>{escape(name)}</th><td>{escape(value)}</td></tr>"
                           for name, value in describe_profile(self.profile).items())
+        environment = "".join(
+            f"<tr><th scope='row'>{escape(name)}</th><td>{escape(value)}</td><td>{escape(remark)}</td></tr>"
+            for name, value, remark in self.environment_rows)
         largest = max((abs(c.contribution) for c in self.explanation.contributions), default=0.0) or 1.0
         factors = ""
         for c in self.explanation.contributions:
@@ -309,19 +380,26 @@ footer {{ margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--line)
 <h2>Kết quả</h2>
 <div class="hero"><span class="number">{pct(a.probability)}</span>
 <span>Trong 100 người có hồ sơ tương tự, mô hình ước tính
-<strong>{escape(in_100(a.probability).replace(" trong 100 người", ""))} người</strong> bị đột quỵ.</span></div>
+<strong>{escape(in_100(a.probability).replace(" trong 100 người", ""))} người</strong> đã từng bị đột quỵ.</span></div>
 <p class="muted">{escape(TIME_FRAME_NOTE)}</p>
 <p class="band">Nhóm nguy cơ: <strong>{escape(a.band_label)}</strong></p>
 <div class="care"><h3>{escape(title)}</h3><p>{escape(body)}</p></div>
 <table><tbody>{facts}</tbody></table>
 <h3>Ba nhóm nguy cơ</h3>
-<table><thead><tr><th>Nhóm</th><th>Nguy cơ ước tính</th><th>Tần suất đột quỵ thật (tập kiểm thử)</th><th></th></tr></thead>
+<table><thead><tr><th>Nhóm</th><th>Nguy cơ ước tính</th><th>Tỉ lệ đã từng đột quỵ (dữ liệu kiểm định ngoài)</th><th></th></tr></thead>
 <tbody>{bands}</tbody></table>
 </section>
 
 <section>
 <h2>Hồ sơ đã nhập</h2>
 <table><tbody>{profile}</tbody></table>
+</section>
+
+<section>
+<h2>Môi trường sống</h2>
+<p class="muted">{escape(ENVIRONMENT_INTRO)}</p>
+<div class="scroll"><table><thead><tr><th>Chỉ số</th><th>Giá trị</th><th>Nhận xét</th></tr></thead>
+<tbody>{environment}</tbody></table></div>
 </section>
 
 <section>
@@ -362,6 +440,9 @@ def _plain_body(self: Report) -> str:
     )
     profile = "".join(f"<tr><th scope='row'>{escape(name)}</th><td>{escape(value)}</td></tr>"
                       for name, value in describe_profile(self.profile).items())
+    environment = "".join(
+        f"<tr><th scope='row'>{escape(name)}</th><td>{escape(value)}</td><td>{escape(remark)}</td></tr>"
+        for name, value, remark in self.environment_rows)
 
     def names(items: list[Any]) -> str:
         return "<ul>" + "".join(f"<li>{escape(c.label)} ({escape(c.value_text)})</li>" for c in items[:5]) + "</ul>"
@@ -371,8 +452,8 @@ def _plain_body(self: Report) -> str:
                + (f"<h3>Kéo nguy cơ xuống</h3>{names(down)}" if down else "")
                or "<p>Không có yếu tố nổi bật để nêu.</p>")
     advice = ("<ul>" + "".join(f"<li>{_inline(item)}</li>" for item in self.advice) + "</ul>" if self.advice else
-              "<p>Trong 10 thông tin, không có yếu tố kiểm soát được nào cần xử lý thêm "
-              "(huyết áp, bệnh tim, hút thuốc, đường huyết, BMI).</p>")
+              "<p>Trong các thông tin đã dùng, không có yếu tố kiểm soát được nào cần xử lý thêm (huyết áp, mỡ "
+              "máu, đường huyết, bệnh tim, bệnh thận, hút thuốc, rượu bia, vận động, cân nặng, bụi mịn).</p>")
     byline = " · ".join(([f"Hồ sơ: {self.label}"] if self.label else [])
                         + [f"Lập lúc {self.generated_at:%d/%m/%Y %H:%M}"])
     sources = "; ".join(f"<a href='{escape(url)}'>{escape(name)}</a>" for name, url in self.sources)
@@ -409,6 +490,13 @@ def _plain_body(self: Report) -> str:
 <section>
 <h2>Thông tin đã dùng</h2>
 <table><tbody>{profile}</tbody></table>
+</section>
+
+<section>
+<h2>Môi trường sống</h2>
+<p class="muted">{escape(ENVIRONMENT_INTRO)}</p>
+<div class="scroll"><table><thead><tr><th>Chỉ số</th><th>Giá trị</th><th>Nhận xét</th></tr></thead>
+<tbody>{environment}</tbody></table></div>
 </section>
 
 <section>

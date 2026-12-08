@@ -1,87 +1,84 @@
-"""Giai đoạn 0 - Nạp, làm sạch và chia dữ liệu.
+"""Giai đoạn 0 - Nạp và chia dữ liệu.
 
-Dữ liệu gốc trong ``data/raw`` không bao giờ bị sửa. Mọi bước làm sạch đều là
-mã chạy lại được, và tập kiểm thử được tách ra ngay từ đầu để không rò rỉ thông
-tin vào các bước chọn chiến lược, tinh chỉnh hay chọn ngưỡng.
+Bộ dữ liệu ``data/processed/dataset.parquet`` do :mod:`stroke_advisor.sources` dựng từ hai nguồn công khai:
+khảo sát CDC SMART BRFSS (hồ sơ cá nhân) và mạng quan trắc EPA AQS (môi trường của vùng đô thị nơi người đó
+sống). Cách chia dữ liệu trả lời đúng hai câu hỏi mà một doanh nghiệp sẽ hỏi trước khi dùng mô hình:
+
+* **Dùng được ở nơi khác không?** Kiểm định chéo chia fold theo *vùng đô thị* (GroupKFold): mỗi fold chấm điểm
+  trên những vùng mô hình chưa từng thấy, nên yếu tố môi trường không thể "nhớ mặt" từng thành phố.
+* **Dùng được cho năm sau không?** Toàn bộ khảo sát năm 2025 được cất riêng, chỉ mở một lần cho mô hình đã chốt.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
-from sklearn.model_selection import train_test_split
 
 from . import config
-from .schema import FEATURE_NAMES, FEATURES, ID_COLUMN, TARGET, coerce_frame
+from .schema import FEATURE_NAMES, GROUP_COLUMN, TARGET, YEAR_COLUMN, coerce_frame
 
 
-def load_raw(path: Path | str = config.RAW_DATA_PATH) -> pd.DataFrame:
-    """Đọc file CSV gốc; chuỗi 'N/A' được hiểu là giá trị thiếu."""
-    return pd.read_csv(path, na_values=["N/A"])
+def load_dataset(path: Path | str = config.DATASET_PATH) -> pd.DataFrame:
+    """Bộ dữ liệu đã ghép (mọi năm). Cột ``x_*`` chỉ dùng cho phân tích độ nhạy và kiểm tra công bằng."""
+    path = Path(path)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Chưa có {path}. Chạy: python scripts/00_download_data.py rồi python scripts/01_build_dataset.py"
+        )
+    return pd.read_parquet(path)
 
 
-def quality_report(raw: pd.DataFrame) -> pd.DataFrame:
+def quality_report(frame: pd.DataFrame) -> pd.DataFrame:
     """Bảng chất lượng dữ liệu: kiểu, số giá trị thiếu, số giá trị khác nhau."""
     report = pd.DataFrame(
         {
-            "dtype": raw.dtypes.astype(str),
-            "missing_count": raw.isna().sum(),
-            "missing_percent": (raw.isna().mean() * 100).round(2),
-            "n_unique": raw.nunique(dropna=False),
+            "dtype": frame.dtypes.astype(str),
+            "missing_count": frame.isna().sum(),
+            "missing_percent": (frame.isna().mean() * 100).round(2),
+            "n_unique": frame.nunique(dropna=False),
         }
     )
     report.index.name = "column"
     return report
 
 
-def clean(raw: pd.DataFrame) -> pd.DataFrame:
-    """Làm sạch tối thiểu, có lý do rõ ràng cho từng bước.
+@dataclass(frozen=True)
+class Split:
+    """Một phần dữ liệu: đặc trưng đúng lược đồ, nhãn, nhóm (vùng đô thị), năm và các cột phụ."""
 
-    * Bỏ cột ``id``: chỉ là mã hồ sơ, không mang thông tin dự báo.
-    * Bỏ các dòng có giá trị phân loại nằm ngoài lược đồ. Thực tế chỉ có đúng
-      1 dòng ``gender = "Other"`` - quá ít để mô hình học được điều gì.
-    * Giữ nguyên giá trị thiếu của ``bmi``: việc điền khuyết thuộc về pipeline
-      huấn luyện (chỉ học từ tập train) để tránh rò rỉ dữ liệu.
-    """
-    frame = raw.drop(columns=[ID_COLUMN], errors="ignore").copy()
-    for name, feature in FEATURES.items():
-        if feature.kind == "categorical":
-            frame = frame[frame[name].isin(feature.values)]
+    X: pd.DataFrame
+    y: pd.Series
+    groups: np.ndarray
+    year: np.ndarray
+    extra: pd.DataFrame      # trọng số khảo sát + các cột x_* (không bao giờ đưa vào mô hình triển khai)
+
+    def __len__(self) -> int:
+        return len(self.y)
+
+
+def _split(frame: pd.DataFrame) -> Split:
     frame = frame.reset_index(drop=True)
-    cleaned = coerce_frame(frame)
-    cleaned[TARGET] = frame[TARGET].astype(int).to_numpy()
-    return cleaned
-
-
-def load_dataset(path: Path | str = config.RAW_DATA_PATH) -> pd.DataFrame:
-    """Dữ liệu đã làm sạch, sẵn sàng cho phân tích và huấn luyện."""
-    return clean(load_raw(path))
-
-
-def split(
-    dataset: pd.DataFrame,
-    test_size: float = config.TEST_SIZE,
-    random_state: int = config.RANDOM_STATE,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
-    """Chia train/test có phân tầng theo nhãn để giữ nguyên tỉ lệ ~5% dương tính."""
-    X = dataset[FEATURE_NAMES]
-    y = dataset[TARGET]
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=test_size, stratify=y, random_state=random_state
+    return Split(
+        X=coerce_frame(frame[FEATURE_NAMES]),
+        y=frame[TARGET].astype(int),
+        groups=frame[GROUP_COLUMN].to_numpy(),
+        year=frame[YEAR_COLUMN].to_numpy(),
+        extra=frame[[c for c in frame.columns if c == "weight" or c.startswith("x_")]],
     )
-    return (
-        X_train.reset_index(drop=True),
-        X_test.reset_index(drop=True),
-        y_train.reset_index(drop=True),
-        y_test.reset_index(drop=True),
-    )
+
+
+def load_splits(path: Path | str = config.DATASET_PATH) -> tuple[Split, Split]:
+    """(phát triển 2019-2023, kiểm định ngoài 2025)."""
+    dataset = load_dataset(path)
+    dev = dataset[dataset[YEAR_COLUMN].isin(config.DEV_YEARS)]
+    test = dataset[dataset[YEAR_COLUMN] == config.TEST_YEAR]
+    return _split(dev), _split(test)
 
 
 def load_split() -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
-    """Nạp dữ liệu, chia train/test và lưu hai tập vào ``data/processed``."""
-    config.ensure_dirs()
-    X_train, X_test, y_train, y_test = split(load_dataset())
-    X_train.assign(**{TARGET: y_train}).to_csv(config.PROCESSED_DIR / "train.csv", index=False)
-    X_test.assign(**{TARGET: y_test}).to_csv(config.PROCESSED_DIR / "test.csv", index=False)
-    return X_train, X_test, y_train, y_test
+    """Dạng rút gọn (X_dev, X_test, y_dev, y_test) cho các bước chỉ cần đặc trưng và nhãn."""
+    dev, test = load_splits()
+    return dev.X, test.X, dev.y, test.y

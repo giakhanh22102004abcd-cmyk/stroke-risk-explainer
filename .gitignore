@@ -4,15 +4,18 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
+.ruff_cache/
 .ipynb_checkpoints/
 
 # Bí mật - không bao giờ commit
 .env
-.streamlit/secrets.toml
 
-# Sản phẩm sinh ra từ pipeline (tái tạo bằng: python scripts/run_pipeline.py)
-data/processed/
-models/*.joblib
+# Dữ liệu gốc của CDC và EPA (hàng trăm MB; tải lại bằng: python scripts/00_download_data.py).
+# Bộ dữ liệu đã ghép (data/processed/dataset.parquet, ~8 MB) và mô hình đã đóng gói
+# (models/prediction_engine.joblib) ĐƯỢC đưa lên git để ai cũng kiểm tra lại được kết quả.
+data/raw/
+models/cache/
+models/fast/
 
 # Hệ điều hành / IDE
 .DS_Store
@@ -28,3 +31,6 @@ instance/
 
 # Thư mục tạm khi cài gói (pip install -e .)
 build/
+
+# Ghi chú tiến độ nội bộ (để tiếp tục công việc giữa các phiên)
+TIEN_DO.md

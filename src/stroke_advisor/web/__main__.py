@@ -69,7 +69,7 @@ def _demo(args: argparse.Namespace) -> int:
     filename, data = service.demo_upload(engine)
     admin = database.user_by_name("quantri")
     service.import_campaign(database, engine, user=admin, name="Khám định kỳ thử - 50 hồ sơ mẫu",
-                            exam_date="", note="Dữ liệu thử lấy từ quần thể tham chiếu của mô hình.",
+                            exam_date="", note="Dữ liệu thử: hồ sơ mẫu lấy từ dữ liệu phần mềm đã học, không phải người thật của công ty.",
                             filename=filename, data=data)
     credentials = path.with_name(path.stem + "-tai-khoan.txt")
     credentials.write_text("Tài khoản thử (chỉ dùng trên máy phát triển)\n" + "\n".join(lines) + "\n", encoding="utf-8")

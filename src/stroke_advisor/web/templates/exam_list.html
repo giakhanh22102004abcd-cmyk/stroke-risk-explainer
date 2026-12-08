@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_ui.html" import mini_ruler, rule %}
+{% block title %}Danh sách khám: {{ campaign['name'] }}{% endblock %}
+{% macro link(xem, q, trang) -%}
+{%- set parts = [] -%}
+{%- if xem and xem != 'cho' %}{% set _ = parts.append('xem=' ~ xem|urlencode) %}{% endif -%}
+{%- if q %}{% set _ = parts.append('q=' ~ q|urlencode) %}{% endif -%}
+{%- if trang and trang > 1 %}{% set _ = parts.append('trang=' ~ trang) %}{% endif -%}
+/dot-kham/{{ campaign['id'] }}/kham{% if parts %}?{{ parts|join('&') }}{% endif %}
+{%- endmacro %}
+{% block content %}
+{% set cid = campaign['id'] %}
+{% set t_screen = campaign['threshold_screening'] %}
+{% set t_high = campaign['threshold_high'] %}
+{% set done = progress['examined'] + progress['declined'] %}
+<div class="page-head">
+  <div class="page-head__text">
+    <p class="crumbs"><a href="/kham">Phòng khám</a> / {{ campaign['name'] }}</p>
+    <h1>Danh sách khám</h1>
+    <p class="small muted">{{ campaign['name'] }}{% if campaign['exam_date'] %} · Ngày khám {{ campaign['exam_date'] }}{% endif %} · Người vượt ngưỡng sàng lọc ({{ pct(t_screen) }}), xếp theo thứ tự mời</p>
+  </div>
+  <div class="actions">
+    {% if first_waiting %}<a class="btn btn--primary" href="/kham/{{ first_waiting }}">Khám người tiếp theo</a>{% endif %}
+    <a class="btn btn--secondary" href="/dot-kham/{{ cid }}">Bảng xếp ưu tiên của đợt</a>
+  </div>
+</div>
+
+<dl class="facts" aria-label="Tiến độ khám">
+  <div class="is-high"><dt>người còn chờ khám</dt><dd>{{ progress['waiting'] }}</dd></div>
+  <div><dt>đã khám chuyên sâu</dt><dd>{{ progress['examined'] }}<small> / {{ progress['total'] }}</small></dd></div>
+  <div><dt>không tham gia</dt><dd>{{ progress['declined'] }}</dd></div>
+  <div>
+    <dt>tiến độ của danh sách</dt>
+    <dd>{{ (done / progress['total'] * 100)|round|int if progress['total'] else 0 }}%
+      <div class="progress" role="img" aria-label="Đã xong {{ done }} trên {{ progress['total'] }} người"><span style="width: {{ (done / progress['total'] * 100)|round(1) if progress['total'] else 0 }}%"></span></div>
+    </dd>
+  </div>
+</dl>
+
+<section class="box box--flush" aria-labelledby="ds-kham">
+  <h2 class="sr-only" id="ds-kham">Người cần khám</h2>
+  <form class="filters" method="get" action="/dot-kham/{{ cid }}/kham" role="search">
+    <nav class="tabs" aria-label="Lọc danh sách khám">
+      {% set numbers = {'cho': progress['waiting'], 'da-kham': progress['examined'], 'tat-ca': progress['total']} %}
+      {% for key, label in views.items() %}
+      <a href="{{ link(key, '', 1) }}" {% if view == key and not query %}aria-current="true"{% endif %}>{{ label }} {{ numbers[key] }}</a>
+      {% endfor %}
+    </nav>
+    <div class="filters__right">
+      <label class="sr-only" for="q">Tìm theo mã hoặc họ tên trong cả đợt khám</label>
+      <input id="q" name="q" type="search" value="{{ query }}" placeholder="Tìm mã, họ tên" {% if not people and query %}aria-invalid="true"{% endif %}>
+      <button class="btn btn--secondary btn--sm" type="submit">Tìm</button>
+    </div>
+  </form>
+  {% if query %}<p class="bulk">Kết quả tìm "{{ query }}" trong cả đợt khám, kể cả người dưới ngưỡng. <a href="{{ link(view, '', 1) }}">Bỏ tìm</a></p>{% endif %}
+
+  {% if people %}
+  <div class="table-wrap">
+    <table class="table table--exam">
+      <thead><tr><th>Người</th><th>Giới, tuổi</th><th class="col-num">Con số</th><th>Nhóm</th><th>Lý do chính và việc cần xử lý</th><th>Trạng thái</th><th><span class="sr-only">Mở phiếu</span></th></tr></thead>
+      <tbody>
+        {% for item in people %}
+        <tr>
+          <td><a class="rowlink" href="/kham/{{ item['id'] }}">{{ item['label'] }}</a>{% if item['code'] and item['name'] %}<div class="small muted">{{ item['code'] }}</div>{% endif %}</td>
+          <td class="nowrap">{{ item['gender_text'] }}, {{ item['age_text'] }}</td>
+          <td class="col-num"><span class="riskcell"><strong>{{ item['risk_text'] }}</strong>{{ mini_ruler(item['risk_share'], t_screen, t_high, item['band']) }}</span></td>
+          <td><span class="chip chip--{{ item['band'] }}">{{ item['band_label'] }}</span></td>
+          <td class="why">{{ item['first_increase'] or 'Không có yếu tố nổi bật' }}{% if item['action_states'] %}<div class="small muted">Cần xử lý: {{ item['action_states'] }}</div>{% endif %}</td>
+          <td><span class="status status--{{ item['status'] }}">{{ item['status_label'] }}</span>{% if item['outcome_label'] %}<div class="small muted">{{ item['outcome_label'] }}</div>{% endif %}</td>
+          <td class="nowrap"><a class="btn btn--secondary btn--sm" href="/kham/{{ item['id'] }}">{% if item['status'] == 'da_kham' %}Xem phiếu{% else %}Mở phiếu khám{% endif %}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif query %}
+  <div class="empty"><p>Không tìm thấy ai có mã hoặc họ tên chứa "{{ query }}" trong đợt khám này.</p><a class="btn btn--secondary btn--sm" href="{{ link(view, '', 1) }}">Bỏ tìm</a></div>
+  {% elif view == 'cho' and progress['total'] %}
+  <div class="empty"><p>Không còn ai chờ khám. {{ progress['examined'] }} người đã khám, {{ progress['declined'] }} người không tham gia.</p><a class="btn btn--secondary btn--sm" href="/dot-kham/{{ cid }}/phan-tich">Xem phân tích đợt khám</a></div>
+  {% elif view == 'da-kham' %}
+  <div class="empty"><p>Chưa có ai được ghi kết quả khám trong đợt này.</p>{% if first_waiting %}<a class="btn btn--primary btn--sm" href="/kham/{{ first_waiting }}">Khám người tiếp theo</a>{% endif %}</div>
+  {% else %}
+  <div class="empty"><p>Đợt khám này không có ai vượt ngưỡng sàng lọc nên không có danh sách cần khám.</p><a class="btn btn--secondary btn--sm" href="/dot-kham/{{ cid }}">Về bảng xếp ưu tiên</a></div>
+  {% endif %}
+
+  <div class="pager">
+    <span>{{ total }} người · trang {{ page }} / {{ pages }}</span>
+    <span class="actions">
+      {% if page > 1 %}<a class="btn btn--secondary btn--sm" href="{{ link(view, query, page - 1) }}">Trang trước</a>{% endif %}
+      {% if page < pages %}<a class="btn btn--secondary btn--sm" href="{{ link(view, query, page + 1) }}">Trang sau</a>{% endif %}
+    </span>
+  </div>
+</section>
+{% call rule() %}Danh sách khám gồm những người có con số từ ngưỡng sàng lọc {{ pct(t_screen) }}; nhóm Cao (từ {{ pct(t_high) }}) đứng trước. Người dưới ngưỡng vẫn tra được bằng ô tìm kiếm và vẫn ghi được kết quả khám.{% endcall %}
+{% endblock %}

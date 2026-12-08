@@ -1,0 +1,22 @@
+{
+  "stroke": "CVDSTRK3 = 1 (từng được bác sĩ cho biết bị đột quỵ); 2 = không; 7/9/trống: loại hồ sơ",
+  "age": "_AGE80: tuổi tính theo năm, CDC gộp mọi tuổi từ 80 trở lên thành 80",
+  "gender": "_SEX: 1 = Male, 2 = Female",
+  "bmi": "_BMI5 / 100 (kg/m²); trống giữ nguyên, mô hình tự xử lý",
+  "hypertension": "BPHIGH*: 1 = có; 2 (chỉ khi mang thai), 3 (không), 4 (ranh giới) = không; 7/9: loại",
+  "high_cholesterol": "TOLDHI*: 1 = yes, 2 = no; 7/9/trống (chưa từng xét nghiệm) = Unknown",
+  "diabetes": "DIABETE4: 1 = yes; 4 = prediabetes; 2 (chỉ khi mang thai), 3 = no; 7/9: loại",
+  "heart_attack": "CVDINFR4: 1 = từng nhồi máu cơ tim, 2 = không; 7/9: loại",
+  "coronary_disease": "CVDCRHD4: 1 = bệnh mạch vành hoặc đau thắt ngực, 2 = không; 7/9: loại",
+  "kidney_disease": "CHCKDNY2: 1 = có, 2 = không; 7/9: loại",
+  "copd": "CHCCOPD*: 1 = có, 2 = không; 7/9: loại",
+  "depression": "ADDEPEV3: 1 = có, 2 = không; 7/9: loại",
+  "smoking_status": "_SMOKER3: 1, 2 = smokes; 3 = formerly smoked; 4 = never smoked; 9 = Unknown",
+  "heavy_drinking": "_RFDRHV*: 1 = no, 2 = yes (nam > 14, nữ > 7 ly/tuần); 9 = Unknown",
+  "physical_activity": "EXERANY2: 1 = yes (có vận động ngoài công việc trong 30 ngày), 2 = no; khác = Unknown",
+  "pm25": "EPA 88101, chuẩn PM25 Annual 2012, trung bình các trạm của CBSA, trung bình 3 năm liền trước (µg/m³)",
+  "ozone": "EPA 44201, chuẩn Ozone 8-hour 2015, trung bình năm của giá trị 8 giờ lớn nhất mỗi ngày, 3 năm (ppb)",
+  "no2": "EPA 42602, chuẩn NO2 Annual 1971, trung bình năm, 3 năm (ppb)",
+  "unhealthy_days": "EPA AQI theo CBSA: % số ngày có AQI > 100, 3 năm",
+  "temperature": "EPA 62101 Outdoor Temperature, trung bình năm, 3 năm, đổi sang °C"
+}

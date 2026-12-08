@@ -1,10 +1,20 @@
 """Chấm điểm hàng loạt: một bảng nhiều hồ sơ (CSV/Excel) -> bảng kết quả.
 
 Dùng chung lược đồ, mô hình và phép giải thích với màn hình một hồ sơ, nên cùng một
-hồ sơ cho cùng một con số dù đi qua ứng dụng web, dòng lệnh hay tệp CSV.
+hồ sơ cho cùng một con số dù đi qua web, dòng lệnh hay tệp CSV.
 
-    result = score_frame(engine, read_table("ho_so.csv"))
+    result = score_frame(engine, read_table("ho_so.csv"), environment={"pm25": 25, "no2": 20})
     write_result(result, "ho_so_ket_qua.xlsx", engine)
+
+Tệp đầu vào là phiếu khám sức khỏe định kỳ như doanh nghiệp vẫn có, không phải bảng 19 cột của mô hình:
+
+* Chỉ Tuổi (hoặc Năm sinh / Ngày sinh) và Giới tính là bắt buộc.
+* BMI: cột BMI, hoặc Chiều cao + Cân nặng, hoặc bỏ trống (mô hình tự điền mức ở giữa).
+* Tăng huyết áp, Đái tháo đường, Mỡ máu cao: ô chẩn đoán đã điền thì dùng; để trống thì suy ra từ số đo
+  (huyết áp, đường huyết lúc đói / HbA1c, cholesterol toàn phần) nếu tệp có.
+* Các bệnh nền khác để trống hoặc không có cột: coi là "Không" và báo một lần ở mức tệp (``notices``).
+* Môi trường sống: cột riêng từng dòng nếu có, nếu không thì số khai chung cho cả đợt (``environment``),
+  nếu không nữa thì để trống.
 
 Mọi dòng của tệp gốc đều có mặt trong kết quả, đúng thứ tự: dòng hợp lệ có nguy cơ,
 nhóm nguy cơ và các yếu tố ảnh hưởng chính; dòng lỗi có ghi chú nói rõ cần sửa gì.
@@ -18,26 +28,30 @@ import math
 import re
 import zipfile
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
+from functools import lru_cache
 from pathlib import Path
-from datetime import date
 from typing import Any, Iterable, Mapping
 
 import numpy as np
 import pandas as pd
 
-from . import __version__, guidelines
+from . import __version__, config, guidelines
 from .formatting import pct, signed_pp, vi_number
 from .prediction_engine import BAND_LABELS, BAND_ORDER, PredictionEngine, out_of_training_range
 from .schema import (
+    BINARY_FEATURES,
+    ENVIRONMENT_FEATURES,
     FEATURE_NAMES,
     FEATURES,
+    INDIVIDUAL_FEATURES,
     SAMPLE_PROFILES,
     ProfileError,
     coerce_frame,
     consistency_issues,
     fold_text,
     format_value,
+    is_blank,
     parse_value,
 )
 
@@ -46,6 +60,14 @@ TOP_FACTORS = 3       # số yếu tố tăng / giảm được nêu cho mỗi h
 
 STATUS_OK, STATUS_ERROR = "ok", "error"
 ID_TEMPLATE_COLUMN = "ma_ho_so"
+
+# Hai cột duy nhất tệp bắt buộc phải có (Tuổi có thể thay bằng Năm sinh / Ngày sinh).
+REQUIRED_COLUMNS = ("age", "gender")
+# Bệnh nền không có mức "Không rõ": ô để trống (hoặc tệp không có cột) được coi là "Không" - không ghi nhận bệnh.
+ASSUMED_NO_FEATURES = tuple(
+    name for name, feature in FEATURES.items()
+    if feature.kind == "categorical" and feature.blank is None and name not in REQUIRED_COLUMNS
+)
 
 # Khoá nội bộ của các cột kết quả -> tiêu đề tiếng Việt khi xuất tệp.
 VI_HEADERS = {
@@ -63,35 +85,65 @@ _VI_STATUS = {STATUS_OK: "Đã chấm", STATUS_ERROR: "Lỗi"}
 _VI_FLAG = {True: "Có", False: "Không"}
 
 DISCLAIMER = (
-    "Kết quả do một mô hình học thuật ước tính từ 10 thông tin cơ bản; dùng để tham khảo và sắp xếp "
-    "ưu tiên, không phải chẩn đoán y khoa và không thay thế đánh giá của bác sĩ."
+    f"Kết quả do phần mềm ước tính từ {len(FEATURE_NAMES)} thông tin về sức khỏe, lối sống và môi trường sống; dùng "
+    "để tham khảo và sắp xếp ưu tiên, không phải chẩn đoán y khoa và không thay thế đánh giá của bác sĩ. Phần mềm "
+    "được xây dựng từ dữ liệu khảo sát người trưởng thành ở Hoa Kỳ và chưa được kiểm chứng trên dữ liệu Việt Nam."
 )
 
-# Tên cột thường gặp ngoài tên gốc của bộ dữ liệu và nhãn tiếng Việt trong lược đồ.
-_EXTRA_ALIASES = {
-    "sex": "gender",
-    "huyet ap": "hypertension",
-    "cao huyet ap": "hypertension",
-    "tim mach": "heart_disease",
-    "hon nhan": "ever_married",
-    "married": "ever_married",
-    "cong viec": "work_type",
-    "nghe nghiep": "work_type",
-    "residence": "Residence_type",
-    "cu tru": "Residence_type",
-    "glucose": "avg_glucose_level",
-    "avg glucose": "avg_glucose_level",
-    "duong huyet": "avg_glucose_level",
-    "chi so bmi": "bmi",
-    "chi so khoi co the": "bmi",
-    "duong huyet luc doi": "avg_glucose_level",
-    "khu vuc lam viec": "work_type",
-    "noi o": "Residence_type",
-    "smoking": "smoking_status",
-    "hut thuoc la": "smoking_status",
+# Tiêu đề tiếng Việt của tệp mẫu cho các cột không lấy nhãn trong lược đồ (BMI và các số đo của phiếu khám).
+VI_TEMPLATE_HEADERS = {
+    "bmi": "BMI (kg/m²)",
+    "height": "Chiều cao (cm)",
+    "weight": "Cân nặng (kg)",
+    "systolic": "Huyết áp tâm thu (mmHg)",
+    "diastolic": "Huyết áp tâm trương (mmHg)",
+    "glucose": "Đường huyết lúc đói (mmol/L)",
+    "cholesterol": "Cholesterol toàn phần (mmol/L)",
+}
+# Tên các cột số đo trong tệp mẫu CSV dùng khoá tiếng Anh (cùng kiểu với tên đặc trưng của lược đồ).
+TEMPLATE_KEYS = {
+    "systolic": "systolic_bp",
+    "diastolic": "diastolic_bp",
+    "glucose": "fasting_glucose_mmol_l",
+    "cholesterol": "total_cholesterol_mmol_l",
+}
+
+# Tên cột thường gặp ngoài tên đặc trưng và nhãn tiếng Việt trong lược đồ (đã bỏ dấu, chữ thường).
+# "Bệnh tim" / heart_disease là cột của lược đồ cũ (v1): nay được đọc thành Bệnh mạch vành.
+_ALIASES: dict[str, tuple[str, ...]] = {
+    "age": ("so tuoi",),
+    "gender": ("sex", "gioi", "phai"),
+    "bmi": ("chi so bmi", "chi so khoi co the", "chi so khoi"),
+    "hypertension": ("huyet ap", "cao huyet ap", "tien su tang huyet ap", "benh tang huyet ap", "tha",
+                     "high blood pressure"),
+    "high_cholesterol": ("mo mau", "roi loan mo mau", "roi loan lipid mau", "roi loan lipid", "tang mo mau",
+                         "mau nhiem mo", "cholesterol cao", "tang cholesterol"),
+    "diabetes": ("tieu duong", "benh tieu duong", "benh dai thao duong", "tien su dai thao duong", "dtd"),
+    "heart_attack": ("nhoi mau co tim", "tien su nhoi mau co tim", "da tung nhoi mau co tim", "nmct",
+                     "myocardial infarction"),
+    "coronary_disease": ("mach vanh", "benh tim thieu mau cuc bo", "thieu mau co tim", "dau that nguc",
+                         "coronary heart disease", "chd", "angina",
+                         "heart disease", "benh tim", "benh tim mach", "tim mach"),
+    "kidney_disease": ("benh than", "suy than", "suy than man", "benh than man tinh", "than man", "ckd",
+                       "chronic kidney disease"),
+    "copd": ("phoi tac nghen", "benh phoi tac nghen", "benh phoi man tinh", "khi phe thung", "viem phe quan man",
+             "viem phe quan man tinh"),
+    "depression": ("tram cam", "benh tram cam"),
+    "smoking_status": ("smoking", "smoker", "hut thuoc la", "tinh trang hut thuoc", "thuoc la"),
+    "heavy_drinking": ("ruou bia", "ruou", "bia ruou", "uong ruou", "uong ruou bia", "uong nhieu ruou bia",
+                       "lam dung ruou", "lam dung ruou bia", "alcohol", "drinking"),
+    "physical_activity": ("van dong", "tap the duc", "the duc", "the duc the thao", "the thao", "tap luyen",
+                          "hoat dong the luc", "exercise"),
+    "pm25": ("pm2.5", "pm 2.5", "pm2,5", "bui min", "nong do pm2.5", "nong do bui min"),
+    "ozone": ("o3", "ozon"),
+    "no2": ("nito dioxit", "nitrogen dioxide", "nong do no2"),
+    "unhealthy_days": ("ngay o nhiem", "so ngay o nhiem", "ti le ngay o nhiem", "ty le ngay o nhiem",
+                       "ti le ngay khong khi xau", "ty le ngay khong khi xau"),
+    # Không nhận "Nhiệt độ" trơn: trong phiếu khám đó là thân nhiệt.
+    "temperature": ("nhiet do trung binh", "nhiet do moi truong", "nhiet do khong khi", "nhiet do ngoai troi"),
 }
 _COLUMN_LOOKUP = {
-    **_EXTRA_ALIASES,
+    **{alias: name for name, aliases in _ALIASES.items() for alias in aliases},
     **{fold_text(feature.label): name for name, feature in FEATURES.items()},
     **{fold_text(name): name for name in FEATURE_NAMES},
 }
@@ -104,10 +156,16 @@ class BatchError(ValueError):
 # --- Kết quả -----------------------------------------------------------------
 @dataclass(frozen=True)
 class BatchResult:
-    """Bảng kết quả theo đúng thứ tự dòng của tệp gốc; cột kết quả dùng khoá nội bộ."""
+    """Bảng kết quả theo đúng thứ tự dòng của tệp gốc; cột kết quả dùng khoá nội bộ.
+
+    ``notices``: các câu tiếng Việt ở mức tệp, nói những gì phần mềm đã tự quy ước khi đọc tệp (cột bệnh nền
+    vắng mặt được coi là "Không", chẩn đoán suy ra từ số đo, số đo môi trường lấy từ đâu và có nằm trong khoảng
+    mô hình đã học không). Giao diện cần hiện các câu này cạnh kết quả.
+    """
 
     table: pd.DataFrame
     explained: bool
+    notices: tuple[str, ...] = ()
 
     @property
     def scored(self) -> pd.DataFrame:
@@ -160,8 +218,8 @@ class BatchResult:
             frame = frame.rename(columns=VI_HEADERS)
         return frame.reset_index(drop=True)
 
-    def summary_lines(self) -> list[str]:
-        """Vài dòng tóm tắt tiếng Việt (dùng cho dòng lệnh và trang ghi chú của tệp Excel)."""
+    def headline_lines(self) -> list[str]:
+        """Số hồ sơ đã chấm, số hồ sơ theo nhóm, nguy cơ trung bình, số dòng lỗi."""
         lines = [f"Đã chấm {self.n_scored} trên {self.n_total} hồ sơ."]
         if self.n_scored:
             counts = self.band_counts
@@ -174,6 +232,10 @@ class BatchResult:
         if self.n_errors:
             lines.append(f"{self.n_errors} dòng không chấm được - xem cột \"{VI_HEADERS['note']}\".")
         return lines
+
+    def summary_lines(self) -> list[str]:
+        """Tóm tắt tiếng Việt cho dòng lệnh và trang ghi chú của tệp Excel: các con số, rồi các ghi chú ở mức tệp."""
+        return self.headline_lines() + list(self.notices)
 
 
 # --- Đọc tệp -----------------------------------------------------------------
@@ -216,22 +278,20 @@ def _keep_text(frame: pd.DataFrame, as_text: pd.DataFrame) -> pd.DataFrame:
     return frame
 
 
-_UNIT_SUFFIX = re.compile(r"\s*(\(.*?\)|\[.*?\]|\b(?:mmol/l|mmol l|mmol|mg/dl|mg dl|kg/m2)\b)\s*")
+_UNIT_SUFFIX = re.compile(r"\s*(\(.*?\)|\[.*?\]|\b(?:mmol/l|mmol l|mmol|mg/dl|mg dl|kg/m2|mmhg|cm|kg)\b)\s*")
 
 
 def resolve_column(text: Any) -> str | None:
     """Tên cột / tên yếu tố do người dùng gõ -> tên đặc trưng chuẩn (None nếu không nhận ra).
 
-    Bỏ qua đơn vị ghi kèm, ví dụ "Đường huyết (mmol/L)" hay "BMI [kg/m2]".
+    Bỏ qua đơn vị ghi kèm, ví dụ "BMI [kg/m2]" hay "Bụi mịn PM2.5 (µg/m³)". Cột số đo của phiếu khám (huyết áp,
+    đường huyết, cholesterol, chiều cao, cân nặng) không phải đặc trưng nên trả về None; chúng được nhận theo
+    tên ở bước chấm.
     """
     folded = fold_text(text)
     if folded in _COLUMN_LOOKUP:
         return _COLUMN_LOOKUP[folded]
     return _COLUMN_LOOKUP.get(" ".join(_UNIT_SUFFIX.sub(" ", folded).split()))
-
-
-# Đường huyết: tệp có thể ghi theo mmol/L (1 mmol/L = 18 mg/dL, như biểu mẫu "Chấm một người").
-MMOL_TO_MG = 18
 
 
 def _number(value: Any) -> float | None:
@@ -257,53 +317,40 @@ def _short(number: float) -> str:
     return vi_number(number, 2).rstrip("0").rstrip(",")
 
 
-def glucose_in_mg(value: Any, mmol_column: bool = False) -> tuple[Any, str]:
-    """Đổi một ô đường huyết ghi theo mmol/L sang mg/dL. Trả về (giá trị, ghi chú cho người dùng).
-
-    Đổi khi tiêu đề cột ghi mmol, hoặc khi giá trị dưới 40 mà nhân 18 ra một mức hợp lệ
-    (dưới 40 mg/dL thì không thể là đường huyết của người còn tỉnh táo, nên chỉ có thể là mmol/L).
-    """
-    number = _number(value)
-    if number is None:
-        return value, ""
-    glucose = FEATURES["avg_glucose_level"]
-    converted = round(number * MMOL_TO_MG, 1)
-    in_range = glucose.minimum <= converted <= glucose.maximum
-    if mmol_column and not in_range:
-        raise ProfileError(
-            f"Cột đường huyết ghi theo mmol/L, giá trị phải nằm trong khoảng "
-            f"{_short(math.ceil(glucose.minimum / MMOL_TO_MG * 10) / 10)}-"
-            f"{_short(math.floor(glucose.maximum / MMOL_TO_MG * 10) / 10)} mmol/L "
-            f"({glucose.minimum:g}-{glucose.maximum:g} mg/dL), nhận được: {value!r}."
-        )
-    if mmol_column or (number < glucose.minimum and in_range):
-        return converted, f"Đường huyết {_short(number)} mmol/L đã đổi thành {_short(converted)} mg/dL."
-    return value, ""
-
-
 def match_columns(columns: Iterable[Any]) -> dict[str, Any]:
-    """Tên đặc trưng -> tên cột thực tế trong tệp (so khớp không phân biệt hoa/thường, dấu)."""
+    """Tên đặc trưng -> tên cột thực tế trong tệp (so khớp không phân biệt hoa/thường, dấu).
+
+    Chỉ Tuổi và Giới tính là bắt buộc; đặc trưng nào tệp không có cột thì vắng mặt trong kết quả và được xử lý
+    theo quy ước bỏ trống ở :func:`score_frame`.
+    """
     mapping: dict[str, Any] = {}
     for column in columns:
         feature = resolve_column(column)
         if feature is not None and feature not in mapping:
             mapping[feature] = column
-    missing = [name for name in FEATURE_NAMES if name not in mapping]
+    missing = [name for name in REQUIRED_COLUMNS if name not in mapping]
     if missing:
         listed = ", ".join(f"{name} ({FEATURES[name].label})" for name in missing)
         raise BatchError(
-            f"Tệp thiếu cột: {listed}. Tải tệp mẫu để xem đủ {len(FEATURE_NAMES)} cột cần có."
+            f"Tệp thiếu cột: {listed}. Tuổi (hoặc Năm sinh, Ngày sinh) và Giới tính là hai cột bắt buộc; "
+            "tải tệp mẫu để xem các cột nên có."
         )
     return mapping
+
+
+@lru_cache(maxsize=4096)
+def _plain_name(column: Any) -> str:
+    """Tên cột đã bỏ dấu, chữ thường, bỏ đơn vị ghi kèm: "Huyết áp tâm thu (mmHg)" -> "huyet ap tam thu"."""
+    return " ".join(_UNIT_SUFFIX.sub(" ", fold_text(column)).split())
+
+
+def _find_column(columns: Iterable[Any], names: set[str]) -> Any | None:
+    return next((column for column in columns if _plain_name(column) in names), None)
 
 
 # --- BMI từ chiều cao và cân nặng ---------------------------------------------
 _HEIGHT_COLUMNS = {"chieu cao", "cao", "height"}
 _WEIGHT_COLUMNS = {"can nang", "can", "weight"}
-
-
-def _plain_name(column: Any) -> str:
-    return " ".join(_UNIT_SUFFIX.sub(" ", fold_text(column)).split())
 
 
 def bmi_from(height: Any, weight: Any) -> float | None:
@@ -319,8 +366,8 @@ def bmi_from(height: Any, weight: Any) -> float | None:
 
 def fill_bmi(frame: pd.DataFrame) -> pd.DataFrame:
     """Tệp có cột Chiều cao và Cân nặng: tính BMI cho những dòng chưa có BMI (thêm cột BMI nếu tệp không có)."""
-    height = next((column for column in frame.columns if _plain_name(column) in _HEIGHT_COLUMNS), None)
-    weight = next((column for column in frame.columns if _plain_name(column) in _WEIGHT_COLUMNS), None)
+    height = _find_column(frame.columns, _HEIGHT_COLUMNS)
+    weight = _find_column(frame.columns, _WEIGHT_COLUMNS)
     if height is None or weight is None:
         return frame
     frame = frame.copy()
@@ -340,7 +387,7 @@ def fill_bmi(frame: pd.DataFrame) -> pd.DataFrame:
 
 # --- Tuổi từ năm sinh hoặc ngày sinh ---------------------------------------------
 _BIRTH_YEAR_COLUMNS = {"nam sinh", "birth year", "year of birth"}
-_BIRTH_DATE_COLUMNS = {"ngay sinh", "ngay thang nam sinh", "date of birth", "dob", "birthday"}
+_BIRTH_DATE_COLUMNS = {"ngay sinh", "ngay thang nam sinh", "date of birth", "birth date", "dob", "birthday"}
 
 
 def fill_age(frame: pd.DataFrame, today: date | None = None) -> pd.DataFrame:
@@ -348,8 +395,8 @@ def fill_age(frame: pd.DataFrame, today: date | None = None) -> pd.DataFrame:
     if any(resolve_column(column) == "age" for column in frame.columns):
         return frame
     today = today or date.today()
-    year_column = next((column for column in frame.columns if _plain_name(column) in _BIRTH_YEAR_COLUMNS), None)
-    date_column = next((column for column in frame.columns if _plain_name(column) in _BIRTH_DATE_COLUMNS), None)
+    year_column = _find_column(frame.columns, _BIRTH_YEAR_COLUMNS)
+    date_column = _find_column(frame.columns, _BIRTH_DATE_COLUMNS)
     if year_column is None and date_column is None:
         return frame
     frame = frame.copy()
@@ -371,13 +418,18 @@ def fill_age(frame: pd.DataFrame, today: date | None = None) -> pd.DataFrame:
 
 
 # --- Huyết áp đo được (không bắt buộc) ------------------------------------------
-# Phần mềm KHÔNG dùng trị số này để xếp thứ tự; chỉ dùng để chỉ ra người có số đo cao cần đo lại.
-_SBP_COLUMNS = {"huyet ap tam thu", "ha tam thu", "tam thu", "sbp", "systolic"}
-_DBP_COLUMNS = {"huyet ap tam truong", "ha tam truong", "tam truong", "dbp", "diastolic"}
+# Trị số huyết áp không phải đầu vào của mô hình. Nó chỉ được dùng khi ô chẩn đoán Tăng huyết áp để trống
+# (xem ``score_frame``); ô chẩn đoán đã điền thì số đo không làm đổi kết quả, và web dùng số đo để chỉ ra người
+# đo cao mà tệp ghi không tăng huyết áp.
+_SBP_COLUMNS = {"huyet ap tam thu", "ha tam thu", "tam thu", "huyet ap toi da", "sbp", "systolic", "systolic bp",
+                "systolic blood pressure"}
+_DBP_COLUMNS = {"huyet ap tam truong", "ha tam truong", "tam truong", "huyet ap toi thieu", "dbp", "diastolic",
+                "diastolic bp", "diastolic blood pressure"}
 _BP_COLUMNS = {"huyet ap do", "huyet ap do duoc", "chi so huyet ap", "so do huyet ap", "blood pressure", "bp",
                "huyet ap", "ha"}
 _BP_PAIR = re.compile(r"^\s*(\d+(?:[.,]\d+)?)\s*/\s*(\d+(?:[.,]\d+)?)")
 BP_READING_COLUMN = "Chỉ số huyết áp"
+BP_HIGH = (140, 90)   # mmHg; cùng mốc với định nghĩa tăng huyết áp trong nghiên cứu INTERSTROKE
 
 
 def _is_reading(value: Any) -> bool:
@@ -393,12 +445,16 @@ def split_bp_column(frame: pd.DataFrame) -> pd.DataFrame:
             if len(values) and sum(_is_reading(value) for value in values) > len(values) / 2:
                 renames[column] = BP_READING_COLUMN if BP_READING_COLUMN not in frame.columns else f"{column} (số đo)"
     return frame.rename(columns=renames) if renames else frame
-BP_HIGH = (140, 90)   # mmHg; cùng mốc với định nghĩa tăng huyết áp trong nghiên cứu INTERSTROKE
 
 
 def _pressure(value: Any, low: float, high: float) -> float | None:
     number = _number(value)
     return number if number is not None and low <= number <= high else None
+
+
+def _is_pressure_column(column: Any) -> bool:
+    name = _plain_name(column)
+    return name in _SBP_COLUMNS or name in _DBP_COLUMNS or name in _BP_COLUMNS or name.endswith("so do")
 
 
 def measured_bp(row: Mapping[str, Any]) -> tuple[float | None, float | None]:
@@ -422,12 +478,309 @@ def bp_is_high(systolic: float | None, diastolic: float | None) -> bool:
     return (systolic is not None and systolic >= BP_HIGH[0]) or (diastolic is not None and diastolic >= BP_HIGH[1])
 
 
+def _bp_text(systolic: float | None, diastolic: float | None) -> str:
+    if systolic is not None and diastolic is not None:
+        return f"{_short(systolic)}/{_short(diastolic)} mmHg"
+    return f"tâm thu {_short(systolic)} mmHg" if systolic is not None else f"tâm trương {_short(diastolic)} mmHg"
+
+
+# --- Xét nghiệm của phiếu khám (không bắt buộc) ----------------------------------
+# Đường huyết và cholesterol cũng không phải đầu vào của mô hình: chỉ dùng để suy ra Đái tháo đường / Mỡ máu
+# cao khi ô chẩn đoán để trống. Mốc phân loại: ADA (đường huyết lúc đói, HbA1c) và NCEP ATP III (cholesterol).
+MMOL_TO_MG = 18                 # đường huyết: 1 mmol/L = 18 mg/dL
+CHOLESTEROL_MMOL_TO_MG = 38.67  # cholesterol: 1 mmol/L = 38,67 mg/dL
+
+
+@dataclass(frozen=True)
+class Lab:
+    """Một xét nghiệm ghi theo mg/dL hoặc mmol/L, và các mốc xếp mức của nó."""
+
+    label: str                       # tên trong ghi chú
+    mmol_to_mg: float
+    mmol_below: float                # cột không ghi đơn vị: giá trị nhỏ hơn mức này chỉ có thể là mmol/L
+    limits: tuple[float, float]      # khoảng hợp lý theo mg/dL; ngoài khoảng là nhập nhầm, không dùng
+    cuts_mg: tuple[float, ...]       # mốc xếp mức theo mg/dL ...
+    cuts_mmol: tuple[float, ...]     # ... và theo mmol/L (mốc quen dùng, không phải phép đổi chính xác từng số)
+
+    def read(self, value: Any, mmol_column: bool = False) -> tuple[float, str] | None:
+        """(giá trị, đơn vị) của một ô; None nếu ô không phải số hoặc ngoài khoảng hợp lý."""
+        number = _number(value)
+        if number is None:
+            return None
+        low, high = self.limits
+        if mmol_column or number < self.mmol_below:
+            return (number, "mmol/L") if low <= number * self.mmol_to_mg <= high else None
+        return (number, "mg/dL") if low <= number <= high else None
+
+    def grade(self, number: float, unit: str) -> int:
+        """Số mốc mà giá trị đạt tới: 0 = bình thường. Xếp theo đúng đơn vị của ô, không đổi rồi mới xếp."""
+        return sum(number >= cut for cut in (self.cuts_mmol if unit == "mmol/L" else self.cuts_mg))
+
+
+GLUCOSE = Lab("đường huyết lúc đói", MMOL_TO_MG, 40, (40, 600), (100, 126), (5.6, 7.0))
+CHOLESTEROL = Lab("cholesterol toàn phần", CHOLESTEROL_MMOL_TO_MG, 15, (50, 800), (240,), (6.2,))
+HBA1C_LIMITS, HBA1C_CUTS = (3.0, 20.0), (5.7, 6.5)   # %; tiền đái tháo đường từ 5,7%, đái tháo đường từ 6,5%
+_DIABETES_LEVELS = ("no", "prediabetes", "yes")
+
+_GLUCOSE_COLUMNS = {"duong huyet", "duong huyet luc doi", "duong huyet doi", "duong mau", "duong mau luc doi",
+                    "glucose", "glucose mau", "glucose luc doi", "fasting glucose", "fasting blood glucose",
+                    "blood glucose", "fbg", "fpg"}
+_HBA1C_COLUMNS = {"hba1c", "hb a1c", "a1c"}
+_CHOLESTEROL_COLUMNS = {"cholesterol", "cholesterol toan phan", "cholesterol tp", "cholesterol mau",
+                        "total cholesterol", "chol"}
+
+
+def _is_mmol(column: Any) -> bool:
+    return "mmol" in fold_text(column)
+
+
+def _hba1c(value: Any) -> float | None:
+    number = _number(value.replace("%", "") if isinstance(value, str) else value)
+    return number if number is not None and HBA1C_LIMITS[0] <= number <= HBA1C_LIMITS[1] else None
+
+
+# --- Đọc một dòng thành hồ sơ ----------------------------------------------------
+# Nguồn của một giá trị trong hồ sơ; dùng để đếm và viết ghi chú ở mức tệp.
+_GIVEN = "given"          # ô của tệp đã điền
+_DERIVED = "derived"      # ô chẩn đoán trống, suy ra từ số đo của phiếu khám
+_INFERRED = "inferred"    # Bệnh mạch vành suy ra từ tiền sử nhồi máu cơ tim
+_ASSUMED = "assumed"      # bệnh nền trống, coi là "Không"
+_UNKNOWN = "unknown"      # biến có mức "Không rõ" để trống
+_CAMPAIGN = "campaign"    # số đo môi trường khai chung cho cả đợt
+_MISSING = "missing"      # ô số để trống: mô hình tự điền mức ở giữa của dữ liệu đã học
+
+CORONARY_NOTE = "Bệnh mạch vành: ghi là Có vì hồ sơ có tiền sử nhồi máu cơ tim và ô này để trống."
+
+
+def _derived_note(name: str, value: Any, evidence: str) -> str:
+    return (f"{FEATURES[name].label}: ghi là {format_value(name, value)}, suy ra từ số đo {evidence} vì ô chẩn đoán "
+            "để trống; cần bác sĩ xác nhận.")
+
+
+def _unreadable_note(label: str, value: Any) -> str:
+    return f"Không đọc được số đo {label} ({str(value).strip()!r}) nên không dùng số đo này."
+
+
+def _campaign_environment(environment: Mapping[str, Any] | None) -> dict[str, float]:
+    """Số đo môi trường khai chung cho cả đợt -> {tên đặc trưng: số}. Mục để trống bị bỏ qua; mục sai: BatchError."""
+    if environment is None:
+        return {}
+    if not isinstance(environment, Mapping):
+        raise BatchError("Số đo môi trường của đợt phải có dạng {tên: giá trị}, ví dụ {\"pm25\": 25}.")
+    values: dict[str, float] = {}
+    for key, raw in environment.items():
+        name = resolve_column(key)
+        if name not in ENVIRONMENT_FEATURES:
+            allowed = ", ".join(f"{item} ({FEATURES[item].label})" for item in ENVIRONMENT_FEATURES)
+            raise BatchError(f"'{key}' không phải một số đo môi trường. Các mục hợp lệ: {allowed}.")
+        if is_blank(raw):
+            continue
+        try:
+            values[name] = float(parse_value(name, raw))
+        except ProfileError as error:
+            raise BatchError(f"Số đo môi trường của đợt không hợp lệ. {error}") from error
+    return values
+
+
+class _Reader:
+    """Đọc từng dòng của tệp thành hồ sơ đủ mọi trường.
+
+    Thứ tự ưu tiên cho mỗi trường: ô của tệp đã điền -> số đo của phiếu khám (huyết áp, đường huyết, HbA1c,
+    cholesterol) hoặc số đo môi trường của đợt -> quy ước bỏ trống của lược đồ.
+    """
+
+    def __init__(self, columns: Iterable[Any], mapping: Mapping[str, Any], campaign: Mapping[str, float]):
+        columns = list(columns)
+        self.mapping = dict(mapping)
+        self.campaign = dict(campaign)
+        self.pressure = [column for column in columns if _is_pressure_column(column)]
+        self.glucose = _find_column(columns, _GLUCOSE_COLUMNS)
+        self.hba1c = _find_column(columns, _HBA1C_COLUMNS)
+        self.cholesterol = _find_column(columns, _CHOLESTEROL_COLUMNS)
+
+    def read(self, record: Mapping[Any, Any]) -> tuple[dict[str, Any], list[str], list[str], dict[str, str]]:
+        """(hồ sơ, lỗi của dòng, ghi chú của dòng, nguồn của từng trường). Có lỗi thì hồ sơ có thể chưa đủ trường."""
+        profile: dict[str, Any] = {}
+        origins: dict[str, str] = {}
+        problems: list[str] = []
+        remarks: list[str] = []
+        for name in FEATURE_NAMES:
+            try:
+                profile[name], origins[name], remark = self._value(name, record)
+            except ProfileError as error:
+                problems.append(str(error))
+                continue
+            if remark:
+                remarks.append(remark)
+        if not problems and profile["heart_attack"] == 1 and origins["coronary_disease"] == _ASSUMED:
+            # Nhồi máu cơ tim là một thể của bệnh mạch vành: không để quy ước "trống = Không" tạo ra mâu thuẫn.
+            profile["coronary_disease"], origins["coronary_disease"] = 1, _INFERRED
+            remarks.append(CORONARY_NOTE)
+        return profile, problems, remarks, origins
+
+    def _value(self, name: str, record: Mapping[Any, Any]) -> tuple[Any, str, str]:
+        """(giá trị đã chuẩn hoá, nguồn, ghi chú) của một trường."""
+        cell = record[self.mapping[name]] if name in self.mapping else None
+        if not is_blank(cell):
+            return parse_value(name, cell), _GIVEN, ""
+        if name == "hypertension":
+            return self._hypertension(record)
+        if name == "diabetes":
+            return self._diabetes(record)
+        if name == "high_cholesterol":
+            return self._high_cholesterol(record)
+        if name in ASSUMED_NO_FEATURES:
+            return FEATURES[name].default, _ASSUMED, ""
+        if name in ENVIRONMENT_FEATURES and name in self.campaign:
+            return self.campaign[name], _CAMPAIGN, ""
+        value = parse_value(name, cell)                     # Tuổi, Giới tính để trống: ProfileError
+        return value, _UNKNOWN if FEATURES[name].kind == "categorical" else _MISSING, ""
+
+    def _hypertension(self, record: Mapping[Any, Any]) -> tuple[Any, str, str]:
+        cells = {column: record[column] for column in self.pressure}
+        systolic, diastolic = measured_bp(cells)
+        if systolic is None and diastolic is None:
+            written = [str(value).strip() for value in cells.values() if not is_blank(value)]
+            return 0, _ASSUMED, _unreadable_note("huyết áp", "/".join(written)) if written else ""
+        if not bp_is_high(systolic, diastolic):
+            return 0, _DERIVED, ""
+        evidence = f"huyết áp {_bp_text(systolic, diastolic)} (từ {BP_HIGH[0]}/{BP_HIGH[1]} mmHg trở lên)"
+        return 1, _DERIVED, _derived_note("hypertension", 1, evidence)
+
+    def _diabetes(self, record: Mapping[Any, Any]) -> tuple[Any, str, str]:
+        grades: list[tuple[int, str]] = []
+        remarks: list[str] = []
+        if self.glucose is not None and not is_blank(record[self.glucose]):
+            reading = GLUCOSE.read(record[self.glucose], _is_mmol(self.glucose))
+            if reading is None:
+                remarks.append(_unreadable_note(GLUCOSE.label, record[self.glucose]))
+            else:
+                grades.append((GLUCOSE.grade(*reading), f"{GLUCOSE.label} {_short(reading[0])} {reading[1]}"))
+        if self.hba1c is not None and not is_blank(record[self.hba1c]):
+            level = _hba1c(record[self.hba1c])
+            if level is None:
+                remarks.append(_unreadable_note("HbA1c", record[self.hba1c]))
+            else:
+                grades.append((sum(level >= cut for cut in HBA1C_CUTS), f"HbA1c {_short(level)}%"))
+        if not grades:
+            return "no", _ASSUMED, " ".join(remarks)
+        worst = max(grade for grade, _ in grades)           # hai xét nghiệm lệch nhau: lấy mức nặng hơn
+        value = _DIABETES_LEVELS[worst]
+        if worst:
+            evidence = " và ".join(text for grade, text in grades if grade == worst)
+            remarks.append(_derived_note("diabetes", value, evidence))
+        return value, _DERIVED, " ".join(remarks)
+
+    def _high_cholesterol(self, record: Mapping[Any, Any]) -> tuple[Any, str, str]:
+        blank = FEATURES["high_cholesterol"].blank
+        if self.cholesterol is None or is_blank(record[self.cholesterol]):
+            return blank, _UNKNOWN, ""
+        reading = CHOLESTEROL.read(record[self.cholesterol], _is_mmol(self.cholesterol))
+        if reading is None:
+            return blank, _UNKNOWN, _unreadable_note(CHOLESTEROL.label, record[self.cholesterol])
+        if not CHOLESTEROL.grade(*reading):
+            return "no", _DERIVED, ""
+        evidence = (f"{CHOLESTEROL.label} {_short(reading[0])} {reading[1]} (từ {_short(CHOLESTEROL.cuts_mg[0])} "
+                    f"mg/dL, tức {_short(CHOLESTEROL.cuts_mmol[0])} mmol/L, trở lên)")
+        return "yes", _DERIVED, _derived_note("high_cholesterol", "yes", evidence)
+
+
+# --- Ghi chú ở mức tệp -------------------------------------------------------------
+def _count(origins: list[dict[str, str]], names: Iterable[str], kind: str) -> dict[str, int]:
+    """Tên đặc trưng -> số hồ sơ mà giá trị đến từ nguồn ``kind`` (bỏ các đặc trưng không có hồ sơ nào)."""
+    counts = {name: sum(origin[name] == kind for origin in origins) for name in names}
+    return {name: count for name, count in counts.items() if count}
+
+
+def _listed(counts: Mapping[str, int]) -> str:
+    return ", ".join(f"{FEATURES[name].label} ({count} hồ sơ)" for name, count in counts.items())
+
+
+def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]], outside: list[list[str]],
+                  mapping: Mapping[str, Any], campaign: Mapping[str, float]) -> tuple[str, ...]:
+    """Những điều phần mềm đã tự quy ước khi đọc tệp, đếm trên các hồ sơ đã chấm. Viết cho người không chuyên."""
+    if not profiles:
+        return ()
+    notices: list[str] = []
+
+    assumed = _count(origins, ASSUMED_NO_FEATURES, _ASSUMED)
+    absent = {name: count for name, count in assumed.items() if name not in mapping}
+    blank = {name: count for name, count in assumed.items() if name in mapping}
+    if absent:
+        notices.append(
+            f"Tệp không có cột {_listed(absent)}. Phần mềm coi các hồ sơ này là \"Không\" (không ghi nhận bệnh); nếu "
+            "thực tế có bệnh thì nguy cơ bị ước tính thấp hơn, nên bổ sung cột rồi chấm lại.")
+    if blank:
+        notices.append(f"Ô bệnh nền để trống được coi là \"Không\" (không ghi nhận bệnh): {_listed(blank)}.")
+
+    derived = []
+    rows = [profile for profile, origin in zip(profiles, origins) if origin["hypertension"] == _DERIVED]
+    if rows:
+        derived.append(f"Tăng huyết áp: {len(rows)} hồ sơ được xét theo số đo huyết áp, trong đó "
+                       f"{sum(row['hypertension'] == 1 for row in rows)} hồ sơ từ {BP_HIGH[0]}/{BP_HIGH[1]} mmHg trở "
+                       "lên được ghi là Có")
+    rows = [profile for profile, origin in zip(profiles, origins) if origin["diabetes"] == _DERIVED]
+    if rows:
+        derived.append(f"Đái tháo đường: {len(rows)} hồ sơ được xét theo đường huyết lúc đói hoặc HbA1c, trong đó "
+                       f"{sum(row['diabetes'] == 'yes' for row in rows)} hồ sơ được ghi là Có và "
+                       f"{sum(row['diabetes'] == 'prediabetes' for row in rows)} hồ sơ là Tiền đái tháo đường")
+    rows = [profile for profile, origin in zip(profiles, origins) if origin["high_cholesterol"] == _DERIVED]
+    if rows:
+        derived.append(f"Mỡ máu cao: {len(rows)} hồ sơ được xét theo cholesterol toàn phần, trong đó "
+                       f"{sum(row['high_cholesterol'] == 'yes' for row in rows)} hồ sơ từ "
+                       f"{_short(CHOLESTEROL.cuts_mg[0])} mg/dL ({_short(CHOLESTEROL.cuts_mmol[0])} mmol/L) trở lên "
+                       "được ghi là Có")
+    if derived:
+        notices.append("Ô chẩn đoán để trống nhưng tệp có số đo nên phần mềm suy ra từ số đo. " + "; ".join(derived)
+                       + ". Một lần đo không thay cho chẩn đoán của bác sĩ; hồ sơ nào được ghi là Có đều có ghi chú "
+                         "ở dòng của hồ sơ đó.")
+    inferred = sum(origin["coronary_disease"] == _INFERRED for origin in origins)
+    if inferred:
+        notices.append(f"{inferred} hồ sơ có tiền sử nhồi máu cơ tim mà không có thông tin về Bệnh mạch vành: phần "
+                       "mềm ghi Bệnh mạch vành là Có, vì nhồi máu cơ tim là một thể của bệnh mạch vành.")
+
+    unknown = _count(origins, INDIVIDUAL_FEATURES, _UNKNOWN)
+    if unknown:
+        notices.append("Không có thông tin (tệp không có cột hoặc ô để trống) nên được ghi \"Không rõ\": "
+                       f"{_listed(unknown)}.")
+
+    used = _count(origins, ENVIRONMENT_FEATURES, _CAMPAIGN)
+    if used:
+        notices.append(
+            "Số đo môi trường khai chung cho cả đợt được dùng cho các hồ sơ không có số riêng trong tệp: "
+            + "; ".join(f"{FEATURES[name].label} {format_value(name, campaign[name])} ({count} hồ sơ)"
+                        for name, count in used.items()) + ".")
+    missing = _count(origins, ENVIRONMENT_FEATURES, _MISSING)
+    if missing:
+        notices.append(
+            f"Không có số đo môi trường: {_listed(missing)}. Ở các mục này phần mềm dùng mức ở giữa của dữ liệu nó "
+            "đã học (các vùng đô thị Hoa Kỳ), nên kết quả chưa phản ánh môi trường nơi người trong tệp đang sống.")
+    beyond = []
+    for name in ENVIRONMENT_FEATURES:
+        values = [float(profile[name]) for profile, names in zip(profiles, outside) if name in names]
+        if not values:
+            continue
+        feature = FEATURES[name]
+        low, high = min(values), max(values)
+        shown = (format_value(name, low) if low == high
+                 else f"từ {vi_number(low, feature.decimals)} đến {format_value(name, high)}")
+        beyond.append(f"{feature.label} {shown} ({len(values)} hồ sơ; khoảng đã học "
+                      f"{vi_number(feature.train_min, feature.decimals)}–"
+                      f"{vi_number(feature.train_max, feature.decimals)} {feature.unit})")
+    if beyond:
+        notices.append(
+            "Số đo môi trường nằm ngoài khoảng phần mềm đã học: " + "; ".join(beyond) + ". Phần mềm được xây dựng "
+            "từ dữ liệu các vùng đô thị Hoa Kỳ và coi giá trị vượt khoảng như giá trị ở mép khoảng, nên kết quả "
+            "kém tin cậy hơn và không phản ánh hết mức chênh lệch so với khoảng đó.")
+    return tuple(notices)
+
+
 # --- Chấm điểm ---------------------------------------------------------------
 def _factor_text(profile: dict[str, Any], contributions: np.ndarray, top_k: int) -> tuple[str, str]:
     """Các yếu tố đẩy nguy cơ lên / kéo xuống mạnh nhất của một hồ sơ, dạng một dòng chữ.
 
-    Chỉ nêu yếu tố đi đúng hướng khuyến cáo y khoa (xem ``guidelines.shown_as_reason``): không nêu hôn
-    nhân, công việc, nơi ở, giá trị bỏ trống, hay đường huyết cao "kéo nguy cơ xuống".
+    Chỉ nêu yếu tố đi đúng hướng khuyến cáo y khoa (xem ``guidelines.shown_as_reason``): không nêu biến bối
+    cảnh (ozone, nhiệt độ), giá trị bỏ trống hay "Không rõ", hay một bệnh nền "kéo nguy cơ xuống".
     """
     def describe(index: int) -> str:
         name = FEATURE_NAMES[index]
@@ -447,19 +800,20 @@ MISSING_BMI = ("Thiếu BMI: hãy bổ sung, hoặc thêm hai cột Chiều cao 
                "(BMI = cân nặng kg chia bình phương chiều cao m; ví dụ 65 kg, 1,65 m là 23,9). Chưa xếp hạng người này vì điền tạm một BMI sẽ làm sai thứ tự mời khám.")
 
 
-def _blank_bmi(profile: dict[str, Any]) -> bool:
+def _blank_bmi(profile: Mapping[str, Any]) -> bool:
     value = profile.get("bmi")
     return isinstance(value, float) and math.isnan(value)
 
 
-def _row_note(profile: dict[str, Any]) -> str:
+def _row_note(profile: Mapping[str, Any], outside: Iterable[str]) -> str:
+    """Ghi chú của một dòng đã chấm. Số đo môi trường ngoài khoảng thường chung cho cả tệp nên được báo ở mức tệp."""
     notes = []
-    outside = out_of_training_range(profile)
-    if outside:
-        labels = ", ".join(FEATURES[name].label for name in outside)
+    personal = [name for name in outside if name not in ENVIRONMENT_FEATURES]
+    if personal:
+        labels = ", ".join(FEATURES[name].label for name in personal)
         notes.append(f"Nằm ngoài khoảng phần mềm đã học: {labels}; kết quả kém tin cậy hơn.")
     if _blank_bmi(profile):
-        notes.append("BMI bỏ trống: kết quả chỉ là tạm tính (mô hình điền tạm một BMI trung bình, có thể đẩy "
+        notes.append("BMI bỏ trống: kết quả chỉ là tạm tính (phần mềm điền tạm một BMI ở mức giữa, có thể đẩy "
                      "người này lên hoặc xuống trong danh sách); nên bổ sung BMI rồi chấm lại.")
     return " ".join(notes)
 
@@ -471,11 +825,19 @@ def score_frame(
     explain: bool = True,
     top_k: int = TOP_FACTORS,
     require_bmi: bool = False,
+    environment: Mapping[str, Any] | None = None,
 ) -> BatchResult:
     """Chấm mọi dòng của ``frame``. Dòng không hợp lệ được giữ lại kèm lý do, không làm hỏng cả tệp.
 
-    ``require_bmi`` (web doanh nghiệp): dòng bỏ trống BMI không được chấm mà ghi "Thiếu BMI", vì một BMI
-    điền tạm làm lệch thứ tự mời khám. Mặc định (ứng dụng Streamlit, dòng lệnh) vẫn chấm tạm và ghi chú.
+    Tệp chỉ cần cột Tuổi (hoặc Năm sinh, Ngày sinh) và Giới tính; các cột khác thiếu hay để trống được xử lý như
+    mô tả ở đầu mô-đun, và những gì phần mềm tự quy ước được ghi vào ``BatchResult.notices``.
+
+    ``require_bmi``: dòng bỏ trống BMI không được chấm mà ghi "Thiếu BMI", vì một BMI điền tạm làm lệch thứ tự
+    mời khám. Mặc định vẫn chấm tạm và ghi chú ở dòng đó.
+
+    ``environment``: số đo môi trường của địa bàn, khai một lần cho cả đợt (``{"pm25": 25, "no2": 20}``; tên
+    theo lược đồ hoặc nhãn tiếng Việt). Dùng cho những dòng không có số riêng trong tệp. Giá trị không hợp lệ:
+    :class:`BatchError`.
     """
     if frame.empty:
         raise BatchError("Tệp không có dòng dữ liệu nào.")
@@ -483,38 +845,44 @@ def score_frame(
         raise BatchError(
             f"Tệp có {len(frame)} dòng, vượt giới hạn {MAX_ROWS} dòng mỗi lần. Hãy tách thành nhiều tệp."
         )
+    campaign = _campaign_environment(environment)
     frame = fill_bmi(fill_age(split_bp_column(frame.reset_index(drop=True))))
     mapping = match_columns(frame.columns)
     used = set(mapping.values())
     reserved = set(VI_HEADERS) | set(VI_HEADERS.values())   # chấm lại tệp kết quả cũ: thay cột kết quả
     extra = [column for column in frame.columns if column not in used and str(column) not in reserved]
 
-    raw = frame[[mapping[name] for name in FEATURE_NAMES]].to_numpy(dtype=object)
-    mmol_column = "mmol" in fold_text(mapping["avg_glucose_level"])
+    reader = _Reader(frame.columns, mapping, campaign)
+    records = frame.to_dict("records")
     profiles: list[dict[str, Any] | None] = []
+    origins: list[dict[str, str]] = []
+    outside: list[list[str]] = []
     notes: list[str] = []
-    for values in raw:
-        profile, problems, converted = {}, [], ""
-        for name, value in zip(FEATURE_NAMES, values):
-            try:
-                if name == "avg_glucose_level":
-                    value, converted = glucose_in_mg(value, mmol_column)
-                profile[name] = parse_value(name, value)
-            except ProfileError as error:
-                problems.append(str(error))
-        problems = problems or consistency_issues(profile)
+    for record in records:
+        profile, problems, remarks, origin = reader.read(record)
+        if not problems:
+            remarks = [*remarks, *consistency_issues(profile)]      # lời nhắc đi kèm dòng, không chặn việc chấm
         if require_bmi and _blank_bmi(profile):
             problems.append(MISSING_BMI)
-        profiles.append(None if problems else profile)
-        notes.append(" ".join(problems) if problems else " ".join(filter(None, (converted, _row_note(profile)))))
+        if problems:
+            profiles.append(None)
+            notes.append(" ".join(problems))
+            continue
+        beyond = out_of_training_range(profile)
+        profiles.append(profile)
+        origins.append(origin)
+        outside.append(beyond)
+        notes.append(" ".join(filter(None, (*remarks, _row_note(profile, beyond)))))
 
     valid = [index for index, profile in enumerate(profiles) if profile is not None]
     count = len(frame)
     table = pd.DataFrame({"row": np.arange(2, count + 2)})    # dòng 1 của tệp là tiêu đề
     for column in extra:
         table[column] = frame[column].to_numpy()
-    for position, name in enumerate(FEATURE_NAMES):           # dòng hợp lệ: giá trị đã chuẩn hoá
-        table[name] = [raw[i, position] if profiles[i] is None else profiles[i][name] for i in range(count)]
+    for name in FEATURE_NAMES:                                # dòng hợp lệ: giá trị đã chuẩn hoá; dòng lỗi: ô gốc
+        column = mapping.get(name)
+        table[name] = [(records[i][column] if column is not None else None) if profiles[i] is None
+                       else profiles[i][name] for i in range(count)]
 
     risk = np.full(count, np.nan)
     percentile = np.full(count, np.nan)
@@ -543,7 +911,9 @@ def score_frame(
         table["top_decrease"] = decrease
     table["status"] = [STATUS_ERROR if profile is None else STATUS_OK for profile in profiles]
     table["note"] = notes
-    return BatchResult(table=table, explained=explain)
+    scored = [profiles[i] for i in valid]
+    return BatchResult(table=table, explained=explain,
+                       notices=_file_notices(scored, origins, outside, mapping, campaign))
 
 
 # --- Ghi tệp -----------------------------------------------------------------
@@ -553,7 +923,7 @@ def to_csv_bytes(result: BatchResult, headers: str = "vi", sort: bool = False) -
 
 
 def info_rows(result: BatchResult, engine: PredictionEngine, now: datetime | None = None) -> list[tuple[str, str]]:
-    """Ngữ cảnh cần đi kèm một bảng kết quả: mô hình, ngưỡng, ý nghĩa các nhóm, lưu ý."""
+    """Ngữ cảnh cần đi kèm một bảng kết quả: mô hình, ngưỡng, ý nghĩa các nhóm, ghi chú của tệp, lưu ý."""
     meta, cuts = engine.metadata, engine.thresholds
     now = now or datetime.now()
     rates = engine.band_rates
@@ -561,21 +931,26 @@ def info_rows(result: BatchResult, engine: PredictionEngine, now: datetime | Non
         ("Công cụ", f"Stroke Risk Explainer {__version__}"),
         ("Mô hình", str(meta.get("model_label", "không rõ"))),
         ("Ngày huấn luyện", str(meta.get("trained_on", "không rõ"))),
+    ]
+    if meta.get("data_source"):
+        rows.append(("Dữ liệu huấn luyện", str(meta["data_source"])))
+    rows += [
         ("Thời điểm chấm", now.strftime("%d/%m/%Y %H:%M")),
-        ("Tóm tắt", " ".join(result.summary_lines())),
+        ("Tóm tắt", " ".join(result.headline_lines())),
         ("Nhóm Thấp", f"Nguy cơ dưới {pct(cuts['screening'])} (dưới ngưỡng sàng lọc)."),
         ("Nhóm Cần lưu ý", f"Nguy cơ từ {pct(cuts['screening'])} đến dưới {pct(cuts['high'])}."),
         ("Nhóm Cao", f"Nguy cơ từ {pct(cuts['high'])} trở lên."),
     ]
     if all(band in rates for band in BAND_ORDER):
         rows.append((
-            "Tần suất đột quỵ thật trên tập kiểm thử",
+            "Tỉ lệ người đã từng đột quỵ ở từng nhóm (dữ liệu kiểm định)",
             "; ".join(f"{BAND_LABELS[band]}: {pct(float(rates[band]))}" for band in BAND_ORDER),
         ))
+    rows += [("Ghi chú khi đọc tệp", notice) for notice in result.notices]
     rows.append((
         "Cách đọc cột yếu tố",
-        "Mỗi yếu tố kèm số điểm phần trăm mà nó cộng vào (+) hoặc trừ đi (−) so với nguy cơ trung bình "
-        "của nhóm tham chiếu, tính bằng SHAP.",
+        "Mỗi yếu tố kèm số điểm phần trăm mà nó cộng vào (+) hoặc trừ đi (−) so với mức trung bình của các hồ sơ "
+        "mẫu. Ozone và nhiệt độ (thông tin bối cảnh của nơi sống) cùng các ô để trống không được nêu.",
     ))
     rows.append(("Lưu ý", DISCLAIMER))
     return rows
@@ -635,29 +1010,170 @@ def write_result(
 
 
 # --- Tệp mẫu và hướng dẫn cột --------------------------------------------------
+# Số đo của ba hồ sơ mẫu, khớp với chẩn đoán trong ``SAMPLE_PROFILES`` (chiều cao cm, cân nặng kg, huyết áp
+# mmHg, đường huyết lúc đói và cholesterol toàn phần mmol/L). Tệp mẫu không có cột môi trường: số đo môi trường
+# được khai một lần cho cả đợt.
+_TEMPLATE_READINGS = (
+    {"height": 160, "weight": 57.6, "systolic": 112, "diastolic": 70, "glucose": 4.9, "cholesterol": 4.5},
+    {"height": 170, "weight": 85.3, "systolic": 150, "diastolic": 95, "glucose": 6.1, "cholesterol": 6.5},
+    {"height": 165, "weight": 84.4, "systolic": 160, "diastolic": 90, "glucose": 8.2, "cholesterol": 6.8},
+)
+_READING_KEYS = ("systolic", "diastolic", "glucose", "cholesterol")
+
+
 def template_frame() -> pd.DataFrame:
-    """Tệp mẫu: đủ 10 cột bắt buộc và một cột mã hồ sơ tuỳ ý, điền sẵn ba hồ sơ ví dụ."""
-    frame = pd.DataFrame(list(SAMPLE_PROFILES.values()), columns=FEATURE_NAMES)
-    frame.insert(0, ID_TEMPLATE_COLUMN, [f"HS{index:03d}" for index in range(1, len(frame) + 1)])
-    return frame
+    """Tệp mẫu dùng tên cột của lược đồ: mã hồ sơ, 14 thông tin cá nhân và các số đo thường có trong phiếu khám
+    (huyết áp, đường huyết, cholesterol), điền sẵn ba hồ sơ ví dụ."""
+    rows = []
+    for index, (profile, readings) in enumerate(zip(SAMPLE_PROFILES.values(), _TEMPLATE_READINGS), start=1):
+        row: dict[str, Any] = {ID_TEMPLATE_COLUMN: f"HS{index:03d}"}
+        for name in INDIVIDUAL_FEATURES:
+            row[name] = profile[name]
+            if name == "bmi":
+                row.update({TEMPLATE_KEYS[key]: readings[key] for key in _READING_KEYS})
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
 def template_frame_vi(id_header: str = "Mã nhân viên") -> pd.DataFrame:
     """Tệp mẫu tiếng Việt: tên cột và giá trị như người làm nhân sự, y tế vẫn ghi; đọc lại được nguyên vẹn."""
-    names = list(SAMPLE_PROFILES)
     rows = []
-    for index, profile in enumerate(SAMPLE_PROFILES.values(), start=1):
+    for index, (profile, readings) in enumerate(zip(SAMPLE_PROFILES.values(), _TEMPLATE_READINGS), start=1):
         row: dict[str, Any] = {id_header: f"NV{index:03d}", "Họ tên": f"Ví dụ {index} (xoá dòng này)"}
-        for name in FEATURE_NAMES:
+        for name in INDIVIDUAL_FEATURES:
             feature = FEATURES[name]
-            header = feature.label if feature.kind != "numeric" or name == "age" else VI_TEMPLATE_HEADERS[name]
-            row[header] = profile[name] if feature.kind == "numeric" else format_value(name, profile[name])
+            if name == "bmi":
+                row[VI_TEMPLATE_HEADERS["height"]] = readings["height"]
+                row[VI_TEMPLATE_HEADERS["weight"]] = readings["weight"]
+                row[VI_TEMPLATE_HEADERS["bmi"]] = profile[name]
+                row.update({VI_TEMPLATE_HEADERS[key]: readings[key] for key in _READING_KEYS})
+            else:
+                row[feature.label] = profile[name] if feature.kind == "numeric" else format_value(name, profile[name])
         rows.append(row)
-    assert len(rows) == len(names)
     return pd.DataFrame(rows)
 
 
-VI_TEMPLATE_HEADERS = {"avg_glucose_level": "Đường huyết lúc đói (mg/dL)", "bmi": "BMI (kg/m²)"}
+def _choices(name: str) -> list[str]:
+    """Giá trị cho ô chọn sẵn của một cột phân loại (nhãn tiếng Việt)."""
+    return list(FEATURES[name].options.values())
+
+
+def _allowed(name: str) -> str:
+    """Giá trị hợp lệ của một đặc trưng, theo cách ghi trong tệp dùng tên cột của lược đồ."""
+    feature = FEATURES[name]
+    if feature.kind == "numeric":
+        return f"Số từ {feature.minimum:g} đến {feature.maximum:g} ({feature.unit})"
+    if name in BINARY_FEATURES:
+        return "0 = Không; 1 = Có (cũng nhận Có/Không)"
+    return "; ".join(f"{value} = {label}" for value, label in feature.options.items())
+
+
+def _blank_rule(name: str, bmi_required: bool = False) -> str:
+    """Điều xảy ra khi ô (hoặc cả cột) của một đặc trưng để trống - cùng một lời cho bảng hướng dẫn và tệp mẫu."""
+    feature = FEATURES[name]
+    glucose = (f"từ {_short(GLUCOSE.cuts_mg[1])} mg/dL, tức {_short(GLUCOSE.cuts_mmol[1])} mmol/L, là Có; từ "
+               f"{_short(GLUCOSE.cuts_mg[0])} mg/dL, tức {_short(GLUCOSE.cuts_mmol[0])} mmol/L, là Tiền đái tháo đường")
+    rules = {
+        "age": "bắt buộc; có thể thay bằng cột Năm sinh hoặc Ngày sinh",
+        "gender": "bắt buộc; cũng nhận Nam/Nữ",
+        "bmi": ("bắt buộc (dòng thiếu BMI chưa được xếp hạng), hoặc thêm hai cột Chiều cao (cm) và Cân nặng (kg) để "
+                "phần mềm tự tính" if bmi_required else
+                "có thể bỏ trống (kết quả khi đó chỉ là tạm tính), hoặc thêm hai cột Chiều cao (cm) và Cân nặng "
+                "(kg) để phần mềm tự tính"),
+        "hypertension": (f"bỏ trống: suy ra từ số đo huyết áp nếu tệp có (từ {BP_HIGH[0]}/{BP_HIGH[1]} mmHg trở lên "
+                         "là Có), không có số đo thì coi là Không"),
+        "high_cholesterol": (f"bỏ trống: suy ra từ cholesterol toàn phần nếu tệp có (từ "
+                             f"{_short(CHOLESTEROL.cuts_mg[0])} mg/dL, tức {_short(CHOLESTEROL.cuts_mmol[0])} "
+                             "mmol/L, trở lên là Có), không có thì ghi Không rõ"),
+        "diabetes": (f"bỏ trống: suy ra từ đường huyết lúc đói ({glucose}) hoặc HbA1c (từ "
+                     f"{_short(HBA1C_CUTS[1])}% là Có; từ {_short(HBA1C_CUTS[0])}% là Tiền đái tháo đường) nếu tệp "
+                     "có, không có thì coi là Không"),
+        "coronary_disease": ("bỏ trống hoặc không có cột: coi là Không (không ghi nhận bệnh), riêng người đã từng "
+                             "nhồi máu cơ tim thì ghi là Có"),
+        "smoking_status": ("bỏ trống = Không rõ; cũng nhận Có (đang hút), Không (chưa bao giờ hút); đã bỏ thuốc "
+                           "ghi Đã bỏ"),
+        "heavy_drinking": ("Có nghĩa là uống nhiều (nam trên 14 đơn vị rượu mỗi tuần, nữ trên 7); uống ít hoặc xã "
+                           "giao ghi Không; bỏ trống = Không rõ"),
+        "physical_activity": ("Có nghĩa là trong 30 ngày qua có tập thể dục hay vận động ngoài công việc; bỏ trống "
+                              "= Không rõ"),
+    }
+    if name in rules:
+        return rules[name]
+    if name in ENVIRONMENT_FEATURES:
+        learned = (f"{vi_number(feature.train_min, feature.decimals)}–"
+                   f"{vi_number(feature.train_max, feature.decimals)} {feature.unit}")
+        context = "; chỉ dùng làm bối cảnh, không nêu thành lý do" if name in guidelines.PROXY_FEATURES else ""
+        return ("không bắt buộc: thường khai một lần cho cả đợt, chỉ thêm cột này khi người trong tệp sống ở các "
+                "địa bàn khác nhau; bỏ trống thì phần mềm dùng mức ở giữa của dữ liệu đã học (khoảng đã học: "
+                f"{learned}; giá trị ngoài khoảng vẫn chấm được nhưng kém tin cậy hơn){context}")
+    return "bỏ trống hoặc không có cột: coi là Không (không ghi nhận bệnh)"
+
+
+# Các cột số đo của phiếu khám: (tên cột dùng khoá, tên cột tiếng Việt, cách ghi và cách phần mềm dùng).
+_HELPER_GUIDE = (
+    ("birth_year", "Năm sinh (hoặc Ngày sinh)",
+     "Thay cho cột Tuổi: năm sinh (1975) hoặc ngày sinh (15/03/1975); phần mềm tự tính tuổi đến hôm nay."),
+    ("height, weight", "Chiều cao (cm), Cân nặng (kg)",
+     "Dùng để tính BMI cho dòng chưa có BMI; chiều cao ghi theo cm (165) hoặc m (1,65)."),
+    ("systolic_bp, diastolic_bp", "Huyết áp tâm thu, Huyết áp tâm trương (mmHg)",
+     "Số đo huyết áp; cũng nhận một cột Huyết áp ghi dạng 130/80. Chỉ dùng để suy ra Tăng huyết áp khi ô chẩn "
+     "đoán để trống; ô chẩn đoán đã điền thì số đo không làm đổi kết quả."),
+    ("fasting_glucose", "Đường huyết lúc đói",
+     "Ghi theo mmol/L hoặc mg/dL (giá trị dưới 40 được hiểu là mmol/L; nên ghi đơn vị trong tên cột, ví dụ Đường "
+     "huyết lúc đói (mmol/L)). Chỉ dùng để suy ra Đái tháo đường khi ô chẩn đoán để trống."),
+    ("hba1c", "HbA1c (%)", "Ghi theo %. Chỉ dùng để suy ra Đái tháo đường khi ô chẩn đoán để trống."),
+    ("total_cholesterol", "Cholesterol toàn phần",
+     "Ghi theo mmol/L hoặc mg/dL (giá trị dưới 15 được hiểu là mmol/L). Chỉ dùng để suy ra Mỡ máu cao khi ô chẩn "
+     "đoán để trống."),
+)
+
+
+def column_guide(bmi_required: bool = False) -> pd.DataFrame:
+    """Bảng tra cứu: mỗi cột nghĩa là gì, nhận những giá trị nào, có bắt buộc không và để trống thì sao.
+
+    Thứ tự: 14 thông tin cá nhân (theo lược đồ), các cột số đo của phiếu khám, rồi 5 số đo môi trường (không
+    bắt buộc, có thể thêm cho từng dòng). Tên ở cột "Cột" lẫn "Ý nghĩa" đều dùng được làm tiêu đề cột của tệp.
+
+    ``bmi_required``: nơi gọi không chấm dòng thiếu BMI (xem ``score_frame(require_bmi=True)``).
+    """
+    def feature_row(name: str) -> dict[str, str]:
+        return {"Cột": name, "Ý nghĩa": FEATURES[name].label,
+                "Giá trị hợp lệ": f"{_allowed(name)}; {_blank_rule(name, bmi_required)}"}
+
+    rows = [feature_row(name) for name in INDIVIDUAL_FEATURES]
+    rows += [{"Cột": key, "Ý nghĩa": label, "Giá trị hợp lệ": text} for key, label, text in _HELPER_GUIDE]
+    rows += [feature_row(name) for name in ENVIRONMENT_FEATURES]
+    return pd.DataFrame(rows)
+
+
+def _template_guide(frame: pd.DataFrame, id_header: str) -> pd.DataFrame:
+    """Trang "Hướng dẫn" của tệp mẫu Excel: cách ghi từng cột của trang "Danh sách"."""
+    helpers = {
+        VI_TEMPLATE_HEADERS["height"]: "Ghi theo cm (165) hoặc m (1,65); dùng để tính BMI cho dòng chưa có BMI.",
+        VI_TEMPLATE_HEADERS["weight"]: "Ghi theo kg; dùng để tính BMI cho dòng chưa có BMI.",
+        VI_TEMPLATE_HEADERS["systolic"]: _HELPER_GUIDE[2][2],
+        VI_TEMPLATE_HEADERS["diastolic"]: _HELPER_GUIDE[2][2],
+        VI_TEMPLATE_HEADERS["glucose"]: _HELPER_GUIDE[3][2] + " Có HbA1c thì thêm cột HbA1c (%).",
+        VI_TEMPLATE_HEADERS["cholesterol"]: _HELPER_GUIDE[5][2],
+    }
+    rows = [{"Cột": f"{id_header}, Họ tên",
+             "Cách ghi": "Tuỳ ý; được giữ nguyên khi xuất kết quả. Có thể thêm cột khác (Phòng ban, Ghi chú...)."}]
+    for column in frame.columns[2:]:
+        name = resolve_column(column)
+        if name is None:
+            text = helpers[column]
+        elif FEATURES[name].kind == "numeric":
+            text = f"Số từ {FEATURES[name].minimum:g} đến {FEATURES[name].maximum:g}; {_blank_rule(name)}."
+        else:
+            text = "Chọn trong ô: " + ", ".join(_choices(name)) + f"; {_blank_rule(name)}."
+        rows.append({"Cột": column, "Cách ghi": text})
+    rows.append({"Cột": "Môi trường sống",
+                 "Cách ghi": "Không có trong tệp này: khai một lần cho cả đợt. Khi người trong danh sách sống ở các "
+                             "địa bàn khác nhau, có thể thêm cột cho từng người: "
+                             + ", ".join(f"{FEATURES[name].label} ({FEATURES[name].unit})"
+                                         for name in ENVIRONMENT_FEATURES) + "."})
+    rows.append({"Cột": "Ba dòng ví dụ", "Cách ghi": "Xoá trước khi tải lên."})
+    return pd.DataFrame(rows)
 
 
 def template_excel_bytes(id_header: str = "Mã nhân viên") -> bytes:
@@ -667,16 +1183,7 @@ def template_excel_bytes(id_header: str = "Mã nhân viên") -> bytes:
     from openpyxl.worksheet.datavalidation import DataValidation
 
     frame = template_frame_vi(id_header)
-    guide = pd.DataFrame(
-        [{"Cột": id_header + ", Họ tên", "Cách ghi": "Tuỳ ý; được giữ nguyên khi xuất kết quả. Có thể thêm cột khác."}]
-        + [{"Cột": frame.columns[2 + position],
-            "Cách ghi": (f"Số từ {FEATURES[name].minimum:g} đến {FEATURES[name].maximum:g}"
-                         + ("; ghi theo mmol/L cũng được, phần mềm tự đổi" if name == "avg_glucose_level" else "")
-                         + ("; bắt buộc, hoặc để trống và thêm hai cột Chiều cao (cm), Cân nặng (kg) để phần mềm tự tính" if name == "bmi" else "")
-                         if FEATURES[name].kind == "numeric"
-                         else "Chọn trong ô: " + ", ".join(_choices(name)))}
-           for position, name in enumerate(FEATURE_NAMES)]
-        + [{"Cột": "Ba dòng ví dụ", "Cách ghi": "Xoá trước khi tải lên."}])
+    guide = _template_guide(frame, id_header)
     buffer = io.BytesIO()
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
         frame.to_excel(writer, sheet_name="Danh sách", index=False)
@@ -701,45 +1208,8 @@ def template_excel_bytes(id_header: str = "Mã nhân viên") -> bytes:
     return buffer.getvalue()
 
 
-def _choices(name: str) -> list[str]:
-    """Giá trị cho ô chọn sẵn của một cột (nhãn tiếng Việt; bỏ 'Trẻ em' vì danh sách là nhân viên)."""
-    if name in ("hypertension", "heart_disease"):
-        return ["Không", "Có"]
-    return [label for value, label in FEATURES[name].options.items() if value != "children"]
-
-
 def template_csv_bytes() -> bytes:
     return template_frame().to_csv(index=False).encode("utf-8-sig")
-
-
-def column_guide(bmi_required: bool = False) -> pd.DataFrame:
-    """Bảng tra cứu: mỗi cột nghĩa là gì và nhận những giá trị nào (sinh từ lược đồ).
-
-    ``bmi_required``: web doanh nghiệp không chấm dòng thiếu BMI (xem ``score_frame``).
-    """
-    rows = []
-    for name, feature in FEATURES.items():
-        if feature.kind == "numeric":
-            allowed = f"Số từ {feature.minimum:g} đến {feature.maximum:g} ({feature.unit})"
-            if name == "avg_glucose_level":
-                allowed += "; giá trị ghi theo mmol/L (khoảng 2,3-22,2) được tự đổi sang mg/dL"
-            if name == "bmi" and bmi_required:
-                allowed += ("; bắt buộc (dòng thiếu BMI chưa được xếp hạng), hoặc thêm hai cột Chiều cao (cm) và "
-                            "Cân nặng (kg) để phần mềm tự tính")
-            elif feature.nullable:
-                allowed += "; có thể bỏ trống"
-        elif name in ("hypertension", "heart_disease"):
-            allowed = "0 = Không; 1 = Có (cũng nhận Có/Không)"
-        else:
-            allowed = "; ".join(f"{value} = {label}" for value, label in feature.options.items())
-            if name == "ever_married":
-                allowed += " (cũng nhận Có/Không, 1/0)"
-            if name == "smoking_status":
-                allowed += "; bỏ trống = Không rõ; cũng nhận Có (đang hút), Không (chưa bao giờ hút); đã bỏ thuốc ghi Đã bỏ"
-            if name == "work_type":
-                allowed += "; nhân viên của doanh nghiệp ghi Khu vực tư nhân (cũng nhận Văn phòng, Công nhân)"
-        rows.append({"Cột": name, "Ý nghĩa": feature.label, "Giá trị hợp lệ": allowed})
-    return pd.DataFrame(rows)
 
 
 WORKING_AGE = (18, 65)
@@ -748,11 +1218,26 @@ WORKING_AGE = (18, 65)
 def demo_frame(engine: PredictionEngine, rows: int = 50, working_age: bool = False) -> pd.DataFrame:
     """Một bảng hồ sơ có sẵn (lấy từ quần thể tham chiếu của mô hình) để xem thử tính năng.
 
-    ``working_age``: chỉ lấy người 18 đến 65 tuổi, cho đợt thử của doanh nghiệp (danh sách nhân viên).
+    Gồm mã hồ sơ và 14 thông tin cá nhân, không có cột môi trường (khai chung cho cả đợt) hay cột số đo. Hồ sơ
+    được lấy cách đều trên cả quần thể tham chiếu, nên có đủ người nguy cơ thấp lẫn cao; cùng một mô hình luôn
+    cho cùng một bảng. ``working_age``: chỉ lấy người 18 đến 65 tuổi, cho đợt thử của doanh nghiệp.
     """
-    frame = engine.background[FEATURE_NAMES]
+    frame = engine.background[INDIVIDUAL_FEATURES]
     if working_age:
         frame = frame[frame["age"].between(*WORKING_AGE)]
-    frame = frame.head(rows).reset_index(drop=True)
+    if 1 < rows < len(frame):
+        frame = frame.iloc[[index * (len(frame) - 1) // (rows - 1) for index in range(rows)]]
+    else:
+        frame = frame.head(max(rows, 0))
+    frame = frame.reset_index(drop=True).copy()
+    # Bảng thử phải chấm được trọn vẹn: BMI trống được điền bằng BMI của một người khác trong bảng, và người từng
+    # nhồi máu cơ tim được ghi có bệnh mạch vành (dữ liệu khảo sát gốc cho phép hai mục này lệch nhau).
+    missing = frame["bmi"].isna()
+    if missing.any():
+        known = frame.loc[~missing, "bmi"].to_numpy()
+        generator = np.random.default_rng(config.RANDOM_STATE)
+        frame.loc[missing, "bmi"] = (generator.choice(known, size=int(missing.sum())) if len(known)
+                                     else FEATURES["bmi"].default)
+    frame.loc[frame["heart_attack"] == 1, "coronary_disease"] = 1
     frame.insert(0, ID_TEMPLATE_COLUMN, [f"MAU{index:03d}" for index in range(1, len(frame) + 1)])
     return frame

@@ -1,15 +1,19 @@
 """Đối chiếu lời giải thích của mô hình với khuyến cáo y khoa (Giai đoạn 2).
 
-Với mỗi đặc trưng, mô-đun này trả lời: "Hướng tác động mà mô hình gán cho giá trị
-này có phù hợp với hiểu biết lâm sàng không?". Mục đích là giúp người dùng (và
-người phát triển) phát hiện chỗ mô hình học từ đặc thù của bộ dữ liệu thay vì từ
-quan hệ y khoa thật.
+Với mỗi đặc trưng, mô-đun này trả lời: "Hướng tác động mà mô hình gán cho giá trị này có phù hợp với hiểu biết
+lâm sàng không?". Mục đích là giúp người dùng (và người phát triển) phát hiện chỗ mô hình học từ đặc thù của bộ
+dữ liệu thay vì từ quan hệ y khoa thật.
 
 Nguồn:
-* CDC - Risk Factors for Stroke.
 * AHA/ASA 2024 Guideline for the Primary Prevention of Stroke (Stroke. 2024;55:e344-e424).
-* WHO - phân loại BMI ở người trưởng thành.
-* ADA Standards of Care - ngưỡng đường huyết lúc đói (100 và 126 mg/dL).
+* CDC - Risk Factors for Stroke.
+* WHO - phân loại BMI ở người trưởng thành; WHO Global Air Quality Guidelines 2021 (PM2.5 năm: 5 µg/m³,
+  NO2 năm: 10 µg/m³ ≈ 5,3 ppb).
+* US EPA - chuẩn PM2.5 trung bình năm 9 µg/m³ (NAAQS 2024).
+* AHA Scientific Statement 2020 - Personal-Level Protective Actions Against Particulate Matter Air Pollution
+  Exposure (Circulation. 2020;142:e411-e431).
+* Lee M. và cs., BMJ 2010;341:c4249 (bệnh thận mạn); Pan A. và cs., JAMA 2011;306:1241-1249 (trầm cảm);
+  Feary J.R. và cs., Thorax 2010;65:956-962 (COPD).
 """
 
 from __future__ import annotations
@@ -30,10 +34,23 @@ NEGLIGIBLE_EFFECT = "negligible"
 STATUS_LABELS = {
     CONSISTENT: "Phù hợp khuyến cáo",
     INCONSISTENT: "Trái với khuyến cáo",
-    PROXY: "Biến gián tiếp",
+    PROXY: "Biến bối cảnh",
     NO_GUIDELINE: "Không có khuyến cáo định hướng",
     NEGLIGIBLE_EFFECT: "Ảnh hưởng không đáng kể",
 }
+
+# Mốc tham chiếu của các chỉ số môi trường (đơn vị như trong lược đồ).
+PM25_WHO, PM25_EPA = 5.0, 9.0     # µg/m³: WHO AQG 2021 và chuẩn năm của EPA (2024)
+NO2_WHO, NO2_HIGH = 5.3, 10.6     # ppb: WHO AQG 2021 (10 µg/m³) và mục tiêu tạm thời 3 của WHO (20 µg/m³)
+
+_AHA = "AHA/ASA 2024 Primary Prevention of Stroke"
+_AHA_URL = "https://www.ahajournals.org/doi/10.1161/STR.0000000000000475"
+_CDC = "CDC - Risk Factors for Stroke"
+_CDC_URL = "https://www.cdc.gov/stroke/risk-factors/index.html"
+_AIR = "WHO Air Quality Guidelines 2021; AHA Scientific Statement 2020"
+_AIR_URL = "https://www.who.int/publications/i/item/9789240034228"
+_AIR_ADVICE = ("Theo dõi chỉ số AQI hằng ngày; hạn chế gắng sức ngoài trời và đeo khẩu trang lọc bụi mịn vào ngày "
+               "ô nhiễm; cân nhắc máy lọc không khí ở nơi ở và nơi làm việc.")
 
 
 @dataclass(frozen=True)
@@ -46,105 +63,124 @@ class Guideline:
 
 
 GUIDELINES: dict[str, Guideline] = {
-    "age": Guideline(
-        "age",
-        "Nguy cơ đột quỵ tăng theo tuổi; sau 55 tuổi nguy cơ tăng khoảng gấp đôi sau mỗi 10 năm.",
-        "CDC - Risk Factors for Stroke",
-        "https://www.cdc.gov/stroke/risk-factors/index.html",
-    ),
-    "hypertension": Guideline(
-        "hypertension",
-        "Tăng huyết áp là yếu tố nguy cơ hàng đầu của đột quỵ và là yếu tố kiểm soát được.",
-        "AHA/ASA 2024 Primary Prevention of Stroke",
-        "https://www.ahajournals.org/doi/10.1161/STR.0000000000000475",
-        "Theo dõi huyết áp định kỳ và điều trị theo chỉ định của bác sĩ.",
-    ),
-    "heart_disease": Guideline(
-        "heart_disease",
-        "Bệnh tim (bệnh mạch vành, rung nhĩ, bệnh van tim) làm tăng nguy cơ đột quỵ.",
-        "CDC - Risk Factors for Stroke",
-        "https://www.cdc.gov/stroke/risk-factors/index.html",
-        "Tái khám và tuân thủ điều trị bệnh tim.",
-    ),
-    "avg_glucose_level": Guideline(
-        "avg_glucose_level",
-        "Đường huyết cao kéo dài (đái tháo đường) làm tổn thương mạch máu và tăng nguy cơ đột quỵ. "
-        "Mốc tham khảo lúc đói: dưới 100 mg/dL là bình thường, từ 126 mg/dL trở lên gợi ý đái tháo đường.",
-        "CDC - Risk Factors for Stroke; ADA Standards of Care",
-        "https://www.cdc.gov/stroke/risk-factors/index.html",
-        "Kiểm tra đường huyết và HbA1c; điều chỉnh ăn uống, vận động.",
-    ),
-    "bmi": Guideline(
-        "bmi",
-        "Béo phì (BMI từ 30 trở lên) liên quan đến tăng huyết áp, đái tháo đường và nguy cơ đột quỵ cao hơn. "
-        "BMI 18,5-24,9 được coi là bình thường.",
-        "WHO - phân loại BMI; AHA/ASA 2024",
-        "https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight",
-        "Duy trì cân nặng hợp lý bằng ăn uống lành mạnh và vận động đều đặn.",
-    ),
-    "smoking_status": Guideline(
-        "smoking_status",
-        "Hút thuốc lá làm tăng nguy cơ đột quỵ; nguy cơ giảm dần sau khi bỏ thuốc.",
-        "AHA/ASA 2024 Primary Prevention of Stroke",
-        "https://www.ahajournals.org/doi/10.1161/STR.0000000000000475",
-        "Bỏ thuốc lá; tránh hút thuốc thụ động.",
-    ),
-    "gender": Guideline(
-        "gender",
-        "Giới tính có ảnh hưởng nhưng không theo một chiều cố định: nam có nguy cơ cao hơn ở tuổi trẻ, "
-        "nữ có nguy cơ cả đời cao hơn do sống thọ hơn và các yếu tố riêng (thai kỳ, nội tiết).",
-        "CDC - Risk Factors for Stroke",
-        "https://www.cdc.gov/stroke/risk-factors/index.html",
-    ),
-    "ever_married": Guideline(
-        "ever_married",
-        "Không phải yếu tố nguy cơ y khoa. Trong bộ dữ liệu, biến này chủ yếu phản ánh độ tuổi.",
-        "Phân tích dữ liệu của dự án (EDA)",
-        "",
-    ),
-    "work_type": Guideline(
-        "work_type",
-        "Không phải yếu tố nguy cơ y khoa trực tiếp. Trong bộ dữ liệu, biến này chủ yếu phản ánh độ tuổi "
-        "(ví dụ nhóm \"Trẻ em\").",
-        "Phân tích dữ liệu của dự án (EDA)",
-        "",
-    ),
-    "Residence_type": Guideline(
-        "Residence_type",
-        "Nơi cư trú không phải yếu tố nguy cơ trực tiếp; nó có thể liên quan gián tiếp qua khả năng "
-        "tiếp cận y tế và lối sống.",
-        "Phân tích dữ liệu của dự án (EDA)",
-        "",
-    ),
+    g.feature: g
+    for g in (
+        Guideline("age", "Nguy cơ đột quỵ tăng theo tuổi; sau 55 tuổi nguy cơ tăng khoảng gấp đôi sau mỗi 10 năm.",
+                  _CDC, _CDC_URL),
+        Guideline("gender",
+                  "Giới tính có ảnh hưởng nhưng không theo một chiều cố định: nam có nguy cơ cao hơn ở tuổi trẻ, nữ có "
+                  "nguy cơ cả đời cao hơn do sống thọ hơn và các yếu tố riêng (thai kỳ, nội tiết).", _CDC, _CDC_URL),
+        Guideline("bmi",
+                  "Béo phì (BMI từ 30 trở lên) liên quan đến tăng huyết áp, đái tháo đường và nguy cơ đột quỵ cao hơn. "
+                  "BMI 18,5-24,9 được coi là bình thường.", "WHO - phân loại BMI; " + _AHA,
+                  "https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight",
+                  "Duy trì cân nặng hợp lý bằng ăn uống lành mạnh và vận động đều đặn."),
+        Guideline("hypertension", "Tăng huyết áp là yếu tố nguy cơ hàng đầu của đột quỵ và là yếu tố kiểm soát được.",
+                  _AHA, _AHA_URL, "Theo dõi huyết áp định kỳ và điều trị theo chỉ định của bác sĩ."),
+        Guideline("high_cholesterol",
+                  "Mỡ máu cao (LDL cao) thúc đẩy xơ vữa động mạch, làm tăng nguy cơ đột quỵ thiếu máu não.",
+                  _AHA, _AHA_URL, "Xét nghiệm mỡ máu định kỳ; điều chỉnh ăn uống và dùng thuốc nếu bác sĩ chỉ định."),
+        Guideline("diabetes",
+                  "Đái tháo đường làm tổn thương mạch máu và tăng nguy cơ đột quỵ khoảng 1,5-2 lần; tiền đái tháo đường "
+                  "là giai đoạn còn đảo ngược được.", _AHA, _AHA_URL,
+                  "Kiểm tra đường huyết và HbA1c; điều chỉnh ăn uống, vận động, tuân thủ điều trị."),
+        Guideline("heart_attack",
+                  "Người từng nhồi máu cơ tim có nguy cơ đột quỵ cao hơn: cùng nền xơ vữa, và cục máu đông có thể hình "
+                  "thành trong tim.", _CDC, _CDC_URL, "Tái khám tim mạch và tuân thủ thuốc dự phòng thứ phát."),
+        Guideline("coronary_disease", "Bệnh mạch vành cho thấy xơ vữa động mạch đã lan rộng và làm tăng nguy cơ đột quỵ.",
+                  _CDC, _CDC_URL, "Tái khám tim mạch, kiểm soát huyết áp, mỡ máu và đường huyết."),
+        Guideline("kidney_disease",
+                  "Bệnh thận mạn làm tăng nguy cơ đột quỵ khoảng 40% (mức lọc cầu thận dưới 60), độc lập với các yếu tố "
+                  "tim mạch khác.", "Lee M. và cs., BMJ 2010;341:c4249", "https://doi.org/10.1136/bmj.c4249",
+                  "Theo dõi chức năng thận và kiểm soát chặt huyết áp."),
+        Guideline("copd",
+                  "Người mắc bệnh phổi tắc nghẽn mạn tính có tỉ lệ đột quỵ cao hơn, một phần do hút thuốc và viêm mạn.",
+                  "Feary J.R. và cs., Thorax 2010;65:956-962", "https://doi.org/10.1136/thx.2009.128082",
+                  "Điều trị COPD theo phác đồ, bỏ thuốc lá, tiêm phòng cúm và phế cầu."),
+        Guideline("depression",
+                  "Trầm cảm liên quan đến nguy cơ đột quỵ cao hơn khoảng 45% trong các nghiên cứu theo dõi dài hạn.",
+                  "Pan A. và cs., JAMA 2011;306:1241-1249", "https://doi.org/10.1001/jama.2011.1282",
+                  "Trao đổi với bác sĩ về sức khỏe tinh thần; điều trị trầm cảm cũng giúp duy trì lối sống lành mạnh."),
+        Guideline("smoking_status", "Hút thuốc lá làm tăng nguy cơ đột quỵ; nguy cơ giảm dần sau khi bỏ thuốc.",
+                  _AHA, _AHA_URL, "Bỏ thuốc lá; tránh hút thuốc thụ động."),
+        Guideline("heavy_drinking", "Uống nhiều rượu bia làm tăng huyết áp và nguy cơ đột quỵ, nhất là xuất huyết não.",
+                  _AHA, _AHA_URL, "Giảm rượu bia: không quá 2 đơn vị/ngày với nam, 1 đơn vị/ngày với nữ."),
+        Guideline("physical_activity", "Ít vận động làm tăng nguy cơ đột quỵ; vận động đều đặn giúp giảm nguy cơ.",
+                  _AHA, _AHA_URL, "Vận động ít nhất 150 phút mỗi tuần ở mức vừa phải."),
+        Guideline("pm25",
+                  "Bụi mịn PM2.5 là yếu tố nguy cơ môi trường hàng đầu của đột quỵ: phơi nhiễm lâu dài gây viêm và xơ vữa "
+                  f"mạch máu. WHO khuyến nghị dưới {PM25_WHO:.0f} µg/m³ (trung bình năm); chuẩn của Hoa Kỳ là "
+                  f"{PM25_EPA:.0f} µg/m³.", _AIR, _AIR_URL, _AIR_ADVICE),
+        Guideline("no2",
+                  "NO2 chủ yếu đến từ khí thải giao thông; phơi nhiễm lâu dài liên quan đến bệnh tim mạch và đột quỵ. "
+                  "WHO khuyến nghị dưới 10 µg/m³ (khoảng 5,3 ppb) trung bình năm.", _AIR, _AIR_URL, _AIR_ADVICE),
+        Guideline("unhealthy_days",
+                  "Những ngày chỉ số AQI trên 100 là lúc ô nhiễm vượt mức an toàn cho nhóm nhạy cảm; số ca nhập viện vì "
+                  "đột quỵ tăng trong và ngay sau các đợt ô nhiễm.", _AIR, _AIR_URL, _AIR_ADVICE),
+        Guideline("ozone",
+                  "Bằng chứng về ozone và đột quỵ chưa thống nhất; trong dữ liệu, ozone còn phản ánh khí hậu và độ cao "
+                  "của vùng. Mô hình dùng biến này như bối cảnh, không coi là nguyên nhân.", _AIR, _AIR_URL),
+        Guideline("temperature",
+                  "Nhiệt độ trung bình năm là biến bối cảnh khí hậu của vùng, không phải yếu tố nguy cơ trực tiếp.",
+                  "Phân tích dữ liệu của dự án", ""),
+    )
 }
 
-PROXY_FEATURES = {"ever_married", "work_type", "Residence_type"}
+# Biến bối cảnh: mô hình được dùng để hiệu chỉnh theo vùng, nhưng không nêu thành "lý do" cho người dùng.
+PROXY_FEATURES = {"ozone", "temperature"}
+
+_BINARY_CONDITIONS = ("hypertension", "heart_attack", "coronary_disease", "kidney_disease", "copd", "depression")
+_RANKS: dict[str, dict[Any, int]] = {
+    "high_cholesterol": {"no": 0, "yes": 1},
+    "diabetes": {"no": 0, "prediabetes": 1, "yes": 2},
+    "smoking_status": {"never smoked": 0, "formerly smoked": 1, "smokes": 2},
+    "heavy_drinking": {"no": 0, "yes": 1},
+    "physical_activity": {"yes": 0, "no": 1},     # không vận động là mức bất lợi
+}
+_MONOTONE_NUMERIC = ("age", "pm25", "no2", "unhealthy_days")
+
+
+def _missing(value: Any) -> bool:
+    if value is None or (isinstance(value, str) and value == "Unknown"):
+        return True
+    try:   # nhận cả float của Python lẫn số thực NumPy (np.float32 không phải lớp con của float)
+        return bool(math.isnan(value))
+    except TypeError:
+        return False
 
 
 def expected_direction(feature: str, value: Any) -> str | None:
     """Hướng tác động mà y văn kỳ vọng cho một giá trị cụ thể.
 
-    Trả về ``"increase"``, ``"decrease"`` hoặc ``None`` (vùng trung gian hoặc
-    không có kỳ vọng rõ ràng - khi đó không đánh giá phù hợp/trái ngược).
+    Trả về ``"increase"``, ``"decrease"`` hoặc ``None`` (vùng trung gian hoặc không có kỳ vọng rõ ràng - khi đó
+    không đánh giá phù hợp/trái ngược).
     """
-    if value is None or (isinstance(value, float) and math.isnan(value)):
+    if _missing(value):
         return None
     if feature == "age":
         return "increase" if value >= 55 else "decrease" if value < 45 else None
-    if feature in ("hypertension", "heart_disease"):
+    if feature in _BINARY_CONDITIONS:
         return "increase" if int(value) == 1 else "decrease"
-    if feature == "avg_glucose_level":
-        return "increase" if value >= 126 else "decrease" if value < 100 else None
     if feature == "bmi":
         return "increase" if value >= 30 else "decrease" if 18.5 <= value < 25 else None
+    if feature in ("high_cholesterol", "diabetes"):
+        return {"yes": "increase", "no": "decrease"}.get(value)
     if feature == "smoking_status":
         return {"smokes": "increase", "never smoked": "decrease"}.get(value)
+    if feature == "heavy_drinking":
+        return "increase" if value == "yes" else None
+    if feature == "physical_activity":
+        return {"no": "increase", "yes": "decrease"}.get(value)
+    if feature == "pm25":
+        return "increase" if value >= PM25_EPA else "decrease" if value < PM25_WHO else None
+    if feature == "no2":
+        return "increase" if value >= NO2_HIGH else "decrease" if value < NO2_WHO else None
     return None
 
 
 def concordance(feature: str, value: Any, contribution: float) -> str:
     """Phân loại mức phù hợp giữa đóng góp của mô hình và khuyến cáo."""
-    if abs(contribution) < NEGLIGIBLE:
+    if abs(contribution) < NEGLIGIBLE:      # đóng góp quá nhỏ: không xét chiều, kể cả với biến bối cảnh
         return NEGLIGIBLE_EFFECT
     if feature in PROXY_FEATURES:
         return PROXY
@@ -155,45 +191,36 @@ def concordance(feature: str, value: Any, contribution: float) -> str:
     return CONSISTENT if observed == expected else INCONSISTENT
 
 
-_SMOKING_RANK = {"never smoked": 0, "formerly smoked": 1, "smokes": 2}
-
-
 def expected_change(feature: str, old: Any, new: Any) -> str | None:
     """Hướng thay đổi nguy cơ mà y văn kỳ vọng khi một yếu tố đi từ ``old`` sang ``new``.
 
-    Khác :func:`expected_direction` (đánh giá một *giá trị*), hàm này đánh giá một *bước chuyển*,
-    nên xét được cả những bước như "đang hút -> đã bỏ thuốc" mà giá trị đích không có kỳ vọng
-    riêng. Trả về ``"increase"``, ``"decrease"`` hoặc ``None`` (không có kỳ vọng rõ ràng).
+    Khác :func:`expected_direction` (đánh giá một *giá trị*), hàm này đánh giá một *bước chuyển*, nên xét được
+    cả những bước như "đang hút -> đã bỏ thuốc" mà giá trị đích không có kỳ vọng riêng. Trả về ``"increase"``,
+    ``"decrease"`` hoặc ``None`` (không có kỳ vọng rõ ràng).
     """
-    def missing(value: Any) -> bool:
-        return value is None or (isinstance(value, float) and math.isnan(value))
-
-    if missing(old) or missing(new) or old == new:
+    if _missing(old) or _missing(new) or old == new:
         return None
-    if feature == "age":
+    if feature in _MONOTONE_NUMERIC:
         return "increase" if new > old else "decrease"
-    if feature in ("hypertension", "heart_disease"):
+    if feature in _BINARY_CONDITIONS:
         return "increase" if int(new) > int(old) else "decrease"
-    if feature == "avg_glucose_level":      # chỉ có kỳ vọng ở vùng từ ngưỡng tiền đái tháo đường trở lên
-        if new < old and old >= 100:
-            return "decrease"
-        return "increase" if new > old and new >= 100 else None
     if feature == "bmi":                    # thiếu cân cũng bất lợi, nên chỉ xét vùng thừa cân trở lên
         if new < old and old >= 25 and new >= 18.5:
             return "decrease"
         return "increase" if new > old and new >= 25 else None
-    if feature == "smoking_status":
-        if old not in _SMOKING_RANK or new not in _SMOKING_RANK:
+    if feature in _RANKS:
+        ranks = _RANKS[feature]
+        if old not in ranks or new not in ranks:
             return None
-        return "increase" if _SMOKING_RANK[new] > _SMOKING_RANK[old] else "decrease"
+        return "increase" if ranks[new] > ranks[old] else "decrease"
     return None
 
 
 def change_check(feature: str, old: Any, new: Any, effect: float) -> str | None:
     """Đối chiếu tác động mô hình dự đoán cho một bước chuyển với kỳ vọng của y văn.
 
-    ``effect`` là chênh lệch nguy cơ khi *chỉ* yếu tố này thay đổi. Trả về ``CONSISTENT``,
-    ``INCONSISTENT``, ``NEGLIGIBLE_EFFECT`` (mô hình gần như không phản ứng) hoặc ``None``.
+    ``effect`` là chênh lệch nguy cơ khi *chỉ* yếu tố này thay đổi. Trả về ``CONSISTENT``, ``INCONSISTENT``,
+    ``NEGLIGIBLE_EFFECT`` (mô hình gần như không phản ứng) hoặc ``None``.
     """
     expected = expected_change(feature, old, new)
     if expected is None:
@@ -203,22 +230,21 @@ def change_check(feature: str, old: Any, new: Any, effect: float) -> str | None:
     return CONSISTENT if (effect > 0) == (expected == "increase") else INCONSISTENT
 
 
-CLINICAL_FEATURES = {"hypertension", "heart_disease", "avg_glucose_level", "bmi", "smoking_status"}
-
-
-def _missing(value: Any) -> bool:
-    return value is None or value == "Unknown" or (isinstance(value, float) and math.isnan(value))
+# Yếu tố bệnh lý, lối sống và môi trường: chỉ nêu là "lý do" khi hướng tác động khớp mốc khuyến cáo.
+CLINICAL_FEATURES = {
+    "bmi", "hypertension", "high_cholesterol", "diabetes", "heart_attack", "coronary_disease", "kidney_disease",
+    "copd", "depression", "smoking_status", "heavy_drinking", "physical_activity", "pm25", "no2", "unhealthy_days",
+}
+ENVIRONMENT_FEATURES = {"pm25", "no2", "unhealthy_days", "ozone", "temperature"}
 
 
 def shown_as_reason(feature: str, value: Any, contribution: float) -> bool:
     """Có nêu yếu tố này trong phần "vì sao" cho người dùng không (người đọc không chuyên kỹ thuật).
 
-    Không nêu: đóng góp không đáng kể; biến gián tiếp (hôn nhân, công việc, nơi ở); giá trị bỏ trống
-    hoặc không rõ; và đóng góp đi ngược khuyến cáo (ví dụ đường huyết 140 mg/dL "kéo nguy cơ xuống").
-    Yếu tố bệnh lý (huyết áp, bệnh tim, đường huyết, BMI, hút thuốc) chỉ được nêu khi hướng tác động khớp
-    mốc khuyến cáo: BMI từ 30 hay đường huyết từ 126 làm tăng, mức bình thường làm giảm. Vùng giữa (thừa
-    cân, đường huyết hơi cao) không được nêu vì mô hình xử lý không nhất quán (BMI 28 bị tính nặng hơn
-    BMI 35); các vùng đó nằm trong ``action_items``. Bảng kỹ thuật đầy đủ vẫn giữ mọi yếu tố.
+    Không nêu: đóng góp không đáng kể; biến bối cảnh (ozone, nhiệt độ); giá trị bỏ trống hoặc không rõ; và đóng
+    góp đi ngược khuyến cáo. Yếu tố bệnh lý, lối sống, môi trường chỉ được nêu khi hướng tác động khớp mốc
+    khuyến cáo (BMI từ 30 hay PM2.5 từ 9 µg/m³ làm tăng; mức bình thường làm giảm). Vùng giữa không được nêu,
+    các vùng đó nằm trong ``action_items``. Bảng kỹ thuật đầy đủ vẫn giữ mọi yếu tố.
     """
     if abs(contribution) < NEGLIGIBLE or feature in PROXY_FEATURES or _missing(value):
         return False
@@ -237,34 +263,63 @@ def _number(value: float) -> str:
 def action_items(profile: Mapping[str, Any]) -> list[tuple[str, str, str]]:
     """(tên đặc trưng, tình trạng, việc nên làm) cho các yếu tố kiểm soát được cần xử lý theo khuyến cáo.
 
-    Dựa vào *hồ sơ*, không dựa vào mô hình, và áp dụng cho mọi nhóm nguy cơ: người hút thuốc có tăng
-    huyết áp vẫn cần xử lý dù mô hình xếp vào nhóm Thấp. Mốc đường huyết theo ADA (100 và 126 mg/dL),
-    mốc BMI theo WHO (25 và 30).
+    Dựa vào *hồ sơ*, không dựa vào mô hình, và áp dụng cho mọi nhóm nguy cơ: người hút thuốc có tăng huyết áp
+    vẫn cần xử lý dù mô hình xếp vào nhóm Thấp. Mốc BMI theo WHO (25 và 30), mốc PM2.5 theo WHO và EPA.
     """
-    items = []
+    def advice(name: str) -> str:
+        return GUIDELINES[name].advice
+
+    items: list[tuple[str, str, str]] = []
     if profile.get("hypertension") == 1:
-        items.append(("hypertension", "Tăng huyết áp", GUIDELINES["hypertension"].advice))
-    if profile.get("heart_disease") == 1:
-        items.append(("heart_disease", "Bệnh tim", GUIDELINES["heart_disease"].advice))
+        items.append(("hypertension", "Tăng huyết áp", advice("hypertension")))
+    if profile.get("heart_attack") == 1:
+        items.append(("heart_attack", "Từng nhồi máu cơ tim", advice("heart_attack")))
+    if profile.get("coronary_disease") == 1 and profile.get("heart_attack") != 1:
+        items.append(("coronary_disease", "Bệnh mạch vành", advice("coronary_disease")))
+    diabetes = profile.get("diabetes")
+    if diabetes in ("yes", "prediabetes"):
+        state = "Đái tháo đường" if diabetes == "yes" else "Tiền đái tháo đường"
+        items.append(("diabetes", state, advice("diabetes")))
+    if profile.get("high_cholesterol") == "yes":
+        items.append(("high_cholesterol", "Mỡ máu cao", advice("high_cholesterol")))
+    if profile.get("kidney_disease") == 1:
+        items.append(("kidney_disease", "Bệnh thận mạn", advice("kidney_disease")))
+    if profile.get("copd") == 1:
+        items.append(("copd", "Bệnh phổi tắc nghẽn mạn tính", advice("copd")))
+    if profile.get("depression") == 1:
+        items.append(("depression", "Rối loạn trầm cảm", advice("depression")))
     if profile.get("smoking_status") == "smokes":
-        items.append(("smoking_status", "Đang hút thuốc", GUIDELINES["smoking_status"].advice))
-    glucose = profile.get("avg_glucose_level")
-    if not _missing(glucose) and glucose >= 100:
-        state = "từ 126 trở lên" if glucose >= 126 else "cao hơn mức bình thường (dưới 100)"
-        items.append(("avg_glucose_level", f"Đường huyết {_number(glucose)} mg/dL, {state}",
-                      GUIDELINES["avg_glucose_level"].advice))
+        items.append(("smoking_status", "Đang hút thuốc", advice("smoking_status")))
+    if profile.get("heavy_drinking") == "yes":
+        items.append(("heavy_drinking", "Uống rượu bia nhiều", advice("heavy_drinking")))
+    if profile.get("physical_activity") == "no":
+        items.append(("physical_activity", "Ít vận động", advice("physical_activity")))
     bmi = profile.get("bmi")
     if not _missing(bmi) and bmi >= 25:
         state = "béo phì (từ 30)" if bmi >= 30 else "thừa cân (25 đến dưới 30)"
-        items.append(("bmi", f"BMI {_number(bmi)}, {state}", GUIDELINES["bmi"].advice))
+        items.append(("bmi", f"BMI {_number(bmi)}, {state}", advice("bmi")))
+    pm25 = profile.get("pm25")
+    if not _missing(pm25) and pm25 >= PM25_EPA:
+        items.append(("pm25", f"Bụi mịn PM2.5 {_number(pm25)} µg/m³, vượt chuẩn năm {PM25_EPA:.0f} µg/m³",
+                      advice("pm25")))
     return items
+
+
+# Việc cần làm của *địa bàn* chứ không của riêng một người: cả đợt khám thường khai chung một số đo không khí.
+# Vẫn hiện trong lời khuyên của từng người, nhưng không tính khi đếm số yếu tố cá nhân để xếp nhóm "Nên tư vấn".
+AREA_ACTIONS = frozenset({"pm25"})
+
+
+def personal_action_items(profile: Mapping[str, Any]) -> list[tuple[str, str, str]]:
+    """Như :func:`action_items` nhưng chỉ gồm yếu tố của riêng người đó (bệnh nền, lối sống, BMI)."""
+    return [item for item in action_items(profile) if item[0] not in AREA_ACTIONS]
 
 
 def advice_for(profile: Mapping[str, Any]) -> list[tuple[str, str]]:
     """(tên đặc trưng, lời khuyên) cho các yếu tố kiểm soát được đang ở mức làm tăng nguy cơ.
 
-    Dựa vào *hồ sơ* chứ không dựa vào đóng góp của mô hình: người đang hút thuốc nên
-    được khuyên bỏ thuốc kể cả khi mô hình gán cho yếu tố đó tác động nhỏ.
+    Dựa vào *hồ sơ* chứ không dựa vào đóng góp của mô hình: người đang hút thuốc nên được khuyên bỏ thuốc kể cả
+    khi mô hình gán cho yếu tố đó tác động nhỏ.
     """
     return [
         (name, guide.advice)

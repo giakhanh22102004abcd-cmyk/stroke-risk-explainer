@@ -1,11 +1,20 @@
-feature,label,consistent,inconsistent,proxy,no_guideline,negligible
-gender,Giới tính,0.0,0.0,0.0,0.0,1.0
-age,Tuổi,0.850293542074364,0.0,0.0,0.06360078277886497,0.08610567514677103
-hypertension,Tăng huyết áp,0.14774951076320939,0.0,0.0,0.0,0.8522504892367906
-heart_disease,Bệnh tim,0.04207436399217221,0.0,0.0,0.0,0.9579256360078278
-ever_married,Tình trạng hôn nhân,0.0,0.0,0.5675146771037182,0.0,0.4324853228962818
-work_type,Loại công việc,0.0,0.0,0.00684931506849315,0.0,0.9931506849315068
-Residence_type,Nơi cư trú,0.0,0.0,0.0,0.0,1.0
-avg_glucose_level,Đường huyết trung bình,0.6467710371819961,0.057729941291585124,0.0,0.13013698630136986,0.16536203522504891
-bmi,Chỉ số khối cơ thể (BMI),0.2436399217221135,0.17906066536203522,0.0,0.2671232876712329,0.3101761252446184
-smoking_status,Hút thuốc,0.05675146771037182,0.0,0.0,0.0821917808219178,0.8610567514677103
+feature,label,group,consistent,inconsistent,proxy,no_guideline,negligible,judged,agreement
+age,Tuổi,individual,0.7398,0.0502,0.0,0.1426,0.0674,3950,0.9364556962025317
+gender,Giới tính,individual,0.0,0.0,0.0,0.018,0.982,0,
+bmi,Chỉ số khối cơ thể (BMI),individual,0.0002,0.1874,0.0,0.112,0.7004,938,0.0010660980810234541
+hypertension,Tăng huyết áp,individual,1.0,0.0,0.0,0.0,0.0,5000,1.0
+high_cholesterol,Mỡ máu cao,individual,0.6412,0.0,0.0,0.0082,0.3506,3206,1.0
+diabetes,Đái tháo đường,individual,0.9372,0.0,0.0,0.031,0.0318,4686,1.0
+heart_attack,Từng nhồi máu cơ tim,individual,1.0,0.0,0.0,0.0,0.0,5000,1.0
+coronary_disease,Bệnh mạch vành,individual,1.0,0.0,0.0,0.0,0.0,5000,1.0
+kidney_disease,Bệnh thận mạn,individual,0.9216,0.0,0.0,0.0,0.0784,4608,1.0
+copd,Bệnh phổi tắc nghẽn mạn tính,individual,1.0,0.0,0.0,0.0,0.0,5000,1.0
+depression,Rối loạn trầm cảm,individual,0.886,0.0,0.0,0.0,0.114,4430,1.0
+smoking_status,Hút thuốc,individual,0.552,0.0,0.0,0.0166,0.4314,2760,1.0
+heavy_drinking,Uống rượu bia nhiều,individual,0.0,0.0372,0.0,0.0004,0.9624,186,0.0
+physical_activity,Vận động thể lực,individual,0.8198,0.0,0.0,0.0008,0.1794,4099,1.0
+pm25,Bụi mịn PM2.5,environment,0.0132,0.0,0.0,0.04,0.9468,66,1.0
+ozone,Ozone mặt đất,environment,0.0,0.0,0.0228,0.0,0.9772,0,
+no2,Khí NO2,environment,0.0008,0.0,0.0,0.0,0.9992,4,1.0
+unhealthy_days,Ngày không khí xấu,environment,0.0,0.0,0.0,0.0,1.0,0,
+temperature,Nhiệt độ trung bình năm,environment,0.0,0.0,0.1392,0.0,0.8608,0,

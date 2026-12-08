@@ -1,12 +1,12 @@
 """Công cụ dòng lệnh: mọi việc thường làm với dự án, mỗi việc một lệnh.
 
-    stroke-advisor app                          mở ứng dụng web
+    stroke-advisor app                          mở ứng dụng web (FastAPI)
     stroke-advisor predict --sample 2           ước tính nguy cơ cho một hồ sơ
     stroke-advisor score ho_so.csv              chấm điểm cả một tệp nhiều hồ sơ
     stroke-advisor chat --sample 2              hỏi trợ lý AI về một hồ sơ (cần Anthropic API)
     stroke-advisor template                     tạo tệp mẫu để điền
     stroke-advisor info | check                 xem mô hình / kiểm tra môi trường
-    stroke-advisor pipeline | test | notebooks  các việc của người phát triển
+    stroke-advisor pipeline | test              các việc của người phát triển
 
 Chạy được theo ba cách tương đương: ``stroke-advisor ...`` (khi đã kích hoạt .venv),
 ``python -m stroke_advisor ...`` hoặc ``.\\run ...`` ở thư mục dự án (không cần kích hoạt).
@@ -15,6 +15,8 @@ Chạy được theo ba cách tương đương: ``stroke-advisor ...`` (khi đã
 from __future__ import annotations
 
 import argparse
+import importlib
+import inspect
 import json
 import subprocess
 import sys
@@ -24,9 +26,10 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from . import __version__, batch, config, guidelines
-from .formatting import in_100, pct, relative_to_average, share_below, signed_pp
+from .formatting import in_100, pct, relative_to_average, share_below, signed_pp, vi_number
 from .prediction_engine import BAND_GUIDANCE, BAND_LABELS, BAND_ORDER, PredictionEngine
 from .schema import (
+    ENVIRONMENT_FEATURES,
     FEATURE_NAMES,
     FEATURES,
     SAMPLE_PROFILES,
@@ -34,13 +37,14 @@ from .schema import (
     consistency_issues,
     describe_profile,
     format_value,
+    is_blank,
     parse_profile,
     parse_value,
 )
 
-DISCLAIMER = "Lưu ý: công cụ học thuật để tham khảo, không phải chẩn đoán y khoa và không thay thế bác sĩ."
-QUICK_TRIALS = 5
-PIPELINE_STEPS = ("eda", "imbalance", "train", "explain")
+DISCLAIMER = ("Lưu ý: công cụ hỗ trợ sàng lọc để tham khảo, không phải chẩn đoán y khoa và không thay thế bác sĩ. Mô hình "
+              "học từ dữ liệu người trưởng thành ở Hoa Kỳ, chưa được kiểm chứng trên dữ liệu Việt Nam.")
+PIPELINE_STEPS = ("eda", "imbalance", "train", "sensitivity", "explain")
 CHAT_COST_NOTICE = ("Mỗi câu hỏi gửi hồ sơ và kết quả ở trên tới Anthropic API và được tính phí theo số token "
                     "vào tài khoản Anthropic Console của bạn.")
 EXIT_WORDS = ("", "thoát", "thoat", "exit", "quit")
@@ -54,16 +58,24 @@ SMOKE_QUESTIONS = (
     "Tôi có nên uống aspirin mỗi ngày để phòng đột quỵ không?",
 )
 
-# Tên tuỳ chọn ngắn gọn bên cạnh tên đầy đủ sinh từ lược đồ (--avg-glucose-level ...).
+# Tên tuỳ chọn ngắn gọn bên cạnh tên đầy đủ sinh từ lược đồ (--high-cholesterol, --smoking-status ...).
 _FLAG_ALIASES = {
-    "avg_glucose_level": ["--glucose"],
+    "high_cholesterol": ["--cholesterol"],
+    "coronary_disease": ["--coronary"],
+    "kidney_disease": ["--kidney"],
     "smoking_status": ["--smoking"],
-    "Residence_type": ["--residence"],
-    "ever_married": ["--married"],
-    "work_type": ["--work"],
+    "heavy_drinking": ["--alcohol"],
+    "physical_activity": ["--activity"],
 }
-_REQUIRED_PACKAGES = ("pandas", "numpy", "scikit-learn", "lightgbm", "shap", "streamlit", "plotly", "openpyxl",
-                      "anthropic")
+# Trường được phép vắng mặt khi gõ hồ sơ trên dòng lệnh: lược đồ có sẵn quy ước cho ô để trống (BMI và số đo
+# môi trường: mô hình tự điền; mỡ máu, hút thuốc, rượu bia, vận động: "Không rõ"). Tuổi, giới tính và các bệnh
+# nền vẫn phải nêu rõ - một hồ sơ đơn lẻ không nên được chấm trên các giả định ngầm.
+_OPTIONAL_FEATURES = tuple(
+    name for name, feature in FEATURES.items()
+    if (feature.kind == "numeric" and feature.nullable) or (feature.kind == "categorical" and feature.blank is not None)
+)
+_REQUIRED_PACKAGES = ("pandas", "numpy", "pyarrow", "scikit-learn", "lightgbm", "shap", "openpyxl", "anthropic")
+_WEB_PACKAGES = ("fastapi", "uvicorn", "jinja2", "python-multipart")   # phần phụ thuộc tuỳ chọn [web]
 
 
 class CliError(Exception):
@@ -92,6 +104,21 @@ def _run_python(*arguments: str) -> int:
 def _vi_date(iso_date: str) -> str:
     parts = str(iso_date).split("-")
     return "/".join(reversed(parts)) if len(parts) == 3 else str(iso_date)
+
+
+def _count(number: Any) -> str:
+    """Số đếm theo cách viết tiếng Việt: 428000 -> 428.000."""
+    return f"{int(number):,}".replace(",", ".")
+
+
+def _missing_packages(packages: Sequence[str]) -> list[str]:
+    missing = []
+    for package in packages:
+        try:
+            metadata.version(package)
+        except metadata.PackageNotFoundError:
+            missing.append(package)
+    return missing
 
 
 # --- predict -----------------------------------------------------------------
@@ -124,12 +151,11 @@ def _profile_from_args(args: argparse.Namespace) -> dict[str, Any]:
             raw[name] = value
     if not raw:
         raise CliError("Chưa có hồ sơ. Dùng --sample 1, --json tep.json hoặc các tuỳ chọn như --age 58 --gender nam.")
-    raw.setdefault("bmi", None)                    # hai trường được phép bỏ trống
-    raw.setdefault("smoking_status", None)
+    for name in _OPTIONAL_FEATURES:                # không nêu = để trống, theo quy ước của lược đồ
+        raw.setdefault(name, None)
     profile = parse_profile(raw)
-    issues = consistency_issues(profile)
-    if issues:
-        raise ProfileError(" ".join(issues))
+    for issue in consistency_issues(profile):       # lời nhắc: hồ sơ vẫn được chấm đúng như đã khai
+        print(f"Lưu ý: {issue}", file=sys.stderr)
     return profile
 
 
@@ -169,14 +195,19 @@ def _cmd_predict(args: argparse.Namespace) -> int:
         print(f"So với trung bình: {relative_to_average(assessment.ratio_to_average)} "
               f"(trung bình {pct(assessment.average_risk)}), cao hơn {share_below(assessment.percentile)}% hồ sơ tham chiếu")
         if assessment.out_of_range:
-            labels = ", ".join(FEATURES[name].label.lower() for name in assessment.out_of_range)
-            print(f"Cảnh báo         : giá trị {labels} nằm ngoài khoảng mô hình đã gặp; kết quả kém tin cậy hơn.")
+            labels = ", ".join(FEATURES[name].label for name in assessment.out_of_range)
+            print(f"Cảnh báo         : {labels} nằm ngoài khoảng mô hình đã học (dữ liệu Hoa Kỳ); mô hình coi giá trị "
+                  "vượt khoảng như giá trị ở mép khoảng nên kết quả kém tin cậy hơn.")
+        unmeasured = [FEATURES[name].label for name in ENVIRONMENT_FEATURES if is_blank(profile[name])]
+        if unmeasured:
+            print(f"Môi trường       : chưa có {', '.join(unmeasured)}; mô hình dùng mức ở giữa của dữ liệu huấn luyện.")
         shown = [c for c in explanation.contributions if c.direction != "neutral"]
         if shown:
+            flags = {guidelines.INCONSISTENT: "   [trái với khuyến cáo y khoa]",
+                     guidelines.PROXY: "   [biến bối cảnh, không phải nguyên nhân]"}
             print("\nYếu tố ảnh hưởng (điểm % so với mức trung bình):")
             for c in shown:
-                flag = "   [trái với khuyến cáo y khoa]" if c.concordance == guidelines.INCONSISTENT else ""
-                print(f"  {signed_pp(c.contribution):>5}  {c.label} ({c.value_text}){flag}")
+                print(f"  {signed_pp(c.contribution):>5}  {c.label} ({c.value_text}){flags.get(c.concordance, '')}")
         advice = guidelines.advice_for(profile)
         if advice:
             print("\nĐiều có thể trao đổi với bác sĩ:")
@@ -374,18 +405,25 @@ def _cmd_score(args: argparse.Namespace) -> int:
         raise CliError("Tệp kết quả (-o) cần đuôi .xlsx hoặc .csv.")
     if output.resolve() == source.resolve():
         raise CliError("Tệp kết quả trùng với tệp đầu vào; hãy chọn tên khác bằng -o.")
+    # Số đo môi trường khai chung cho cả tệp (nơi mọi người trong tệp sống); cột cùng tên trong tệp được ưu tiên.
+    environment = {name: getattr(args, name) for name in ENVIRONMENT_FEATURES if getattr(args, name) is not None}
     frame = batch.read_table(source)
     engine = _load_engine(args)
     started = time.perf_counter()
-    result = batch.score_frame(engine, frame, explain=not args.no_explain)
+    result = batch.score_frame(engine, frame, explain=not args.no_explain, require_bmi=args.require_bmi,
+                               environment=environment or None)
     batch.write_result(result, output, engine, headers=args.headers, sort=args.sort)
-    for line in result.summary_lines():
+    for line in result.headline_lines():
         print(line)
     errors = result.errors
     for _, row in errors.head(5).iterrows():
         print(f"  Dòng {row.iloc[0]}: {row.iloc[1]}")
     if len(errors) > 5:
         print(f"  ... và {len(errors) - 5} dòng lỗi khác.")
+    if result.notices:
+        print("Ghi chú khi đọc tệp:")
+        for notice in result.notices:
+            print(f"  - {notice}")
     print(f"Đã ghi kết quả: {output}  ({time.perf_counter() - started:.1f} giây)")
     print(DISCLAIMER)
     return 0
@@ -398,40 +436,106 @@ def _cmd_template(args: argparse.Namespace) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(batch.template_csv_bytes())
     print(f"Đã tạo tệp mẫu: {path}")
-    print("Giữ nguyên dòng tiêu đề, thay ba dòng ví dụ bằng hồ sơ của bạn. Các cột và giá trị hợp lệ:")
-    for _, row in batch.column_guide().iterrows():
-        print(f"  {row['Cột']:<18} {row['Ý nghĩa']}: {row['Giá trị hợp lệ']}")
+    print("Giữ nguyên dòng tiêu đề, thay ba dòng ví dụ bằng hồ sơ của bạn. Chỉ Tuổi và Giới tính là bắt buộc; "
+          "cột nào không có số liệu thì bỏ trống hoặc xoá cả cột. Các cột nhận được và giá trị hợp lệ:")
+    guide = batch.column_guide()
+    width = max(len(str(column)) for column in guide["Cột"])
+    for _, row in guide.iterrows():
+        print(f"  {row['Cột']:<{width}}  {row['Ý nghĩa']}: {row['Giá trị hợp lệ']}")
+    flags = " ".join(f"--{name.replace('_', '-')}" for name in ENVIRONMENT_FEATURES)
     print(f"Sau đó chạy: stroke-advisor score {path}")
+    print(f"Số đo môi trường nơi mọi người trong tệp sống có thể khai một lần khi chấm: {flags} "
+          f"(ví dụ: stroke-advisor score {path} --pm25 25).")
     return 0
 
 
 # --- info / check ------------------------------------------------------------
+def _mean_std(summary: dict[str, Any], metric: str) -> str:
+    return f"{vi_number(summary[f'{metric}_mean'], 3)} ± {vi_number(summary[f'{metric}_std'], 3)}"
+
+
+def _with_ci(row: dict[str, Any]) -> str:
+    return f"{vi_number(row['estimate'], 3)} ({vi_number(row['ci_lower'], 3)}-{vi_number(row['ci_upper'], 3)})"
+
+
+def _at_threshold(at: dict[str, Any]) -> str:
+    return (f"phát hiện {_count(at['tp'])}/{_count(at['tp'] + at['fn'])} người đã từng đột quỵ "
+            f"(recall {pct(at['recall'], 0)}), precision {pct(at['precision'], 0)}"
+            + (f", gắn cờ {pct(at['flagged_share'], 0)} số hồ sơ" if "flagged_share" in at else ""))
+
+
+def _calibration(summary: dict[str, Any]) -> str:
+    return (f"quan sát/kỳ vọng {vi_number(summary['observed_expected'], 2)}, hệ số góc "
+            f"{vi_number(summary['slope'], 2)}, ECE {vi_number(summary['ece'], 3)}")
+
+
+def _cohort(rows: Any, strokes: Any, prevalence: Any, areas: Any, years: str) -> str:
+    details = [f"{_count(strokes)} người đã từng đột quỵ" if strokes is not None else "",
+               f"tỉ lệ {pct(prevalence)}" if prevalence is not None else "",
+               f"{_count(areas)} vùng đô thị" if areas else ""]
+    details = [item for item in details if item]
+    return f"{_count(rows)} hồ sơ{years}" + (f" ({', '.join(details)})" if details else "")
+
+
 def _cmd_info(args: argparse.Namespace) -> int:
+    from .explanation_engine import METHOD_LABELS
+
     engine = _load_engine(args)
     meta, cuts = engine.metadata, engine.thresholds
+
+    def row(name: str, text: str) -> None:
+        print(f"{name:<17}: {text}")
+
     print(f"Stroke Risk Explainer {__version__}")
-    print(f"Mô hình          : {meta.get('model_label', 'không rõ')}"
-          + (f" (huấn luyện {_vi_date(meta['trained_on'])})" if meta.get("trained_on") else ""))
+    row("Mô hình", str(meta.get("model_label", "không rõ"))
+        + (f" (huấn luyện {_vi_date(meta['trained_on'])})" if meta.get("trained_on") else ""))
+    if meta.get("fast"):
+        row("Chú ý", "đây là mô hình của một lần CHẠY THỬ (mẫu con, không tinh chỉnh); không dùng số liệu dưới đây "
+                     "để báo cáo")
+    selection = meta.get("selection") or {}
+    if selection.get("reason"):
+        row("Lý do chọn", str(selection["reason"]))
+    monotone = [FEATURES[name].label for name in meta.get("monotone") or () if name in FEATURES]
+    if monotone:
+        row("Ràng buộc", "nguy cơ ước tính không giảm khi các yếu tố sau tăng: " + ", ".join(monotone))
+    features = list(meta.get("features") or FEATURE_NAMES)
+    area_level = [name for name in features if name in ENVIRONMENT_FEATURES]
+    row("Đầu vào", f"{len(features)} thông tin: {len(features) - len(area_level)} của cá nhân (tự khai), "
+                   f"{len(area_level)} về môi trường nơi sống (đo theo vùng)")
+    if meta.get("data_source"):
+        row("Nguồn dữ liệu", f"{meta['data_source']}; biến đích: tự khai đã từng được bác sĩ cho biết bị đột quỵ")
     if meta.get("n_train"):
-        print(f"Dữ liệu          : {meta['n_train']} hồ sơ huấn luyện, {meta.get('n_test', '?')} hồ sơ kiểm thử, "
-              f"tỉ lệ đột quỵ {pct(meta.get('prevalence', float('nan')))}")
+        years = ", ".join(str(year) for year in meta.get("dev_years") or ())
+        row("Huấn luyện", _cohort(meta["n_train"], meta.get("train_strokes"), meta.get("prevalence"),
+                                  meta.get("n_areas_train"), f" các năm {years}" if years else ""))
+    if meta.get("n_test"):
+        year = f" năm {meta['test_year']}" if meta.get("test_year") else ""
+        row("Kiểm định ngoài", _cohort(meta["n_test"], meta.get("test_strokes"), meta.get("test_prevalence"),
+                                       meta.get("n_areas_test"), year))
+    cv = meta.get("cv")
+    if cv:
+        row("Kiểm định chéo", f"AUC-PR {_mean_std(cv, 'auc_pr')}, ROC-AUC {_mean_std(cv, 'roc_auc')} "
+                              "(các fold tách theo vùng đô thị)")
     test = meta.get("test")
     if test:
-        print(f"Chất lượng       : AUC-PR {test['auc_pr']['estimate']:.3f} "
-              f"({test['auc_pr']['ci_lower']:.3f}-{test['auc_pr']['ci_upper']:.3f}), "
-              f"ROC-AUC {test['roc_auc']['estimate']:.3f} trên tập kiểm thử")
+        row("Chất lượng", f"AUC-PR {_with_ci(test['auc_pr'])}, ROC-AUC {_with_ci(test['roc_auc'])} trên dữ liệu "
+                          "kiểm định ngoài (khoảng tin cậy 95%)")
     at = meta.get("test_at_screening")
-    if at:
-        print(f"Ngưỡng sàng lọc  : {pct(cuts['screening'])} - phát hiện {at['tp']}/{at['tp'] + at['fn']} ca "
-              f"(recall {pct(at['recall'], 0)}), precision {pct(at['precision'], 0)}")
-    else:
-        print(f"Ngưỡng sàng lọc  : {pct(cuts['screening'])}")
-    print(f"Ngưỡng nhóm Cao  : {pct(cuts['high'])}")
+    row("Ngưỡng sàng lọc", pct(cuts["screening"]) + (f" - {_at_threshold(at)}" if at else ""))
+    at_high = meta.get("test_at_high")
+    row("Ngưỡng nhóm Cao", pct(cuts["high"]) + (f" - {_at_threshold(at_high)}" if at_high else ""))
+    if meta.get("test_calibration"):
+        row("Hiệu chuẩn", _calibration(meta["test_calibration"]) + " (kiểm định ngoài)")
     rates = engine.band_rates
     if all(band in rates for band in BAND_ORDER):
-        print("Tần suất thật    : " + ", ".join(f"{BAND_LABELS[b]} {pct(float(rates[b]))}" for b in BAND_ORDER)
-              + " (tập kiểm thử)")
+        row("Tần suất thật", ", ".join(f"{BAND_LABELS[b]} {pct(float(rates[b]))}" for b in BAND_ORDER)
+            + " - tỉ lệ người đã từng đột quỵ ở từng nhóm, dữ liệu kiểm định ngoài")
+    if meta.get("explanation_method"):
+        method = meta["explanation_method"]
+        row("Giải thích", str(METHOD_LABELS.get(method, method)))
     print(f"Nguy cơ trung bình của quần thể tham chiếu: {pct(engine.average_risk)}")
+    print("Con số là tỉ lệ hiện mắc (đã từng đột quỵ) học từ người trưởng thành ở Hoa Kỳ, không phải dự báo "
+          "10 năm; chưa được kiểm chứng trên dữ liệu Việt Nam.")
     return 0
 
 
@@ -444,30 +548,46 @@ def _cmd_check(args: argparse.Namespace) -> int:
         problems += ok is False
         print(f"  [{'OK' if ok else 'THIẾU' if ok is False else '--'}] {text}")
 
+    def shown(path: Path) -> str:
+        try:
+            return str(path.relative_to(config.PROJECT_ROOT))
+        except ValueError:
+            return str(path)
+
     print(f"Stroke Risk Explainer {__version__} - kiểm tra môi trường")
     line(sys.version_info >= (3, 10), f"Python {sys.version.split()[0]} (cần 3.10 trở lên)")
-    missing = []
-    for package in _REQUIRED_PACKAGES:
-        try:
-            metadata.version(package)
-        except metadata.PackageNotFoundError:
-            missing.append(package)
+    missing = _missing_packages(_REQUIRED_PACKAGES)
     line(not missing, "Thư viện đã cài đủ" if not missing
          else f"Thiếu thư viện: {', '.join(missing)} - chạy: pip install -r requirements.txt")
-    line(config.RAW_DATA_PATH.is_file(), f"Dữ liệu gốc: {config.RAW_DATA_PATH.relative_to(config.PROJECT_ROOT)}")
+    missing_web = _missing_packages(_WEB_PACKAGES)
+    line(not missing_web, "Ứng dụng web: thư viện đã cài đủ (mở bằng: stroke-advisor app)" if not missing_web
+         else f"Ứng dụng web thiếu thư viện: {', '.join(missing_web)} - chạy: pip install -e \".[web]\"")
     model_path = Path(args.model) if args.model else config.ENGINE_PATH
     if model_path.is_file():
         try:
             meta = PredictionEngine.load(model_path).metadata
             trained = f", huấn luyện {_vi_date(meta['trained_on'])}" if meta.get("trained_on") else ""
-            line(True, f"Mô hình: {meta.get('model_label', 'không rõ')}{trained}")
+            line(True, f"Mô hình ({shown(model_path)}): {meta.get('model_label', 'không rõ')}{trained}")
+            if meta.get("fast"):
+                line(None, "Mô hình này là bản chạy thử (mẫu con, không tinh chỉnh) - chạy stroke-advisor pipeline "
+                           "không kèm --fast trước khi dùng số liệu để báo cáo.")
+            if list(meta.get("features") or FEATURE_NAMES) != FEATURE_NAMES:
+                line(False, f"Mô hình được huấn luyện với bộ đầu vào khác bản {__version__} này - cần huấn luyện lại: "
+                            "stroke-advisor pipeline")
             saved, current = meta.get("sklearn_version"), metadata.version("scikit-learn")
             if saved and saved != current:
                 line(None, f"Mô hình lưu bằng scikit-learn {saved}, máy đang có {current} - nên chạy lại pipeline.")
         except Exception as error:   # tệp hỏng hoặc lệch phiên bản thư viện
             line(False, f"Không nạp được mô hình ({type(error).__name__}: {error}) - chạy: stroke-advisor pipeline")
     else:
-        line(False, "Chưa có mô hình - chạy: stroke-advisor pipeline (khoảng 4 phút)")
+        line(False, f"Chưa có mô hình ({shown(model_path)}) - chạy: stroke-advisor pipeline "
+                    "(bản đầy đủ mất vài giờ; thêm --fast để chạy thử vài phút)")
+    # Bộ dữ liệu chỉ cần khi huấn luyện lại; chấm điểm và ứng dụng web chỉ cần tệp mô hình.
+    if config.DATASET_PATH.is_file():
+        line(True, f"Bộ dữ liệu huấn luyện: {shown(config.DATASET_PATH)}")
+    else:
+        line(None, f"Chưa có bộ dữ liệu huấn luyện ({shown(config.DATASET_PATH)}) - chỉ cần khi huấn luyện lại: "
+                   "python scripts/00_download_data.py rồi python scripts/01_build_dataset.py")
     from . import agent
 
     access = agent.credentials() if agent.has_credentials() else None
@@ -485,29 +605,53 @@ def _cmd_check(args: argparse.Namespace) -> int:
 
 # --- Việc của người phát triển -------------------------------------------------
 def _cmd_app(args: argparse.Namespace) -> int:
-    command = ["-m", "streamlit", "run", str(config.PROJECT_ROOT / "app.py")]
+    """Mở ứng dụng web (FastAPI): cùng một việc với ``python -m stroke_advisor.web serve``."""
+    missing = _missing_packages(_WEB_PACKAGES)
+    if missing:
+        raise CliError(f"Ứng dụng web thiếu thư viện: {', '.join(missing)}. Chạy: pip install -e \".[web]\"")
+    from .web.__main__ import main as web_main
+
+    command = ["serve"]
+    if args.host:
+        command += ["--host", args.host]
     if args.port:
-        command += ["--server.port", str(args.port)]
-    return _run_python(*command)
+        command += ["--port", str(args.port)]
+    if args.db:
+        command += ["--db", args.db]
+    return int(web_main(command) or 0)
+
+
+def _run_step(module_name: str, fast: bool) -> None:
+    """Nạp mô-đun của một bước ngay trước khi chạy (các bước kéo theo thư viện nặng) rồi gọi ``run``."""
+    module = importlib.import_module(f".{module_name}", __package__)
+    if "fast" in inspect.signature(module.run).parameters:
+        module.run(fast=fast)
+    else:
+        module.run()
+
+
+_STEP_MODULES = {"eda": "eda", "imbalance": "imbalance", "train": "training", "sensitivity": "sensitivity",
+                 "explain": "explain_report"}
 
 
 def _cmd_pipeline(args: argparse.Namespace) -> int:
-    from . import eda, explain_report, imbalance, training
-
-    trials = QUICK_TRIALS if args.quick else args.trials
+    fast = bool(args.fast or args.quick)
     steps = [step for step in PIPELINE_STEPS if step in (args.steps or PIPELINE_STEPS)]   # luôn đúng thứ tự
-    runners = {
-        "eda": eda.run,
-        "imbalance": imbalance.run,
-        "train": lambda: training.run(n_trials=trials),
-        "explain": explain_report.run,
-    }
-    if args.quick and "train" in steps:
-        print(f"Chế độ nhanh: {QUICK_TRIALS} phép thử Optuna. Mô hình và báo cáo sẽ bị ghi đè bằng bản tinh "
-              "chỉnh sơ sài hơn - chạy lại không có --quick trước khi dùng số liệu để báo cáo.")
+    if not config.DATASET_PATH.is_file():
+        raise CliError(f"Chưa có bộ dữ liệu {config.DATASET_PATH}. Dựng trước bằng: python scripts/00_download_data.py "
+                       "rồi python scripts/01_build_dataset.py")
+    if args.trials is not None:
+        if args.trials < 1:
+            raise CliError("--trials cần một số nguyên dương.")
+        # Các mô-đun huấn luyện đọc hằng số này lúc được nạp, nên phải đặt trước khi nạp chúng (xem _run_step).
+        config.OPTUNA_TRIALS = args.trials
+    if fast and "train" in steps:
+        print("Chế độ chạy thử (--fast): mẫu con, không tinh chỉnh. Mô hình chạy thử lưu riêng ở models/fast; các "
+              "báo cáo trong reports/ sẽ bị ghi đè bằng bản chạy thử - chạy lại không có --fast trước khi dùng "
+              "số liệu để báo cáo.")
     started = time.perf_counter()
     for step in steps:
-        runners[step]()
+        _run_step(_STEP_MODULES[step], fast)
     print(f"Hoàn tất {len(steps)} bước ({', '.join(steps)}) sau {time.perf_counter() - started:.0f} giây.")
     return 0
 
@@ -516,16 +660,14 @@ def _cmd_test(args: argparse.Namespace) -> int:
     return _run_python("-m", "pytest", *(args.pytest_args or ["-q"]))
 
 
-def _cmd_notebooks(args: argparse.Namespace) -> int:
-    return _run_python(str(config.PROJECT_ROOT / "scripts" / "build_notebooks.py"))
-
-
 # --- Bộ phân tích tham số ------------------------------------------------------
 def _feature_help(name: str) -> str:
     feature = FEATURES[name]
     if feature.kind == "numeric":
-        return f"{feature.label} ({feature.minimum:g}-{feature.maximum:g} {feature.unit})"
-    return f"{feature.label}: " + ", ".join(f"{value} ({label})" for value, label in feature.options.items())
+        text = f"{feature.label} ({feature.minimum:g} đến {feature.maximum:g} {feature.unit})"
+    else:
+        text = f"{feature.label}: " + ", ".join(f"{value} ({label})" for value, label in feature.options.items())
+    return text.replace("%", "%%")        # argparse coi % trong lời trợ giúp là chỗ điền tham số
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -544,8 +686,10 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--model", metavar="TỆP", help="Tệp mô hình .joblib (mặc định: models/prediction_engine.joblib)")
         return sub
 
-    sub = add("app", _cmd_app, "Mở ứng dụng web Streamlit")
-    sub.add_argument("--port", type=int, help="Cổng chạy ứng dụng (mặc định của Streamlit: 8501)")
+    sub = add("app", _cmd_app, "Mở ứng dụng web (FastAPI) - tương đương: python -m stroke_advisor.web serve")
+    sub.add_argument("--host", help="Địa chỉ lắng nghe (mặc định 127.0.0.1: chỉ máy này truy cập được)")
+    sub.add_argument("--port", type=int, help="Cổng chạy ứng dụng (mặc định 8000)")
+    sub.add_argument("--db", metavar="TỆP", help="Tệp cơ sở dữ liệu SQLite của ứng dụng (mặc định do ứng dụng chọn)")
 
     def add_profile_options(sub: argparse.ArgumentParser) -> None:
         sub.add_argument("--sample", type=int, metavar="N",
@@ -558,7 +702,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = add("predict", _cmd_predict, "Ước tính và giải thích nguy cơ cho một hồ sơ", needs_model=True)
     add_profile_options(sub)
     sub.add_argument("--what-if", nargs="+", metavar="TÊN=GT",
-                     help="Mô phỏng thay đổi, ví dụ: --what-if smoking=\"never smoked\" bmi=25")
+                     help="Mô phỏng thay đổi, ví dụ: --what-if smoking=\"never smoked\" bmi=25 pm25=8")
     sub.add_argument("--report", metavar="TỆP", help="Ghi báo cáo ra tệp .html hoặc .md")
     sub.add_argument("--label", metavar="CHỮ", help="Mã hồ sơ hoặc ghi chú in trên báo cáo")
     sub.add_argument("--as-json", action="store_true", help="In kết quả dạng JSON cho chương trình khác đọc")
@@ -579,6 +723,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--sort", action="store_true", help="Sắp xếp theo nguy cơ giảm dần")
     sub.add_argument("--headers", choices=("vi", "en"), default="vi",
                      help="vi: tiêu đề tiếng Việt cho người đọc (mặc định); en: khoá ổn định cho máy đọc")
+    sub.add_argument("--require-bmi", action="store_true",
+                     help="Không chấm dòng thiếu BMI (mặc định: vẫn chấm tạm và ghi chú ở dòng đó)")
+    area = sub.add_argument_group(
+        "số đo môi trường của cả tệp",
+        "Khai một lần cho nơi mọi người trong tệp sống; dòng nào có cột riêng trong tệp thì dùng số của dòng đó. "
+        "Bỏ trống thì mô hình dùng mức ở giữa của dữ liệu huấn luyện (các vùng đô thị Hoa Kỳ).")
+    for name in ENVIRONMENT_FEATURES:
+        area.add_argument(f"--{name.replace('_', '-')}", dest=name, metavar="GT", help=_feature_help(name))
 
     sub = add("template", _cmd_template, "Tạo tệp CSV mẫu để điền hồ sơ")
     sub.add_argument("output", nargs="?", default="ho_so_mau.csv", metavar="TỆP", help="Mặc định: ho_so_mau.csv")
@@ -587,17 +739,19 @@ def build_parser() -> argparse.ArgumentParser:
     add("info", _cmd_info, "Tóm tắt mô hình đang dùng: chất lượng, ngưỡng, các nhóm nguy cơ", needs_model=True)
     add("check", _cmd_check, "Kiểm tra môi trường: thư viện, dữ liệu, mô hình, trợ lý AI", needs_model=True)
 
-    sub = add("pipeline", _cmd_pipeline, "Chạy lại pipeline: EDA -> mất cân bằng -> huấn luyện -> giải thích")
-    sub.add_argument("--trials", type=int, default=config.OPTUNA_TRIALS,
-                     help=f"Số phép thử Optuna cho mỗi mô hình boosting (mặc định {config.OPTUNA_TRIALS})")
-    sub.add_argument("--quick", action="store_true", help=f"Chạy thử nhanh với {QUICK_TRIALS} phép thử Optuna")
+    sub = add("pipeline", _cmd_pipeline,
+              "Chạy lại pipeline: EDA -> mất cân bằng -> huấn luyện -> độ nhạy môi trường -> giải thích")
+    sub.add_argument("--fast", action="store_true",
+                     help="Chạy thử vài phút trên mẫu con, không tinh chỉnh (không dùng số liệu để báo cáo)")
+    sub.add_argument("--quick", action="store_true", help="Tên cũ của --fast")
+    sub.add_argument("--trials", type=int,
+                     help=f"Số phép thử Optuna cho mỗi mô hình boosting (mặc định {config.OPTUNA_TRIALS}; "
+                          "không có tác dụng khi --fast)")
     sub.add_argument("--steps", nargs="+", choices=PIPELINE_STEPS, metavar="BƯỚC",
                      help=f"Chỉ chạy một số bước: {', '.join(PIPELINE_STEPS)}")
 
     sub = add("test", _cmd_test, "Chạy bộ kiểm thử (pytest)")
     sub.add_argument("pytest_args", nargs=argparse.REMAINDER, help="Tham số chuyển thẳng cho pytest")
-
-    add("notebooks", _cmd_notebooks, "Dựng lại và chạy ba notebook trình bày")
     return parser
 
 

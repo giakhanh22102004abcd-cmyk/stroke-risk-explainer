@@ -4,24 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stroke-risk-explainer"
-version = "1.2.0"
-description = "Stroke Risk Explainer - ước tính và giải thích nguy cơ đột quỵ: LightGBM, SHAP, đối chiếu khuyến cáo y khoa và trợ lý LLM trả lời bằng tiếng Việt."
+version = "2.0.0"
+description = "Stroke Risk Explainer - sàng lọc và giải thích nguy cơ đột quỵ cho doanh nghiệp: dữ liệu CDC BRFSS + chất lượng không khí EPA, LightGBM ràng buộc đơn điệu đối chứng với học sâu, SHAP, đối chiếu khuyến cáo y khoa và trợ lý LLM tiếng Việt."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "pandas>=2.2",
     "numpy>=1.26",
+    "pyarrow>=15",                # bộ dữ liệu đã ghép lưu dạng parquet
     "scikit-learn>=1.5,<1.6",
     "imbalanced-learn>=0.12",
-    "xgboost>=2.0",
     "lightgbm>=4.0",
-    "optuna>=3.6",
     "shap>=0.46",
     "lime>=0.2",
     "anchor-exp>=0.0.2",
     "matplotlib>=3.8",
-    "plotly>=5.19",
-    "streamlit>=1.50",
     "anthropic>=1.0",
     "joblib>=1.3",
     "openpyxl>=3.1",
@@ -38,8 +35,11 @@ stroke-web = "stroke_advisor.web.__main__:main"
 
 [project.optional-dependencies]
 # Web cho doanh nghiệp (FastAPI): pip install -e ".[web]" rồi: stroke-web serve
-web = ["fastapi>=0.110", "uvicorn>=0.29", "jinja2>=3.1", "python-multipart>=0.0.9"]
-dev = ["pytest>=8", "httpx>=0.27", "nbformat>=5", "nbconvert>=7", "ipykernel>=6"]
+web = ["fastapi>=0.110", "uvicorn>=0.29", "jinja2>=3.1", "python-multipart>=0.0.9", "Pillow>=10.0"]
+# Huấn luyện lại từ đầu: tải dữ liệu CDC/EPA, tinh chỉnh, mô hình đối chứng (boosting khác, học sâu), phân tích độ nhạy.
+train = ["pyreadstat>=1.2", "optuna>=3.6", "xgboost>=2.0", "catboost>=1.2", "torch>=2.2", "statsmodels>=0.14",
+         "scipy>=1.11"]
+dev = ["pytest>=8", "httpx>=0.27"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -50,4 +50,6 @@ stroke_advisor = ["web/templates/*.html", "web/static/*", "web/static/**/*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+# Bản platformdirs cài ở thư mục người dùng có thể che plugin pytest cùng tên; tắt plugin đó để lệnh kiểm thử chạy ổn.
+addopts = "-p no:cacheprovider -p no:platformdirs"
 filterwarnings = ["ignore::FutureWarning", "ignore::DeprecationWarning"]

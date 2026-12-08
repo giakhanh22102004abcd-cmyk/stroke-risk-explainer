@@ -59,8 +59,8 @@
      lit ground sage, grounds none, effect none (người dùng muốn gọn, "không màu mè": không dùng shader)
      moments: iris-opens on #ket-qua (ba nhóm và việc cần làm, nền mới)
      Mọi con số lấy từ việc chấm thật các hồ sơ mẫu 18 đến 65 tuổi lúc khởi động hoặc từ
-     cấu hình mô hình (ngưỡng); không có số nào gõ tay. Trang chỉ có nội dung người dùng cần;
-     đánh giá kỹ thuật (khoảng tin cậy, so với chọn ngẫu nhiên...) để trên Notion. -->
+     cấu hình mô hình (ngưỡng, kết quả kiểm định); không có số nào gõ tay. Danh sách thông tin
+     đầu vào và các bước dựng từ lược đồ và nội dung dùng chung, không viết cứng. -->
 {% set high = show['counts']['high'] %}{% set moderate = show['counts']['moderate'] %}{% set low = show['counts']['low'] %}
 {% set lead = show['items'][0] %}
 <header class="nav">
@@ -91,8 +91,8 @@
                   <div class="d-note__line"><i>✓</i><span>Kèm yếu tố đóng góp</span></div>
                 </div>
               </div>
-              <span class="t-card">Chấm một người</span>
-              <span class="t-small muted">Nhập 10 thông tin, xem kết quả ngay</span>
+              <span class="t-card">Phân tích hồ sơ</span>
+              <span class="t-small muted">Nhập thông tin trong bệnh án, xem con số và biểu đồ giải thích ngay</span>
             </a>
             <a class="menu-card span-4" href="#du-lieu">
               <div class="panel menu-panel" aria-hidden="true">
@@ -128,7 +128,7 @@
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <h1 id="hero-h">Sàng lọc nguy cơ đột quỵ cho doanh nghiệp</h1>
-        <p class="hero__lead">Tải danh sách khám sức khỏe định kỳ với 10 thông tin có sẵn: phần mềm xếp từng người theo nguy cơ đột quỵ, chia ba nhóm và chỉ ra ai cần mời khám chuyên sâu trước.</p>
+        <p class="hero__lead">Tải danh sách sau khám sức khỏe định kỳ: phần mềm xếp thứ tự ưu tiên từng người, chia ba nhóm và chỉ ra ai cần mời khám chuyên sâu trước.</p>
         <div class="btn-row"><a class="btn btn--primary" href="/dang-nhap">Mở ứng dụng<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#quy-trinh">Xem quy trình</a></div>
         <p class="hero__proof">Chạy trên máy chủ của công ty: dữ liệu sức khỏe không rời mạng nội bộ.</p>
       </div>
@@ -137,7 +137,7 @@
           <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span>Stroke Risk Explainer · Khám định kỳ thử</span></div>
           <div class="d-win__body">
             <div class="d-side">
-              <span><i></i>Tổng quan</span><span class="is-on"><i></i>Đợt khám</span><span><i></i>Chấm nhanh</span><span><i></i>Tài khoản</span>
+              <span><i></i>Tổng quan</span><span class="is-on"><i></i>Đợt khám</span><span><i></i>Phân tích hồ sơ</span><span><i></i>Tài khoản</span>
               <span class="d-side__label">Nhóm</span><span><i></i>Cao {{ high }}</span><span><i></i>Cần lưu ý {{ moderate }}</span><span><i></i>Thấp {{ low }}</span>
             </div>
             <div class="d-main">
@@ -206,14 +206,14 @@
               <div class="ui-doc__label">Kết quả · {{ lead['code'] }} · Khám định kỳ thử</div>
               <div class="ui-doc__title">{{ lead['label'] }}: nguy cơ {{ lead['risk_text'] }}, nhóm {{ lead['band_label'] }}</div>
               <div class="ui-doc__text">{{ lead['gender'] }}, {{ lead['age'] }} tuổi. Nhóm {{ lead['band_label'] }} bắt đầu từ {{ pct(thresholds['high']) }}; ngưỡng sàng lọc là {{ pct(thresholds['screening']) }}.</div>
-              <div class="ui-doc__text">Yếu tố đẩy nguy cơ lên nhiều nhất: {% for factor in lead['factor_names'] %}{% if loop.index == 1 %}<mark class="ui-doc__mark is-on">{{ factor }}</mark>{% elif loop.index == 2 %}<mark class="ui-doc__mark" data-kind="Tăng nguy cơ" data-msg="{{ factor }}: yếu tố đẩy nguy cơ lên nhiều thứ hai." data-where="Đối chiếu: ADA, AHA/ASA 2024">{{ factor }}</mark>{% else %}{{ factor }}{% endif %}{{ '; ' if not loop.last else '.' }}{% endfor %}</div>
+              <div class="ui-doc__text">Yếu tố đẩy nguy cơ lên nhiều nhất: {% for factor in lead['factor_names'] %}{% if loop.index == 1 %}<mark class="ui-doc__mark is-on">{{ factor }}</mark>{% elif loop.index == 2 %}<mark class="ui-doc__mark" data-kind="Đẩy con số lên" data-msg="{{ factor }}: yếu tố đẩy con số lên nhiều thứ hai." data-where="Đã đối chiếu với khuyến cáo y khoa">{{ factor }}</mark>{% else %}{{ factor }}{% endif %}{{ '; ' if not loop.last else '.' }}{% endfor %}</div>
               <div class="ui-doc__text">Gợi ý: {{ 'mời khám chuyên sâu trước nhất trong đợt này' if lead['band'] == 'high' else 'mời khám chuyên sâu trong đợt này' }}. Con số là ước tính để xếp thứ tự mời khám, không phải chẩn đoán.</div>
               <div class="ui-doc__text">Trạng thái: Chưa liên hệ. Ghi chú theo dõi: chưa có.</div>
             </article>
             <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
               <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Tăng nguy cơ nhiều nhất</span></div>
               <div class="ui-doc__msg" data-doc-msg>{{ lead['factor_names'][0] if lead['factor_names'] else '' }}: yếu tố đẩy nguy cơ lên nhiều nhất.</div>
-              <div class="ui-doc__where" data-doc-where>Đối chiếu: CDC, Risk Factors for Stroke</div>
+              <div class="ui-doc__where" data-doc-where>Đã đối chiếu với khuyến cáo y khoa</div>
             </aside>
           </div>
         </div>
@@ -226,13 +226,18 @@
       <div class="grid">
         <div class="span-5 stack-5">
           <h2 id="dau-vao-h">Một tệp danh sách vào, ba nhóm mời khám ra</h2>
-          <p class="t-lead">Đầu vào là 10 thông tin có sẵn sau khám định kỳ: tuổi, giới, tăng huyết áp, bệnh tim, đường huyết, BMI, hút thuốc, hôn nhân, công việc, nơi sống. Đầu ra cho mỗi người là con số nguy cơ, nhóm và các yếu tố đóng góp.</p>
+          <p class="t-lead">Đầu vào là tối đa {{ n_features }} thông tin của mỗi người; chỉ tuổi và giới tính là bắt buộc. Đầu ra cho mỗi người là một con số, một nhóm và các yếu tố đóng góp.</p>
+          <ul class="facts" id="thong-tin-dau-vao">
+            {% for group, features in field_groups %}<li><b>{{ group }}:</b> {{ features|map(attribute='label')|join(', ') }}.</li>
+            {% endfor %}
+          </ul>
           <ul class="facts">
             <li>Tệp CSV hoặc Excel, tối đa {{ vi_number(max_rows, 0) }} dòng một lần.</li>
-            <li>Dòng thiếu hoặc sai được giữ lại, kèm lý do để sửa; người thiếu BMI chưa được xếp hạng.</li>
+            <li>Dòng thiếu hoặc sai được giữ lại, kèm lý do để sửa; thiếu BMI hoặc số đo môi trường thì vẫn chấm được, kèm ghi chú.</li>
+            <li>Số đo môi trường của địa bàn có thể khai một lần cho cả đợt khám.</li>
             <li>Kết quả xuất ra Excel cho phòng nhân sự.</li>
           </ul>
-          <a class="link" href="#quy-trinh">Xem quy trình ba bước</a>
+          <a class="link" href="#quy-trinh">Xem quy trình</a>
         </div>
         <div class="frame frame--split frame--lit span-6 start-7">
           <div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "lanes", "alt": "Danh sách sau khám đi vào phần mềm; phần mềm đặt mỗi người vào một trong ba nhóm: Cao, Cần lưu ý, Thấp.", "input": {"label": "Danh sách", "icon": "ui:file-spreadsheet", "sub": "CSV, Excel", "kindCompact": "pill"}, "core": {"label": "Phần mềm chấm điểm", "icon": "ui:cpu"}, "lanes": [{"label": "Cao", "icon": "ui:triangle-alert", "done": true, "sub": "Mời khám trước", "kindCompact": "pill"}, {"label": "Cần lưu ý", "icon": "ui:eye", "done": true, "sub": "Mời trong đợt", "kindCompact": "pill"}, {"label": "Thấp", "icon": "ui:circle-check", "done": true, "sub": "Chưa ưu tiên", "kindCompact": "pill"}], "motion": {"pulse": "none"}, "hoverPlay": false}</script></div>
@@ -243,10 +248,13 @@
 
   <section class="section" id="quy-trinh" style="--hm: 2" aria-labelledby="quy-trinh-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="quy-trinh-h">Từ danh sách khám đến lịch mời trong 3 bước</h2></div>
+      <div class="section-head"><h2 id="quy-trinh-h">Từ danh sách khám đến lịch mời trong {{ steps|length }} bước</h2></div>
+      <ol class="facts" id="cac-buoc">
+        {% for title, text in steps %}<li><b>{{ title }}.</b> {{ text }}</li>
+        {% endfor %}
+      </ol>
       <div class="grid steps">
         <article class="card card--row card--open span-4">
-          <span class="step-num">1</span>
           <h3>Tải danh sách lên</h3>
           <p>Tệp từ đơn vị khám, mỗi dòng một người. Phần mềm kiểm tra từng cột trước khi chấm.</p>
           <div class="panel">
@@ -256,7 +264,7 @@
                 <div class="ui-checks__bar"><i data-checks-bar style="--k:0.75"></i></div>
                 <ul class="ui-checks__list">
                   <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Đọc {{ show['read'] }} dòng</span></li>
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Nhận đủ 10 cột thông tin</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Nhận các cột thông tin</span></li>
                   <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">{{ show['read'] - show['total'] }} dòng lỗi, giữ kèm lý do</span></li>
                   <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Chấm {{ show['total'] }} người</span></li>
                 </ul>
@@ -265,9 +273,8 @@
           </div>
         </article>
         <article class="card card--row card--open span-4">
-          <span class="step-num">2</span>
           <h3>Xem ai cần mời trước</h3>
-          <p>Người vượt ngưỡng sàng lọc nằm đầu danh sách, kèm yếu tố đẩy nguy cơ lên.</p>
+          <p>Người vượt ngưỡng sàng lọc nằm đầu danh sách, kèm yếu tố đẩy con số lên.</p>
           <div class="panel">
             <div class="stage stage--fade-b"><div class="at-corner" style="--ax:32px;--ay:40px">
               <div class="ui ui-panel ui-stat" data-ui="stat" data-to="{{ show['flagged'] }}" data-suffix=" người" data-values="{{ show['histogram']|join(',') }}" data-prev="{{ (['0'] * (show['histogram']|length))|join(',') }}">
@@ -284,7 +291,6 @@
           </div>
         </article>
         <article class="card card--row card--open span-4">
-          <span class="step-num">3</span>
           <h3>Theo dõi đến khi khám xong</h3>
           <p>Ghi trạng thái từng người: đã mời, đã khám chuyên sâu, không tham gia.</p>
           <div class="panel">
@@ -308,7 +314,14 @@
       <div class="grid">
         <div class="span-5 stack-5">
           <h2 id="ket-qua-h">Ba nhóm, ba việc cần làm</h2>
-          <p class="t-lead">Mỗi người nhận một con số nguy cơ và một nhóm. Nhóm cho phòng nhân sự biết nên mời ai khám chuyên sâu trước; bác sĩ mới là người kết luận.{% if effect %} {{ effect['short'] }}{% endif %}</p>
+          <p class="t-lead">Mỗi người nhận một con số và một nhóm. Nhóm cho phòng nhân sự biết nên mời ai khám chuyên sâu trước; bác sĩ mới là người kết luận.{% if effect %} {{ effect['short'] }}{% endif %}</p>
+          <p>{{ score_meaning }}</p>
+          {% if priority %}
+          <ul class="facts" id="uu-tien">
+            {% for item in priority %}<li>Khi thử lại, mời {{ item['share_text'] }} người có con số cao nhất thì tìm ra {{ item['captured_text'] }} số người từng đột quỵ, gấp {{ item['lift_text'] }} lần chọn ngẫu nhiên.</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
           <p>Mỗi ô là một trong {{ show['total'] }} hồ sơ mẫu của phần mềm, tuổi từ 18 đến 65. Đợt dùng thử sau khi đăng nhập lấy 50 hồ sơ đầu trong số này; đợt khám của công ty sẽ có tỉ lệ riêng.</p>
           <div class="waffle" role="img" aria-label="{{ show['total'] }} hồ sơ thử: Cao {{ high }} người, Cần lưu ý {{ moderate }} người, Thấp {{ low }} người">{% for i in range(show['total']) %}<i class="{{ 'w-h' if i < high else 'w-m' if i < high + moderate else 'w-l' }}"></i>{% endfor %}</div>
         </div>
@@ -325,12 +338,12 @@
           </li>
           <li class="groups__item groups__item--low">
             <h3 class="t-card">Thấp<span>dưới {{ pct(thresholds['screening']) }}</span></h3>
-            <p>Chưa ưu tiên mời trong đợt này; huyết áp, hút thuốc, đường huyết cao vẫn cần xử lý theo khuyến cáo.</p>
+            <p>Chưa ưu tiên mời trong đợt này; tăng huyết áp, hút thuốc, đái tháo đường vẫn cần xử lý theo khuyến cáo.</p>
             <b>{{ low }} người</b>
           </li>
         </ol>
       </div>
-      <p class="t-small limits">Giới hạn: {{ time_frame_note }} Kết quả để xếp thứ tự mời khám, không thay chẩn đoán của bác sĩ.</p>
+      <p class="t-small limits">Giới hạn: {{ data_origin }} {{ time_frame_note }} Kết quả để xếp thứ tự mời khám, không thay chẩn đoán của bác sĩ.</p>
     </div>
   </section>
 
@@ -373,9 +386,10 @@
         <div class="faq span-6 start-7">
           {% if effect %}<div class="faq__item"><h3>Phần mềm tìm được bao nhiêu ca?</h3><p>{{ effect['detail'] }}</p></div>{% endif %}
           {% if young %}<div class="faq__item"><h3>Người dưới {{ meta['test_by_age']['cut'] }} tuổi thì sao?</h3><p>{{ young }} Phần lớn ca đột quỵ trong dữ liệu là người cao tuổi, nên phần mềm học về người trẻ còn ít.</p></div>{% endif %}
-          <div class="faq__item"><h3>Kết quả có phải chẩn đoán không?</h3><p>Không. Đây là con số để xếp thứ tự mời khám chuyên sâu. Bác sĩ mới là người kết luận.</p></div>
-          <div class="faq__item"><h3>Con số là nguy cơ trong bao lâu?</h3><p>Không gắn với khoảng thời gian nào. Dữ liệu phần mềm học chỉ ghi một người có bị đột quỵ hay không, không ghi đã theo dõi bao lâu.</p></div>
-          <div class="faq__item"><h3>Cần chuẩn bị những gì?</h3><p>Một tệp CSV hoặc Excel với 10 cột như tệp mẫu trong ứng dụng, thêm mã nhân viên và họ tên nếu muốn.</p></div>
+          <div class="faq__item"><h3>Kết quả có phải chẩn đoán không?</h3><p>Không. {{ score_meaning }}</p></div>
+          <div class="faq__item"><h3>Phần mềm học từ dữ liệu nào?</h3><p>{{ data_origin }}</p></div>
+          <div class="faq__item"><h3>Con số là nguy cơ trong bao lâu?</h3><p>Không gắn với khoảng thời gian nào. Dữ liệu phần mềm học chỉ ghi một người đã từng được chẩn đoán đột quỵ hay chưa vào lúc khảo sát, không ghi đã theo dõi bao lâu; con số vì vậy không phải dự báo cho một số năm tới.</p></div>
+          <div class="faq__item"><h3>Cần chuẩn bị những gì?</h3><p>Một tệp CSV hoặc Excel theo tệp mẫu trong ứng dụng; tuổi và giới tính không thể thiếu, thêm mã nhân viên và họ tên nếu muốn. Số đo môi trường của địa bàn có thể khai một lần cho cả đợt.</p></div>
           <div class="faq__item"><h3>Bao nhiêu người được mời là vừa?</h3><p>Người vượt ngưỡng là nhóm Cao và Cần lưu ý. Nếu ít chỗ khám chuyên sâu, mời nhóm Cao trước, nhóm Cần lưu ý ở đợt sau.</p></div>
         </div>
       </div>
@@ -384,7 +398,7 @@
 
   <section class="section" id="nguon" style="--hm: 2" aria-labelledby="nguon-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="nguon-h">Nguồn dữ liệu và khuyến cáo</h2><p>Phần mềm học từ {{ vi_number(meta.get('n_train', 0), 0) }} hồ sơ và được thử lại trên {{ vi_number(meta.get('n_test', 0), 0) }} hồ sơ khác.</p></div>
+      <div class="section-head"><h2 id="nguon-h">Nguồn dữ liệu và khuyến cáo</h2><p>Phần mềm học từ {{ vi_number(meta.get('n_train', 0), 0) }} hồ sơ và được thử lại trên {{ vi_number(meta.get('n_test', 0), 0) }} hồ sơ khác{% if meta.get('test_year') %} của năm {{ meta['test_year'] }}{% endif %}. {{ data_origin }}</p></div>
       <div class="grid sources">
         {% for group, items in sources[:2] %}
         <div class="span-6 stack-4">
@@ -417,7 +431,7 @@
           <p class="footer__lede">Mời khám đúng người trước.</p>
         </div>
         <div class="span-2 footer__col"><h3>Ứng dụng</h3><ul><li><a href="#ung-dung">Đợt khám</a></li><li><a href="#dau-vao">Đầu vào, đầu ra</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Quy trình</h3><ul><li><a href="#quy-trinh">Ba bước</a></li><li><a href="#hoi-dap">Câu hỏi</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Quy trình</h3><ul><li><a href="#quy-trinh">Các bước</a></li><li><a href="#hoi-dap">Câu hỏi</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Kết quả</h3><ul><li><a href="#ket-qua">Ba nhóm</a></li><li><a href="#ket-qua">Giới hạn</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Dữ liệu</h3><ul><li><a href="#du-lieu">Bảo mật</a></li><li><a href="#nguon">Nguồn</a></li></ul></div>
       </div>

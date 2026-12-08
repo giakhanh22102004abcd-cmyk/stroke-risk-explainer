@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Phòng khám{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Phòng khám</h1>
+    <p class="muted">Chỗ làm việc của bác sĩ: mở danh sách khám của một đợt, xem vì sao từng người được mời, ghi kết quả rồi sang người kế tiếp.</p>
+  </div>
+</div>
+
+{% if not campaigns %}
+<section class="box">
+  <div class="empty"><p>Chưa có đợt khám nào. Danh sách khám xuất hiện sau khi bộ phận y tế hoặc nhân sự tải danh sách khám định kỳ lên.</p><a class="btn btn--primary btn--sm" href="/dot-kham/moi">Tải danh sách mới</a></div>
+</section>
+{% else %}
+<section class="box box--flush" aria-labelledby="chon-dot">
+  <div class="box__head"><h2 id="chon-dot">Chọn đợt để khám</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Đợt khám</th><th>Ngày khám</th><th class="col-num">Còn chờ khám</th><th>Tiến độ</th><th><span class="sr-only">Mở</span></th></tr></thead>
+      <tbody>
+        {% for item in campaigns %}
+        {% set done = item['examined'] + item['declined'] %}
+        <tr>
+          <td><a class="rowlink" href="/dot-kham/{{ item['id'] }}/kham">{{ item['name'] }}</a></td>
+          <td class="nowrap">{{ item['exam_date'] or '—' }}</td>
+          <td class="col-num">{{ item['waiting'] }}</td>
+          <td style="min-width:180px">
+            <div class="progress" role="img" aria-label="Đã xong {{ done }} trên {{ item['total'] }} người cần khám"><span style="width: {{ (done / item['total'] * 100)|round(1) if item['total'] else 0 }}%"></span></div>
+            <div class="small muted">{{ item['examined'] }} đã khám, {{ item['declined'] }} không tham gia / {{ item['total'] }} người cần khám</div>
+          </td>
+          <td class="nowrap"><a class="btn btn--secondary btn--sm" href="/dot-kham/{{ item['id'] }}/kham">Mở danh sách khám</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<p class="small muted">Người cần xem không có trong danh sách nào? Dùng <a href="/cham-nhanh">Phân tích hồ sơ</a>: nhập thông tin trong bệnh án, phần mềm chấm và vẽ kết quả thành biểu đồ; kết quả không được lưu.</p>
+{% endif %}
+{% endblock %}

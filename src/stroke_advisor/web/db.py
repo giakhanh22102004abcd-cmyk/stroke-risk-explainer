@@ -62,7 +62,9 @@ CREATE TABLE IF NOT EXISTS campaigns (
     model_label TEXT NOT NULL,
     trained_on TEXT NOT NULL,
     threshold_screening REAL NOT NULL,
-    threshold_high REAL NOT NULL
+    threshold_high REAL NOT NULL,
+    environment TEXT,
+    notices TEXT
 );
 CREATE TABLE IF NOT EXISTS people (
     id INTEGER PRIMARY KEY,
@@ -125,7 +127,10 @@ def local_text(value: str | None, with_time: bool = True) -> str:
 
 # Cột thêm sau phiên bản đầu: cơ sở dữ liệu đã có từ trước được bổ sung khi mở.
 _ADDED_COLUMNS = {
-    "campaigns": [("source_sha256", "TEXT NOT NULL DEFAULT ''"), ("replaced_at", "TEXT NOT NULL DEFAULT ''")],
+    # environment: JSON {tên biến môi trường: số} khai báo chung cho cả đợt; notices: JSON [ghi chú của tệp].
+    # Cả hai cho phép NULL: đợt lập trước phiên bản 2 không có.
+    "campaigns": [("source_sha256", "TEXT NOT NULL DEFAULT ''"), ("replaced_at", "TEXT NOT NULL DEFAULT ''"),
+                  ("environment", "TEXT"), ("notices", "TEXT")],
     "people": [("outcome", "TEXT NOT NULL DEFAULT ''"), ("sbp", "REAL"), ("dbp", "REAL")],
 }
 

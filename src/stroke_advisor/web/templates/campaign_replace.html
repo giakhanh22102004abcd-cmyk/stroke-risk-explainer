@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_fields.html" import environment_inputs %}
 {% block title %}Thay tệp {{ campaign['name'] }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -30,6 +31,11 @@
         <span class="small" data-file-name></span>
       </div>
     </div>
+    <fieldset class="fieldset" id="moi-truong">
+      <legend>Môi trường sống của địa bàn (không bắt buộc)</legend>
+      <p class="small muted">Các ô dưới đây điền sẵn số đang lưu của đợt khám. Sửa số nào thì đợt được chấm lại với số mới; xoá trắng một ô nghĩa là bỏ số đó (phần mềm dùng mức ở giữa của dữ liệu đã học).</p>
+      {{ environment_inputs(environment_fields, form) }}
+    </fieldset>
     <div class="actions">
       <button class="btn btn--primary" type="submit">Chấm lại bằng tệp này</button>
       <a class="btn btn--secondary" href="/dot-kham/{{ campaign['id'] }}">Huỷ</a>

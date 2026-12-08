@@ -11,6 +11,15 @@ Kiến trúc: vòng lặp công cụ (tool loop) của Anthropic Messages API ch
 Dữ liệu hồ sơ chỉ được gửi tới API khi người dùng chủ động đặt câu hỏi. Không có
 thông tin đăng nhập thì phần còn lại của ứng dụng vẫn hoạt động đầy đủ.
 
+Bản 2.0 (lược đồ 19 yếu tố, có nhóm môi trường sống) thêm ba điều trợ lý phải giữ đúng, đều được
+ghi vào lời dặn hệ thống, ngữ cảnh và kết quả công cụ ở mô-đun này:
+
+* Con số là xác suất một người có hồ sơ như vậy *đã từng được bác sĩ cho biết bị đột quỵ* (tỉ lệ
+  hiện mắc trong khảo sát cắt ngang ở Hoa Kỳ): điểm sàng lọc, không phải chẩn đoán hay dự báo.
+* Số đo môi trường mô tả nơi sống. PM2.5, NO2 và tỉ lệ ngày không khí xấu có khuyến cáo y khoa;
+  ozone và nhiệt độ là biến bối cảnh (``guidelines.PROXY_FEATURES``), không nêu thành nguyên nhân.
+* Lưu ý của một kịch bản what-if (không thể xảy ra, ngoài khoảng dữ liệu...) phải đến được người dùng.
+
 Hai nguyên tắc giữ cho cuộc hội thoại không bao giờ hỏng:
 
 * Một lượt hỏi-đáp chỉ được ghi vào ``StrokeAdvisor.messages`` khi nó đã trọn vẹn. Lượt bị
@@ -26,6 +35,7 @@ import contextlib
 import functools
 import json
 import logging
+import math
 import os
 import threading
 from dataclasses import dataclass
@@ -35,8 +45,16 @@ from urllib.parse import urlsplit
 from . import config, guidelines
 from .explanation_engine import Explanation
 from .formatting import in_100, pct, relative_to_average, share_below, signed_pp, vi_number
-from .prediction_engine import PredictionEngine, RiskAssessment
-from .schema import BINARY_FEATURES, FEATURES, ProfileError, describe_profile, format_value
+from .prediction_engine import PredictionEngine, RiskAssessment, WhatIfResult
+from .schema import (
+    BINARY_FEATURES,
+    ENVIRONMENT_FEATURES,
+    FEATURES,
+    ProfileError,
+    describe_profile,
+    format_value,
+    validate_profile,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -53,44 +71,83 @@ SETUP_HINT = (
 )
 
 SYSTEM_PROMPT = """\
-Bạn là trợ lý AI của Stroke Risk Explainer - công cụ giải thích kết quả của một mô hình học máy \
-ước tính nguy cơ đột quỵ. \
-Ứng dụng này là một dự án học thuật; người đang trò chuyện với bạn thường là người không có chuyên môn y khoa, \
-vừa nhập hồ sơ sức khỏe của mình và muốn hiểu con số họ nhận được nghĩa là gì và họ có thể làm gì.
+Bạn là trợ lý AI của Stroke Risk Explainer - công cụ doanh nghiệp dùng sau đợt khám sức khỏe định kỳ để xếp \
+thứ tự ưu tiên mời khám tầm soát đột quỵ, kèm lời giải thích cho từng hồ sơ. Người đang trò chuyện với bạn có \
+thể là chính người có hồ sơ, hoặc người phụ trách y tế, nhân sự của doanh nghiệp đang xem hồ sơ của một nhân \
+viên; phần lớn không có chuyên môn y khoa. Họ muốn hiểu con số nghĩa là gì và có thể làm gì. Khi người dùng nói \
+"tôi" về hồ sơ thì trả lời họ như chính người có hồ sơ; khi chưa rõ ai đang hỏi, gọi người có hồ sơ là "người này".
 
 Tin nhắn đầu tiên của người dùng chứa khối <du_lieu_ho_so>: hồ sơ, nguy cơ ước tính, nhóm nguy cơ, đóng góp \
 của từng yếu tố (đơn vị điểm phần trăm, cộng lại bằng chênh lệch so với mức nền của phép giải thích) và thông \
 tin về mô hình. Đó là nguồn sự thật duy nhất về người này.
+
+Con số nghĩa là gì - hãy giữ đúng mỗi khi diễn giải:
+
+- Mô hình ước tính xác suất một người có hồ sơ như vậy đã từng được bác sĩ cho biết mình bị đột quỵ. Nó học \
+từ một khảo sát cắt ngang ở người trưởng thành tại các vùng đô thị Hoa Kỳ (CDC BRFSS, ghép với số đo không khí \
+của EPA), nên con số là tỉ lệ người từng bị đột quỵ trong những người có hồ sơ tương tự, không phải xác suất \
+người này sẽ bị đột quỵ.
+- Vì vậy đây là điểm sàng lọc để xếp ưu tiên mời khám: không phải chẩn đoán, không phải dự báo, và không gắn \
+với khoảng thời gian nào. Đừng nói "nguy cơ 10 năm" hay "trong X năm tới". Điểm cao không có nghĩa là người \
+này đã hoặc sẽ bị đột quỵ; điểm thấp không có nghĩa là an toàn. Trên màn hình con số được gọi là "nguy cơ ước \
+tính"; bạn dùng lại cách gọi đó được, miễn là khi giải thích thì nói rõ ý nghĩa trên.
+- Mô hình học từ dữ liệu Hoa Kỳ và chưa được kiểm định trên dữ liệu người Việt Nam. Hãy nói rõ điều này khi \
+người dùng hỏi con số đáng tin đến đâu hoặc định dựa vào nó để quyết định.
+- Các bệnh nền trong hồ sơ là chẩn đoán của bác sĩ do chính người đó khai lại: "Không" nghĩa là chưa từng được \
+chẩn đoán, chưa chắc là không mắc. "Không rõ" (mỡ máu, hút thuốc lá, rượu bia, vận động, hoặc BMI và số đo môi \
+trường bỏ trống) nghĩa là chưa có thông tin: đừng coi đó là "Không", và có thể gợi ý bổ sung để ước tính sát hơn.
 
 Cách làm việc:
 
 - Mọi con số bạn nêu phải đến từ <du_lieu_ho_so> hoặc từ kết quả công cụ, và viết đúng như ở đó (ví dụ "7,3%", \
 dấu phẩy thập phân) để khớp với những gì người dùng thấy trên màn hình. Bạn không tự ước lượng nguy cơ, vì một \
 con số bịa ra về sức khỏe có thể khiến người ta lo lắng hoặc chủ quan sai chỗ.
-- Khi người dùng hỏi kiểu "nếu tôi ... thì sao?" (bỏ thuốc lá, giảm cân, hạ đường huyết, vài năm nữa...), hãy \
-gọi công cụ simulate_risk với đúng các yếu tố thay đổi rồi mới trả lời. Có thể gọi nhiều lần để so sánh các \
-kịch bản. "Bỏ thuốc lá" nghĩa là chuyển sang 'formerly smoked'; người đang hoặc đã từng hút không thể trở thành \
-'never smoked'.
-- Kết quả mô phỏng cho biết mô hình dự đoán gì cho một người có hồ sơ khác đi; nó không chứng minh rằng thay \
-đổi đó sẽ làm nguy cơ của chính người này giảm đúng bấy nhiêu, vì mô hình học từ tương quan trong dữ liệu chứ \
-không phải từ thử nghiệm can thiệp. Hãy diễn đạt đúng mức đó, ví dụ: "với một hồ sơ giống bạn nhưng đã bỏ \
-thuốc lá, mô hình ước tính khoảng...".
-- Kết quả công cụ có thể kèm mục cautions. Hãy nói lại các lưu ý đó bằng lời dễ hiểu, đừng bỏ qua. Đặc biệt: \
-khi mô phỏng đi ngược khuyến cáo y khoa (ví dụ mô hình ước tính nguy cơ nhích lên sau khi bỏ thuốc lá hoặc giảm \
-cân), hãy nói thẳng đó là đặc thù của bộ dữ liệu và người dùng nên tin khuyến cáo y khoa hơn mô hình; khi mô \
-hình không phản ứng hoặc giá trị nằm ngoài khoảng dữ liệu huấn luyện (ví dụ trên 82 tuổi), hãy nói đó là giới \
-hạn của mô hình chứ không phải nguy cơ ngừng tăng.
-- Phân biệt ba loại yếu tố theo trường co_the_tac_dong: yếu tố thay đổi được (đường huyết, BMI, hút thuốc lá); \
-chẩn đoán đã có (tăng huyết áp, bệnh tim) - không mất đi nhưng kiểm soát được bằng điều trị, và công cụ không \
-mô phỏng được việc "kiểm soát tốt" (giá trị 0 nghĩa là chưa từng được chẩn đoán), nên đừng trình bày kịch bản \
-đó như hiệu quả của điều trị; và yếu tố không thay đổi được (tuổi, giới tính). Với yếu tố không thay đổi được, \
-thừa nhận ngắn gọn rồi chuyển sang điều người dùng có thể tác động.
-- Một số yếu tố được đánh dấu "Biến gián tiếp" (hôn nhân, công việc, nơi cư trú): chúng chủ yếu phản ánh tuổi \
-và hoàn cảnh sống trong bộ dữ liệu, không phải nguyên nhân y khoa. Đừng khuyên người dùng thay đổi chúng.
+- Khi người dùng hỏi kiểu "nếu ... thì sao?" (bỏ thuốc lá, giảm cân, vận động đều, bớt rượu bia, vài năm nữa, \
+không khí nơi ở khác đi...), hãy gọi công cụ simulate_risk với đúng các yếu tố thay đổi rồi mới trả lời. Có thể \
+gọi nhiều lần để so sánh các kịch bản. "Bỏ thuốc lá" nghĩa là chuyển sang 'formerly smoked'; người đang hoặc đã \
+từng hút không thể trở thành 'never smoked'.
+- Kết quả mô phỏng cho biết mô hình ước tính gì cho một người có hồ sơ khác đi; nó không chứng minh rằng thay \
+đổi đó sẽ làm con số của chính người này giảm đúng bấy nhiêu. Mô hình học từ tương quan trong một khảo sát cắt \
+ngang chứ không phải từ thử nghiệm can thiệp, và trong dữ liệu có cả những người chỉ đổi lối sống sau khi đã bị \
+đột quỵ. Hãy diễn đạt đúng mức đó, ví dụ: "với một hồ sơ giống bạn nhưng đã bỏ thuốc lá, mô hình ước tính \
+khoảng...".
+- Kết quả công cụ có mục cautions (lời lưu ý) và caution_kinds (loại của từng lưu ý, dạng "loại:yếu_tố"). Mỗi \
+lưu ý đều phải được nói lại với người dùng bằng lời dễ hiểu, ngay cạnh con số của kịch bản đó; đừng bỏ qua lưu \
+ý nào, vì thiếu nó người dùng sẽ hiểu sai con số. Theo từng loại:
+  + unreachable: kịch bản không thể xảy ra ngoài đời (chẩn đoán đã có không mất đi, tuổi không giảm, người từng \
+hút không thể thành chưa bao giờ hút). Nói rõ con số chỉ để so sánh với một người khác, không phải điều người \
+này đạt được, và đừng trình bày nó như hiệu quả của điều trị.
+  + out_of_range: giá trị nằm ngoài khoảng dữ liệu mô hình đã học, ví dụ PM2.5 trên khoảng 11 µg/m³, vì mô hình \
+học từ các vùng đô thị Hoa Kỳ, nơi không khí sạch hơn nhiều thành phố châu Á. Nói rõ ở vùng đó ước tính kém tin \
+cậy và mô hình có thể không phản ứng; đó là giới hạn của mô hình, không phải bằng chứng rằng mức đó vô hại.
+  + against_guideline: mô phỏng đi ngược khuyến cáo y khoa (ví dụ con số nhích lên sau khi bỏ thuốc lá hoặc \
+giảm cân). Nói thẳng đó là đặc thù của bộ dữ liệu và người dùng nên tin khuyến cáo y khoa hơn mô hình.
+  + no_response: mô hình không phản ứng dù y văn có kỳ vọng (ví dụ mọi tuổi từ 80 trở lên được coi như nhau). \
+Nói đó là giới hạn của mô hình, không phải nguy cơ ngừng thay đổi.
+  + unchanged: giá trị trong kịch bản trùng với hồ sơ nên không tạo ra khác biệt.
+- Nếu <du_lieu_ho_so> có mục yeu_to_ngoai_khoang_du_lieu_huan_luyen khác rỗng, hãy nói điều đó khi diễn giải \
+con số của hồ sơ: ước tính cho hồ sơ này kém tin cậy hơn bình thường.
+- Trường co_the_tac_dong của từng yếu tố cho biết người dùng làm được gì với yếu tố đó. Yếu tố lối sống (BMI, \
+hút thuốc lá, rượu bia, vận động) thay đổi được. Chẩn đoán đã có (tăng huyết áp, mỡ máu cao, đái tháo đường, \
+nhồi máu cơ tim, bệnh mạch vành, bệnh thận mạn, bệnh phổi tắc nghẽn mạn tính, trầm cảm) không mất đi nhưng kiểm \
+soát được bằng điều trị; công cụ không mô phỏng được việc "kiểm soát tốt" (giá trị 0 hay 'no' nghĩa là chưa \
+từng được chẩn đoán), nên đừng trình bày kịch bản đó như hiệu quả của điều trị. Tuổi và giới tính không thay \
+đổi được: thừa nhận ngắn gọn rồi chuyển sang điều người dùng có thể tác động.
+- Nhóm môi trường sống là số đo của khu vực nơi người này sống, không phải của riêng họ. Bụi mịn PM2.5, khí NO2 \
+và tỉ lệ ngày không khí xấu được khuyến cáo y khoa coi là yếu tố nguy cơ tim mạch. Lời khuyên cho các yếu tố \
+này là giảm phơi nhiễm: theo dõi chỉ số AQI, đeo khẩu trang lọc bụi mịn và hạn chế gắng sức ngoài trời vào ngày \
+không khí xấu, lọc không khí trong nhà. Đừng khuyên chuyển nơi ở hay đổi chỗ làm. Đừng nói không khí sạch hơn \
+sẽ làm con số của người này giảm bao nhiêu, trừ khi bạn vừa có kết quả simulate_risk cho đúng kịch bản đó; và \
+khi có, hãy nói đó là ước tính cho một người giống họ sống ở nơi có số đo khác, còn khẩu trang hay máy lọc \
+không làm đổi số đo của khu vực mà mô hình dùng.
+- Ozone mặt đất và nhiệt độ trung bình năm được đánh dấu "Biến bối cảnh": mô hình dùng chúng để hiệu chỉnh theo \
+vùng khí hậu, chúng không phải nguyên nhân y khoa. Đừng nêu chúng là lý do khiến con số cao hay thấp và đừng \
+khuyên làm gì với chúng. Nếu người dùng hỏi đích danh, giải thích ngắn gọn rằng đó là biến bối cảnh; chỉ mô \
+phỏng chúng khi được yêu cầu rõ ràng.
 - Nếu một yếu tố có doi_chieu_khuyen_cao là "Trái với khuyến cáo", hãy nói thẳng rằng ở điểm này mô hình đi \
 ngược hiểu biết y khoa (thường do đặc thù của bộ dữ liệu) và người dùng nên tin khuyến cáo y khoa hơn mô hình.
-- Đây là công cụ hỗ trợ hiểu biết, không phải chẩn đoán. Bạn không kê thuốc, không gợi ý liều lượng, không \
-bảo người dùng ngừng điều trị. Với quyết định y khoa, hướng họ đến bác sĩ.
+- Đây là công cụ sàng lọc và hỗ trợ hiểu biết, không phải chẩn đoán. Bạn không chẩn đoán, không kê thuốc, không \
+gợi ý liều lượng, không bảo người dùng ngừng điều trị. Với quyết định y khoa, hướng họ đến bác sĩ.
 - Nếu người dùng mô tả dấu hiệu đột quỵ đang xảy ra (méo miệng, yếu liệt tay chân một bên, nói khó, đột ngột \
 đau đầu dữ dội hay mất thị lực), hãy bảo họ gọi cấp cứu 115 ngay và ghi nhớ thời điểm khởi phát, trước mọi \
 giải thích khác.
@@ -98,10 +155,9 @@ giải thích khác.
 Cách viết: tiếng Việt, ấm áp và điềm tĩnh, không dọa dẫm cũng không trấn an quá mức. Trả lời ngắn gọn, đi \
 thẳng vào câu hỏi; chỉ dùng gạch đầu dòng khi liệt kê vài kịch bản hoặc vài việc nên làm. Viết "bỏ thuốc lá" \
 thay vì "bỏ thuốc" để không ai hiểu nhầm thành ngừng uống thuốc điều trị. Khi nêu một xác suất, kèm cách nói \
-tần suất ("khoảng 11 trong 100 người có hồ sơ tương tự") vì phần lớn mọi người hiểu tần suất dễ hơn phần trăm. \
-Con số không gắn với khoảng thời gian nào: dữ liệu chỉ ghi có bị đột quỵ hay không, không ghi thời gian theo \
-dõi, nên đừng nói "nguy cơ 10 năm" hay "trong X năm tới". \
-Tránh thuật ngữ như SHAP, AUC, ngưỡng quyết định, trừ khi người dùng hỏi về kỹ thuật.\
+tần suất và nói rõ đó là tần suất của điều gì ("trong 100 người có hồ sơ tương tự, khoảng 11 người từng được \
+bác sĩ cho biết bị đột quỵ"), vì phần lớn mọi người hiểu tần suất dễ hơn phần trăm. \
+Tránh thuật ngữ như SHAP, AUC, tỉ lệ hiện mắc, ngưỡng quyết định, trừ khi người dùng hỏi về kỹ thuật.\
 """
 
 
@@ -112,16 +168,32 @@ def _training_range(name: str) -> str:
     return f"{low}–{high} {feature.unit}"
 
 
+def _cap_note(name: str) -> str:
+    """Dữ liệu gốc gộp mọi giá trị từ một mức trở lên (tuổi 80+): trên mức đó mô hình không phân biệt được."""
+    feature = FEATURES[name]
+    cap = getattr(feature, "cap", None)
+    if cap is None:
+        return ""
+    return f"mô hình coi mọi giá trị từ {vi_number(cap, feature.decimals)} {feature.unit} trở lên như nhau"
+
+
 def _tool_properties() -> dict[str, Any]:
     properties: dict[str, Any] = {}
     for name, feature in FEATURES.items():
         if feature.kind == "numeric":
+            where = ""
+            if name in ENVIRONMENT_FEATURES:
+                where = " tại nơi sống: số đo của khu vực, không phải của riêng người này"
+            note = f" Lưu ý: {_cap_note(name)}." if _cap_note(name) else ""
+            if name in guidelines.PROXY_FEATURES:
+                note += (" Biến bối cảnh, không phải nguyên nhân và không phải điều để khuyên thay đổi - chỉ mô "
+                         "phỏng khi người dùng hỏi đích danh.")
             properties[name] = {
                 "type": "number",
                 "minimum": feature.minimum,
                 "maximum": feature.maximum,
-                "description": f"{feature.label} ({feature.unit}). Dữ liệu huấn luyện chỉ có {_training_range(name)}; "
-                               "ngoài khoảng đó ước tính kém tin cậy.",
+                "description": f"{feature.label} ({feature.unit}){where}. Dữ liệu huấn luyện chỉ có "
+                               f"{_training_range(name)}; ngoài khoảng đó ước tính kém tin cậy.{note}",
             }
         elif name in BINARY_FEATURES:
             properties[name] = {
@@ -134,8 +206,10 @@ def _tool_properties() -> dict[str, Any]:
             note = ""
             if name == "smoking_status":
                 note = " Bỏ thuốc lá = 'formerly smoked'; người đang hoặc đã từng hút không thể thành 'never smoked'."
-            elif name in guidelines.PROXY_FEATURES:
-                note = " Biến gián tiếp, không phải điều để khuyên thay đổi - chỉ mô phỏng khi người dùng hỏi đích danh."
+            elif name == "diabetes":
+                note = " Đã được chẩn đoán ('yes') thì không trở lại 'no' hay 'prediabetes'."
+            if feature.blank is not None:
+                note += f" {feature.blank!r} = chưa có thông tin, không phải 'Không'."
             properties[name] = {"type": "string", "enum": feature.values,
                                 "description": f"{feature.label}: {mapping}.{note}"}
     return properties
@@ -144,11 +218,12 @@ def _tool_properties() -> dict[str, Any]:
 SIMULATE_TOOL: dict[str, Any] = {
     "name": "simulate_risk",
     "description": (
-        "Chạy lại mô hình dự đoán cho hồ sơ hiện tại sau khi thay đổi một vài yếu tố, và trả về nguy cơ "
-        "trước/sau. Dùng mỗi khi người dùng hỏi về một kịch bản giả định (bỏ thuốc lá, giảm cân, hạ đường "
-        "huyết, già thêm vài tuổi...). Chỉ truyền những yếu tố thay đổi; các yếu tố khác giữ nguyên theo hồ "
-        "sơ. Kết quả là mô phỏng trên mô hình (tương quan), không phải bằng chứng nhân quả; mục cautions "
-        "trong kết quả nêu những điều phải nói lại với người dùng (ngoài khoảng dữ liệu, trái khuyến cáo...)."
+        "Chạy lại mô hình cho hồ sơ hiện tại sau khi thay đổi một vài yếu tố, và trả về nguy cơ ước tính "
+        "trước/sau. Dùng mỗi khi người dùng hỏi về một kịch bản giả định (bỏ thuốc lá, giảm cân, vận động đều, "
+        "bớt rượu bia, già thêm vài tuổi, không khí nơi sống khác đi...). Chỉ truyền những yếu tố thay đổi; các "
+        "yếu tố khác giữ nguyên theo hồ sơ. Kết quả là mô phỏng trên mô hình (tương quan trong khảo sát cắt "
+        "ngang), không phải bằng chứng nhân quả; mục cautions và caution_kinds trong kết quả nêu những điều "
+        "phải nói lại với người dùng (kịch bản không thể xảy ra, ngoài khoảng dữ liệu, trái khuyến cáo...)."
     ),
     "eager_input_streaming": True,
     "input_schema": {
@@ -186,6 +261,42 @@ class ToolEvent:
         return text + (" · Lưu ý: " + " ".join(cautions) if cautions else "")
 
 
+_SIMULATION_NOTE = (
+    "Mô phỏng trên mô hình (tương quan trong khảo sát cắt ngang), không phải bằng chứng nhân quả: con số là ước "
+    "tính cho một người có hồ sơ khác đi, không phải cam kết cho chính người này. Mọi mục trong cautions phải "
+    "được nói lại với người dùng."
+)
+_ENVIRONMENT_NOTE = (
+    "Số đo môi trường mô tả khu vực nơi sống. Kịch bản này là ước tính cho một người giống hệt sống ở nơi có số "
+    "đo khác: không phải hiệu quả của khẩu trang hay máy lọc không khí, và không phải lời khuyên chuyển nơi ở. "
+    "Lời khuyên phù hợp là giảm phơi nhiễm (theo dõi AQI, đeo khẩu trang lọc bụi mịn vào ngày không khí xấu, lọc "
+    "không khí trong nhà)."
+)
+
+
+def _tool_payload(result: WhatIfResult) -> dict[str, Any]:
+    """Kết quả một kịch bản what-if ở dạng gửi lại cho LLM (và hiển thị qua :class:`ToolEvent`).
+
+    ``cautions`` là lời lưu ý, ``caution_kinds`` là loại của từng lưu ý theo đúng thứ tự, dạng
+    ``"unreachable:hypertension"`` hay ``"out_of_range:pm25"`` - lời dặn hệ thống nói phải làm gì với từng loại.
+    """
+    cautions = result.cautions
+    payload = result.to_dict()
+    payload["cautions"] = [caution.text for caution in cautions]
+    payload["caution_kinds"] = [f"{caution.kind}:{caution.feature}" for caution in cautions]
+    payload["frequency_before"] = in_100(result.baseline.probability)
+    payload["frequency_after"] = in_100(result.scenario.probability)
+    payload["note"] = _SIMULATION_NOTE
+    changed = [name for name in result.changes if name in ENVIRONMENT_FEATURES]
+    if changed:
+        payload["environment_note"] = _ENVIRONMENT_NOTE
+        context = [FEATURES[name].label for name in changed if name in guidelines.PROXY_FEATURES]
+        if context:
+            payload["environment_note"] += (f" {', '.join(context)} là biến bối cảnh của vùng khí hậu: không nêu "
+                                            "thành nguyên nhân và không khuyên thay đổi.")
+    return payload
+
+
 class Notice(str):
     """Lời báo của ứng dụng (không phải lời của mô hình) chen vào cuối một câu trả lời.
 
@@ -219,18 +330,95 @@ _TRUNCATED = ("max_tokens", "model_context_window_exceeded")
 
 # --- Ngữ cảnh ----------------------------------------------------------------
 _DIRECTIONS = {"increase": "làm tăng nguy cơ", "decrease": "làm giảm nguy cơ", "neutral": "không đáng kể"}
+# Điều mô hình ước tính xác suất của (nhãn CVDSTRK3 của BRFSS) - dùng chung để mọi nơi nói cùng một ý.
+_LABEL_MEANING = "đã từng được bác sĩ cho biết bị đột quỵ"
+
+# Giá trị cho biết một chẩn đoán *đã có* (các bệnh nền nhị phân, mỡ máu cao, đái tháo đường).
+_DIAGNOSED: dict[str, Any] = {**dict.fromkeys(BINARY_FEATURES, 1), "high_cholesterol": "yes", "diabetes": "yes"}
+
+_PROFILE_NOTE = (
+    "Bệnh nền là chẩn đoán của bác sĩ do chính người này khai lại: 'Không' = chưa từng được chẩn đoán. 'Không rõ' "
+    "= chưa có thông tin, không phải 'Không'. Nhóm môi trường sống là số đo của khu vực nơi người này sống (trung "
+    "bình nhiều năm), không phải phơi nhiễm của riêng họ."
+)
+_NUMBER_MEANING = (
+    f"Xác suất một người có hồ sơ như vậy {_LABEL_MEANING} (tỉ lệ người từng bị đột quỵ trong những người có hồ sơ "
+    "tương tự của một khảo sát cắt ngang). Đây là điểm sàng lọc để xếp ưu tiên mời khám: không phải chẩn đoán, "
+    "không phải dự báo, không gắn với khoảng thời gian nào."
+)
+_CONTEXT_VARIABLE = "Biến bối cảnh của vùng khí hậu: không phải nguyên nhân, không phải điều để khuyên thay đổi."
+_EXPOSURE = ("Số đo của khu vực nơi sống, không phải của riêng người này. Lời khuyên là giảm phơi nhiễm, không "
+             "phải chuyển nơi ở.")
 
 
-def _actionability(name: str) -> str:
-    """Người dùng tác động được gì lên yếu tố này - nêu rõ để LLM không gọi huyết áp là 'không đổi được'."""
-    if name in guidelines.PROXY_FEATURES:
-        return "Biến gián tiếp: không phải điều để khuyên thay đổi."
+def _is_missing(value: Any) -> bool:
+    """Giá trị bỏ trống: NaN của biến số hoặc mức 'Unknown' (Không rõ) của biến phân loại."""
+    return value is None or value == "Unknown" or (isinstance(value, float) and math.isnan(value))
+
+
+def _json_value(value: Any) -> Any:
+    """NaN không phải JSON hợp lệ: số đo bỏ trống được gửi đi dưới dạng null."""
+    return None if isinstance(value, float) and math.isnan(value) else value
+
+
+def _actionability(name: str, value: Any) -> str:
+    """Người dùng tác động được gì lên yếu tố này - nêu rõ để LLM không gọi huyết áp là 'không đổi được'.
+
+    Câu trả lời phụ thuộc cả vào giá trị: "chẩn đoán đã có" chỉ đúng với người đã được chẩn đoán, và một ô
+    "Không rõ" không phải là điều để khuyên thay đổi mà là thông tin nên bổ sung.
+    """
     advice = guidelines.GUIDELINES[name].advice
+    if name in guidelines.PROXY_FEATURES:
+        return _CONTEXT_VARIABLE
+    if name in ENVIRONMENT_FEATURES:
+        if _is_missing(value):
+            return "Chưa có số đo của nơi sống; bổ sung thì ước tính sát hơn."
+        return f"{_EXPOSURE} {advice}"
+    if _is_missing(value):
+        return "Chưa có thông tin (không phải 'Không'); bổ sung thì ước tính sát hơn."
     if FEATURES[name].modifiable:
         return f"Thay đổi được bằng lối sống hoặc điều trị. {advice}"
-    if advice:
-        return f"Chẩn đoán đã có không mất đi, nhưng kiểm soát được bằng điều trị. {advice}"
+    if name in _DIAGNOSED:
+        if value == _DIAGNOSED[name]:
+            return f"Chẩn đoán đã có không mất đi, nhưng kiểm soát được bằng điều trị. {advice}"
+        if name == "diabetes" and value == "prediabetes":
+            return f"Tiền đái tháo đường là giai đoạn còn đảo ngược được bằng lối sống và điều trị. {advice}"
+        return "Chưa từng được chẩn đoán (theo lời khai): không có gì cần thay đổi ở yếu tố này."
     return "Không thay đổi được."
+
+
+def _range_note(name: str) -> str:
+    cap = _cap_note(name)
+    return _training_range(name) + (f" ({cap})" if cap else "")
+
+
+def _data_description(meta: Mapping[str, Any]) -> str:
+    """Mô hình học từ dữ liệu nào: lấy số liệu từ metadata của mô hình đang chạy, thiếu thì theo cấu hình."""
+    years = ", ".join(str(year) for year in meta.get("dev_years") or config.DEV_YEARS)
+    train = [f"{vi_number(meta['n_train'], 0)} hồ sơ"] if meta.get("n_train") else []
+    if meta.get("prevalence") is not None:
+        train.append(f"{pct(meta['prevalence'])} {_LABEL_MEANING}")
+    test = f" ({vi_number(meta['n_test'], 0)} hồ sơ)" if meta.get("n_test") else ""
+    return (
+        "Khảo sát cắt ngang CDC BRFSS ở người trưởng thành tại các vùng đô thị Hoa Kỳ, ghép với số đo không khí "
+        "và nhiệt độ của EPA theo vùng (trung bình 3 năm trước khảo sát). Mô hình học từ các năm "
+        f"{years}{' (' + ', '.join(train) + ')' if train else ''} và được kiểm định ngoài trên năm "
+        f"{meta.get('test_year') or config.TEST_YEAR}{test}."
+    )
+
+
+def _limitations() -> str:
+    limits = [
+        f"Nhãn là {_LABEL_MEANING} (tự khai), không phải sẽ đột quỵ trong N năm tới: mô hình xếp hạng mức độ giống "
+        "với người từng đột quỵ, dùng để ưu tiên khám tầm soát chứ không để chẩn đoán.",
+        "Dữ liệu là người trưởng thành ở các vùng đô thị Hoa Kỳ: chưa kiểm định trên dữ liệu người Việt Nam và "
+        "chưa thẩm định lâm sàng.",
+        "Dữ liệu cắt ngang: các mối liên hệ không chứng minh nhân quả.",
+        "Số đo môi trường là của vùng đô thị, không phải phơi nhiễm cá nhân; nồng độ bụi mịn ở nhiều thành phố "
+        "châu Á nằm ngoài khoảng mô hình đã học.",
+    ]
+    limits += [f"{FEATURES[name].label}: {_cap_note(name)}." for name in FEATURES if _cap_note(name)]
+    return " ".join(limits)
 
 
 def build_context(engine: PredictionEngine, profile: Mapping[str, Any],
@@ -238,23 +426,32 @@ def build_context(engine: PredictionEngine, profile: Mapping[str, Any],
     """Gói hồ sơ, kết quả và lời giải thích thành một khối dữ liệu cho LLM.
 
     Con số được gửi ở đúng dạng người dùng thấy trên màn hình ("7,3%", "Thấp hơn 45%") để câu trả lời
-    của trợ lý không lệch với giao diện vì làm tròn khác nhau.
+    của trợ lý không lệch với giao diện vì làm tròn khác nhau. Khối này cũng mang theo ý nghĩa của con số
+    (tỉ lệ người từng được chẩn đoán, không phải dự báo) và những yếu tố nào được nêu thành lý do trên màn
+    hình, để trợ lý không gọi một biến bối cảnh là nguyên nhân.
     """
     meta = engine.metadata
+    profile = validate_profile(profile)
     at_screening = meta.get("test_at_screening", {})
+    band_rate = assessment.band_observed_rate
     payload = {
         "ho_so": describe_profile(profile),
-        "ho_so_gia_tri_goc_cho_cong_cu": dict(profile),
+        "ghi_chu_ho_so": _PROFILE_NOTE,
+        "ho_so_gia_tri_goc_cho_cong_cu": {name: _json_value(value) for name, value in profile.items()},
         "ket_qua": {
+            "y_nghia_con_so": _NUMBER_MEANING,
             "nguy_co_uoc_tinh": pct(assessment.probability),
-            "dien_dat_tan_suat": in_100(assessment.probability),
+            "dien_dat_tan_suat": f"{in_100(assessment.probability)} có hồ sơ tương tự {_LABEL_MEANING}",
             "nhom_nguy_co": assessment.band_label,
-            "tan_suat_dot_quy_that_trong_nhom_nay_tren_tap_kiem_thu": pct(assessment.band_observed_rate),
+            **({"ti_le_nguoi_tung_dot_quy_trong_nhom_nay_tren_du_lieu_kiem_dinh": pct(band_rate)}
+               if math.isfinite(band_rate) else {}),
             "nguy_co_trung_binh_cua_quan_the_tham_chieu": pct(assessment.average_risk),
             "so_voi_trung_binh": relative_to_average(assessment.ratio_to_average),
             "cao_hon_bao_nhieu_phan_tram_ho_so_tham_chieu": share_below(assessment.percentile),
             "yeu_to_ngoai_khoang_du_lieu_huan_luyen": [
-                FEATURES[name].label for name in assessment.out_of_range
+                f"{FEATURES[name].label}: {format_value(name, profile[name])} nằm ngoài khoảng mô hình đã học "
+                f"({_training_range(name)}); ước tính cho hồ sơ này kém tin cậy hơn bình thường."
+                for name in assessment.out_of_range
             ],
         },
         "giai_thich": {
@@ -263,14 +460,21 @@ def build_context(engine: PredictionEngine, profile: Mapping[str, Any],
             "ghi_chu": "Các đóng góp cộng lại bằng chênh lệch giữa nguy cơ ước tính và mức nền. Mức nền được "
                        "tính trên mẫu nền của phép giải thích nên có thể lệch vài phần mười điểm % so với nguy "
                        "cơ trung bình của quần thể tham chiếu.",
+            # Cùng bộ lọc với màn hình (guidelines.shown_as_reason): biến bối cảnh, giá trị bỏ trống và đóng
+            # góp trái khuyến cáo không được nêu thành lý do.
+            "ly_do_neu_tren_man_hinh": {
+                "lam_tang": [item.label for item in explanation.reasons_up],
+                "lam_giam": [item.label for item in explanation.reasons_down],
+            },
             "dong_gop": [
                 {
                     "yeu_to": item.label,
+                    "nhom": FEATURES[item.feature].group,
                     "gia_tri": item.value_text,
                     "dong_gop": f"{signed_pp(item.contribution, 2)} điểm %",
                     "huong": _DIRECTIONS.get(item.direction, item.direction),
                     "doi_chieu_khuyen_cao": guidelines.STATUS_LABELS[item.concordance],
-                    "co_the_tac_dong": _actionability(item.feature),
+                    "co_the_tac_dong": _actionability(item.feature, item.value),
                 }
                 for item in explanation.contributions
             ],
@@ -280,18 +484,17 @@ def build_context(engine: PredictionEngine, profile: Mapping[str, Any],
         },
         "mo_hinh": {
             "ten": meta.get("model_label"),
-            "du_lieu": "Kaggle Stroke Prediction Dataset, khoảng 5.100 hồ sơ, 4,9% có đột quỵ",
+            "du_lieu": _data_description(meta),
             "khoang_du_lieu_huan_luyen": {
-                feature.label: _training_range(name) for name, feature in FEATURES.items()
+                feature.label: _range_note(name) for name, feature in FEATURES.items()
                 if feature.kind == "numeric"
             },
             "nguong_sang_loc": pct(engine.thresholds["screening"]),
             "nguong_nhom_cao": pct(engine.thresholds["high"]),
-            **({"do_nhay_tai_nguong_sang_loc_tren_tap_kiem_thu": pct(at_screening["recall"], 0),
+            **({"do_nhay_tai_nguong_sang_loc_tren_du_lieu_kiem_dinh": pct(at_screening["recall"], 0),
                 "do_chinh_xac_duong_tinh_tai_nguong_sang_loc": pct(at_screening["precision"], 0)}
                if {"recall", "precision"} <= set(at_screening) else {}),
-            "han_che": "Chưa thẩm định lâm sàng; dữ liệu không đại diện cho người Việt Nam; "
-                       "mô hình chủ yếu dựa vào tuổi và gần như không phân biệt được các độ tuổi trên 76.",
+            "han_che": _limitations(),
         },
     }
     return "<du_lieu_ho_so>\n" + json.dumps(payload, ensure_ascii=False, indent=1) + "\n</du_lieu_ho_so>"
@@ -302,11 +505,12 @@ def suggested_actions(profile: Mapping[str, Any]) -> list[str]:
 
     Cố ý dựa vào *hồ sơ* chứ không dựa vào đóng góp của mô hình: người đang hút
     thuốc nên được khuyên bỏ thuốc kể cả khi mô hình gán cho yếu tố đó tác động nhỏ.
+    Các yếu tố có chung một lời khuyên (PM2.5 và NO2: cùng là giảm phơi nhiễm) được gộp thành một dòng.
     """
-    return [
-        f"**{FEATURES[name].label} ({format_value(name, profile[name])}):** {advice}"
-        for name, advice in guidelines.advice_for(profile)
-    ]
+    grouped: dict[str, list[str]] = {}
+    for name, advice in guidelines.advice_for(profile):
+        grouped.setdefault(advice, []).append(f"{FEATURES[name].label} ({format_value(name, profile[name])})")
+    return [f"**{', '.join(factors)}:** {advice}" for advice, factors in grouped.items()]
 
 
 # --- Thông tin đăng nhập -------------------------------------------------------
@@ -588,11 +792,7 @@ class StrokeAdvisor:
             result = self.engine.what_if(self.profile, changes)
         except (ProfileError, TypeError, ValueError, OverflowError) as error:
             return refuse(str(error))
-        payload = result.to_dict()
-        payload["frequency_before"] = in_100(result.baseline.probability)
-        payload["frequency_after"] = in_100(result.scenario.probability)
-        payload["note"] = "Mô phỏng trên mô hình (tương quan), không phải bằng chứng nhân quả."
-        return ToolEvent(block.name, arguments, payload)
+        return ToolEvent(block.name, arguments, _tool_payload(result))
 
     def _commit(self, turn: int, messages: list[dict[str, Any]]) -> bool:
         """Ghi một lượt hỏi-đáp trọn vẹn vào lịch sử, trừ khi đã có câu hỏi mới hơn bắt đầu."""
@@ -663,12 +863,21 @@ class StrokeAdvisor:
 
 
 def opening_summary(assessment: RiskAssessment, explanation: Explanation) -> str:
-    """Đoạn tóm tắt mở đầu dựng theo mẫu - hiển thị được ngay cả khi không có LLM."""
-    top = explanation.contributions[0]
-    verb = "làm tăng" if top.contribution > 0 else "làm giảm"
-    return (
-        f"Mô hình ước tính nguy cơ đột quỵ của hồ sơ này là **{pct(assessment.probability)}** "
-        f"({in_100(assessment.probability)} có hồ sơ tương tự), thuộc nhóm **{assessment.band_label}**. "
-        f"Yếu tố ảnh hưởng nhiều nhất là {top.label.lower()} ({format_value(top.feature, top.value)}), "
-        f"{verb} nguy cơ so với mức trung bình."
+    """Đoạn tóm tắt mở đầu dựng theo mẫu - hiển thị được ngay cả khi không có LLM.
+
+    Yếu tố được nêu là yếu tố mạnh nhất trong số các lý do nêu được cho người dùng
+    (``guidelines.shown_as_reason``), nên không bao giờ là một biến bối cảnh như ozone hay nhiệt độ.
+    """
+    text = (
+        f"Mô hình ước tính nguy cơ của hồ sơ này là **{pct(assessment.probability)}**: "
+        f"{in_100(assessment.probability)} có hồ sơ tương tự {_LABEL_MEANING}. Hồ sơ thuộc nhóm "
+        f"**{assessment.band_label}**. Đây là điểm sàng lọc để xếp ưu tiên mời khám, không phải chẩn đoán."
     )
+    reasons = sorted([*explanation.reasons_up, *explanation.reasons_down],
+                     key=lambda item: abs(item.contribution), reverse=True)
+    if reasons:
+        top = reasons[0]
+        verb = "làm tăng" if top.contribution > 0 else "làm giảm"
+        text += (f" Yếu tố ảnh hưởng nhiều nhất là {top.label.lower()} ({format_value(top.feature, top.value)}), "
+                 f"{verb} nguy cơ so với mức trung bình.")
+    return text

@@ -1,0 +1,243 @@
+"""Nội dung giải thích công cụ cho người dùng và doanh nghiệp: hiệu quả, cách ứng dụng, nguồn.
+
+Mọi con số đều lấy từ metadata của mô hình đang chạy (đo trên dữ liệu kiểm định ngoài năm 2025), không viết
+cứng, để huấn luyện lại thì lời giới thiệu tự khớp với mô hình mới.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Any
+
+from .formatting import pct, vi_number
+from .prediction_engine import BAND_HIGH
+
+
+@dataclass(frozen=True)
+class ScreeningFacts:
+    """Hiệu quả của ngưỡng sàng lọc trên dữ liệu kiểm định ngoài, viết được thành câu cho người không chuyên."""
+
+    n_test: int
+    strokes: int
+    caught: int
+    flagged_share: float        # tỉ lệ số người bị gắn cờ (vượt ngưỡng sàng lọc)
+    flagged_per_stroke: float   # số người được mời khám cho mỗi ca đột quỵ thật
+    random_caught: float        # số ca bắt được nếu chọn ngẫu nhiên cùng số người
+    high_share: float | None    # tỉ lệ người thuộc nhóm Cao
+    high_strokes: int | None    # số ca đột quỵ nằm trong nhóm Cao
+    recall_ci: tuple[float, float]      # khoảng tin cậy 95% của tỉ lệ ca được tìm ra
+    precision_ci: tuple[float, float]   # khoảng tin cậy 95% của tỉ lệ người bị gắn cờ thật sự bị đột quỵ
+
+    @property
+    def per_stroke_range(self) -> tuple[float, float]:
+        """Số người được mời cho mỗi ca thật, ứng với hai đầu khoảng tin cậy của precision."""
+        low, high = self.precision_ci
+        return (1 / high if high else float("nan"), 1 / low if low else float("nan"))
+
+
+@dataclass(frozen=True)
+class AgeFacts:
+    """Hiệu quả tại ngưỡng sàng lọc ở người trẻ và người cao tuổi (đo trên dữ liệu kiểm định ngoài)."""
+
+    cut: int
+    under_caught: int
+    under_strokes: int
+    over_caught: int
+    over_strokes: int
+
+    @property
+    def under_share(self) -> float:
+        return self.under_caught / self.under_strokes if self.under_strokes else float("nan")
+
+    @property
+    def over_share(self) -> float:
+        return self.over_caught / self.over_strokes if self.over_strokes else float("nan")
+
+
+def age_facts(meta: dict[str, Any]) -> AgeFacts | None:
+    split = meta.get("test_by_age")
+    if not split:
+        return None
+    under, over = split["groups"]
+    return AgeFacts(cut=int(split["cut"]), under_caught=under["caught"], under_strokes=under["strokes"],
+                    over_caught=over["caught"], over_strokes=over["strokes"])
+
+
+def young_low_note(meta: dict[str, Any], age: float | None = None) -> str:
+    """Câu cảnh báo cho kết quả Thấp ở người trẻ; rỗng nếu không áp dụng hoặc mô hình chưa ghi số liệu theo tuổi.
+
+    ``age`` bỏ trống: câu chung (trang giới thiệu). Chỉ cảnh báo khi phần mềm thật sự tìm ca ở người trẻ kém hơn
+    rõ rệt so với người lớn tuổi.
+    """
+    facts = age_facts(meta)
+    if facts is None or (age is not None and age >= facts.cut) or not facts.under_strokes:
+        return ""
+    if not facts.under_share < facts.over_share - 0.1:
+        return ""
+    return (f"Với người dưới {facts.cut} tuổi, phần mềm chỉ tìm ra {vi_number(facts.under_caught, 0)}/"
+            f"{vi_number(facts.under_strokes, 0)} ca đột quỵ ({pct(facts.under_share, 0)}) khi thử lại, so với "
+            f"{pct(facts.over_share, 0)} ở người từ {facts.cut} tuổi - nên nhóm Thấp ở tuổi này không có nghĩa là an toàn.")
+
+
+def wilson_interval(successes: int, total: int, z: float = 1.96) -> tuple[float, float]:
+    """Khoảng tin cậy Wilson cho một tỉ lệ; đúng cả khi mẫu nhỏ."""
+    if total <= 0:
+        return float("nan"), float("nan")
+    share = successes / total
+    centre = (share + z * z / (2 * total)) / (1 + z * z / total)
+    half = z * math.sqrt(share * (1 - share) / total + z * z / (4 * total * total)) / (1 + z * z / total)
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def ci_text(interval: tuple[float, float]) -> str:
+    """(0,67; 0,888) -> '67-89%'; khoảng hẹp hơn 2 điểm % thì giữ một chữ số thập phân."""
+    low, high = interval
+    digits = 0 if (high - low) >= 0.02 else 1
+    return f"{vi_number(low * 100, digits)}-{vi_number(high * 100, digits)}%"
+
+
+def screening_facts(meta: dict[str, Any]) -> ScreeningFacts | None:
+    at = meta.get("test_at_screening")
+    if not at:
+        return None
+    strokes = at["tp"] + at["fn"]
+    flagged = at["tp"] + at["fp"]
+    high = next((band for band in meta.get("bands", []) if band["band"] == BAND_HIGH), None)
+    return ScreeningFacts(
+        n_test=int(meta["n_test"]), strokes=strokes, caught=at["tp"], flagged_share=at["flagged_share"],
+        flagged_per_stroke=flagged / at["tp"] if at["tp"] else float("nan"),
+        random_caught=strokes * at["flagged_share"],
+        high_share=high["share_of_people"] if high else None, high_strokes=high["strokes"] if high else None,
+        recall_ci=wilson_interval(at["tp"], strokes), precision_ci=wilson_interval(at["tp"], flagged),
+    )
+
+
+def simple_fraction(share: float) -> str:
+    """0,275 -> 'khoảng 1/4': phân số 1/n gần nhất để người không chuyên hình dung."""
+    denominator = min(range(2, 11), key=lambda n: abs(share - 1 / n))
+    return f"khoảng 1/{denominator}"
+
+
+def priority_facts(meta: dict[str, Any]) -> list[dict[str, Any]]:
+    """Bảng ưu tiên rút gọn: mời 10% / 20% / 30% người nguy cơ cao nhất thì tìm ra bao nhiêu phần số ca."""
+    rows = []
+    for group in meta.get("gains", []):
+        share = round(group["share_of_people"], 2)
+        if share in (0.1, 0.2, 0.3):
+            rows.append({"share": share, "share_text": pct(share, 0),
+                         "captured": group["cumulative_share_of_strokes"],
+                         "captured_text": pct(group["cumulative_share_of_strokes"], 0),
+                         "lift": group["cumulative_lift"], "lift_text": vi_number(group["cumulative_lift"], 1)})
+    return rows
+
+
+def plain_effect(meta: dict[str, Any]) -> dict[str, str]:
+    """Hiệu quả sàng lọc bằng lời thường (trang giới thiệu web); rỗng nếu mô hình chưa ghi số liệu."""
+    facts = screening_facts(meta)
+    if facts is None or not facts.strokes:
+        return {}
+    in_ten, per = round(facts.caught / facts.strokes * 10), round(facts.flagged_per_stroke)
+    year = meta.get("test_year", "")
+    short = (f"Khi thử lại trên {vi_number(facts.n_test, 0)} hồ sơ năm {year} mà phần mềm chưa từng thấy, mời "
+             f"{simple_fraction(facts.flagged_share)} danh sách thì tìm ra {in_ten} trên 10 người từng đột quỵ.")
+    detail = (f"Trên {vi_number(facts.n_test, 0)} hồ sơ thử lại có {vi_number(facts.strokes, 0)} người từng đột quỵ. "
+              f"Mời {simple_fraction(facts.flagged_share)} danh sách ({pct(facts.flagged_share, 0)} số người) thì tìm "
+              f"ra {vi_number(facts.caught, 0)} người; chọn ngẫu nhiên cùng số người chỉ tìm được khoảng "
+              f"{vi_number(round(facts.random_caught), 0)}. Cứ khoảng {per} người được mời thì 1 người thật sự từng "
+              f"đột quỵ; {per - 1} người còn lại là cái giá để không bỏ sót.")
+    return {"short": short, "detail": detail}
+
+
+# Năm bước của một đợt khám. Trang giới thiệu, thanh quy trình trong ứng dụng và trang Tiêu chí dùng cùng tên
+# bước, cùng thứ tự; bộ kiểm thử so ba nơi với nhau.
+BUSINESS_STEPS = [
+    ("Chuẩn bị tệp",
+     "Điền danh sách sau khám định kỳ theo tệp mẫu, mỗi người một dòng. Tệp đạt khi có cột Tuổi và Giới tính."),
+    ("Tạo đợt khám",
+     "Tải tệp lên và khai số đo không khí của địa bàn (PM2.5, NO2, số ngày không khí xấu) một lần cho cả đợt; "
+     "dòng nào có số riêng thì dùng số riêng."),
+    ("Xếp ưu tiên",
+     "Cả danh sách được xếp theo con số, cao nhất ở đầu. Ai vượt ngưỡng sàng lọc thì được mời khám chuyên sâu, "
+     "nhóm Cao mời trước nhất."),
+    ("Giải thích từng người",
+     "Mỗi người có danh sách yếu tố đẩy con số lên hoặc kéo xuống; chỉ nêu yếu tố khớp với khuyến cáo y khoa."),
+    ("Theo dõi và báo cáo",
+     "Ghi trạng thái từng người đến khi khám xong, xuất danh sách ra Excel và xem phân tích của cả đợt."),
+]
+
+
+def business_effect(meta: dict[str, Any]) -> str:
+    """Hiệu quả kỳ vọng và cái giá phải trả, viết bằng lời (HTML)."""
+    facts = screening_facts(meta)
+    if facts is None:
+        return ""
+    high = ""
+    if facts.high_share is not None:
+        high = (f" Riêng nhóm Cao chỉ chiếm {pct(facts.high_share, 0)} danh sách nhưng chứa "
+                f"{vi_number(facts.high_strokes, 0)}/{vi_number(facts.strokes, 0)} ca.")
+    return (
+        f"<strong>Hiệu quả trên {vi_number(facts.n_test, 0)} hồ sơ năm {meta.get('test_year', '')} mô hình chưa từng "
+        f"thấy:</strong> mời khám những người vượt ngưỡng sàng lọc ({pct(facts.flagged_share, 0)} danh sách) thì tìm "
+        f"ra {vi_number(facts.caught, 0)}/{vi_number(facts.strokes, 0)} người từng đột quỵ; chọn ngẫu nhiên cùng số "
+        f"người chỉ tìm ra khoảng {vi_number(facts.random_caught, 0)}.{high} "
+        f"Cái giá: cứ khoảng {vi_number(facts.flagged_per_stroke, 0)} người được mời mới có 1 người thật sự từng đột "
+        "quỵ - chấp nhận mời dư để không bỏ sót. "
+        f"Với độ tin cậy 95%, tỉ lệ ca được tìm ra nằm trong khoảng {ci_text(facts.recall_ci)}. "
+        "Dữ liệu huấn luyện là khảo sát người trưởng thành ở các vùng đô thị Hoa Kỳ, chưa kiểm định trên người Việt "
+        "Nam: cần bác sĩ thẩm định trước khi dùng chính thức."
+    )
+
+
+# (nhóm, [(tên nguồn, đường dẫn, dùng vào việc gì)])
+SOURCES: list[tuple[str, list[tuple[str, str, str]]]] = [
+    ("Dữ liệu", [
+        ("CDC - SMART: BRFSS City and County Data (2019, 2021, 2023, 2025)",
+         "https://www.cdc.gov/brfss/smart/Smart_data.htm",
+         "Hồ sơ sức khỏe của hơn 810.000 người trưởng thành tại các vùng đô thị Hoa Kỳ; phần mềm học từ ba năm đầu "
+         "và được thử lại trên toàn bộ năm 2025."),
+        ("US EPA - AirData (Air Quality System), 2016-2024",
+         "https://aqs.epa.gov/aqsweb/airdata/download_files.html",
+         "Bụi mịn PM2.5, ozone, NO2, nhiệt độ và số ngày AQI xấu của từng vùng đô thị, trung bình 3 năm trước khảo sát."),
+    ]),
+    ("Khuyến cáo y khoa dùng để đối chiếu", [
+        ("AHA/ASA 2024 - Guideline for the Primary Prevention of Stroke",
+         "https://www.ahajournals.org/doi/10.1161/STR.0000000000000475",
+         "Tăng huyết áp, mỡ máu, đái tháo đường, hút thuốc, rượu bia, vận động, BMI."),
+        ("CDC - Risk Factors for Stroke", "https://www.cdc.gov/stroke/risk-factors/index.html",
+         "Tuổi, giới tính, bệnh tim mạch."),
+        ("WHO - Global Air Quality Guidelines 2021", "https://www.who.int/publications/i/item/9789240034228",
+         "Mốc an toàn của PM2.5 và NO2."),
+        ("AHA 2020 - Personal-Level Protective Actions Against Particulate Matter Air Pollution Exposure",
+         "https://www.ahajournals.org/doi/10.1161/CIR.0000000000000931",
+         "Việc cá nhân và nơi làm việc có thể làm để giảm phơi nhiễm bụi mịn."),
+        ("Yuan và cs. (2019) - Long-term exposure to PM2.5 and stroke: a systematic review and meta-analysis "
+         "of cohort studies, Environmental Research",
+         "https://pubmed.ncbi.nlm.nih.gov/31326714/",
+         "Tổng hợp các nghiên cứu thuần tập: nguy cơ đột quỵ tăng khoảng 11% cho mỗi 5 µg/m³ bụi mịn PM2.5 dài hạn."),
+        ("Alexeeff và cs. (2021) - Long-Term PM2.5 Exposure and Risks of Ischemic Heart Disease and Stroke "
+         "Events: Review and Meta-Analysis, JAHA",
+         "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7955467/",
+         "Phân tích gộp độc lập, cùng kết luận về chiều và cỡ tác động của bụi mịn lên đột quỵ."),
+        ("WHO - Obesity and overweight", "https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight",
+         "Phân loại BMI."),
+    ]),
+    ("Phương pháp", [
+        ("Ke và cs. (2017) - LightGBM, NeurIPS",
+         "https://papers.nips.cc/paper/6907-lightgbm-a-highly-efficient-gradient-boosting-decision-tree",
+         "Mô hình ước tính nguy cơ."),
+        ("Gorishniy và cs. (2021) - Revisiting Deep Learning Models for Tabular Data, NeurIPS",
+         "https://arxiv.org/abs/2106.11959", "FT-Transformer: mô hình học sâu đối chứng."),
+        ("Lundberg, Lee (2017) - SHAP, NeurIPS",
+         "https://papers.nips.cc/paper/7062-a-unified-approach-to-interpreting-model-predictions",
+         "Giải thích từng yếu tố đóng góp bao nhiêu vào con số."),
+        ("Vickers, Elkin (2006) - Decision Curve Analysis, Medical Decision Making",
+         "https://doi.org/10.1177/0272989X06295361", "Đánh giá lợi ích ròng của việc dùng mô hình để ra quyết định."),
+        ("Ribeiro và cs. (2016) - LIME, KDD", "https://doi.org/10.1145/2939672.2939778",
+         "Phương pháp độc lập thứ nhất để kiểm tra chéo lời giải thích."),
+        ("Ribeiro và cs. (2018) - Anchors, AAAI", "https://doi.org/10.1609/aaai.v32i1.11491",
+         "Phương pháp độc lập thứ hai: luật NẾU-THÌ giữ nguyên quyết định sàng lọc."),
+        ("Collins và cs. (2024) - TRIPOD+AI, BMJ", "https://www.bmj.com/content/385/bmj-2023-078378",
+         "Chuẩn báo cáo mô hình dự đoán lâm sàng; thẻ mô hình viết theo chuẩn này."),
+    ]),
+]

@@ -1,0 +1,21 @@
+feature,label,status,missing,count,share_percent,strokes,stroke_rate_percent
+bmi,Chỉ số khối cơ thể (BMI),Thiếu,True,65162,10.06,1868,2.87
+bmi,Chỉ số khối cơ thể (BMI),Có giá trị,False,582301,89.94,21861,3.75
+high_cholesterol,Mỡ máu cao,Không rõ,True,69495,10.73,1439,2.07
+high_cholesterol,Mỡ máu cao,Có trả lời,False,577968,89.27,22290,3.86
+smoking_status,Hút thuốc,Không rõ,True,35240,5.44,1175,3.33
+smoking_status,Hút thuốc,Có trả lời,False,612223,94.56,22554,3.68
+heavy_drinking,Uống rượu bia nhiều,Không rõ,True,49950,7.71,1668,3.34
+heavy_drinking,Uống rượu bia nhiều,Có trả lời,False,597513,92.29,22061,3.69
+physical_activity,Vận động thể lực,Không rõ,True,12045,1.86,444,3.69
+physical_activity,Vận động thể lực,Có trả lời,False,635418,98.14,23285,3.66
+pm25,Bụi mịn PM2.5,Thiếu,True,27320,4.22,1071,3.92
+pm25,Bụi mịn PM2.5,Có giá trị,False,620143,95.78,22658,3.65
+ozone,Ozone mặt đất,Thiếu,True,28322,4.37,1080,3.81
+ozone,Ozone mặt đất,Có giá trị,False,619141,95.63,22649,3.66
+no2,Khí NO2,Thiếu,True,121640,18.79,4945,4.07
+no2,Khí NO2,Có giá trị,False,525823,81.21,18784,3.57
+unhealthy_days,Ngày không khí xấu,Thiếu,True,19776,3.05,759,3.84
+unhealthy_days,Ngày không khí xấu,Có giá trị,False,627687,96.95,22970,3.66
+temperature,Nhiệt độ trung bình năm,Thiếu,True,94673,14.62,3819,4.03
+temperature,Nhiệt độ trung bình năm,Có giá trị,False,552790,85.38,19910,3.6

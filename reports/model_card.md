@@ -1,85 +1,83 @@
-# Thẻ mô hình (Model Card) - Stroke Risk Explainer
+# Model card - Stroke Risk Explainer 2.0
 
-> File này được sinh tự động bởi `scripts/03_train.py` từ kết quả huấn luyện thật. Đừng sửa tay; hãy chạy lại script.
+*Sinh tự động ngày 2026-12-08 bởi `stroke_advisor.training`.*
 
-## 1. Tổng quan
+## 1. Mô hình và dữ liệu
 
-- **Mô hình:** LightGBM (siêu tham số tinh chỉnh bằng Optuna)
-- **Ngày huấn luyện:** 2026-12-04 · phiên bản mã nguồn 1.0.0 · scikit-learn 1.5.0
-- **Xử lý mất cân bằng:** Giữ nguyên phân bố (xem `reports/imbalance_report.md`)
-- **Đầu vào:** 10 đặc trưng - `gender`, `age`, `hypertension`, `heart_disease`, `ever_married`, `work_type`, `Residence_type`, `avg_glucose_level`, `bmi`, `smoking_status`
-- **Đầu ra:** xác suất đột quỵ (0-1), nhóm nguy cơ và đóng góp của từng yếu tố.
+- Mô hình triển khai: **LightGBM ràng buộc đơn điệu (môi trường)** - mô hình cây có AUC-PR kiểm định chéo cao nhất, đồng thời bị cấm học ngược y văn ở 3 yếu tố; mức chặt hơn (LightGBM ràng buộc đơn điệu) kém 0,0035, mức chặt hơn (LightGBM ràng buộc đơn điệu (tuổi + môi trường)) kém 0,0028 nên vượt dung sai.
+- Dữ liệu: CDC SMART BRFSS 2019-2025 (hồ sơ cá nhân) + EPA AQS 2016-2024 (môi trường).
+- Phát triển: khảo sát 2019, 2021, 2023 - 647.463 người trưởng thành, 23.729 ca từng đột quỵ (3,7%), 145 vùng đô thị.
+- Kiểm định ngoài: khảo sát 2025 - 162.637 người, 6.396 ca (3,9%), 97 vùng đô thị. Năm này không tham gia bất kỳ bước nào của việc huấn luyện, tinh chỉnh, chọn mô hình hay chọn ngưỡng.
+- 19 đặc trưng: tuổi, giới tính, chỉ số khối cơ thể (bmi), tăng huyết áp, mỡ máu cao, đái tháo đường, từng nhồi máu cơ tim, bệnh mạch vành, bệnh thận mạn, bệnh phổi tắc nghẽn mạn tính, rối loạn trầm cảm, hút thuốc, uống rượu bia nhiều, vận động thể lực, bụi mịn pm2.5, ozone mặt đất, khí no2, ngày không khí xấu, nhiệt độ trung bình năm.
 
-## 2. Mục đích sử dụng
+## 2. So sánh mô hình
 
-- **Dùng cho:** minh hoạ học thuật về học máy có giải thích; hỗ trợ trao đổi về các yếu tố nguy cơ.
-- **Không dùng cho:** chẩn đoán, quyết định điều trị, hay thay thế đánh giá của nhân viên y tế. Mô hình chưa được thẩm định lâm sàng trên bất kỳ quần thể nào.
+Kiểm định chéo chia fold theo vùng đô thị (mỗi fold chấm trên các vùng mô hình chưa từng thấy). Cột 2025 chỉ để đối chiếu - việc chọn mô hình hoàn toàn dựa trên cột kiểm định chéo.
 
-## 3. Dữ liệu
+| Mô hình | Họ | AUC-PR (CV) | ROC-AUC (CV) | Brier (CV) | AUC-PR (2025) | ROC-AUC (2025) |
+|---|---|---|---|---|---|---|
+| Trung bình logit: LightGBM ràng buộc đơn điệu (môi trường) + FT-Transformer (PyTorch) | ensemble | 0,1594 ± 0,0073 | 0,8154 | 0,03291 | 0,1669 | 0,8107 |
+| Stacking 10 mô hình | ensemble | 0,1592 ± 0,0071 | 0,8153 | 0,03292 | 0,1667 | 0,8110 |
+| LightGBM ràng buộc đơn điệu (môi trường) **(được chọn)** | tree | 0,1585 ± 0,0075 | 0,8148 | 0,03292 | 0,1654 | 0,8101 |
+| CatBoost | tree | 0,1582 ± 0,0076 | 0,8148 | 0,03292 | 0,1649 | 0,8099 |
+| LightGBM | tree | 0,1582 ± 0,0073 | 0,8147 | 0,03292 | 0,1654 | 0,8102 |
+| FT-Transformer (PyTorch) | deep | 0,1580 ± 0,0075 | 0,8143 | 0,03296 | 0,1666 | 0,8097 |
+| XGBoost | tree | 0,1578 ± 0,0066 | 0,8147 | 0,03293 | 0,1655 | 0,8103 |
+| LightGBM ràng buộc đơn điệu (tuổi + môi trường) | tree | 0,1557 ± 0,0077 | 0,8144 | 0,03296 | 0,1630 | 0,8095 |
+| MLP + embedding (PyTorch) | deep | 0,1555 ± 0,0079 | 0,8106 | 0,03350 | 0,1635 | 0,8080 |
+| HistGradientBoosting | tree | 0,1553 ± 0,0065 | 0,8125 | 0,03299 | 0,1639 | 0,8096 |
+| LightGBM ràng buộc đơn điệu | tree | 0,1550 ± 0,0078 | 0,8140 | 0,03298 | 0,1615 | 0,8089 |
+| Logistic Regression | linear | 0,1487 ± 0,0067 | 0,8099 | 0,03324 | 0,1538 | 0,8041 |
 
-- Nguồn: Stroke Prediction Dataset (Kaggle, fedesoriano) - dữ liệu cắt ngang, không rõ nơi thu thập, thời điểm và định nghĩa chính xác của nhãn.
-- Tập huấn luyện: 4.087 hồ sơ (199 ca đột quỵ, 4,87%); tập kiểm thử: 1.022 hồ sơ (50 ca). Chia phân tầng 80/20, seed 42.
-- Làm sạch: bỏ cột `id`, bỏ 1 hồ sơ `gender = Other`; BMI thiếu được điền trung vị bên trong pipeline.
+**Bậc thang ràng buộc đơn điệu.** Mô hình cây tốt nhất theo kiểm định chéo là LightGBM ràng buộc đơn điệu (môi trường). Mức ràng buộc chặt nhất còn nằm trong dung sai 0,001 AUC-PR được ưu tiên:
 
-## 4. So sánh mô hình
+| Mức ràng buộc | Số yếu tố bị cấm học ngược | Kém mô hình cây tốt nhất (AUC-PR) | Trong dung sai |
+|---|---|---|---|
+| LightGBM ràng buộc đơn điệu | 10 | 0,0035 | Không |
+| LightGBM ràng buộc đơn điệu (tuổi + môi trường) | 4 | 0,0028 | Không |
+| LightGBM ràng buộc đơn điệu (môi trường) | 3 | 0,0000 | Có |
 
-Kiểm định chéo phân tầng 5 fold × 3 lần trên tập huấn luyện. Thước đo chính là AUC-PR; mô hình cuối là mô hình họ cây có AUC-PR kiểm định chéo cao nhất.
+*Ghi chú về luật chọn:* Luật ban đầu chỉ có một mức ràng buộc (10 yếu tố). Sau khi kiểm định chéo cho thấy mức đó vượt dung sai, mức 'chỉ ràng buộc 3 biến ô nhiễm' được bổ sung - vì bản không ràng buộc có thể học ngược y văn đúng ở nhóm biến môi trường (tín hiệu yếu, đo ở cấp vùng). Khi soi kết quả trên hồ sơ mẫu, bản 3 biến đó cho con số giảm khi tuổi tăng ở hồ sơ có rất nhiều bệnh nền (dữ liệu khảo sát có những người trẻ trả lời 'có' cho mọi câu hỏi), nên mức 'tuổi + 3 biến ô nhiễm' được bổ sung vào giữa. Dung sai 0,001 giữ nguyên qua cả hai lần sửa; quyết định chỉ dựa trên kết quả kiểm định chéo của dữ liệu phát triển, kết quả năm 2025 không tham gia.
 
-| Mô hình | AUC-PR (CV) | ROC-AUC (CV) | Brier (CV) | AUC-PR (test) | ROC-AUC (test) | Recall (test) | Precision (test) |
-|---|---|---|---|---|---|---|---|
-| **LightGBM** | 0,211 ± 0,045 | 0,846 | 0,0433 | 0,229 | 0,833 | 80% | 14% |
-| XGBoost | 0,211 ± 0,032 | 0,847 | 0,0423 | 0,218 | 0,825 | 80% | 14% |
-| Gradient Boosting | 0,199 ± 0,030 | 0,839 | 0,0431 | 0,189 | 0,816 | 82% | 14% |
-| AdaBoost | 0,191 ± 0,041 | 0,838 | 0,1119 | 0,225 | 0,835 | 84% | 12% |
-| Logistic Regression *(tham chiếu)* | 0,187 ± 0,040 | 0,838 | 0,0431 | 0,274 | 0,839 | 82% | 13% |
-| Random Forest | 0,185 ± 0,036 | 0,840 | 0,0425 | 0,239 | 0,833 | 82% | 14% |
-| Decision Tree | 0,146 ± 0,032 | 0,783 | 0,0454 | 0,166 | 0,789 | 66% | 9% |
+**Tinh chỉnh sâu.** Sau khi chọn, riêng LightGBM ràng buộc đơn điệu (môi trường) được tinh chỉnh thêm 24 phép thử Optuna (khởi động từ bộ tham số tốt nhất vòng đầu, cùng các fold theo vùng). AUC-PR kiểm định chéo 0,1585 -> 0,1584: không cải thiện nên giữ bộ tham số vòng đầu.
 
-Recall và precision trên tập kiểm thử được tính tại ngưỡng riêng của từng mô hình, chọn sao cho recall ngoài mẫu trên tập huấn luyện đạt 80%.
+**Soi hướng tuổi.** Lấy 123.349 hồ sơ năm 2025 (những hồ sơ mà thêm 10 tuổi vẫn không quá 80), giữ nguyên mọi mục khác và thêm 10 tuổi: **1.416 hồ sơ (1,1%)** có con số giảm, trong đó 1.350 hồ sơ thuộc nhóm Cao; **7 hồ sơ (0,006%)** tụt xuống nhóm thấp hơn. Mức giảm trung vị 0,55 điểm phần trăm, lớn nhất 10,8 điểm phần trăm.
 
-![So sánh mô hình](figures/07_model_comparison.png)
+Con số giảm khi tuổi tăng xuất hiện ở hồ sơ có nhiều bệnh nền nặng: trong dữ liệu khảo sát, người trẻ khai rất nhiều bệnh nền có tỉ lệ từng đột quỵ cao hơn người lớn tuổi khai như vậy. Mức ràng buộc theo tuổi đã được thử trong bậc thang ở trên. Hệ quả thực tế: thứ tự giữa những người cùng ở nhóm Cao có thể không theo tuổi; việc ai thuộc nhóm nào gần như không đổi.
 
-**Lưu ý trung thực.** Trên tập kiểm thử, Random Forest, Logistic Regression đạt AUC-PR cao hơn mô hình được chọn. Chênh lệch này nằm gọn trong khoảng tin cậy (xem mục 5) vì tập kiểm thử chỉ có 50 ca dương tính. Mô hình cuối vẫn được chọn theo kiểm định chéo như đã định trước: chọn lại theo tập kiểm thử sẽ biến nó thành dữ liệu huấn luyện và làm mất giá trị đánh giá khách quan. Kết luận thực tế: với bộ dữ liệu này các mô hình mạnh gần như tương đương nhau.
+Đối chứng mạnh nhất ngoài họ cây là **Trung bình logit: LightGBM ràng buộc đơn điệu (môi trường) + FT-Transformer (PyTorch)**: chênh AUC-PR so với mô hình được chọn 0,0004 (khoảng tin cậy 95%: -0,0002 đến 0,0011). Chưa đạt ngưỡng 0,005 đã ấn định trước, nên độ phức tạp thêm vào không đáng đổi lấy việc mất lời giải thích TreeSHAP chính xác.
 
-## 5. Chất lượng của mô hình cuối trên tập kiểm thử
+## 3. Kết quả kiểm định ngoài (năm 2025)
 
-| Thước đo | Giá trị (khoảng tin cậy 95% bootstrap) |
+| Thước đo | Giá trị (khoảng tin cậy 95%) |
 |---|---|
-| AUC-PR | 0,229 (0,167-0,344) - mức đoán ngẫu nhiên là 0,049 |
-| ROC-AUC | 0,833 (0,769-0,885) |
-| Brier score | 0,0431 (0,0422-0,0442) |
-| Nguy cơ dự đoán trung bình | 4,8% (tỉ lệ thật trên tập kiểm thử 4,9%) |
+| AUC-PR | 0,165 (0,159–0,173) - gấp 4,2 lần đoán ngẫu nhiên |
+| ROC-AUC | 0,810 (0,805–0,815) |
+| Brier | 0,0351 (0,0350–0,0353) |
 
-Tại **ngưỡng sàng lọc 5,6%**: phát hiện 40/50 ca đột quỵ (recall 80%), precision 14%, specificity 75%; 27% số người bị gắn cờ. Nói cách khác, cứ mỗi ca phát hiện đúng có khoảng 6 báo động giả - chấp nhận được cho sàng lọc ban đầu, không chấp nhận được cho chẩn đoán.
+Tại ngưỡng sàng lọc **3,5%** (chọn trên dữ liệu phát triển để bắt 80% số ca): bắt được **80,1%** số ca (5.125/6.396), cần mời 34,9% số người, precision 9,0%, specificity 66,9%.
+Tại ngưỡng nhóm cao **7,8%**: 14,5% số người chứa 50,9% số ca, precision 13,8%.
 
-Theo tuổi, cùng ngưỡng: dưới 60 tuổi phát hiện 2/12 ca (gắn cờ 10% số người); từ 60 tuổi phát hiện 38/38 ca (gắn cờ 76%). Mô hình bỏ sót phần lớn ca ở người dưới 60 tuổi, nên nhóm Thấp ở tuổi này không có nghĩa là an toàn.
+| Nhóm nguy cơ | Tỉ lệ người | Tỉ lệ đột quỵ quan sát | Phần số ca rơi vào nhóm |
+|---|---|---|---|
+| Thấp | 65,1% | 1,2% | 19,9% |
+| Cần lưu ý | 20,5% | 5,6% | 29,3% |
+| Cao | 14,5% | 13,8% | 50,9% |
 
-![Đường Precision-Recall](figures/08_pr_curves.png)
+Ưu tiên theo mô hình: 10% người nguy cơ cao nhất chứa 40,9% số ca (lift 4,1×); 20% chứa 61,5%; 30% chứa 75,3%.
 
-## 6. Nhóm nguy cơ hiển thị trong ứng dụng
+## 4. Hiệu chuẩn xác suất
 
-Hai ngưỡng được chọn trên dự đoán ngoài mẫu của tập huấn luyện: 5,6% (recall 80%) và 8,8% (recall 50%). Tần suất thật trong từng nhóm trên tập kiểm thử:
-
-| Nhóm | Khoảng nguy cơ dự đoán | Tỉ lệ người | Số ca đột quỵ | Tần suất đột quỵ thật | Tỉ lệ ca đột quỵ rơi vào nhóm |
+| | Dự đoán trung bình | Tỉ lệ quan sát | Quan sát/Kỳ vọng | Hệ số góc | ECE |
 |---|---|---|---|---|---|
-| Thấp | < 5,6% | 73% | 10/741 | 1,3% | 20% |
-| Cần lưu ý | 5,6% - 8,8% | 14% | 11/140 | 7,9% | 22% |
-| Cao | ≥ 8,8% | 14% | 29/141 | 20,6% | 58% |
+| Kiểm định chéo 2019-2023 | 3,71% | 3,66% | 0,989 | 1,038 | 0,0012 |
+| Kiểm định ngoài 2025 | 3,86% | 3,93% | 1,020 | 1,016 | 0,0012 |
 
-## 7. Giải thích
+Mô hình học trên phân bố thật (không lấy mẫu lại, không trọng số lớp) nên xác suất không cần hiệu chuẩn thêm.
 
-- Phương pháp chính: TreeSHAP can thiệp trong không gian xác suất; tổng đóng góp cộng mức nền bằng đúng nguy cơ hiển thị.
-- Đối chứng: LIME và Anchor (tính theo yêu cầu trong ứng dụng).
-- Chi tiết: `reports/explanation_report.md`.
+## 5. Giới hạn cần biết
 
-## 8. Hạn chế và lưu ý đạo đức
-
-- **Ít ca dương tính.** Tập kiểm thử chỉ có 50 ca đột quỵ nên khoảng tin cậy rộng; khác biệt nhỏ giữa các mô hình không có ý nghĩa thống kê.
-- **AUC-PR thấp về tuyệt đối.** Mười đặc trưng nhân khẩu học và lối sống không đủ để dự đoán chính xác đột quỵ ở từng cá nhân; mô hình chủ yếu xếp hạng theo tuổi và bệnh nền.
-- **Biến gián tiếp.** `ever_married` và `work_type` chủ yếu mã hoá độ tuổi; ứng dụng gắn nhãn "biến gián tiếp" cho các yếu tố này thay vì trình bày như yếu tố y khoa.
-- **BMI thiếu không ngẫu nhiên.** Trong dữ liệu gốc, hồ sơ thiếu BMI có tỉ lệ đột quỵ cao hơn hẳn; mô hình cố ý không dùng tín hiệu này vì nó phản ánh cách thu thập dữ liệu.
-- **Tương quan, không phải nhân quả.** Mô phỏng "what-if" cho biết mô hình dự đoán gì cho một hồ sơ khác, không chứng minh thay đổi lối sống sẽ giảm nguy cơ đúng bấy nhiêu.
-- **Không rõ khả năng khái quát.** Chưa có kiểm định ngoài (external validation); nguy cơ tuyệt đối có thể sai lệch ở quần thể khác (ví dụ người Việt Nam). Chưa đánh giá công bằng giữa các nhóm.
-- **Phạm vi dữ liệu.** Tuổi trong dữ liệu chỉ đến 82; ứng dụng cảnh báo khi giá trị nhập nằm ngoài khoảng đã huấn luyện.
-
-Báo cáo theo tinh thần TRIPOD+AI (BMJ 2024) cho mô hình dự đoán lâm sàng dùng học máy.
+- Nhãn là *đã từng được chẩn đoán đột quỵ* (tự khai), không phải *sẽ đột quỵ trong N năm tới*: mô hình xếp hạng mức độ giống với người đã từng đột quỵ, dùng để ưu tiên khám tầm soát, không dùng để chẩn đoán.
+- Dữ liệu là người trưởng thành sống ở các vùng đô thị Hoa Kỳ. Dùng cho quần thể khác (ví dụ Việt Nam) cần kiểm định lại; nồng độ bụi mịn ở nhiều thành phố châu Á nằm ngoài khoảng mô hình đã thấy và ứng dụng sẽ cảnh báo.
+- Yếu tố môi trường đo ở cấp vùng đô thị (trung bình 3 năm trước khảo sát), không phải phơi nhiễm cá nhân.
+- Mô hình không dùng thu nhập, học vấn, chủng tộc, thuốc đang dùng hay các biến là *hậu quả* của đột quỵ (sức khỏe tự đánh giá, khó đi lại, tình trạng việc làm) - xem phân tích độ nhạy trong `reports/sensitivity_report.md`.

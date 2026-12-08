@@ -1,0 +1,58 @@
+{# Các ô nhập của một hồ sơ, dựng từ lược đồ (không viết cứng trường nào). Đây là macro dùng chung, không phải một trang.
+
+   profile_fields(field_groups, values, prefix, required)
+     field_groups  [(tên nhóm, [đặc trưng của lược đồ])]
+     values        {tên đặc trưng: giá trị đang có}; None hoặc thiếu thì ô để trống
+     prefix        tiền tố của thuộc tính name ("" ở trang Chấm một người, "neu_" ở phần thử thay đổi)
+     required      tên các ô bắt buộc; mọi ô khác đều được phép bỏ trống
+
+   environment_inputs(fields, values)
+     fields        [đặc trưng số đo môi trường]; values như trên. Dùng cho biểu mẫu khai chung của đợt khám. #}
+
+{% macro number_input(feature, current, prefix='', must=false) %}
+{% set field_id = 'f-' ~ prefix ~ feature.name %}
+<div class="field">
+  <label for="{{ field_id }}">{{ feature.label }}{% if feature.unit and feature.unit != 'tuổi' %} ({{ feature.unit }}){% endif %}{% if must %} <span class="field__must">(bắt buộc)</span>{% endif %}</label>
+  <input id="{{ field_id }}" name="{{ prefix }}{{ feature.name }}" type="text" inputmode="decimal" autocomplete="off" value="{{ current|input_value }}"{% if must %} required{% endif %} aria-describedby="{{ field_id }}-hint">
+  <span class="field__hint" id="{{ field_id }}-hint">Từ {{ '%g'|format(feature.minimum) }} đến {{ '%g'|format(feature.maximum) }}.{% if not must %} Không bắt buộc.{% endif %} {{ feature.help }}{% if feature.name in context_features %} Chỉ là thông tin bối cảnh: không được nêu là lý do hay việc cần làm.{% endif %}</span>
+</div>
+{% endmacro %}
+
+{% macro profile_fields(field_groups, values, prefix='', required=()) %}
+{% for group, features in field_groups %}
+<fieldset class="fieldset" data-group="{{ loop.index }}">
+  <legend>{{ group }}</legend>
+  <div class="form-row">
+    {% for feature in features %}
+    {% set current = values.get(feature.name) %}
+    {% set must = feature.name in required %}
+    {# Chưa có giá trị: ô có mức "Không rõ" thì chọn sẵn mức đó, để không ai bị ghi nhầm là "Không" hay "Có". #}
+    {% set chosen = current if current is not none and current|string != '' else feature.blank %}
+    {% if feature.kind == 'numeric' %}
+    {{ number_input(feature, current, prefix, must) }}
+    {% else %}
+    {% set field_id = 'f-' ~ prefix ~ feature.name %}
+    <div class="field">
+      <label for="{{ field_id }}">{{ feature.label }}{% if must %} <span class="field__must">(bắt buộc)</span>{% endif %}</label>
+      <select id="{{ field_id }}" name="{{ prefix }}{{ feature.name }}"{% if must %} required{% endif %}{% if feature.help %} aria-describedby="{{ field_id }}-hint"{% endif %}>
+        {% if must %}<option value="">Chọn</option>{% endif %}
+        {% for value, label in feature.options.items() %}
+        <option value="{{ value }}"{% if chosen is not none and chosen|string == value|string %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      {% if feature.help %}<span class="field__hint" id="{{ field_id }}-hint">{{ feature.help }}</span>{% endif %}
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+</fieldset>
+{% endfor %}
+{% endmacro %}
+
+{% macro environment_inputs(fields, values) %}
+<div class="form-row">
+  {% for feature in fields %}
+  {{ number_input(feature, values.get(feature.name), '', false) }}
+  {% endfor %}
+</div>
+{% endmacro %}

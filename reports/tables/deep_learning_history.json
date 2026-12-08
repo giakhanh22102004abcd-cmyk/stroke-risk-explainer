@@ -1,0 +1,126 @@
+{
+  "lightgbm_age_env_monotone": {
+    "model_file": "lightgbm_age_env_monotone.model.joblib"
+  },
+  "catboost": {
+    "model_file": "catboost.model.joblib"
+  },
+  "mlp": {
+    "device": "cuda",
+    "best_epoch": 5,
+    "history": [
+      {
+        "epoch": 1,
+        "valid_auc_pr": 0.13002933114984555
+      },
+      {
+        "epoch": 2,
+        "valid_auc_pr": 0.15256078554766428
+      },
+      {
+        "epoch": 3,
+        "valid_auc_pr": 0.15368059327884387
+      },
+      {
+        "epoch": 4,
+        "valid_auc_pr": 0.14924498578224132
+      },
+      {
+        "epoch": 5,
+        "valid_auc_pr": 0.15403734236295769
+      },
+      {
+        "epoch": 6,
+        "valid_auc_pr": 0.1531861834802153
+      },
+      {
+        "epoch": 7,
+        "valid_auc_pr": 0.15362714808137307
+      },
+      {
+        "epoch": 8,
+        "valid_auc_pr": 0.15055539734234666
+      },
+      {
+        "epoch": 9,
+        "valid_auc_pr": 0.1514711652993412
+      },
+      {
+        "epoch": 10,
+        "valid_auc_pr": 0.1515855217736563
+      }
+    ],
+    "model_file": "mlp.model.joblib"
+  },
+  "ft_transformer": {
+    "device": "cuda",
+    "best_epoch": 12,
+    "history": [
+      {
+        "epoch": 1,
+        "valid_auc_pr": 0.1457600775931846
+      },
+      {
+        "epoch": 2,
+        "valid_auc_pr": 0.1517927235939477
+      },
+      {
+        "epoch": 3,
+        "valid_auc_pr": 0.14970804242148128
+      },
+      {
+        "epoch": 4,
+        "valid_auc_pr": 0.15049767592207455
+      },
+      {
+        "epoch": 5,
+        "valid_auc_pr": 0.15112600214017546
+      },
+      {
+        "epoch": 6,
+        "valid_auc_pr": 0.15242838022496702
+      },
+      {
+        "epoch": 7,
+        "valid_auc_pr": 0.1530881045802017
+      },
+      {
+        "epoch": 8,
+        "valid_auc_pr": 0.1525201472160999
+      },
+      {
+        "epoch": 9,
+        "valid_auc_pr": 0.15274470603083953
+      },
+      {
+        "epoch": 10,
+        "valid_auc_pr": 0.15292925380924527
+      },
+      {
+        "epoch": 11,
+        "valid_auc_pr": 0.15320260060419386
+      },
+      {
+        "epoch": 12,
+        "valid_auc_pr": 0.15528589649867722
+      },
+      {
+        "epoch": 13,
+        "valid_auc_pr": 0.15429800081665873
+      },
+      {
+        "epoch": 14,
+        "valid_auc_pr": 0.15366726252288238
+      },
+      {
+        "epoch": 15,
+        "valid_auc_pr": 0.1543119445588631
+      },
+      {
+        "epoch": 16,
+        "valid_auc_pr": 0.1542871219694406
+      }
+    ],
+    "model_file": "ft_transformer.model.joblib"
+  }
+}

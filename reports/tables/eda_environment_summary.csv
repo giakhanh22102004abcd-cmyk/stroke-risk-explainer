@@ -1,0 +1,6 @@
+feature,label,unit,area_years,missing_area_years,min,p25,median,p75,max,reference_low,reference_high,above_reference_low_percent,above_reference_high_percent
+pm25,Bụi mịn PM2.5,µg/m³,327,38,2.67,6.91,7.72,8.41,11.38,5.0,9.0,97.9,13.5
+ozone,Ozone mặt đất,ppb,327,38,11.02,37.78,40.48,42.44,52.78,,,,
+no2,Khí NO2,ppb,231,134,0.64,5.87,8.06,10.4,18.93,5.3,10.6,79.7,22.5
+unhealthy_days,Ngày không khí xấu,% số ngày,338,27,0.0,0.37,1.0,2.81,52.64,,,,
+temperature,Nhiệt độ trung bình năm,°C,269,96,-3.12,10.55,12.79,17.07,27.41,,,,

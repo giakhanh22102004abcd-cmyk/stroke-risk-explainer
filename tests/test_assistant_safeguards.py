@@ -1,11 +1,15 @@
-"""Những hàng rào quanh trợ lý AI: khoá lấy từ đâu, mô phỏng được cảnh báo thế nào, giao diện khớp lịch sử.
+"""Những hàng rào quanh trợ lý AI: khoá lấy từ đâu, con số được diễn giải thế nào, mô phỏng được cảnh báo ra sao.
 
-Bổ sung cho ``test_live_sdk_contract.py`` (vòng lặp hội thoại trên SDK thật) và
-``test_agent_and_app.py`` (client giả lập). Không bài nào ở đây gọi mạng.
+Bổ sung cho ``test_live_sdk_contract.py`` (vòng lặp hội thoại trên SDK thật) và ``test_agent.py`` (client giả
+lập). Không bài nào ở đây gọi mạng.
+
+Các quy tắc nội dung của lược đồ 19 yếu tố được kiểm ở ba nơi chúng được ghi: lời dặn hệ thống
+(``agent.SYSTEM_PROMPT``), ngữ cảnh gửi kèm câu hỏi đầu tiên (``agent.build_context``) và kết quả công cụ.
 """
 
 from __future__ import annotations
 
+import json
 import os
 
 import anthropic
@@ -13,7 +17,7 @@ import pytest
 
 from stroke_advisor import agent, config, guidelines
 from stroke_advisor.agent import Notice, StrokeAdvisor, ToolEvent
-from stroke_advisor.formatting import pct, relative_to_average
+from stroke_advisor.formatting import in_100, pct, relative_to_average
 from stroke_advisor.prediction_engine import (
     CAUTION_AGAINST_GUIDELINE,
     CAUTION_NO_RESPONSE,
@@ -22,11 +26,15 @@ from stroke_advisor.prediction_engine import (
     CAUTION_UNREACHABLE,
     WhatIfResult,
 )
-from stroke_advisor.schema import SAMPLE_PROFILES, ProfileError, validate_changes
-from test_agent_and_app import FakeClient, _message
-from test_agent_and_app import _text as fake_text
-from test_agent_and_app import _tool_use as fake_tool_use
+from stroke_advisor.schema import FEATURE_NAMES, FEATURES, SAMPLE_PROFILES, ProfileError, validate_changes
+from test_agent import FakeClient, _message
+from test_agent import _text as fake_text
+from test_agent import _tool_use as fake_tool_use
 from test_live_sdk_contract import FakeServer, _events, _text, _texts, _tool_events, _tool_use
+
+LABEL = "đã từng được bác sĩ cho biết bị đột quỵ"      # điều mô hình ước tính xác suất của
+CAUTION_KINDS = (CAUTION_UNCHANGED, CAUTION_UNREACHABLE, CAUTION_OUT_OF_RANGE, CAUTION_AGAINST_GUIDELINE,
+                 CAUTION_NO_RESPONSE)
 
 # --- Tệp .env ----------------------------------------------------------------
 ENV_TEXT = """\
@@ -117,7 +125,11 @@ def test_setup_hint_is_actionable_on_windows():
     {"age": True},                              # True không phải là 1 tuổi
     {"age": 10 ** 400},                         # số nguyên quá lớn
     {"gender": ["Male"]},
-    {"work_type": {"value": "Private"}},
+    {"smoking_status": {"value": "smokes"}},
+    {"diabetes": 1},                            # đái tháo đường có ba mức ghi bằng chữ, không phải 0/1
+    {"pm25": "cao"},
+    {"pm25": 500},                              # ngoài giới hạn chấp nhận của lược đồ
+    {"work_type": "Private"},                   # yếu tố của lược đồ cũ
 ])
 def test_wrongly_typed_values_are_rejected_with_a_readable_error(changes):
     with pytest.raises(ProfileError):
@@ -125,7 +137,7 @@ def test_wrongly_typed_values_are_rejected_with_a_readable_error(changes):
 
 
 def test_whole_floats_are_accepted_for_yes_no_factors():
-    assert validate_changes({"hypertension": 1.0, "heart_disease": 0.0}) == {"hypertension": 1, "heart_disease": 0}
+    assert validate_changes({"hypertension": 1.0, "heart_attack": 0.0}) == {"hypertension": 1, "heart_attack": 0}
     with pytest.raises(ProfileError):
         validate_changes({"hypertension": 0.5})
 
@@ -139,16 +151,24 @@ def test_expected_change_describes_transitions_not_values():
     assert expected("age", 60, 70) == "increase" and expected("age", 60, 60) is None
     assert expected("hypertension", 1, 0) == "decrease"
     assert expected("bmi", 32, 27) == "decrease" and expected("bmi", 22, 17) is None
-    assert expected("avg_glucose_level", 160, 110) == "decrease" and expected("avg_glucose_level", 80, 90) is None
+    assert expected("diabetes", "prediabetes", "yes") == "increase"
+    assert expected("physical_activity", "no", "yes") == "decrease"
+    assert expected("physical_activity", "Unknown", "yes") is None
+    assert expected("pm25", 10.5, 6.0) == "decrease" and expected("no2", 5.0, 15.0) == "increase"
+    assert expected("pm25", None, 6.0) is None                      # chưa có số đo thì không có bước chuyển
     assert expected("gender", "Male", "Female") is None
+    for name in guidelines.PROXY_FEATURES:                         # biến bối cảnh: y văn không có kỳ vọng
+        assert expected(name, 10.0, 25.0) is None and expected(name, 25.0, 10.0) is None
 
 
 def test_change_check_compares_the_model_with_the_guideline():
     check = guidelines.change_check
     assert check("smoking_status", "smokes", "formerly smoked", +0.003) == guidelines.INCONSISTENT
     assert check("smoking_status", "smokes", "formerly smoked", -0.010) == guidelines.CONSISTENT
-    assert check("age", 76, 86, 0.0) == guidelines.NEGLIGIBLE_EFFECT
+    assert check("age", 80, 90, 0.0) == guidelines.NEGLIGIBLE_EFFECT   # mọi tuổi từ 80 được gộp thành một mức
+    assert check("pm25", 7.5, 10.5, -0.004) == guidelines.INCONSISTENT
     assert check("gender", "Male", "Female", 0.02) is None
+    assert check("ozone", 30.0, 45.0, 0.02) is None                    # biến bối cảnh không được đối chiếu
 
 
 def _kinds(result: WhatIfResult) -> set[str]:
@@ -166,18 +186,25 @@ def test_what_if_reports_the_effect_of_each_factor_alone(engine, profile):
 
 
 def test_what_if_flags_values_outside_the_training_data(engine, profile):
-    result = engine.what_if(profile, {"age": 95})
+    """Mô hình học từ các vùng đô thị Hoa Kỳ: PM2.5 của nhiều thành phố châu Á nằm ngoài khoảng đã học."""
+    result = engine.what_if(profile, {"pm25": 35})
     (caution,) = [item for item in result.cautions if item.kind == CAUTION_OUT_OF_RANGE]
-    assert caution.feature == "age" and "95 tuổi" in caution.text and "0–82 tuổi" in caution.text
+    assert caution.feature == "pm25" and "35,0 µg/m³" in caution.text and "4,6–11,1 µg/m³" in caution.text
+    assert "vùng đô thị Hoa Kỳ" in caution.text
     assert caution.text in result.to_dict()["cautions"]
-    assert CAUTION_OUT_OF_RANGE not in _kinds(engine.what_if(profile, {"age": 70}))
+    assert CAUTION_OUT_OF_RANGE not in _kinds(engine.what_if(profile, {"pm25": 9}))
+    # Tuổi được chặn ở 80 chứ không nằm ngoài khoảng: không báo "ngoài dữ liệu" cho người 95 tuổi.
+    assert CAUTION_OUT_OF_RANGE not in _kinds(engine.what_if(profile, {"age": 95}))
 
 
 def test_what_if_flags_scenarios_that_cannot_happen(engine, profile):
     assert CAUTION_UNREACHABLE in _kinds(engine.what_if(profile, {"smoking_status": "never smoked"}))
     assert CAUTION_UNREACHABLE in _kinds(engine.what_if(profile, {"hypertension": 0}))
     assert CAUTION_UNREACHABLE in _kinds(engine.what_if(profile, {"age": 40}))
+    assert CAUTION_UNREACHABLE in _kinds(engine.what_if({**profile, "diabetes": "yes"}, {"diabetes": "no"}))
     assert CAUTION_UNREACHABLE not in _kinds(engine.what_if(profile, {"smoking_status": "formerly smoked"}))
+    assert CAUTION_UNREACHABLE not in _kinds(engine.what_if(profile, {"diabetes": "no"}))   # tiền đái tháo đường
+    assert CAUTION_UNREACHABLE not in _kinds(engine.what_if(profile, {"pm25": 5.0}))
 
 
 def _result_with_effect(engine, profile, changes: dict, effect: float) -> WhatIfResult:
@@ -202,16 +229,123 @@ def test_a_result_that_contradicts_the_guideline_says_so(engine, profile):
 
 def test_tool_result_and_caption_carry_the_cautions(engine, profile):
     advisor = StrokeAdvisor(engine, profile, client=FakeClient(
-        _message(fake_tool_use({"age": 95}), stop_reason="tool_use"), _message(fake_text("Xong."))))
-    (event,) = _tool_events(advisor.ask("Nếu tôi 95 tuổi?"))
+        _message(fake_tool_use({"pm25": 35}), stop_reason="tool_use"), _message(fake_text("Xong."))))
+    (event,) = _tool_events(advisor.ask("Nếu nơi tôi sống có PM2.5 là 35?"))
     assert event.result["cautions"] and "Lưu ý:" in event.summary()
-    assert event.result["risk_after_text"] == pct(engine.what_if(profile, {"age": 95}).scenario.probability)
+    assert event.result["risk_after_text"] == pct(engine.what_if(profile, {"pm25": 35}).scenario.probability)
     assert event.result["risk_after_text"] in event.summary()
     sent_back = advisor.client.calls[1]["messages"][-1]["content"][0]["content"]
-    assert "nằm ngoài khoảng dữ liệu" in sent_back
+    assert "nằm ngoài khoảng dữ liệu" in sent_back and "out_of_range:pm25" in sent_back
+
+
+def test_tool_result_names_the_kind_of_every_caution(engine, profile):
+    """Chẩn đoán không thể gỡ bỏ (unreachable) và giá trị ngoài khoảng đã học (out_of_range) đều phải đến LLM."""
+    advisor = StrokeAdvisor(engine, profile, client=FakeClient(
+        _message(fake_tool_use({"hypertension": 0}, "toolu_1"), fake_tool_use({"pm25": 35}, "toolu_2"),
+                 fake_tool_use({"bmi": 27}, "toolu_3"), stop_reason="tool_use"),
+        _message(fake_text("Xong."))))
+    undone, polluted, lighter = _tool_events(advisor.ask("So sánh ba kịch bản"))
+
+    for event in (undone, polluted, lighter):                      # mỗi lời lưu ý có đúng một loại, cùng thứ tự
+        assert len(event.result["caution_kinds"]) == len(event.result["cautions"])
+        assert all(kind.split(":")[0] in CAUTION_KINDS and kind.split(":")[1] in FEATURES
+                   for kind in event.result["caution_kinds"])
+        assert "cautions phải được nói lại với người dùng" in event.result["note"]
+    position = undone.result["caution_kinds"].index("unreachable:hypertension")
+    assert "chưa từng được chẩn đoán tăng huyết áp" in undone.result["cautions"][position]
+    position = polluted.result["caution_kinds"].index("out_of_range:pm25")
+    assert "4,6–11,1 µg/m³" in polluted.result["cautions"][position]
+    assert not any(kind.startswith(("unreachable", "out_of_range")) for kind in lighter.result["caution_kinds"])
+
+    sent_back = [block["content"] for block in advisor.client.calls[1]["messages"][-1]["content"]]
+    assert "unreachable:hypertension" in sent_back[0] and "out_of_range:pm25" in sent_back[1]
+    assert json.loads(sent_back[1])["cautions"] == polluted.result["cautions"]
+
+
+def test_environment_scenarios_carry_the_exposure_note(engine, profile):
+    """Số đo môi trường là của nơi sống: kịch bản không phải hiệu quả của khẩu trang hay lời khuyên dọn nhà."""
+    cleaner = agent._tool_payload(engine.what_if(profile, {"pm25": 5.5, "no2": 5.0}))
+    note = cleaner["environment_note"]
+    assert "một người giống hệt sống ở nơi có số đo khác" in note and "giảm phơi nhiễm" in note
+    assert "không phải lời khuyên chuyển nơi ở" in note and "khẩu trang" in note
+    assert "biến bối cảnh" not in note
+
+    climate = agent._tool_payload(engine.what_if(profile, {"ozone": 30, "temperature": 20, "pm25": 6}))
+    assert "Ozone mặt đất, Nhiệt độ trung bình năm là biến bối cảnh" in climate["environment_note"]
+    assert "không nêu thành nguyên nhân và không khuyên thay đổi" in climate["environment_note"]
+
+    assert "environment_note" not in agent._tool_payload(engine.what_if(profile, {"bmi": 24}))
+
+
+# --- Lời dặn hệ thống ------------------------------------------------------------
+def test_system_prompt_says_what_the_number_is_and_is_not():
+    prompt = agent.SYSTEM_PROMPT
+    assert "đã từng được bác sĩ cho biết mình bị đột quỵ" in prompt
+    assert "khảo sát cắt ngang ở người trưởng thành tại các vùng đô thị Hoa Kỳ" in prompt
+    assert "không phải xác suất người này sẽ bị đột quỵ" in prompt
+    assert "điểm sàng lọc để xếp ưu tiên mời khám: không phải chẩn đoán, không phải dự báo" in prompt
+    assert "nguy cơ 10 năm" in prompt and "trong X năm tới" in prompt   # trợ lý không bịa khung thời gian
+    assert "chưa được kiểm định trên dữ liệu người Việt Nam" in prompt
+    assert "dự án học thuật" not in prompt
+
+
+def test_system_prompt_says_how_to_read_the_profile():
+    prompt = agent.SYSTEM_PROMPT
+    assert "chẩn đoán của bác sĩ do chính người đó khai lại" in prompt
+    assert '"Không rõ"' in prompt and 'đừng coi đó là "Không"' in prompt
+    for gone in ("đường huyết", "hôn nhân", "nơi cư trú", "Biến gián tiếp", "82 tuổi"):   # lược đồ cũ
+        assert gone not in prompt
+
+
+def test_system_prompt_separates_air_pollution_from_context_variables():
+    prompt = agent.SYSTEM_PROMPT
+    assert "Bụi mịn PM2.5, khí NO2 và tỉ lệ ngày không khí xấu được khuyến cáo y khoa coi là yếu tố nguy cơ" in prompt
+    assert "giảm phơi nhiễm" in prompt and "AQI" in prompt and "khẩu trang" in prompt and "lọc không khí" in prompt
+    assert "Đừng khuyên chuyển nơi ở" in prompt
+    assert "trừ khi bạn vừa có kết quả simulate_risk cho đúng kịch bản đó" in prompt
+    context_label = guidelines.STATUS_LABELS[guidelines.PROXY]      # đúng nhãn được gửi trong ngữ cảnh
+    assert f'Ozone mặt đất và nhiệt độ trung bình năm được đánh dấu "{context_label}"' in prompt
+    assert "Đừng nêu chúng là lý do" in prompt and "đừng khuyên làm gì với chúng" in prompt
+    assert guidelines.PROXY_FEATURES == {"ozone", "temperature"}
+
+
+def test_system_prompt_says_what_to_do_with_every_kind_of_caution():
+    prompt = agent.SYSTEM_PROMPT
+    for kind in CAUTION_KINDS:
+        assert f"+ {kind}:" in prompt
+    assert "Mỗi lưu ý đều phải được nói lại với người dùng" in prompt
+    assert "chẩn đoán đã có không mất đi" in prompt                 # unreachable
+    assert "PM2.5 trên khoảng 11 µg/m³" in prompt                   # out_of_range
+    assert FEATURES["pm25"].train_max == pytest.approx(11.1)        # con số trong lời dặn khớp lược đồ
+    for key in ("doi_chieu_khuyen_cao", "co_the_tac_dong", "cautions", "caution_kinds",
+                "yeu_to_ngoai_khoang_du_lieu_huan_luyen"):
+        assert key in prompt                                        # lời dặn dùng đúng tên trường được gửi đi
+
+
+def test_system_prompt_keeps_the_medical_boundaries():
+    prompt = agent.SYSTEM_PROMPT
+    assert "Bạn không tự ước lượng nguy cơ" in prompt
+    assert "không chẩn đoán, không kê thuốc, không gợi ý liều lượng, không bảo người dùng ngừng điều trị" in prompt
+    assert "gọi cấp cứu 115 ngay" in prompt and "thời điểm khởi phát" in prompt
+    assert 'Viết "bỏ thuốc lá" thay vì "bỏ thuốc"' in prompt
 
 
 # --- Ngữ cảnh gửi cho mô hình ----------------------------------------------------
+def _context_data(context: str) -> dict:
+    """Phần JSON bên trong khối <du_lieu_ho_so> (phải đọc được bằng trình phân tích JSON chặt)."""
+    assert context.startswith("<du_lieu_ho_so>\n") and context.endswith("\n</du_lieu_ho_so>")
+
+    def reject(constant: str):
+        raise AssertionError(f"Ngữ cảnh chứa hằng số không hợp lệ trong JSON: {constant}")
+
+    return json.loads(context.removeprefix("<du_lieu_ho_so>\n").removesuffix("\n</du_lieu_ho_so>"),
+                      parse_constant=reject)
+
+
+def _contributions(data: dict) -> dict[str, dict]:
+    return {item["yeu_to"]: item for item in data["giai_thich"]["dong_gop"]}
+
+
 def test_context_uses_the_same_numbers_as_the_screen(engine):
     for sample in SAMPLE_PROFILES.values():
         assessment, explanation = engine.assess(sample), engine.explain(sample)
@@ -220,16 +354,87 @@ def test_context_uses_the_same_numbers_as_the_screen(engine):
         assert relative_to_average(assessment.ratio_to_average) in context
         assert f'"nguong_sang_loc": "{pct(engine.thresholds["screening"])}"' in context
         assert f'"muc_nen": "{pct(explanation.base_value)}"' in context
-        assert "0–82 tuổi" in context                              # giới hạn của dữ liệu huấn luyện
+        assert "4,6–11,1 µg/m³" in context                         # giới hạn của dữ liệu huấn luyện
+        assert "18–100 tuổi (mô hình coi mọi giá trị từ 80 tuổi trở lên như nhau)" in context
+        data = _context_data(context)
+        assert len(data["ho_so"]) == len(data["ho_so_gia_tri_goc_cho_cong_cu"]) == len(FEATURE_NAMES) == 19
+        assert len(data["giai_thich"]["dong_gop"]) == 19 and len(data["khuyen_cao_y_khoa"]) == 19
+
+
+def test_context_says_what_the_number_means_and_where_the_model_comes_from(engine, profile):
+    assessment = engine.assess(profile)
+    data = _context_data(agent.build_context(engine, profile, assessment, engine.explain(profile)))
+    result, model = data["ket_qua"], data["mo_hinh"]
+    assert LABEL in result["y_nghia_con_so"] and "khảo sát cắt ngang" in result["y_nghia_con_so"]
+    assert "không phải chẩn đoán, không phải dự báo" in result["y_nghia_con_so"]
+    assert result["dien_dat_tan_suat"] == f"{in_100(assessment.probability)} có hồ sơ tương tự {LABEL}"
+    assert "CDC BRFSS" in model["du_lieu"] and "EPA" in model["du_lieu"] and "Hoa Kỳ" in model["du_lieu"]
+    years = ", ".join(str(year) for year in config.DEV_YEARS)
+    assert f"các năm {years}" in model["du_lieu"] and f"năm {config.TEST_YEAR}" in model["du_lieu"]
+    assert f"{pct(engine.metadata['prevalence'])} {LABEL}" in model["du_lieu"]
+    assert "chưa kiểm định trên dữ liệu người Việt Nam" in model["han_che"]
+    assert "không chứng minh nhân quả" in model["han_che"] and "không phải phơi nhiễm cá nhân" in model["han_che"]
+    assert "Kaggle" not in json.dumps(data, ensure_ascii=False)
 
 
 def test_context_says_what_the_user_can_act_on(engine, profile):
     advisor = StrokeAdvisor(engine, profile, client=FakeClient())
-    assert "Chẩn đoán đã có không mất đi, nhưng kiểm soát được bằng điều trị" in advisor._context
-    assert "Biến gián tiếp: không phải điều để khuyên thay đổi." in advisor._context
+    data = _context_data(advisor._context)
+    act = {label: item["co_the_tac_dong"] for label, item in _contributions(data).items()}
+    assert act["Tăng huyết áp"].startswith("Chẩn đoán đã có không mất đi, nhưng kiểm soát được bằng điều trị.")
+    assert act["Mỡ máu cao"].startswith("Chẩn đoán đã có không mất đi")
+    assert act["Từng nhồi máu cơ tim"].startswith("Chưa từng được chẩn đoán")   # không có thì không gọi là "đã có"
+    assert "còn đảo ngược được" in act["Đái tháo đường"]                        # hồ sơ: tiền đái tháo đường
+    assert act["Hút thuốc"].startswith("Thay đổi được bằng lối sống hoặc điều trị.")
+    assert "Bỏ thuốc lá" in act["Hút thuốc"]
+    assert act["Tuổi"] == act["Giới tính"] == "Không thay đổi được."
     assert '"modifiable"' not in advisor._context
-    for key in ("doi_chieu_khuyen_cao", "co_the_tac_dong", "cautions"):
-        assert key in agent.SYSTEM_PROMPT                          # lời dặn dùng đúng tên trường được gửi đi
+
+
+def test_context_treats_environment_as_exposure_and_marks_context_variables(engine, profile):
+    data = _context_data(StrokeAdvisor(engine, profile, client=FakeClient())._context)
+    items = _contributions(data)
+    for label in ("Bụi mịn PM2.5", "Khí NO2", "Ngày không khí xấu"):
+        advice = items[label]["co_the_tac_dong"]
+        assert items[label]["nhom"] == "Môi trường sống"
+        assert "giảm phơi nhiễm, không phải chuyển nơi ở" in advice and "khẩu trang" in advice and "AQI" in advice
+    shown = data["giai_thich"]["ly_do_neu_tren_man_hinh"]
+    for name in guidelines.PROXY_FEATURES:
+        label = FEATURES[name].label
+        assert items[label]["co_the_tac_dong"].startswith("Biến bối cảnh")
+        assert "không phải nguyên nhân, không phải điều để khuyên thay đổi" in items[label]["co_the_tac_dong"]
+        assert "khẩu trang" not in items[label]["co_the_tac_dong"]
+        assert items[label]["doi_chieu_khuyen_cao"] in ("Biến bối cảnh", "Ảnh hưởng không đáng kể")
+        assert label not in shown["lam_tang"] + shown["lam_giam"]   # không bao giờ là "lý do" trên màn hình
+    assert "số đo của khu vực nơi người này sống" in data["ghi_chu_ho_so"]
+
+
+def test_context_marks_missing_answers_as_unknown_not_as_no(engine, profile):
+    sparse = {**profile, "bmi": None, "pm25": float("nan"), "smoking_status": "Unknown",
+              "high_cholesterol": "Unknown", "physical_activity": "Unknown"}
+    context = agent.build_context(engine, sparse, engine.assess(sparse), engine.explain(sparse))
+    data = _context_data(context)                                  # số đo bỏ trống không thành NaN trong JSON
+    blanks = ("Chỉ số khối cơ thể (BMI)", "Bụi mịn PM2.5", "Hút thuốc", "Mỡ máu cao", "Vận động thể lực")
+    assert all(data["ho_so"][label] == "Không rõ" for label in blanks)
+    raw = data["ho_so_gia_tri_goc_cho_cong_cu"]
+    assert raw["bmi"] is None and raw["pm25"] is None and raw["smoking_status"] == "Unknown"
+    items = _contributions(data)
+    for label in blanks:
+        assert items[label]["gia_tri"] == "Không rõ"
+        assert items[label]["co_the_tac_dong"].startswith(("Chưa có thông tin", "Chưa có số đo"))
+    assert "'Không rõ' = chưa có thông tin, không phải 'Không'" in data["ghi_chu_ho_so"]
+    assert "chẩn đoán của bác sĩ do chính người này khai lại" in data["ghi_chu_ho_so"]
+
+
+def test_context_lists_profile_values_outside_the_training_data(engine, profile):
+    def out_of_range(sample: dict) -> list[str]:
+        context = agent.build_context(engine, sample, engine.assess(sample), engine.explain(sample))
+        return _context_data(context)["ket_qua"]["yeu_to_ngoai_khoang_du_lieu_huan_luyen"]
+
+    assert out_of_range(profile) == []
+    (entry,) = out_of_range({**profile, "pm25": 35.0})             # mức thường gặp ở nhiều thành phố châu Á
+    assert entry.startswith("Bụi mịn PM2.5: 35,0 µg/m³ nằm ngoài khoảng mô hình đã học (4,6–11,1 µg/m³)")
+    assert "kém tin cậy" in entry
 
 
 # --- Vòng lặp hội thoại ----------------------------------------------------------
@@ -307,103 +512,3 @@ def test_the_fallback_switch_follows_the_setting(engine, profile, server):
         list(advisor.ask("Hai?"))
     assert len(server.requests) == 3 and advisor.fallbacks is True
     assert len(advisor.messages) == 2                              # chỉ còn lượt một
-
-
-# --- Ứng dụng: bước 5 với trợ lý đang bật ------------------------------------------
-def _open_app(monkeypatch, sample_index: int):
-    """Mở ứng dụng với trợ lý đang bật (client giả lập) và nạp một hồ sơ mẫu."""
-    if not config.ENGINE_PATH.exists():
-        pytest.skip("Chưa có mô hình: chạy stroke-advisor pipeline trước.")
-    from streamlit.testing.v1 import AppTest
-
-    client = FakeClient()
-    monkeypatch.setattr(agent, "has_credentials", lambda: True)
-    monkeypatch.setattr(agent, "credentials", lambda: agent.Credentials(agent.SOURCE_DOTENV, "api.anthropic.com"))
-    monkeypatch.setattr(agent, "new_client", lambda: client)
-    app = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=120).run()
-    sample = [button for button in app.button if (button.key or "").startswith("sample_main_")][sample_index]
-    return sample.click().run(), client
-
-
-@pytest.fixture
-def chat_app(monkeypatch):
-    return _open_app(monkeypatch, 1)                               # nam 58 tuổi, đang hút thuốc
-
-
-def _suggestions(app) -> list:
-    return [button for button in app.button if (button.key or "").startswith("suggest_")]
-
-
-def _chat(app) -> list[tuple[str, str]]:
-    """(vai, toàn bộ chữ trong bong bóng) của từng tin nhắn đang hiển thị."""
-    bubbles = []
-    for message in app.chat_message:
-        parts = [item.value for item in message.markdown] + [item.value for item in message.caption]
-        parts += [item.value for item in message.error]
-        bubbles.append((message.name, " ".join(parts)))
-    return bubbles
-
-
-def test_chat_step_shows_where_questions_go_before_anything_is_sent(chat_app):
-    app, client = chat_app
-    captions = " ".join(item.value for item in app.caption)
-    assert ".env" in captions and "api.anthropic.com" in captions and config.LLM_MODEL in captions
-    assert len(_suggestions(app)) == 3 and client.calls == []      # chưa hỏi thì chưa gửi gì
-
-
-def test_a_suggested_question_is_asked_once_and_the_buttons_give_way(chat_app):
-    app, client = chat_app
-    client._responses += [
-        _message(fake_text("Để tôi mô phỏng."), fake_tool_use({"smoking_status": "formerly smoked"}),
-                 stop_reason="tool_use"),
-        _message(fake_text("Mô hình ước tính như sau.")),
-    ]
-    app = _suggestions(app)[1].click().run()
-    assert not app.exception and len(client.calls) == 2
-    assert _suggestions(app) == []                                 # không còn nút để bấm nhầm lần hai
-    roles = [role for role, _ in _chat(app)]
-    assert roles == ["user", "assistant"]
-    answer = _chat(app)[1][1]
-    assert "Để tôi mô phỏng." in answer and "Mô phỏng: Hút thuốc → Đã bỏ thuốc" in answer
-    assert "Mô hình ước tính như sau." in answer
-    assert any((button.key or "").startswith("reset_") for button in app.button)
-
-
-def test_a_failed_turn_is_shown_as_not_recorded_and_the_next_one_works(chat_app):
-    app, client = chat_app
-    client._responses += [
-        _message(fake_tool_use({"bmi": 24}), stop_reason="tool_use"),
-        RuntimeError("mất mạng"),
-        _message(fake_text("Lần này trả lời được.")),
-    ]
-    app = app.chat_input[0].set_value("Giảm BMI thì sao?").run()
-    assert not app.exception
-    failed = _chat(app)[1][1]
-    assert "chưa được trợ lý ghi nhận" in failed and "Mô phỏng:" not in failed   # không giữ dòng mô phỏng của lượt hỏng
-    assert app.session_state["advisor"].messages == []
-
-    app = app.chat_input[0].set_value("Giảm BMI thì sao?").run()
-    assert _chat(app)[-1] == ("assistant", "Lần này trả lời được.")
-    assert len(client.calls[-1]["messages"]) == 1                  # lượt hỏng không nằm trong lịch sử gửi đi
-
-
-def test_new_conversation_button_starts_over_with_the_same_profile(chat_app):
-    app, client = chat_app
-    client._responses += [_message(fake_text("Một.")), _message(fake_text("Hai."))]
-    app = app.chat_input[0].set_value("Câu một").run()
-    first_advisor = app.session_state["advisor"]
-    app = next(button for button in app.button if (button.key or "").startswith("reset_")).click().run()
-    assert _chat(app) == [] and len(_suggestions(app)) == 3
-    assert app.session_state["advisor"] is not first_advisor
-    app = app.chat_input[0].set_value("Câu hai").run()
-    assert "<du_lieu_ho_so>" in client.calls[-1]["messages"][0]["content"][0]["text"]
-
-
-def test_step_four_warns_when_a_scenario_leaves_the_training_data(monkeypatch):
-    app, _ = _open_app(monkeypatch, 2)                             # hồ sơ mẫu lớn tuổi nhất
-    assert app.session_state["profile"]["age"] + 20 > 82
-    assert not any("nằm ngoài khoảng dữ liệu" in item.value for item in app.warning)
-    years = next(slider for slider in app.slider if slider.key.startswith("wi_years"))
-    app = years.set_value(20).run()
-    assert not app.exception
-    assert any("nằm ngoài khoảng dữ liệu" in item.value for item in app.warning)

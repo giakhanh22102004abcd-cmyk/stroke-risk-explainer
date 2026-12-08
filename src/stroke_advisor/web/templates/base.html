@@ -6,7 +6,7 @@
 <title>{% block title %}Stroke Risk Explainer{% endblock %} · Stroke Risk Explainer</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/static/site/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#063c44">
 {% if settings.webfonts %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,9 +24,12 @@
     {% if user and not user['must_change_password'] %}
     {% set here = request.url.path %}
     <nav class="mainnav" aria-label="Chính">
-      <a href="/tong-quan" {% if here == '/tong-quan' or here.startswith('/dot-kham/') and here != '/dot-kham/moi' or here.startswith('/nguoi/') %}aria-current="page"{% endif %}>Đợt khám</a>
-      <a href="/dot-kham/moi" {% if here == '/dot-kham/moi' %}aria-current="page"{% endif %}>Tải danh sách mới</a>
-      <a href="/cham-nhanh" {% if here == '/cham-nhanh' %}aria-current="page"{% endif %}>Chấm một người</a>
+      {% set in_exam = here == '/kham' or here.startswith('/kham/') or here.endswith('/kham') %}
+      <a href="/tong-quan" {% if not in_exam and (here == '/tong-quan' or here.startswith('/dot-kham/') and here != '/dot-kham/moi' or here.startswith('/nguoi/')) %}aria-current="page"{% endif %}>Đợt khám</a>
+      <a href="/kham" {% if in_exam %}aria-current="page"{% endif %}>Phòng khám</a>
+      <a href="/dot-kham/moi" {% if here == '/dot-kham/moi' %}aria-current="page"{% endif %}>Tải danh sách</a>
+      <a href="/cham-nhanh" {% if here == '/cham-nhanh' %}aria-current="page"{% endif %}>Phân tích hồ sơ</a>
+      <a href="/tieu-chi" {% if here == '/tieu-chi' %}aria-current="page"{% endif %}>Tiêu chí</a>
       {% if user['role'] == 'admin' %}
       <a href="/quan-tri/nguoi-dung" {% if here == '/quan-tri/nguoi-dung' %}aria-current="page"{% endif %}>Người dùng</a>
       <a href="/quan-tri/nhat-ky" {% if here == '/quan-tri/nhat-ky' %}aria-current="page"{% endif %}>Nhật ký</a>
@@ -45,7 +48,7 @@
   {% if notice %}<p class="notice{% if request.query_params.get('tb') != 'doi-mat-khau' %} notice--ok{% else %} notice--warn{% endif %}" role="status">{{ notice }}</p>{% endif %}
   {% block content %}{% endblock %}
 </main>
-<footer class="foot">Stroke Risk Explainer {{ version }} · Công cụ hỗ trợ sàng lọc để xếp thứ tự mời khám, không thay chẩn đoán của bác sĩ. <a href="/#nguon">Nguồn và giới hạn</a></footer>
+<footer class="foot">Stroke Risk Explainer {{ version }} · Công cụ hỗ trợ sàng lọc để xếp thứ tự mời khám, không thay chẩn đoán của bác sĩ. {% if user and not user['must_change_password'] %}<a href="/tieu-chi">Tiêu chí và bằng chứng</a>{% else %}<a href="/#nguon">Nguồn và giới hạn</a>{% endif %}</footer>
 {% endblock %}
 </body>
 </html>

@@ -1,0 +1,133 @@
+{# Biểu đồ của trang phân tích một hồ sơ. Toạ độ tính sẵn trong ``web/charts.py``; ở đây chỉ đặt vào.
+   Mỗi hình có một câu tóm tắt bằng chữ ngay bên dưới (hoặc trong figcaption), nói đúng điều hình vẽ nói.
+
+   waterfall(w)            con số này từ đâu ra: mức nền, từng yếu tố, con số cuối
+   domain_chips(rows)      tổng đóng góp theo nhóm thông tin
+   peer_strip(p)           khoảng của người cùng giới, cùng lứa tuổi, vẽ trên cùng thang với thước ngưỡng
+   age_curve(c)            cùng hồ sơ ở các tuổi khác
+   scenario_table(s)       nếu hồ sơ khác đi ở một yếu tố lối sống
+   gap_table(g)            hồ sơ còn thiếu gì, và từng mục thiếu có đổi được nhóm hay không #}
+
+{% macro domain_chips(rows) %}
+<ul class="domains" aria-label="Tổng đóng góp theo nhóm thông tin, tính bằng điểm phần trăm">
+  {% for row in rows %}
+  <li class="is-{{ row['direction'] }}"><span>{{ row['title'] }}</span><b>{{ row['pp_text'] }}</b></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro waterfall(w) %}
+<figure class="wf" style="--s: {{ w['screening_at'] }}%;{% if w['high_at'] is not none %} --h: {{ w['high_at'] }}%;{% endif %}">
+  <div class="wf__row wf__row--end">
+    <span class="wf__label">Mức nền <small>trung bình của nhóm tham chiếu</small></span>
+    <span class="wf__track"><i class="wf__mark" style="left: {{ w['base']['at'] }}%"></i></span>
+    <span class="wf__num">{{ w['base']['text'] }}</span>
+  </div>
+  {% for row in w['rows'] %}
+  <div class="wf__row{% if row['context'] or row['rest'] %} is-quiet{% endif %}">
+    <span class="wf__label">{{ row['label'] }}{% if row['value_text'] or row['context'] or row['against'] %} <small>{{ row['value_text'] }}{% if row['context'] %} · bối cảnh{% endif %}{% if row['against'] %} · ngược khuyến cáo{% endif %}</small>{% endif %}</span>
+    <span class="wf__track"><i class="wf__bar wf__bar--{{ row['direction'] }}" style="left: {{ row['left'] }}%; width: {{ row['width'] }}%"></i></span>
+    <span class="wf__num dir-{{ row['direction'] }}">{{ row['pp_text'] }}</span>
+  </div>
+  {% endfor %}
+  <div class="wf__row wf__row--end wf__row--final">
+    <span class="wf__label">Con số của hồ sơ này</span>
+    <span class="wf__track"><i class="wf__mark wf__mark--{{ w['final']['band'] }}" style="left: {{ w['final']['at'] }}%"></i></span>
+    <span class="wf__num">{{ w['final']['text'] }}</span>
+  </div>
+  <div class="wf__row wf__axis" aria-hidden="true">
+    <span></span>
+    <span class="wf__track"><b style="left: {{ w['screening_at'] }}%">{{ w['screening_text'] }}</b>{% if w['high_at'] is not none %}<b style="left: {{ w['high_at'] }}%">{{ w['high_text'] }}</b>{% endif %}</span>
+    <span></span>
+  </div>
+  <figcaption class="small muted">{{ w['summary'] }} Thanh sang phải là cộng vào, sang trái là trừ đi, đơn vị điểm phần trăm; hai vạch dọc là ngưỡng sàng lọc{% if w['high_at'] is not none %} và ngưỡng nhóm Cao{% endif %}.{% if w['has_context'] %} "Bối cảnh" là số đo của nơi sống, có tham gia phép tính nhưng không được nêu là lý do.{% endif %}{% if w['has_against'] %} "Ngược khuyến cáo" là hướng tác động riêng của dữ liệu khảo sát, không phải kết luận y khoa.{% endif %}</figcaption>
+</figure>
+{% endmacro %}
+
+{% macro peer_strip(p) %}
+<div class="peer">
+  <div class="peer__track" role="img" aria-label="{{ p['summary'] }}">
+    <span class="peer__whisker" style="left: {{ p['whisker_left'] }}%; width: {{ p['whisker_width'] }}%"></span>
+    <span class="peer__box" style="left: {{ p['box_left'] }}%; width: {{ p['box_width'] }}%"></span>
+    <span class="peer__median" style="left: {{ p['p50']['at'] }}%"></span>
+  </div>
+  <p class="small muted"><strong>Cùng giới, cùng lứa tuổi ({{ p['label'] }}):</strong> {{ p['summary'] }} Dải đậm là nửa giữa của nhóm, vạch là trung vị, dải nhạt chứa 80% nhóm; vẽ trên cùng thang với thước ngưỡng phía trên.</p>
+</div>
+{% endmacro %}
+
+{% macro age_curve(c) %}
+<figure class="curve">
+  <div class="curve__y" aria-hidden="true">{% for tick in c['y_ticks'] %}<span style="top: {{ tick['at'] }}%">{{ tick['text'] }}</span>{% endfor %}</div>
+  <div class="curve__plot">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <rect class="curve__zone curve__zone--high" x="0" y="0" width="100" height="{{ c['y_high'] }}"/>
+      <rect class="curve__zone curve__zone--moderate" x="0" y="{{ c['y_high'] }}" width="100" height="{{ c['y_screening'] - c['y_high'] }}"/>
+      <rect class="curve__zone curve__zone--low" x="0" y="{{ c['y_screening'] }}" width="100" height="{{ 100 - c['y_screening'] }}"/>
+      <line class="curve__limit" x1="0" x2="100" y1="{{ c['y_screening'] }}" y2="{{ c['y_screening'] }}" vector-effect="non-scaling-stroke"/>
+      <line class="curve__limit" x1="0" x2="100" y1="{{ c['y_high'] }}" y2="{{ c['y_high'] }}" vector-effect="non-scaling-stroke"/>
+      <polyline class="curve__line" points="{{ c['points'] }}" vector-effect="non-scaling-stroke"/>
+    </svg>
+    {% for limit in c['limits'] %}<span class="curve__limit-label" style="top: {{ limit['at'] }}%">{{ limit['text'] }}</span>{% endfor %}
+    <span class="curve__dot curve__dot--{{ c['dot']['band'] }}" style="left: {{ c['dot']['x'] }}%; top: {{ c['dot']['y'] }}%"></span>
+    <span class="curve__tag is-{{ c['dot']['side'] }}{% if c['dot']['below'] %} is-below{% endif %}" style="left: {{ c['dot']['x'] }}%; top: {{ c['dot']['y'] }}%">{{ c['dot']['text'] }}</span>
+  </div>
+  <div class="curve__x" aria-hidden="true">{% for tick in c['x_ticks'] %}<span style="left: {{ tick['at'] }}%">{{ tick['text'] }}</span>{% endfor %}<em>Tuổi</em></div>
+  <figcaption class="small muted">{{ c['summary'] }} Đường này so sánh các hồ sơ giống hệt nhau ở những tuổi khác nhau trên mô hình, không dự báo tương lai của một người.{% if c['dips'] %} Đoạn đi xuống là giới hạn đã ghi ở trang <a href="/tieu-chi">Tiêu chí và bằng chứng</a>: với hồ sơ nhiều bệnh nền, con số có thể không tăng theo tuổi.{% endif %}</figcaption>
+</figure>
+{% endmacro %}
+
+{% macro scenario_table(s) %}
+<div class="table-wrap">
+  <table class="table table--scenario">
+    <thead><tr><th>Hồ sơ giống hệt, nhưng</th><th class="col-num">Con số</th><th><span class="sr-only">Vị trí trên thước ngưỡng</span></th><th class="col-num">Chênh</th><th>Nhóm</th></tr></thead>
+    <tbody>
+      <tr class="is-now">
+        <td>Như đang ghi</td>
+        <td class="col-num"><strong>{{ s['before_text'] }}</strong></td>
+        <td><span class="ruler ruler--mini" aria-hidden="true"><span class="ruler__track"><span class="ruler__tick" style="left: {{ ruler_screening }}%"></span><span class="ruler__tick" style="left: {{ ruler_high }}%"></span><span class="ruler__pin ruler__pin--{{ s['before_band'] }}" style="left: {{ s['before_at'] }}%"></span></span></span></td>
+        <td class="col-num muted">—</td>
+        <td><span class="chip chip--{{ s['before_band'] }}">{{ s['before_band_label'] }}</span></td>
+      </tr>
+      {% for row in s['rows'] %}
+      <tr>
+        <td>{{ row['label'] }}</td>
+        <td class="col-num"><strong>{{ row['after_text'] }}</strong></td>
+        <td><span class="ruler ruler--mini" aria-hidden="true"><span class="ruler__track"><span class="ruler__tick" style="left: {{ ruler_screening }}%"></span><span class="ruler__tick" style="left: {{ ruler_high }}%"></span><span class="ruler__pin ruler__pin--ghost" style="left: {{ s['before_at'] }}%"></span><span class="ruler__pin ruler__pin--{{ row['band'] }}" style="left: {{ row['at'] }}%"></span></span></span></td>
+        <td class="col-num dir-{{ row['direction'] }}">{{ row['delta_text'] }}</td>
+        <td><span class="chip chip--{{ row['band'] }}">{{ row['band_label'] }}</span></td>
+      </tr>
+      {% for caution in row['cautions'] %}
+      <tr class="is-caution"><td colspan="5">{{ caution }}</td></tr>
+      {% endfor %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="small muted">Mỗi dòng là con số mô hình chấm cho một hồ sơ khác đi đúng một điểm; chấm tròn rỗng là vị trí hiện tại. Đây là phép so sánh giữa các hồ sơ trong dữ liệu khảo sát, không phải mức giảm nguy cơ sẽ đạt được sau khi thay đổi. Bệnh đã được chẩn đoán không nằm trong bảng vì mô hình không biểu diễn được bệnh đã kiểm soát tốt.</p>
+{% endmacro %}
+
+{% macro gap_table(g) %}
+<p>{{ g['summary'] }}</p>
+<div class="table-wrap">
+  <table class="table table--gaps">
+    <thead><tr><th>Mục còn thiếu</th><th>Phần mềm đang tính là</th><th>Nếu thực tế là</th><th>Cách bổ sung</th></tr></thead>
+    <tbody>
+      {% for row in g['rows'] %}
+      <tr>
+        <td><strong>{{ row['label'] }}</strong>{% if row['band_changed'] %}<div class="gap-flag">Có thể đổi nhóm</div>{% endif %}</td>
+        <td data-label="Đang tính là">{{ row['now_text'] }}</td>
+        <td data-label="Nếu thực tế là">
+          <ul class="alts">
+            {% for alt in row['alternatives'] %}
+            <li><span>{{ alt['value_text'] }}</span><b>{{ alt['risk_text'] }}</b><span class="dir-{{ alt['direction'] }}">{{ alt['delta_text'] }}</span><span class="chip chip--{{ alt['band'] }}">{{ alt['band_label'] }}</span></li>
+            {% endfor %}
+          </ul>
+        </td>
+        <td data-label="Cách bổ sung">{{ row['how'] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="small muted">Mỗi dòng thử riêng một mục, mọi mục khác giữ nguyên: con số là mức mô hình chấm cho hồ sơ khác đi đúng mục đó, chênh tính bằng điểm phần trăm so với con số hiện tại. Đây không phải khoảng tin cậy. Số đo môi trường của nơi sống không nằm trong bảng vì không thuộc bệnh án của một người.</p>
+{% endmacro %}
