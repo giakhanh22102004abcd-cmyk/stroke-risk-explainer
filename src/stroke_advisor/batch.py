@@ -38,7 +38,7 @@ import pandas as pd
 
 from . import __version__, config, guidelines
 from .formatting import pct, signed_pp, vi_number
-from .prediction_engine import BAND_LABELS, BAND_ORDER, PredictionEngine, out_of_training_range
+from .prediction_engine import BAND_LABELS, BAND_ORDER, PredictionEngine, out_of_training_range, shown_percent
 from .schema import (
     BINARY_FEATURES,
     ENVIRONMENT_FEATURES,
@@ -54,6 +54,7 @@ from .schema import (
     is_blank,
     parse_value,
 )
+from .support import is_rare, rare_note
 
 MAX_ROWS = 20_000     # giới hạn một lần chấm (phần giải thích mất khoảng 2 ms mỗi hồ sơ)
 TOP_FACTORS = 3       # số yếu tố tăng / giảm được nêu cho mỗi hồ sơ
@@ -252,20 +253,46 @@ def read_table(source: str | Path | bytes, name: str | None = None) -> pd.DataFr
     else:
         data = bytes(source)
     suffix = Path(name or "").suffix.lower()
+    # Chỉ đọc tới quá giới hạn một dòng (score_frame báo lỗi nếu vượt): một tệp nhỏ mà rất nhiều dòng không bắt
+    # máy chủ phân tích hết trước khi bị từ chối.
+    limit = MAX_ROWS + 1
     try:
         if suffix in (".xlsx", ".xlsm"):
-            return _keep_text(pd.read_excel(io.BytesIO(data)), pd.read_excel(io.BytesIO(data), dtype=str))
+            _check_unpacked_size(data)
+            return _keep_text(pd.read_excel(io.BytesIO(data), nrows=limit),
+                              pd.read_excel(io.BytesIO(data), dtype=str, nrows=limit))
         if suffix in ("", ".csv", ".txt", ".tsv"):
-            for encoding in ("utf-8-sig", "cp1258", "latin-1"):
+            if data.startswith((b"\xff\xfe", b"\xfe\xff")):      # "Unicode Text" của Excel: UTF-16 có BOM
+                encodings: tuple[str, ...] = ("utf-16",)
+            else:
+                data = data.replace(b"\x00", b"")                 # byte NUL lạc trong tệp xuất từ phần mềm khác
+                encodings = ("utf-8-sig", "cp1258", "latin-1")
+            for encoding in encodings:
                 try:
                     return _keep_text(
-                        pd.read_csv(io.BytesIO(data), sep=None, engine="python", encoding=encoding),
-                        pd.read_csv(io.BytesIO(data), sep=None, engine="python", encoding=encoding, dtype=str))
+                        pd.read_csv(io.BytesIO(data), sep=None, engine="python", encoding=encoding, nrows=limit),
+                        pd.read_csv(io.BytesIO(data), sep=None, engine="python", encoding=encoding, dtype=str,
+                                    nrows=limit))
                 except UnicodeDecodeError:
                     continue
     except (pd.errors.ParserError, pd.errors.EmptyDataError, ValueError, OSError, KeyError, zipfile.BadZipFile) as error:
         raise BatchError(f"Không đọc được tệp {name or ''}: {error}") from error
     raise BatchError(f"Định dạng '{suffix}' chưa được hỗ trợ. Hãy dùng tệp .csv hoặc .xlsx.")
+
+
+MAX_UNPACKED_BYTES = 200 * 1024 * 1024   # tệp .xlsx là tệp nén; giải nén quá mức này thì từ chối
+
+
+def _check_unpacked_size(data: bytes) -> None:
+    """Từ chối tệp .xlsx mà nội dung giải nén quá lớn (một tệp vài trăm KB có thể nở thành nhiều GB)."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            unpacked = sum(item.file_size for item in archive.infolist())
+    except zipfile.BadZipFile:
+        return                                   # để pandas báo lỗi "không đọc được tệp" như cũ
+    if unpacked > MAX_UNPACKED_BYTES:
+        raise BatchError("Tệp Excel quá lớn khi mở ra. Hãy tách danh sách thành nhiều tệp, mỗi tệp tối đa "
+                         f"{MAX_ROWS:,} dòng.".replace(",", "."))
 
 
 def _keep_text(frame: pd.DataFrame, as_text: pd.DataFrame) -> pd.DataFrame:
@@ -390,6 +417,40 @@ _BIRTH_YEAR_COLUMNS = {"nam sinh", "birth year", "year of birth"}
 _BIRTH_DATE_COLUMNS = {"ngay sinh", "ngay thang nam sinh", "date of birth", "birth date", "dob", "birthday"}
 
 
+_ISO_DATE = re.compile(r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T].*)?")
+_DAY_FIRST_DATE = re.compile(r"(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})")
+
+
+def _birth_date(raw: Any, today: date | None = None) -> date | None:
+    """Ngày sinh trong một ô, đọc riêng từng ô (một cột có thể trộn 15/03/1975, 1975-03-15 và 03/15/1975).
+
+    Ngày/tháng/năm là cách ghi mặc định; chỉ khi số thứ hai lớn hơn 12 mới hiểu là tháng/ngày/năm. Năm hai chữ số
+    lớn hơn năm hiện tại (hai chữ số cuối) thuộc thế kỷ 20. Ô chỉ có năm trả về None (xử lý riêng ở ``fill_age``).
+    """
+    if isinstance(raw, (datetime, pd.Timestamp)):
+        return None if pd.isna(raw) else raw.date()
+    if isinstance(raw, date):
+        return raw
+    text = str(raw).strip()
+    match = _ISO_DATE.fullmatch(text)
+    if match:
+        year, month, day = (int(part) for part in match.groups())
+    else:
+        match = _DAY_FIRST_DATE.fullmatch(text)
+        if not match:
+            return None
+        day, month, year = (int(part) for part in match.groups())
+        if month > 12 and day <= 12:
+            day, month = month, day
+        if year < 100:
+            current = (today or date.today()).year % 100
+            year += 1900 if year > current else 2000
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
 def fill_age(frame: pd.DataFrame, today: date | None = None) -> pd.DataFrame:
     """Tệp không có cột Tuổi nhưng có Năm sinh hoặc Ngày sinh: thêm cột Tuổi (tính đến hôm nay)."""
     if any(resolve_column(column) == "age" for column in frame.columns):
@@ -402,9 +463,9 @@ def fill_age(frame: pd.DataFrame, today: date | None = None) -> pd.DataFrame:
     frame = frame.copy()
     ages: list[Any] = []
     if date_column is not None:
-        born = pd.to_datetime(frame[date_column], dayfirst=True, errors="coerce")
-        for moment, raw in zip(born, frame[date_column]):
-            if pd.isna(moment):
+        for raw in frame[date_column]:
+            moment = _birth_date(raw, today)
+            if moment is None:
                 year = _number(raw)       # ô chỉ ghi năm
                 ages.append(today.year - int(year) if year is not None and 1900 <= year <= today.year else None)
             else:
@@ -696,8 +757,27 @@ def _listed(counts: Mapping[str, int]) -> str:
     return ", ".join(f"{FEATURES[name].label} ({count} hồ sơ)" for name, count in counts.items())
 
 
+def _missing_effect_text(absent: Iterable[str], effect: Mapping[str, Any] | None) -> str:
+    """Câu đo mức bỏ sót khi thiếu cột bệnh nền, theo bảng ``support.missing_columns_effect`` lưu trong engine."""
+    if not effect:
+        return ""
+    each, absent = effect.get("each", {}), [name for name in absent if name in effect.get("each", {})]
+    if not absent:
+        return ""
+    if len(absent) == 1:
+        lost = f"thiếu riêng cột {FEATURES[absent[0]].label} thì còn {pct(each[absent[0]], 0)}"
+    else:                                  # mức bỏ sót cộng dồn, không cộng được từ từng cột riêng lẻ
+        lost = f"thiếu cả 8 cột bệnh nền chỉ còn {pct(effect['all'], 0)}"
+        if "diagnoses" in effect:
+            lost = (f"thiếu nhiều cột cùng lúc thì bỏ sót cộng dồn: thiếu 5 cột nhồi máu cơ tim, bệnh mạch vành, "
+                    f"bệnh thận, bệnh phổi tắc nghẽn và trầm cảm còn {pct(effect['diagnoses'], 0)}, {lost}")
+    return (f" Đo trên dữ liệu kiểm định năm 2025: có đủ các cột, phần mềm tìm được {pct(effect['full'], 0)} số người "
+            f"từng đột quỵ; {lost}.")
+
+
 def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]], outside: list[list[str]],
-                  mapping: Mapping[str, Any], campaign: Mapping[str, float]) -> tuple[str, ...]:
+                  mapping: Mapping[str, Any], campaign: Mapping[str, float],
+                  effect: Mapping[str, Any] | None = None) -> tuple[str, ...]:
     """Những điều phần mềm đã tự quy ước khi đọc tệp, đếm trên các hồ sơ đã chấm. Viết cho người không chuyên."""
     if not profiles:
         return ()
@@ -709,7 +789,8 @@ def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]],
     if absent:
         notices.append(
             f"Tệp không có cột {_listed(absent)}. Phần mềm coi các hồ sơ này là \"Không\" (không ghi nhận bệnh); nếu "
-            "thực tế có bệnh thì nguy cơ bị ước tính thấp hơn, nên bổ sung cột rồi chấm lại.")
+            "thực tế có bệnh thì nguy cơ bị ước tính thấp hơn, nên bổ sung cột rồi chấm lại."
+            + _missing_effect_text(absent, effect))
     if blank:
         notices.append(f"Ô bệnh nền để trống được coi là \"Không\" (không ghi nhận bệnh): {_listed(blank)}.")
 
@@ -733,7 +814,10 @@ def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]],
     if derived:
         notices.append("Ô chẩn đoán để trống nhưng tệp có số đo nên phần mềm suy ra từ số đo. " + "; ".join(derived)
                        + ". Một lần đo không thay cho chẩn đoán của bác sĩ; hồ sơ nào được ghi là Có đều có ghi chú "
-                         "ở dòng của hồ sơ đó.")
+                         "ở dòng của hồ sơ đó. Số đo bình thường không có nghĩa là chưa từng mắc bệnh: người đang dùng "
+                         "thuốc hạ áp, thuốc tiểu đường hay thuốc mỡ máu thường đo ra bình thường nhưng vẫn là người có "
+                         "bệnh, và phần mềm sẽ xếp họ thấp hơn thực tế. Có cột chẩn đoán hoặc cột thuốc đang dùng thì "
+                         "nên bổ sung vào tệp.")
     inferred = sum(origin["coronary_disease"] == _INFERRED for origin in origins)
     if inferred:
         notices.append(f"{inferred} hồ sơ có tiền sử nhồi máu cơ tim mà không có thông tin về Bệnh mạch vành: phần "
@@ -843,14 +927,19 @@ def score_frame(
         raise BatchError("Tệp không có dòng dữ liệu nào.")
     if len(frame) > MAX_ROWS:
         raise BatchError(
-            f"Tệp có {len(frame)} dòng, vượt giới hạn {MAX_ROWS} dòng mỗi lần. Hãy tách thành nhiều tệp."
+            f"Tệp có hơn {MAX_ROWS} dòng, vượt giới hạn mỗi lần. Hãy tách thành nhiều tệp."
         )
     campaign = _campaign_environment(environment)
     frame = fill_bmi(fill_age(split_bp_column(frame.reset_index(drop=True))))
     mapping = match_columns(frame.columns)
     used = set(mapping.values())
-    reserved = set(VI_HEADERS) | set(VI_HEADERS.values())   # chấm lại tệp kết quả cũ: thay cột kết quả
-    extra = [column for column in frame.columns if column not in used and str(column) not in reserved]
+    # Tệp là một tệp kết quả cũ đem chấm lại (có cột Nguy cơ): bỏ các cột kết quả cũ để thay bằng cột mới. Tệp thường
+    # có cột trùng tên một cột kết quả (ví dụ "Ghi chú" của phòng nhân sự): giữ lại, đổi tên để không đè lên nhau.
+    reserved = set(VI_HEADERS) | set(VI_HEADERS.values())
+    old_result = any(str(column) in ("risk_percent", VI_HEADERS["risk_percent"]) for column in frame.columns)
+    extra = [column for column in frame.columns
+             if column not in used and not (old_result and str(column) in reserved)]
+    extra_names = {column: f"{column} (tệp gốc)" if str(column) in reserved else column for column in extra}
 
     reader = _Reader(frame.columns, mapping, campaign)
     records = frame.to_dict("records")
@@ -860,8 +949,9 @@ def score_frame(
     notes: list[str] = []
     for record in records:
         profile, problems, remarks, origin = reader.read(record)
-        if not problems:
-            remarks = [*remarks, *consistency_issues(profile)]      # lời nhắc đi kèm dòng, không chặn việc chấm
+        if not problems:                                            # lời nhắc đi kèm dòng, không chặn việc chấm
+            remarks = [*filter(None, [rare_note(profile, engine.support_table, short=True)]), *remarks,
+                       *consistency_issues(profile)]
         if require_bmi and _blank_bmi(profile):
             problems.append(MISSING_BMI)
         if problems:
@@ -878,7 +968,7 @@ def score_frame(
     count = len(frame)
     table = pd.DataFrame({"row": np.arange(2, count + 2)})    # dòng 1 của tệp là tiêu đề
     for column in extra:
-        table[column] = frame[column].to_numpy()
+        table[extra_names[column]] = frame[column].to_numpy()
     for name in FEATURE_NAMES:                                # dòng hợp lệ: giá trị đã chuẩn hoá; dòng lỗi: ô gốc
         column = mapping.get(name)
         table[name] = [(records[i][column] if column is not None else None) if profiles[i] is None
@@ -893,7 +983,7 @@ def score_frame(
     if valid:
         features = coerce_frame(pd.DataFrame([profiles[i] for i in valid], columns=FEATURE_NAMES))
         proba = engine.predict_proba_frame(features)
-        risk[valid] = np.round(proba * 100, 1)
+        risk[valid] = [shown_percent(p, engine.thresholds) for p in proba]   # không mâu thuẫn với nhóm
         percentile[valid] = [round(engine.percentile(p)) for p in proba]
         band[valid] = [engine.risk_band(p) for p in proba]
         flagged[valid] = [bool(p >= engine.thresholds["screening"]) for p in proba]
@@ -913,13 +1003,40 @@ def score_frame(
     table["note"] = notes
     scored = [profiles[i] for i in valid]
     return BatchResult(table=table, explained=explain,
-                       notices=_file_notices(scored, origins, outside, mapping, campaign))
+                       notices=_file_notices(scored, origins, outside, mapping, campaign,
+                                             engine.metadata.get("missing_columns")))
 
 
 # --- Ghi tệp -----------------------------------------------------------------
+# Ô chữ bắt đầu bằng các ký tự này bị Excel hiểu là công thức. Tệp xuất chứa chữ do người khác nhập (cột của tệp gốc,
+# ghi chú theo dõi), nên một ô "=HYPERLINK(...)" có thể gửi dữ liệu nhân viên ra ngoài khi phòng nhân sự mở tệp.
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def csv_safe(frame: pd.DataFrame) -> pd.DataFrame:
+    """Bản sao của bảng mà mọi ô chữ trông như công thức được thêm dấu ' ở đầu (cách Excel hiểu là chữ thường)."""
+    def guard(value: Any) -> Any:
+        return "'" + value if isinstance(value, str) and value.startswith(FORMULA_START) else value
+
+    frame = frame.copy()
+    for column in frame.columns:
+        if frame[column].dtype == object:
+            frame[column] = frame[column].map(guard)
+    return frame
+
+
+def xlsx_text_only(workbook: Any) -> None:
+    """Mọi ô openpyxl đang coi là công thức (chữ bắt đầu bằng "=") được ghi lại thành chữ: tệp xuất không có công thức."""
+    for sheet in workbook.worksheets:
+        for row in sheet.iter_rows():
+            for cell in row:
+                if cell.data_type == "f":
+                    cell.data_type = "s"
+
+
 def to_csv_bytes(result: BatchResult, headers: str = "vi", sort: bool = False) -> bytes:
     """CSV UTF-8 có BOM để Excel hiển thị đúng tiếng Việt."""
-    return result.export(headers, sort).to_csv(index=False).encode("utf-8-sig")
+    return csv_safe(result.export(headers, sort)).to_csv(index=False).encode("utf-8-sig")
 
 
 def info_rows(result: BatchResult, engine: PredictionEngine, now: datetime | None = None) -> list[tuple[str, str]]:
@@ -985,6 +1102,7 @@ def to_excel_bytes(
         for row in notes.iter_rows(min_row=2):
             row[0].font = Font(bold=True)
             row[1].alignment = Alignment(wrap_text=True, vertical="top")
+        xlsx_text_only(writer.book)
     return buffer.getvalue()
 
 
@@ -1221,23 +1339,28 @@ def demo_frame(engine: PredictionEngine, rows: int = 50, working_age: bool = Fal
     Gồm mã hồ sơ và 14 thông tin cá nhân, không có cột môi trường (khai chung cho cả đợt) hay cột số đo. Hồ sơ
     được lấy cách đều trên cả quần thể tham chiếu, nên có đủ người nguy cơ thấp lẫn cao; cùng một mô hình luôn
     cho cùng một bảng. ``working_age``: chỉ lấy người 18 đến 65 tuổi, cho đợt thử của doanh nghiệp.
+
+    Hồ sơ hiếm gặp (tổ hợp tuổi và số bệnh nền mà dữ liệu đã học có quá ít người, xem ``support.py``) bị loại: chúng
+    thường đứng đầu danh sách với con số cực cao, đúng chỗ người xem thử nhìn đầu tiên, dù con số kém tin cậy nhất.
     """
     frame = engine.background[INDIVIDUAL_FEATURES]
     if working_age:
         frame = frame[frame["age"].between(*WORKING_AGE)]
+    if engine.support_table:
+        frame = frame[[not is_rare(row, engine.support_table) for row in frame.to_dict("records")]]
     if 1 < rows < len(frame):
         frame = frame.iloc[[index * (len(frame) - 1) // (rows - 1) for index in range(rows)]]
     else:
         frame = frame.head(max(rows, 0))
     frame = frame.reset_index(drop=True).copy()
-    # Bảng thử phải chấm được trọn vẹn: BMI trống được điền bằng BMI của một người khác trong bảng, và người từng
-    # nhồi máu cơ tim được ghi có bệnh mạch vành (dữ liệu khảo sát gốc cho phép hai mục này lệch nhau).
+    # Bảng thử phải chấm được trọn vẹn kể cả khi đợt bắt buộc BMI: BMI trống được điền bằng BMI của một người khác
+    # trong bảng. Các mục còn lại giữ nguyên như hồ sơ khảo sát gốc (người từng nhồi máu cơ tim mà ghi không có bệnh
+    # mạch vành vẫn được chấm, kèm lời nhắc kiểm tra lại).
     missing = frame["bmi"].isna()
     if missing.any():
         known = frame.loc[~missing, "bmi"].to_numpy()
         generator = np.random.default_rng(config.RANDOM_STATE)
         frame.loc[missing, "bmi"] = (generator.choice(known, size=int(missing.sum())) if len(known)
                                      else FEATURES["bmi"].default)
-    frame.loc[frame["heart_attack"] == 1, "coronary_disease"] = 1
     frame.insert(0, ID_TEMPLATE_COLUMN, [f"MAU{index:03d}" for index in range(1, len(frame) + 1)])
     return frame

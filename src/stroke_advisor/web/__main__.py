@@ -89,7 +89,13 @@ def _serve(args: argparse.Namespace) -> int:
     if not has_users:
         print("Chưa có tài khoản nào. Tạo tài khoản quản trị trước:\n"
               "  python -m stroke_advisor.web create-admin --username quantri --full-name \"Họ tên\"", file=sys.stderr)
-    uvicorn.run(app, host=args.host, port=args.port, proxy_headers=True, log_level="info")
+    # Chỉ tin tiêu đề X-Forwarded-For từ proxy được khai: nếu không, mọi người dùng sau proxy (hoặc sau cổng Docker)
+    # mang chung một địa chỉ IP, và việc khoá tạm theo IP sau nhiều lần đăng nhập sai sẽ chặn tất cả họ cùng lúc.
+    trusted = args.forwarded_allow_ips or os.environ.get("STROKE_WEB_FORWARDED_ALLOW_IPS", "") or "127.0.0.1"
+    # access_log=False: đường dẫn mô phỏng "nếu ... thì sao" mang số đo sức khỏe trong chuỗi truy vấn, nhật ký truy
+    # cập của uvicorn sẽ ghi nguyên văn chúng. Nhật ký thao tác của ứng dụng (bảng audit) vẫn ghi đủ ai làm gì.
+    uvicorn.run(app, host=args.host, port=args.port, proxy_headers=True, forwarded_allow_ips=trusted,
+                log_level="info", access_log=False)
     return 0
 
 
@@ -102,6 +108,9 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--host", default="127.0.0.1", help="0.0.0.0 để máy khác trong mạng công ty truy cập")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--db", help="Đường dẫn tệp cơ sở dữ liệu")
+    serve.add_argument("--forwarded-allow-ips", default="",
+                       help="Địa chỉ của reverse proxy được tin để lấy IP thật của người dùng (mặc định 127.0.0.1; "
+                            "hoặc biến môi trường STROKE_WEB_FORWARDED_ALLOW_IPS)")
     serve.set_defaults(handler=_serve)
 
     admin = sub.add_parser("create-admin", help="Tạo tài khoản quản trị (lần đầu cài đặt)")

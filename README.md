@@ -6,7 +6,7 @@
 
 [Bài viết kỹ thuật đầy đủ trên Notion](https://www.notion.so/42dadf769ce0816cb68bf00b5a2d2890) · [Hồ sơ tác giả](https://github.com/giakhanh22102004abcd-cmyk) · Vai trò: **Trưởng nhóm**
 
-| **810.100** | **0,810** | **80%** | **×1,92** | **305** |
+| **810.100** | **0,810** | **80%** | **×1,92** | **342** |
 |:---:|:---:|:---:|:---:|:---:|
 | hồ sơ sức khỏe thật<br>CDC BRFSS + EPA | ROC-AUC trên năm 2025<br>mô hình chưa từng thấy | số ca được đưa vào diện mời khám<br>khi mời 35% danh sách | số ca tìm được ở tuổi lao động<br>so với xếp theo tuổi | bài kiểm thử tự động<br>đều qua |
 
@@ -74,7 +74,7 @@ Doanh nghiệp tải lên tệp khám sức khỏe định kỳ. Vài giây sau,
 
 ## 12 ứng viên, một luật chọn công bố trước
 
-Mọi ứng viên được chấm bằng kiểm định chéo chia theo vùng đô thị: mỗi lượt chấm trên những vùng mô hình chưa từng thấy. Cột 2025 chỉ để đối chiếu - không tham gia việc chọn.
+Mọi ứng viên được chấm bằng kiểm định chéo chia theo vùng đô thị: mỗi lượt chấm trên những vùng mô hình chưa từng thấy. Cột 2025 chỉ để đối chiếu: luật chọn không đọc nó.
 
 | Mô hình | Họ | AUC-PR (kiểm định chéo) | ROC-AUC (kiểm định chéo) | AUC-PR (2025) | ROC-AUC (2025) |
 |---|---|---|---|---|---|
@@ -142,7 +142,7 @@ Vậy môi trường vào sản phẩm với đúng vai của nó: một yếu t
 
 ## Web cho doanh nghiệp
 
-Quy trình năm bước, mỗi bước có tiêu chí công khai: chuẩn bị tệp → tạo đợt khám kèm môi trường nơi làm việc → xếp ưu tiên theo hai ngưỡng đã chốt trước → giải thích từng người → theo dõi mời khám và xuất danh sách. Một hình duy nhất đi xuyên mọi trang, **thước ngưỡng**: cả danh sách, từng người và từng phép thử "nếu... thì" đều nằm trên cùng một thanh có hai vạch ngưỡng. Có phân quyền, nhật ký truy vết, API, và toàn bộ dữ liệu sức khỏe ở lại trên máy chủ của doanh nghiệp.
+Quy trình năm bước, mỗi bước có tiêu chí công khai: chuẩn bị tệp → tạo đợt khám kèm môi trường nơi làm việc → xếp ưu tiên theo hai ngưỡng đã chốt trước (một bộ cho người đang đi làm, một bộ cho mọi người trưởng thành, chọn theo từng đợt) → giải thích từng người → theo dõi mời khám và xuất danh sách. Một hình duy nhất đi xuyên mọi trang, **thước ngưỡng**: cả danh sách, từng người và từng phép thử "nếu... thì" đều nằm trên cùng một thanh có hai vạch ngưỡng. Có phân quyền, nhật ký truy vết, API, và toàn bộ dữ liệu sức khỏe ở lại trên máy chủ của doanh nghiệp.
 
 Bác sĩ có chỗ làm việc riêng, **Phòng khám**: danh sách người chờ theo đúng thứ tự mời, mỗi người một phiếu khám gói trong một màn hình, chọn kết quả bằng phím 1, 2, 3 rồi bấm một nút để sang người kế tiếp.
 
@@ -189,9 +189,9 @@ Với một hồ sơ lẻ, bác sĩ **chụp ảnh bệnh án** là đủ. Phầ
 - **Năm 2025 bị khóa.** Không tham gia huấn luyện, tinh chỉnh, chọn mô hình hay chọn ngưỡng; chỉ mở ra để chấm mô hình đã chốt.
 - **Chia theo vùng, không chia theo người.** Kiểm định chéo nhóm theo 145 vùng đô thị, vì biến môi trường giống nhau trong cả một vùng - chia ngẫu nhiên sẽ rò rỉ.
 - **Luật chọn viết trước.** Mô hình triển khai phải thuộc họ cây; trong bậc thang ràng buộc đơn điệu, mức chặt nhất không kém quá 0,001 AUC-PR được chọn; học sâu và ghép mô hình chỉ làm đối chứng.
-- **Khoảng tin cậy ở mọi con số.** Bootstrap cho từng thước đo; bootstrap theo cụm vùng đô thị cho mọi phép so sánh hai mô hình.
+- **Khoảng tin cậy ở mọi con số.** Bootstrap cho từng thước đo, kèm khoảng tin cậy lấy mẫu lại theo vùng đô thị cho các thước đo chính của năm 2025; bootstrap theo cụm vùng cho các phép so sánh tập biến.
 - **Phân tích độ nhạy.** Bỏ nhóm biến môi trường, thêm các nhóm biến đã loại (kinh tế - xã hội, thuốc đang dùng, hệ quả của đột quỵ) để biết mỗi quyết định thiết kế tốn bao nhiêu điểm.
-- **Kiểm tra công bằng.** Độ nhạy và hiệu chuẩn theo giới, nhóm tuổi, chủng tộc, học vấn trên năm kiểm định ngoài.
+- **Soi theo từng nhóm người.** Độ nhạy và hiệu chuẩn theo giới, nhóm tuổi, chủng tộc trên năm kiểm định ngoài; theo học vấn và tình trạng việc làm trong [tài liệu huấn luyện](docs/02_huan_luyen_va_kiem_dinh.md).
 
 ![Kết quả theo từng nhóm người trên năm kiểm định ngoài](reports/figures/15_subgroups.png)
 
@@ -202,6 +202,8 @@ Với một hồ sơ lẻ, bác sĩ **chụp ảnh bệnh án** là đủ. Phầ
 - Môi trường đo ở cấp vùng đô thị, không phải phơi nhiễm cá nhân.
 - Khảo sát chỉ gặp được người còn sống sau đột quỵ: 30.125 ca ở đây là những người sống sót và trả lời được phỏng vấn.
 - Ở hồ sơ có nhiều bệnh nền nặng, điểm số có thể không tăng theo tuổi: giữ nguyên hồ sơ và thêm 10 tuổi thì 1,1% hồ sơ năm 2025 có điểm giảm, nhưng chỉ 7 trên 123.349 hồ sơ đổi nhóm. Bản ép điểm số tăng theo tuổi đã được thử và bị luật chọn loại vì kém 0,0028 AUC-PR.
+- Con số 80% là trên mọi người trưởng thành, phần lớn ca đột quỵ nằm ở người đã nghỉ hưu hoặc không thể làm việc. Với người đang đi làm, cùng ngưỡng chỉ đưa 55% số ca vào diện mời khám (mời 15% danh sách), và điểm số cao hơn tỉ lệ thật khoảng 1,4 lần. Thứ tự mời vẫn có giá trị: ở người đi làm 18-64 tuổi, cùng số người mời, mô hình tìm 369 ca so với 162 ca của cách xếp theo tuổi. Vì thế mỗi đợt khám chọn được bộ ngưỡng riêng cho người đang đi làm (mặc định cho đợt mới, mời từ 1,4%): trên người đang đi làm năm 2025 bộ này tìm 79% số ca, đổi lại phải mời 37% danh sách và cứ khoảng 32 người được mời mới có 1 người từng đột quỵ.
+- Điểm số thấp hơn tỉ lệ thật ở một số nhóm chủng tộc (quan sát / kỳ vọng: người bản địa Mỹ hoặc Alaska (1,34), chủng tộc khác (1,29), da đen (1,28)): thứ tự xếp trong từng nhóm vẫn tốt, nhưng con số tuyệt đối của các nhóm này bị đánh giá thấp.
 
 ## Nguồn
 

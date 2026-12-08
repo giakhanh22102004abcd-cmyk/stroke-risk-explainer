@@ -12,7 +12,16 @@ from typing import Any, Callable
 
 from .. import batch, config, content, guidelines
 from ..formatting import pct, vi_number
-from ..prediction_engine import BAND_HIGH, BAND_LABELS, BAND_LOW, BAND_MODERATE, PredictionEngine
+from ..prediction_engine import (
+    BAND_HIGH,
+    BAND_LABELS,
+    BAND_LOW,
+    BAND_MODERATE,
+    POPULATION_ALL,
+    POPULATION_EMPLOYED,
+    POPULATION_LABELS,
+    PredictionEngine,
+)
 from ..report import PLAIN_NOTES
 from ..schema import ENVIRONMENT_FEATURES, FEATURES, fold_text, format_value
 from . import service
@@ -471,6 +480,30 @@ def _environment_evidence(meta: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def _population_sets(meta: dict[str, Any]) -> dict[str, Any] | None:
+    """Hai bộ ngưỡng so trên cùng một nhóm người: người đang đi làm của năm kiểm định ngoài. None nếu engine chỉ có
+    một bộ."""
+    sets = meta.get("threshold_sets") or {}
+    employed, general = sets.get(POPULATION_EMPLOYED), sets.get(POPULATION_ALL)
+    if not employed or not general or "test_with_general" not in employed:
+        return None
+
+    def row(key: str, cuts: dict[str, Any], view: dict[str, Any]) -> dict[str, Any]:
+        rates = view.get("band_rates") or {}
+        return {"key": key, "label": POPULATION_LABELS[key], "screening_text": pct(cuts["screening"]),
+                "high_text": pct(cuts["high"]), "recall_text": pct(view["recall"], 0),
+                "invite_text": pct(view["invite_share"], 0),
+                "per_case_text": vi_number(round(1 / view["precision"]), 0) if view["precision"] else "",
+                "rates": [(BAND_LABELS[band], pct(rates[band], 1) if band in rates else "")
+                          for band in (BAND_LOW, BAND_MODERATE, BAND_HIGH)]}
+
+    mine = employed["test"]
+    return {"n_text": _count(mine["n"]), "strokes_text": _count(mine["strokes"]),
+            "prevalence_text": pct(mine["prevalence"], 2),
+            "rows": [row(POPULATION_EMPLOYED, employed, mine),
+                     row(POPULATION_ALL, general, employed["test_with_general"])]}
+
+
 def evidence(engine: PredictionEngine) -> dict[str, Any]:
     """Bằng chứng đi kèm phần mềm, cho trang Tiêu chí và bằng chứng (không phụ thuộc đợt khám nào)."""
     return _evidence(engine)
@@ -487,7 +520,10 @@ def _evidence(engine: PredictionEngine) -> dict[str, Any]:
     meta = engine.metadata
     year = meta.get("test_year")
     bands = []
-    by_band = {band["band"]: band for band in meta.get("bands", [])}
+    # Đợt chấm bằng bộ ngưỡng theo quần thể: số liệu từng nhóm lấy trên đúng quần thể đó (năm kiểm định ngoài).
+    population = engine.threshold_sets.get(engine.population) if engine.population != POPULATION_ALL else None
+    population_bands = ((population or {}).get("test") or {}).get("bands")
+    by_band = {band["band"]: band for band in (population_bands or meta.get("bands", []))}
     for key in (BAND_HIGH, BAND_MODERATE, BAND_LOW):
         band = by_band.get(key)
         if band and band["n"]:
@@ -496,7 +532,7 @@ def _evidence(engine: PredictionEngine) -> dict[str, Any]:
                           "share_of_people_text": pct(band["share_of_people"], 0) if "share_of_people" in band else "",
                           "share_of_strokes_text": pct(band["share_of_strokes"], 0) if "share_of_strokes" in band else ""})
     ages = []
-    by_age = meta.get("test_by_age") or {}
+    by_age = {} if population else (meta.get("test_by_age") or {})   # chỉ đo cho bộ ngưỡng gốc
     names = {"under": f"Dưới {by_age.get('cut')} tuổi", "over": f"Từ {by_age.get('cut')} tuổi"}
     for group in by_age.get("groups", []):
         ages.append({"label": names.get(group["group"], group["group"]), "n": int(group["n"]),
@@ -521,6 +557,8 @@ def _evidence(engine: PredictionEngine) -> dict[str, Any]:
         "screening": _threshold_row("Ngưỡng sàng lọc", meta.get("test_at_screening")),
         "high": _threshold_row("Ngưỡng nhóm Cao", meta.get("test_at_high")),
         "bands": bands, "ages": ages,
+        "population_label": engine.population_label.lower() if population else "",
+        "populations": _population_sets(meta),
         "priority": content.priority_facts(meta), "gains": gains,
         "external": _external(meta),
         "cv": _cross_validation(meta),
@@ -684,8 +722,9 @@ def sheet_rows(data: dict[str, Any]) -> list[tuple[str, str, Any, str, str]]:
                          f"{row['found']} người có vấn đề cần điều trị hoặc theo dõi, trong đó {row['disease']} người "
                          f"phát hiện bệnh tim mạch hoặc mạch máu não" + ("; dưới 10 người có kết quả" if row["small"] else "")))
     evidence = data["evidence"]
+    among = f" (đo trên {evidence['population_label']})" if evidence.get("population_label") else ""
     for band in evidence["bands"]:
-        rows.append(("Bằng chứng khi thử lại", f"Nhóm {band['label']}", band["n"], pct(band["rate"], 0),
+        rows.append(("Bằng chứng khi thử lại", f"Nhóm {band['label']}{among}", band["n"], pct(band["rate"], 0),
                      f"{band['strokes']} người từng được chẩn đoán đột quỵ, khoảng {band['per_100']} trên 100 người"))
     for group in evidence["ages"]:
         rows.append(("Bằng chứng khi thử lại", group["label"], group["n"], "",

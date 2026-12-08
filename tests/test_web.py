@@ -1433,3 +1433,115 @@ def test_gaps_name_what_is_missing_and_whether_it_could_change_the_band(engine, 
     complete = admin.post("/cham-nhanh", data={**{name: str(value) for name, value in PROFILE.items()},
                                                "csrf": csrf(admin), "action": "score"})
     assert 'class="table table--gaps"' not in complete.text and "Không thiếu mục cá nhân nào" in complete.text
+
+
+# --- Bộ ngưỡng theo quần thể: chọn khi tạo đợt khám -------------------------------------------------------------
+@pytest.fixture()
+def sets_admin(tmp_path, engine_with_sets) -> TestClient:
+    """Quản trị trên một ứng dụng chạy engine có bộ ngưỡng cho người đang đi làm."""
+    application = create_app(Settings(database=tmp_path / "bo-nguong.db", webfonts=False), engine=engine_with_sets)
+    application.state.db.create_user(ADMIN_NAME, "Quản trị thử", storage.ROLE_ADMIN, ADMIN_PASSWORD, must_change=False)
+    client = TestClient(application)
+    assert login(client, ADMIN_NAME, ADMIN_PASSWORD).status_code == 303
+    return client
+
+
+def flagged_rows(client: TestClient, url: str) -> list:
+    with client.app.state.db.connect() as conn:
+        return conn.execute("SELECT risk, band, flagged FROM people WHERE campaign_id = ? AND ok = 1",
+                            (int(url.rsplit("/", 1)[1]),)).fetchall()
+
+
+def test_engine_with_one_threshold_set_offers_no_choice(admin):
+    assert 'id="nguong"' not in admin.get("/dot-kham/moi").text
+    url = import_demo(admin)
+    assert campaign_row(admin, url)["population"] == "all"
+    assert 'data-population="all"' in admin.get(url).text
+
+
+def test_new_campaign_uses_the_employed_set_unless_told_otherwise(sets_admin, engine_with_sets):
+    openpyxl = pytest.importorskip("openpyxl")
+    sets = engine_with_sets.threshold_sets
+    form = sets_admin.get("/dot-kham/moi").text
+    assert 'id="nguong"' in form and re.search(r'value="employed" checked', form)
+    assert "Người đang đi làm (khuyên dùng" in form and 'value="all">' in form
+
+    working = import_demo(sets_admin, "Đợt người đang đi làm")
+    row = campaign_row(sets_admin, working)
+    assert row["population"] == "employed"
+    assert (row["threshold_screening"], row["threshold_high"]) == (sets["employed"]["screening"], sets["employed"]["high"])
+    # Nhóm, dấu mời và con số hiển thị (%, làm tròn không vượt ngưỡng) đều theo đúng bộ của đợt.
+    screening, high = (round(sets["employed"][key] * 100, 1) for key in ("screening", "high"))
+    for risk, band, flagged in flagged_rows(sets_admin, working):
+        assert bool(flagged) == (risk >= screening) and (band == "high") == (risk >= high)
+
+    response = sets_admin.post("/dot-kham/moi", data={"csrf": csrf(sets_admin), "demo": "1", "name": "Đợt bộ chung",
+                                                      "population": "all"}, follow_redirects=False)
+    everyone = response.headers["location"]
+    assert campaign_row(sets_admin, everyone)["threshold_screening"] == sets["all"]["screening"]
+    assert sum(r["flagged"] for r in flagged_rows(sets_admin, working)) >= sum(
+        r["flagged"] for r in flagged_rows(sets_admin, everyone))
+
+    page = sets_admin.get(working).text
+    assert 'data-population="employed"' in page and "Ngưỡng cho người đang đi làm" in page
+    assert "Ngưỡng chung cho mọi người trưởng thành" in sets_admin.get(everyone).text
+    first = person_ids(page)[0]
+    assert sets_admin.get(f"/nguoi/{first}").status_code == 200
+    assert "Ngưỡng cho người đang đi làm" in sets_admin.get(f"/nguoi/{first}/bao-cao").text
+    assert sets_admin.get(working + "/phan-tich").status_code == 200
+    workbook = openpyxl.load_workbook(io.BytesIO(sets_admin.get(working + "/tai-ve?dinh_dang=xlsx").content))
+    notes = {row[0].value: row[1].value for row in workbook["Ghi chú"].iter_rows(min_row=2)}
+    assert notes["Bộ ngưỡng"].startswith("Ngưỡng cho người đang đi làm")
+
+    # Lựa chọn lạ không làm hỏng đợt: rơi về bộ khuyên dùng.
+    odd = sets_admin.post("/dot-kham/moi", data={"csrf": csrf(sets_admin), "demo": "1", "name": "Đợt lạ",
+                                                 "population": "khong-co"}, follow_redirects=False)
+    assert campaign_row(sets_admin, odd.headers["location"])["population"] == "employed"
+
+
+def test_replacing_the_file_keeps_the_threshold_set_of_the_campaign(sets_admin, engine_with_sets):
+    frame = batch.demo_frame(engine_with_sets, 20, working_age=True)
+    created = upload(sets_admin, "/dot-kham/moi", as_csv(frame), name="Đợt bộ chung", population="all")
+    assert created.status_code == 303
+    url = created.headers["location"]
+    replaced = upload(sets_admin, url + "/thay-tep", as_csv(frame.head(15)))
+    assert replaced.status_code == 303, replaced.text[:300]
+    row = campaign_row(sets_admin, url)
+    assert row["population"] == "all" and row["n_total"] == 15
+    assert row["threshold_screening"] == engine_with_sets.threshold_sets["all"]["screening"]
+
+
+def test_old_campaigns_keep_the_general_set(tmp_path, engine_with_sets):
+    import sqlite3
+
+    path = tmp_path / "cu.db"
+    with sqlite3.connect(path) as conn:
+        conn.execute("CREATE TABLE campaigns (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+        conn.execute("INSERT INTO campaigns (name) VALUES ('Đợt cũ')")
+    storage.Database(path)
+    with sqlite3.connect(path) as conn:
+        assert conn.execute("SELECT population FROM campaigns").fetchone()[0] == "all"
+
+
+def test_criteria_page_compares_the_two_threshold_sets(sets_admin, admin):
+    page = sets_admin.get("/tieu-chi").text
+    assert 'id="nguong-di-lam"' in page and "data-populations" in page and "vì sao" in page
+    assert "Người đang đi làm" in page and "Mọi người trưởng thành" in page
+    assert 'id="nguong-di-lam"' not in admin.get("/tieu-chi").text       # engine chỉ có một bộ
+
+
+def test_api_scores_with_the_chosen_threshold_set(sets_admin, engine_with_sets):
+    created = sets_admin.post("/tai-khoan/khoa-api", data={"csrf": csrf(sets_admin), "label": "Nhân sự"})
+    headers = {"Authorization": "Bearer " + re.search(r'id="new-key">([^<]+)<', created.text).group(1)}
+    api = TestClient(sets_admin.app)
+    sets = engine_with_sets.threshold_sets
+    general = api.post("/api/v1/score", json={"profiles": [PROFILE]}, headers=headers).json()
+    working = api.post("/api/v1/score", json={"profiles": [PROFILE], "population": "employed"}, headers=headers).json()
+    assert general["population"] == "all" and working["population"] == "employed"
+    assert working["thresholds_percent"]["screening"] == round(sets["employed"]["screening"] * 100, 2)
+    assert general["results"][0]["risk_percent"] == working["results"][0]["risk_percent"]   # con số không đổi
+    wrong = api.post("/api/v1/score", json={"profiles": [PROFILE], "population": "khong-co"}, headers=headers)
+    assert wrong.status_code == 422 and "employed" in wrong.json()["detail"]
+    import_demo(sets_admin)
+    listed = api.get("/api/v1/campaigns", headers=headers).json()["campaigns"]
+    assert listed[0]["population"] == "employed"

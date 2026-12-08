@@ -54,6 +54,21 @@
             <span class="small" data-file-name></span>
           </div>
         </div>
+        {% if populations %}
+        <fieldset class="fieldset" id="nguong">
+          <legend>Ngưỡng mời khám</legend>
+          <p class="small muted">Con số của từng người không đổi; chỉ hai vạch chia nhóm Thấp, Cần lưu ý, Cao đổi. Người đang đi làm khỏe hơn mặt bằng chung, nên cần ngưỡng thấp hơn mới tìm đủ số ca.</p>
+          <div class="options">
+            {% for choice in populations %}
+            {% set picked = form.get('population') or populations[0]['key'] %}
+            <label><input type="radio" name="population" value="{{ choice['key'] }}"{% if picked == choice['key'] %} checked{% endif %}>
+              <span class="options__title">{{ choice['label'] }}{% if choice['recommended'] %} (khuyên dùng cho khám định kỳ của doanh nghiệp){% endif %}</span>
+              <span class="options__text">{{ choice['cuts'] }}</span>
+              <span class="options__text">{{ choice['effect'] }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        {% endif %}
         <fieldset class="fieldset" id="moi-truong">
           <legend>Môi trường sống của địa bàn (không bắt buộc)</legend>
           {% call rule() %}Số đo nằm trong khoảng phần mềm đã học thì được dùng nguyên. Số đo <strong>ngoài khoảng</strong> vẫn được chấm, nhưng trang đợt khám sẽ cảnh báo là kết quả kém tin cậy hơn. Ô để trống thì dùng mức ở giữa của dữ liệu đã học.{% endcall %}

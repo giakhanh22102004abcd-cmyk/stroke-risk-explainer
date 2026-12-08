@@ -50,6 +50,21 @@ chỉnh lại sau đó:
 Ba nhóm: Thấp (dưới ngưỡng sàng lọc), Cần lưu ý (giữa hai ngưỡng), Cao (từ ngưỡng thứ hai). Giá trị cụ thể và
 hiệu quả tại hai ngưỡng nằm ở `02_huan_luyen_va_kiem_dinh.md` và được ứng dụng đọc trực tiếp từ mô hình đang chạy.
 
+**Hai bộ ngưỡng, chọn theo từng đợt khám.** Người đang đi làm khỏe hơn mặt bằng chung, nên với bộ ngưỡng chung phần
+lớn họ rơi vào nhóm Thấp và chỉ khoảng một nửa số ca được mời. Mô hình vì thế mang thêm một bộ chọn theo cùng luật
+nhưng chỉ trên người đang đi làm của dữ liệu phát triển:
+
+| Bộ ngưỡng | Mời khám từ | Nhóm Cao từ | Trên người đang đi làm năm 2025 |
+|---|---|---|---|
+| Người đang đi làm (mặc định cho đợt mới) | 1,39% | 4,05% | Tìm 79% số ca, mời 37% danh sách, cứ 32 người mời có 1 ca |
+| Mọi người trưởng thành | 3,49% | 7,77% | Tìm 55% số ca, mời 15% danh sách, cứ 19 người mời có 1 ca |
+
+Bộ được chọn ở bước 2 (ô "Ngưỡng mời khám" của trang tạo đợt) và lưu cùng đợt. Con số của từng người, phân vị và
+lời giải thích không đổi; chỉ hai vạch chia nhóm và tỉ lệ quan sát của từng nhóm đổi. Mọi trang của một đợt (danh
+sách, thước ngưỡng, phân tích, phòng khám, báo cáo in, tệp xuất có dòng "Bộ ngưỡng") và việc chấm lại khi thay tệp
+đều dùng bộ của đợt. Đợt tạo trước khi có lựa chọn này giữ bộ chung. Chấm nhanh và API mặc định dùng bộ chung. Trang
+Tiêu chí (`/tieu-chi#nguong-di-lam`) đặt hai bộ cạnh nhau trên cùng nhóm người.
+
 **Thước ngưỡng** là hình dùng xuyên suốt ứng dụng: một thanh ngang chia ba vùng (Thấp 40% chiều dài, Cần lưu ý
 30%, Cao 30%), có hai vạch tại hai ngưỡng. Vì con số của hầu hết mọi người nằm dưới 10%, thước chia tuyến tính
 theo từng vùng chứ không theo cả khoảng 0 đến 100%; nhờ vậy hai ngưỡng luôn nằm ở cùng một chỗ trên mọi trang.
@@ -210,28 +225,52 @@ Năm điểm cuối, xác thực bằng tiêu đề `Authorization: Bearer <kho�
 | Điểm cuối | Việc làm |
 |---|---|
 | `GET /api/v1/health` | Máy chủ và mô hình đang chạy |
-| `POST /api/v1/score` | Chấm một hoặc nhiều hồ sơ, không lưu |
-| `GET /api/v1/campaigns` | Danh sách đợt khám và số liệu tổng hợp |
+| `POST /api/v1/score` | Chấm một hoặc nhiều hồ sơ, không lưu. Trường `population` chọn bộ ngưỡng (`all` mặc định, `employed` cho người đang đi làm); kết quả trả lại bộ đã dùng và hai ngưỡng (`thresholds_percent`) |
+| `GET /api/v1/campaigns` | Danh sách đợt khám và số liệu tổng hợp, kèm bộ ngưỡng của từng đợt (`population`) |
 | `GET /api/v1/campaigns/{id}/people` | Từng người trong một đợt khám |
 | `PATCH /api/v1/people/{id}` | Cập nhật trạng thái theo dõi của một người |
 
 ## 9. Dữ liệu và bảo mật
 
 - **Lưu trữ:** một tệp SQLite với năm bảng (tài khoản, phiên, khoá API, đợt khám, người) và bảng nhật ký. Mỗi
-  đợt khám ghi lại tên mô hình, ngày huấn luyện và hai ngưỡng tại thời điểm chấm, nên kết quả cũ vẫn đọc đúng
+  đợt khám ghi lại tên mô hình, ngày huấn luyện, bộ ngưỡng và hai ngưỡng tại thời điểm chấm, nên kết quả cũ vẫn đọc đúng
   khi mô hình được thay.
 - **Định danh là tuỳ chọn:** cột mã nhân viên và họ tên có thể bỏ trống; phần mềm chấm theo số thứ tự dòng.
 - **Mật khẩu:** băm bằng scrypt với muối riêng; tối thiểu 10 ký tự, có cả chữ và số. Tài khoản mới nhận mật khẩu
   tạm và phải đổi ở lần đăng nhập đầu.
 - **Phiên và khoá API:** máy chủ chỉ lưu mã băm; phiên hết hạn sau 10 giờ; cookie đặt `HttpOnly` và `SameSite`.
-- **Chặn đoán mật khẩu:** 5 lần sai trong 5 phút thì khoá tạm theo tên đăng nhập và theo địa chỉ IP.
-- **Biểu mẫu:** mọi thao tác ghi đều kiểm mã chống giả mạo yêu cầu (CSRF).
+- **Chặn đoán mật khẩu:** 5 lần sai trong 5 phút thì khoá tạm tên đăng nhập đó (bộ đếm dùng chung cho trang đăng
+  nhập và ô "mật khẩu hiện tại" khi đổi mật khẩu); 30 lần sai trong 5 phút từ một địa chỉ IP thì khoá tạm địa chỉ
+  đó. Ngưỡng theo IP cao hơn vì cả phòng làm việc sau một đường mạng thường dùng chung một địa chỉ. Tên không tồn
+  tại vẫn được băm thử một lần, nên không đo thời gian trả lời để dò ra tên có thật được.
+- **Địa chỉ IP thật sau proxy:** máy chủ chỉ tin tiêu đề `X-Forwarded-For` từ các proxy được khai ở
+  `--forwarded-allow-ips` hoặc biến `STROKE_WEB_FORWARDED_ALLOW_IPS` (mặc định 127.0.0.1). Chạy sau reverse proxy
+  hoặc sau cổng Docker mà không khai đúng thì mọi người dùng mang chung một địa chỉ: nhật ký không phân biệt được
+  ai, và việc khoá theo IP tác động lên cả công ty.
+- **Biểu mẫu:** mọi thao tác ghi đều kiểm mã chống giả mạo yêu cầu (CSRF); mã được đổi mới khi đăng nhập và đăng
+  xuất.
+- **Kích thước yêu cầu:** mỗi đường dẫn có hạn mức riêng (tệp danh sách 21 MB, ảnh bệnh án 4 x 12 MB, API 4 MB,
+  biểu mẫu thường 256 KB), kiểm tra trước khi máy chủ đọc thân yêu cầu và trước bước đăng nhập. Tệp danh sách chỉ
+  được đọc tới dòng thứ 20.001; tệp Excel nở ra quá 200 MB khi giải nén bị từ chối. Việc chấm cả tệp chạy ở luồng
+  riêng nên các trang khác không phải chờ.
+- **Hạn mức:** mỗi tài khoản đọc tối đa 40 ảnh bệnh án mỗi giờ (mỗi lần đọc là một lần gọi dịch vụ tính phí), máy
+  chủ chạy tối đa 2 lần đọc ảnh cùng lúc; mỗi khoá API chấm tối đa 5.000 hồ sơ mỗi phút.
 - **Trình duyệt:** chính sách CSP không cho chạy mã viết thẳng trong trang, cấm nhúng khung, tắt dò kiểu tệp.
-- **Ảnh bệnh án:** chỉ gửi đi khi người dùng đánh dấu ô xác nhận; bỏ siêu dữ liệu trước khi gửi; không lưu ảnh,
-  không lưu kết quả đọc; nhật ký chỉ ghi số ảnh và số mục đọc được.
+- **Tệp xuất:** ô chữ bắt đầu bằng `=`, `+`, `-`, `@` (dấu hiệu công thức Excel) được ghi thành chữ thường, nên
+  một ô do người khác nhập như `=HYPERLINK(...)` không chạy khi phòng nhân sự mở tệp.
+- **Ảnh bệnh án:** chỉ gửi đi khi người dùng đánh dấu ô xác nhận; chỉ nhận JPEG, PNG, WebP; ảnh được thu nhỏ trước
+  khi giải mã đầy đủ (không tốn hàng trăm MB bộ nhớ); bỏ siêu dữ liệu trước khi gửi; ảnh được giữ trong bộ nhớ,
+  không ghi tạm ra đĩa, không lưu kết quả đọc; nhật ký chỉ ghi số ảnh và số mục đọc được.
+- **Khoá API:** quản trị đặt lại mật khẩu của một tài khoản thì mọi khoá API của tài khoản đó bị thu hồi cùng lúc;
+  tài khoản đang phải đổi mật khẩu không gọi được API.
 - **Nhật ký:** đăng nhập (cả lần sai), xem đợt khám và hồ sơ từng người, tạo, thay, xoá đợt khám, cập nhật
   trạng thái, tải danh sách, in báo cáo, quản lý tài khoản, tạo và thu hồi khoá, và mọi lần gọi API đều được ghi
-  kèm người làm, thời điểm và địa chỉ IP.
+  kèm người làm, thời điểm và địa chỉ IP. Lần đăng nhập sai chỉ ghi tên đăng nhập có tồn tại hay không, không ghi
+  chữ đã gõ (người dùng hay gõ nhầm mật khẩu vào ô tên). Nhật ký truy cập của uvicorn tắt, vì đường dẫn mô phỏng
+  "nếu ... thì sao" mang số đo sức khỏe trong chuỗi truy vấn.
+- **Còn để ngỏ:** mọi tài khoản nhân viên làm việc được với mọi đợt khám (chưa phân quyền theo đợt); cookie chỉ
+  đặt `Secure` khi bật `STROKE_WEB_SECURE_COOKIES=1`, cần bật khi chạy sau HTTPS; tài liệu API
+  (`/api/v1/openapi.json`) mở công khai để bên tích hợp đọc.
 
 ## 10. Giao diện
 

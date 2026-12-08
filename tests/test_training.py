@@ -184,3 +184,31 @@ def test_cluster_bootstrap_gives_wider_intervals_when_errors_are_shared_within_a
     cluster = evaluation.paired_bootstrap_delta(y, new, base, n_boot=200, groups=groups)["auc_pr"]
     assert cluster["ci_upper"] - cluster["ci_lower"] > plain["ci_upper"] - plain["ci_lower"]
     assert plain["delta"] == pytest.approx(cluster["delta"])
+
+
+
+def test_employed_threshold_set_is_chosen_on_working_people_of_the_development_years(engine):
+    """Bộ ngưỡng cho người đang đi làm: cùng luật chọn với bộ chung, chỉ khác nhóm người (EMPLOY1 = 1-2)."""
+    from pathlib import Path
+
+    from stroke_advisor import config, data
+
+    dev, test = data.load_splits(Path(__file__).parent / "data" / "sample.parquet")
+    dev_proba, test_proba = engine.predict_proba_frame(dev.X), engine.predict_proba_frame(test.X)
+    sets = training.threshold_sets(dev, dev_proba, test, test_proba, engine.thresholds)
+    general, employed = sets["all"], sets["employed"]
+    assert (general["screening"], general["high"]) == (engine.thresholds["screening"], engine.thresholds["high"])
+    working_dev = dev.extra["x_employment"].isin(training.EMPLOYED_CODES).to_numpy()
+    working_test = test.extra["x_employment"].isin(training.EMPLOYED_CODES).to_numpy()
+    assert employed["dev"]["n"] == working_dev.sum() and employed["test"]["n"] == working_test.sum()
+    assert employed["test_with_general"]["n"] == working_test.sum()
+    expected = evaluation.threshold_for_recall(dev.y[working_dev], dev_proba[working_dev], config.TARGET_RECALL)
+    assert employed["screening"] == pytest.approx(expected)
+    assert employed["dev"]["recall"] >= config.TARGET_RECALL - 1e-9
+    # Người đang đi làm khỏe hơn mặt bằng chung: bộ riêng hạ ngưỡng, mời nhiều hơn và tìm được nhiều ca hơn bộ chung.
+    assert employed["screening"] < general["screening"] and employed["high"] < general["high"]
+    assert employed["test"]["recall"] >= employed["test_with_general"]["recall"]
+    assert employed["test"]["invite_share"] >= employed["test_with_general"]["invite_share"]
+    for view in (general["test"], employed["test"]):              # cùng dạng với metadata["bands"] của engine
+        assert [row["band"] for row in view["bands"]] == ["low", "moderate", "high"]
+        assert set(view["band_rates"]) == {"low", "moderate", "high"}

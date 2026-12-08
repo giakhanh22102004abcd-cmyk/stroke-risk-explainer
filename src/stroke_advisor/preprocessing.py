@@ -19,8 +19,8 @@ from .schema import BINARY_FEATURES, FEATURES, NOMINAL_FEATURES, NUMERIC_FEATURE
 def build_preprocessor() -> ColumnTransformer:
     """Tạo bộ tiền xử lý chưa huấn luyện.
 
-    * Biến số: điền khuyết bằng trung vị rồi chuẩn hoá. BMI thiếu ở khoảng 8% hồ sơ (người trả lời không khai
-      cân nặng), chỉ số môi trường thiếu ở các vùng không có trạm quan trắc. Mô hình cây không cần chuẩn hoá,
+    * Biến số: điền khuyết bằng trung vị rồi chuẩn hoá. BMI thiếu ở khoảng 10% hồ sơ (9,0% đến 11,4% tuỳ năm;
+      người trả lời không khai cân nặng hoặc chiều cao), chỉ số môi trường thiếu ở các vùng không có trạm quan trắc. Mô hình cây không cần chuẩn hoá,
       nhưng hồi quy logistic và SMOTE thì cần - chuẩn hoá sẵn giúp mọi mô hình dùng chung đúng một pipeline.
     * Biến nhị phân 0/1: giữ nguyên.
     * Biến định danh: one-hot với danh mục cố định lấy từ lược đồ, nhờ đó số cột không phụ thuộc vào fold nào

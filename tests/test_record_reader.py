@@ -120,8 +120,15 @@ def test_what_is_not_a_usable_photo_is_refused_with_a_plain_message(monkeypatch)
         rr.prepare_image(photo())
     monkeypatch.setattr(rr, "MAX_IMAGE_BYTES", 12 * 1024 * 1024)
     monkeypatch.setattr(rr, "MAX_PIXELS", 100 * 100)
+    monkeypatch.setattr(rr, "MAX_PIXELS_JPEG", 100 * 100)
     with pytest.raises(rr.ReaderError, match="kích thước"):
         rr.prepare_image(photo((200, 200)))
+    # Chỉ nhận JPEG, PNG, WebP: ảnh GIF (hay định dạng lạ khác) bị từ chối trước khi giải mã.
+    from PIL import Image
+    gif = io.BytesIO()
+    Image.new("RGB", (20, 20), "white").save(gif, "GIF")
+    with pytest.raises(rr.ReaderError, match="JPEG, PNG hoặc WebP"):
+        rr.prepare_image(gif.getvalue())
     with pytest.raises(rr.ReaderError, match="Chưa chọn"):
         rr.read_record([])
     with pytest.raises(rr.ReaderError, match="tối đa"):

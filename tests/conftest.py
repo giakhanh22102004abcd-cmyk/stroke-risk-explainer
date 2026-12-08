@@ -73,6 +73,25 @@ def engine(splits) -> PredictionEngine:
     )
 
 
+@pytest.fixture(scope="session")
+def engine_with_sets(engine) -> PredictionEngine:
+    """Engine thử có thêm bộ ngưỡng cho người đang đi làm, dựng như ``training.attach_support`` dựng cho engine thật.
+
+    Mẫu thử không có dự đoán ngoài fold, nên dùng dự đoán trên chính dữ liệu học thay cho chúng: đủ để kiểm tra luồng
+    dữ liệu, không dùng để đánh giá mô hình. Engine gốc của conftest giữ nguyên (không có bộ theo quần thể).
+    """
+    import copy
+
+    from stroke_advisor import training
+
+    dev, test = data.load_splits(SAMPLE_PATH)
+    sets = training.threshold_sets(dev, engine.predict_proba_frame(dev.X), test, engine.predict_proba_frame(test.X),
+                                   engine.thresholds)
+    twin = copy.copy(engine)
+    twin.metadata = {**engine.metadata, "threshold_sets": sets}
+    return twin
+
+
 @pytest.fixture
 def profile() -> dict:
     return dict(SAMPLE_PROFILES["Nam 58 tuổi, tăng huyết áp, đang hút thuốc"])

@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from ..schema import fold_text
 from . import security
 
 SESSION_HOURS = 10    # một ca làm việc; hết hạn thì đăng nhập lại
@@ -64,7 +65,8 @@ CREATE TABLE IF NOT EXISTS campaigns (
     threshold_screening REAL NOT NULL,
     threshold_high REAL NOT NULL,
     environment TEXT,
-    notices TEXT
+    notices TEXT,
+    population TEXT NOT NULL DEFAULT 'all'
 );
 CREATE TABLE IF NOT EXISTS people (
     id INTEGER PRIMARY KEY,
@@ -130,7 +132,10 @@ _ADDED_COLUMNS = {
     # environment: JSON {tên biến môi trường: số} khai báo chung cho cả đợt; notices: JSON [ghi chú của tệp].
     # Cả hai cho phép NULL: đợt lập trước phiên bản 2 không có.
     "campaigns": [("source_sha256", "TEXT NOT NULL DEFAULT ''"), ("replaced_at", "TEXT NOT NULL DEFAULT ''"),
-                  ("environment", "TEXT"), ("notices", "TEXT")],
+                  ("environment", "TEXT"), ("notices", "TEXT"),
+                  # population: bộ ngưỡng theo quần thể dùng khi chấm đợt (PredictionEngine.for_population). Đợt lập
+                  # trước khi có lựa chọn này được chấm bằng bộ gốc, nên mặc định 'all'.
+                  ("population", "TEXT NOT NULL DEFAULT 'all'")],
     "people": [("outcome", "TEXT NOT NULL DEFAULT ''"), ("sbp", "REAL"), ("dbp", "REAL")],
 }
 
@@ -157,6 +162,9 @@ class Database:
         conn = sqlite3.connect(self.path, timeout=15)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
+        # fold(): chữ thường, bỏ dấu - để ô tìm kiếm khớp "nguyễn" với "NGUYỄN" (LIKE của SQLite chỉ bỏ hoa/thường
+        # với chữ không dấu).
+        conn.create_function("fold", 1, lambda value: "" if value is None else fold_text(value), deterministic=True)
         try:
             yield conn
             conn.commit()
@@ -197,6 +205,9 @@ class Database:
             conn.execute("UPDATE users SET password_hash = ?, must_change_password = ? WHERE id = ?",
                          (security.hash_password(password), int(must_change), user_id))
             conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+            if must_change:   # quản trị đặt lại mật khẩu (thường vì nghi lộ): khoá API cũ cũng phải mất hiệu lực
+                conn.execute("UPDATE api_keys SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL",
+                             (stamp(), user_id))
 
     def set_active(self, user_id: int, active: bool) -> None:
         with self.connect() as conn:

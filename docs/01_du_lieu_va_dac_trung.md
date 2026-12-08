@@ -31,7 +31,10 @@ Chỉ các năm lẻ của BRFSS có đủ câu hỏi huyết áp và cholestero
   số đo của tương lai.
 - BRFSS báo cáo một số vùng lớn theo phân khu đô thị, EPA báo cáo theo CBSA. Phân khu được quy về CBSA mẹ theo
   bảng phân định của OMB (tháng 3/2020), ví dụ ba phân khu của Boston quy về CBSA 14460.
-- Số đo của một CBSA là trung bình các trạm trong vùng; một năm chỉ được tính khi có số đo AQI ít nhất 180 ngày.
+- Số đo nồng độ (PM2.5, ozone, NO2, nhiệt độ) của một CBSA là trung bình các trạm trong vùng; mỗi máy đo chỉ được
+  tính trong năm khi có ít nhất 50% số quan trắc theo lịch. Quy tắc 180 ngày chỉ áp cho bảng AQI: tỉ lệ ngày không
+  khí xấu của một vùng trong một năm chỉ được tính khi vùng đó có AQI ít nhất 180 ngày. Vùng có trạm đo nồng độ
+  nhưng thiếu AQI vẫn giữ số đo nồng độ (`sources.environment_year`).
 
 | Đặc trưng | Mã thông số EPA | Cách tính | Đơn vị | Khoảng phần mềm đã học |
 |---|---|---|---|---|
@@ -51,7 +54,11 @@ nhiều thành phố châu Á nằm ngoài khoảng này.
 | Phát triển | 2019, 2021, 2023 | 647.463 | 23.729 | 3,7% | 145 |
 | Kiểm định ngoài | 2025 | 162.637 | 6.396 | 3,9% | 97 |
 
-Năm 2025 không tham gia bất kỳ bước nào của việc huấn luyện, tinh chỉnh, chọn mô hình hay chọn ngưỡng.
+Huấn luyện, tinh chỉnh, luật chọn mô hình và hai ngưỡng chỉ dùng dữ liệu phát triển. Năm 2025 không hoàn toàn
+đứng ngoài: nó được chấm cho mọi mô hình ứng viên, được dùng để báo cáo kết quả kiểm định ngoài, và làm mốc hiển
+thị trong ứng dụng (phân vị, nguy cơ trung bình, tỉ lệ đột quỵ quan sát của từng nhóm, bảng người cùng giới cùng
+lứa tuổi). Lần sửa luật chọn thứ hai được làm sau khi kết quả năm 2025 đã được in ra. Chi tiết ở mục 2 của
+`02_huan_luyen_va_kiem_dinh.md`.
 
 ## 5. Nhãn
 
@@ -61,6 +68,12 @@ mắc do tự khai, không phải biến cố xảy ra trong một khoảng th�
 - Con số của mô hình là xác suất ước tính rằng một người có hồ sơ như vậy đã từng được chẩn đoán đột quỵ. Nó
   dùng để xếp thứ tự mời khám, không phải nguy cơ 10 năm và không phải chẩn đoán.
 - Người đã mất vì đột quỵ không có trong khảo sát; người sống ở cơ sở chăm sóc cũng không.
+- Các câu trả lời khác được hỏi cùng lúc với câu hỏi đột quỵ, nên với người đã từng đột quỵ, một số đặc trưng mô
+  hình dùng có thể một phần là **hậu quả** của đột quỵ chứ không phải yếu tố có trước: rối loạn trầm cảm (trầm cảm
+  sau đột quỵ), không vận động (di chứng vận động), uống ít rượu bia hoặc đã bỏ thuốc (bỏ sau khi bệnh), BMI thấp
+  hơn (sụt cân). Dữ liệu có dấu hiệu của điều này: trong dữ liệu phát triển, tỉ lệ từng đột quỵ ở người uống rượu
+  bia nhiều là 2,43%, thấp hơn người không uống nhiều (3,77%). Dự án chỉ loại các biến *hiển nhiên* là hậu quả
+  (mục 7); các biến trên vẫn được giữ vì chúng cũng là yếu tố nguy cơ đã được y văn xác lập.
 
 ## 6. 19 đặc trưng
 
@@ -68,7 +81,7 @@ mắc do tự khai, không phải biến cố xảy ra trong một khoảng th�
 |---|---|---|
 | Thông tin cơ bản | Tuổi | `_AGE80`: tuổi theo năm, CDC gộp mọi tuổi từ 80 thành 80 |
 | | Giới tính | `_SEX` |
-| Chỉ số sức khỏe | BMI | `_BMI5 / 100`; trống thì giữ trống, mô hình cây tự xử lý |
+| Chỉ số sức khỏe | BMI | `_BMI5 / 100`; trống (khoảng 10% hồ sơ, từ 9,0% đến 11,4% tuỳ năm; không khai cân nặng hoặc chiều cao) thì để trống trong bộ dữ liệu; trong pipeline được điền bằng trung vị học trên phần huấn luyện của từng fold |
 | Bệnh nền | Tăng huyết áp | `BPHIGH*`: có; "chỉ khi mang thai" và "ranh giới" tính là không |
 | | Mỡ máu cao | `TOLDHI*`: có, không; chưa từng xét nghiệm là "Không rõ" |
 | | Đái tháo đường | `DIABETE4`: có, tiền đái tháo đường, không |
@@ -83,7 +96,11 @@ mắc do tự khai, không phải biến cố xảy ra trong một khoảng th�
 | Môi trường sống | PM2.5, ozone, NO2, ngày không khí xấu, nhiệt độ | Xem mục 3 |
 
 Hồ sơ thiếu nhãn, tuổi, giới hoặc một trong bảy bệnh nền bắt buộc thì bị loại khi dựng dữ liệu. BMI, mỡ máu, hút
-thuốc, rượu bia và vận động được phép "không rõ".
+thuốc, rượu bia và vận động được phép "không rõ". Với biến phân loại, "Không rõ" là một danh mục riêng. Với biến
+số (BMI và năm số đo môi trường), ô trống được giữ nguyên trong bộ dữ liệu rồi điền bằng **trung vị** ở bước tiền
+xử lý bên trong pipeline (`preprocessing.build_preprocessor`, trung vị học trên phần huấn luyện của từng fold; mô
+hình triển khai dùng trung vị của toàn bộ dữ liệu phát triển). Mô hình cây không tự xử lý ô trống: nó chỉ nhìn thấy
+giá trị đã được điền, và không có cột nào đánh dấu "giá trị này bị thiếu".
 
 Khi chấm cho doanh nghiệp, chỉ tuổi và giới tính là bắt buộc; mục nào không khai được ghi rõ là phần mềm đã giả
 định gì.
@@ -98,6 +115,9 @@ Khi chấm cho doanh nghiệp, chỉ tuổi và giới tính là bắt buộc; m
 | Hen, viêm khớp, ung thư | Không có khuyến cáo dự phòng đột quỵ tương ứng | Phân tích độ nhạy |
 
 Các tập biến này vẫn được huấn luyện thử để biết mô hình bỏ lại bao nhiêu độ chính xác khi không dùng chúng.
+
+Bảng trên chỉ loại những biến *hiển nhiên* là hậu quả. Một số đặc trưng được giữ cũng có thể một phần là hậu quả
+(trầm cảm, ít vận động, ít uống rượu bia, BMI thấp hơn); xem mục 5.
 
 ## 8. Hai điều dữ liệu khảo sát buộc phải xử lý
 
@@ -115,5 +135,43 @@ và hệ quả được đo trên từng hồ sơ năm 2025 (xem mục 4 và m�
 ## 9. Mất cân bằng lớp
 
 Tỉ lệ dương 3,7%. Bốn cách xử lý được so sánh bằng kiểm định chéo theo vùng: giữ nguyên phân bố, trọng số lớp,
-SMOTE, giảm mẫu lớp đa số. Mô hình triển khai học trên phân bố thật, vì các cách lấy mẫu lại làm xác suất lệch
-khỏi tỉ lệ thật mà không cải thiện thứ tự xếp hạng. Số liệu ở `reports/imbalance_report.md`.
+SMOTE, giảm mẫu lớp đa số. Phép so sánh chạy trên một mẫu con cố định 200.000 hồ sơ của dữ liệu phát triển
+(`imbalance.SAMPLE_ROWS`, hạt giống 42), với LightGBM tham số mặc định, không phải trên toàn bộ 647.463 hồ sơ. Mô
+hình triển khai học trên phân bố thật, vì các cách lấy mẫu lại làm xác suất lệch khỏi tỉ lệ thật mà không cải thiện
+thứ tự xếp hạng trên mẫu con đó. Số liệu ở `reports/imbalance_report.md`.
+
+## 10. Giới hạn đã biết của dữ liệu
+
+**Mã hoá thay đổi giữa các năm khảo sát.** Cùng một mục nhưng tỉ lệ "Không rõ" đổi hẳn giữa các năm, nhiều khả
+năng do cách hỏi hoặc cách CDC mã hoá đổi chứ không phải do người trả lời đổi:
+
+| Mục | 2019 | 2021 | 2023 | 2025 |
+|---|---|---|---|---|
+| Vận động thể lực "Không rõ" | 5,49% | 0,15% | 0,22% | 0,21% |
+| Mỡ máu cao "Không rõ" | 6,38% | 13,48% | 12,01% | 11,13% |
+
+Mô hình học "Không rõ" như một danh mục, nên ý nghĩa của danh mục đó không giống nhau giữa các năm: năm 2019 nó
+chứa nhiều người thật sự không trả lời câu hỏi vận động hơn các năm sau. Các mục khác dao động ít hơn qua các năm:
+hút thuốc "Không rõ" 4,7% đến 6,1%, rượu bia "Không rõ" 6,8% đến 8,4%, BMI trống 9,0% đến 11,4%.
+
+**Năm 2025 có hai vùng đô thị không ghép được số đo môi trường.** OMB đổi bảng phân định vùng đô thị năm 2023, và
+khảo sát 2025 dùng mã mới, trong khi bảng môi trường của các năm 2022 đến 2024 vẫn mang mã cũ. `sources.py` không
+có ánh xạ cho hai trường hợp:
+
+| Mã MMSA trong khảo sát 2025 | Vùng | Mã CBSA trong bảng môi trường | Hồ sơ năm 2025 |
+|---|---|---|---|
+| 17410 | Cleveland, OH | 17460 (Cleveland-Elyria) | 809 |
+| 29484 | Lakewood-New Brunswick, NJ (phân khu mới) | 35620 (New York-Newark-Jersey City) | 1.314 |
+
+2.123 hồ sơ này có cả năm số đo môi trường trống, nên mô hình nhận trung vị của dữ liệu phát triển (PM2.5 7,54
+µg/m³, ozone 40,6 ppb, NO2 9,2 ppb, ngày không khí xấu 1,9%, nhiệt độ 12,6 °C) thay cho số đo thật của Cleveland
+và New York. Mã nguồn chưa được sửa; kết quả kiểm định năm 2025 đã bao gồm 2.123 hồ sơ này. Ngoài ra còn 3.324
+hồ sơ năm 2025 ở bốn vùng nhỏ không có số liệu AQI (Grand Forks, Heber, Lebanon-Claremont, Lexington Park) cũng
+nhận trung vị; dữ liệu phát triển có 4.558 đến 8.630 hồ sơ như vậy mỗi năm.
+
+**Số đo môi trường thiếu nhiều nhất ở NO2.** Khoảng 18% đến 19% hồ sơ mỗi năm không có số đo NO2 (vùng không có
+trạm đo NO2), khoảng 9% đến 18% không có nhiệt độ. Các ô này đều được điền trung vị (mục 6).
+
+**Không dùng trọng số khảo sát.** BRFSS có trọng số (`_MMSAWT`) để suy ra quần thể; bộ dữ liệu giữ cột `weight`
+nhưng huấn luyện và mọi thước đo chính đều tính trên mẫu, không trọng số. Con số có trọng số được đặt cạnh ở mục 6
+của `02_huan_luyen_va_kiem_dinh.md`.

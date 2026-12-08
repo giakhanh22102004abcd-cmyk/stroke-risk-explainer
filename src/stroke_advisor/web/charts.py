@@ -337,7 +337,7 @@ def gaps(engine: PredictionEngine, profile: Mapping[str, Any], risk: float,
         values = [float(value) for value in proba[cursor:cursor + len(options)]]
         cursor += len(options)
         alternatives = [{
-            "value_text": format_value(name, option), "risk_text": pct(value),
+            "value_text": format_value(name, option), "risk_text": engine.risk_text(value),
             "delta_text": signed_pp(value - risk), "direction": _direction(value - risk),
             "band": engine.risk_band(value), "band_label": BAND_LABELS[engine.risk_band(value)],
             "band_changed": engine.risk_band(value) != band_now,

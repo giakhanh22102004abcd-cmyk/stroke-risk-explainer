@@ -18,6 +18,10 @@ services:
     environment:
       STROKE_WEB_SECURE_COOKIES: "0"   # đặt "1" khi trang chạy sau HTTPS
       STROKE_WEB_WEBFONTS: "1"         # đặt "0" nếu máy chủ không ra Internet: trang dùng phông hệ thống
+      # Địa chỉ reverse proxy được tin để đọc IP thật của người dùng (X-Forwarded-For). Sau cổng Docker mọi yêu cầu
+      # đến từ cổng mạng của Docker; khai đúng địa chỉ proxy để nhật ký và việc khoá tạm khi đăng nhập sai theo từng
+      # người dùng thật, không chặn chung cả công ty.
+      STROKE_WEB_FORWARDED_ALLOW_IPS: "127.0.0.1"
     restart: unless-stopped
 
 volumes:

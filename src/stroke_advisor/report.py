@@ -30,6 +30,7 @@ from .prediction_engine import (
     BAND_LOW,
     BAND_MODERATE,
     BAND_ORDER,
+    POPULATION_ALL,
     PredictionEngine,
     RiskAssessment,
 )
@@ -142,6 +143,7 @@ class Report:
     trained_on: str
     generated_at: datetime
     label: str = ""          # mã hồ sơ hoặc ghi chú tuỳ ý của người lập
+    population: str = ""     # bộ ngưỡng theo quần thể, khi khác bộ gốc (ví dụ "Người đang đi làm")
 
     # --- Nội dung dùng chung cho cả hai định dạng ------------------------------
     @property
@@ -153,6 +155,8 @@ class Report:
         model = self.model_label + (f", huấn luyện {_vi_date(self.trained_on)}" if self.trained_on else "")
         parts = [f"Lập lúc {self.generated_at:%d/%m/%Y %H:%M}", f"Mô hình {model}",
                  f"Stroke Risk Explainer {__version__}"]
+        if self.population:
+            parts.insert(0, f"Ngưỡng cho {self.population.lower()}")
         if self.label:
             parts.insert(0, f"Hồ sơ: {self.label}")
         return " · ".join(parts)
@@ -170,7 +174,8 @@ class Report:
         if a.band_observed_rate == a.band_observed_rate:      # không phải NaN
             rows.append((f"Thực tế ở nhóm \"{a.band_label}\"",
                          f"{pct(a.band_observed_rate)} số người trong nhóm này đã từng bị đột quỵ "
-                         "(đo trên dữ liệu kiểm định ngoài)"))
+                         + (f"(đo trên {self.population.lower()} của dữ liệu kiểm định ngoài)" if self.population
+                            else "(đo trên dữ liệu kiểm định ngoài)")))
         return rows
 
     @property
@@ -455,6 +460,7 @@ def _plain_body(self: Report) -> str:
               "<p>Trong các thông tin đã dùng, không có yếu tố kiểm soát được nào cần xử lý thêm (huyết áp, mỡ "
               "máu, đường huyết, bệnh tim, bệnh thận, hút thuốc, rượu bia, vận động, cân nặng, bụi mịn).</p>")
     byline = " · ".join(([f"Hồ sơ: {self.label}"] if self.label else [])
+                        + ([f"Ngưỡng cho {self.population.lower()}"] if self.population else [])
                         + [f"Lập lúc {self.generated_at:%d/%m/%Y %H:%M}"])
     sources = "; ".join(f"<a href='{escape(url)}'>{escape(name)}</a>" for name, url in self.sources)
     notes = "".join(f"<li>{escape(item)}</li>" for item in PLAIN_NOTES)
@@ -532,6 +538,7 @@ def build_report(
         trained_on=str(engine.metadata.get("trained_on", "")),
         generated_at=now or datetime.now(),
         label=label.strip(),
+        population="" if engine.population == POPULATION_ALL else engine.population_label,
     )
 
 

@@ -1,6 +1,8 @@
 """Giai đoạn 1 - Huấn luyện, chọn mô hình, kiểm định ngoài và đóng gói Prediction Engine.
 
-Quy trình (mọi quyết định đều dựa trên dữ liệu phát triển 2019-2023; năm 2025 chỉ mở một lần ở bước cuối):
+Quy trình (luật chọn mô hình, tinh chỉnh và hai ngưỡng chỉ đọc dữ liệu phát triển 2019-2023; năm 2025 được chấm
+cho mọi ứng viên để đối chiếu và báo cáo, không đi vào quyết định nào - xem ``LADDER_AMENDMENT`` về một lần sửa
+luật làm sau khi đã in kết quả năm 2025):
 
 1. Chia 5 fold theo vùng đô thị (không vùng nào nằm ở hai fold).
 2. Với từng mô hình: tinh chỉnh bằng Optuna (fold riêng, cũng theo vùng) -> chấm 5 fold -> huấn luyện lại trên
@@ -26,7 +28,7 @@ import pandas as pd
 import sklearn
 from sklearn.linear_model import LogisticRegression
 
-from . import __version__, config, evaluation
+from . import __version__, config, evaluation, support
 from .data import Split, load_splits
 from .formatting import pct, vi_number
 from .modeling import (
@@ -53,11 +55,15 @@ LADDER_AMENDMENT = (
     "mức 'chỉ ràng buộc 3 biến ô nhiễm' được bổ sung - vì bản không ràng buộc có thể học ngược y văn đúng ở nhóm "
     "biến môi trường (tín hiệu yếu, đo ở cấp vùng). Khi soi kết quả trên hồ sơ mẫu, bản 3 biến đó cho con số giảm "
     "khi tuổi tăng ở hồ sơ có rất nhiều bệnh nền (dữ liệu khảo sát có những người trẻ trả lời 'có' cho mọi câu "
-    "hỏi), nên mức 'tuổi + 3 biến ô nhiễm' được bổ sung vào giữa. Dung sai 0,001 giữ nguyên qua cả hai lần sửa; "
-    "quyết định chỉ dựa trên kết quả kiểm định chéo của dữ liệu phát triển, kết quả năm 2025 không tham gia."
+    "hỏi), nên mức 'tuổi + 3 biến ô nhiễm' được bổ sung vào giữa. Dung sai 0,001 giữ nguyên qua cả hai lần sửa, "
+    "và luật chọn chỉ đọc kết quả kiểm định chéo của dữ liệu phát triển. Dù vậy, lần sửa thứ hai được làm sau một "
+    "lần chạy đầy đủ đã chấm và in kết quả năm 2025 của mô hình đang được chọn, nên không thể nói năm 2025 chưa "
+    "được nhìn thấy khi sửa luật; mức mới vượt dung sai nên mô hình triển khai không đổi. Nhật ký huấn luyện không "
+    "cho thấy kết quả năm 2025 nào được in trước lần sửa thứ nhất."
 )
 REFINE_TRIALS = 24           # vòng tinh chỉnh sâu: số phép thử Optuna thêm cho riêng mô hình được chọn
 FAST_ROWS = 120_000          # chế độ nhanh: lấy mẫu con để có mô hình trong vài phút (kiểm thử, chạy thử)
+EMPLOYED_CODES = (1, 2)      # EMPLOY1 của BRFSS: làm công ăn lương, tự làm chủ - "người đang đi làm"
 
 Logger = Callable[[str], None]
 
@@ -340,6 +346,65 @@ def refine(log: Logger = _say) -> Candidate | None:
     return _refine(chosen, dev, test, folds, log)
 
 
+def _population_view(y, proba, cuts: dict[str, float]) -> dict[str, Any]:
+    """Kết quả của một bộ ngưỡng trên một nhóm người: số ca tìm được, phần phải mời, tỉ lệ thật của từng nhóm."""
+    y, proba = np.asarray(y).astype(int), np.asarray(proba, dtype=float)
+    at = evaluation.threshold_metrics(y, proba, cuts["screening"])
+    bands = evaluation.risk_band_table(y, proba, cuts["screening"], cuts["high"])
+    return {
+        "n": int(len(y)), "strokes": int(y.sum()), "prevalence": float(y.mean()),
+        "recall": float(at["recall"]), "invite_share": float(at["flagged_share"]), "precision": float(at["precision"]),
+        "observed_expected": float(y.sum() / proba.sum()),
+        "band_rates": {band: float(v) for band, v in bands["observed_rate"].items()},
+        "band_shares": {band: float(v) for band, v in bands["share_of_people"].items()},
+        "band_strokes": {band: float(v) for band, v in bands["share_of_strokes"].items()},
+        "bands": bands.reset_index().to_dict(orient="records"),     # cùng dạng với metadata["bands"]
+    }
+
+
+def threshold_sets(dev: Split, oof: np.ndarray, test: Split, test_proba: np.ndarray,
+                   thresholds: dict[str, float]) -> dict[str, Any]:
+    """Hai bộ ngưỡng: cho mọi người trưởng thành (bộ gốc) và cho người đang đi làm.
+
+    Bộ "người đang đi làm" được chọn đúng như bộ gốc, chỉ khác nhóm người: trên dự đoán ngoài mẫu của dữ liệu phát
+    triển, chỉ những người làm công ăn lương hoặc tự làm chủ (``EMPLOY1`` = 1-2), ngưỡng mời khám là ngưỡng cao
+    nhất còn tìm được 80% số ca, ngưỡng nhóm Cao là ngưỡng còn giữ 50% số ca. Lý do: người đang đi làm khỏe hơn
+    mặt bằng (tỉ lệ từng đột quỵ khoảng 1,4% so với 3,7%), nên với ngưỡng gốc chỉ khoảng một nửa số ca của họ vượt
+    ngưỡng. Năm 2025 chỉ dùng để báo kết quả, không dùng để chọn.
+
+    Việc làm không phải đầu vào của mô hình: con số của một người không đổi, chỉ hai vạch chia nhóm đổi.
+    """
+    employed_dev = np.isin(dev.extra["x_employment"].to_numpy(), EMPLOYED_CODES)
+    employed_test = np.isin(test.extra["x_employment"].to_numpy(), EMPLOYED_CODES)
+    y_dev, y_test = dev.y.to_numpy(), test.y.to_numpy()
+    employed = {
+        "screening": float(evaluation.threshold_for_recall(y_dev[employed_dev], oof[employed_dev], config.TARGET_RECALL)),
+        "high": float(evaluation.threshold_for_recall(y_dev[employed_dev], oof[employed_dev], config.HIGH_BAND_RECALL)),
+    }
+    general = {"screening": float(thresholds["screening"]), "high": float(thresholds["high"])}
+    return {
+        "all": {**general, "dev": _population_view(y_dev, oof, general),
+                "test": _population_view(y_test, test_proba, general)},
+        "employed": {**employed, "codes": list(EMPLOYED_CODES),
+                     "dev": _population_view(y_dev[employed_dev], oof[employed_dev], employed),
+                     "test": _population_view(y_test[employed_test], test_proba[employed_test], employed),
+                     "test_with_general": _population_view(y_test[employed_test], test_proba[employed_test], general)},
+    }
+
+
+def _deployed_candidate(engine: PredictionEngine, dev: Split, test: Split, fast: bool) -> Candidate:
+    """Kết quả lưu đệm (dự đoán ngoài mẫu, dự đoán năm 2025) của đúng mô hình đang nằm trong engine."""
+    refined = (engine.metadata.get("selection", {}).get("refinement") or {}).get("accepted")
+    cache = CACHE_DIR / f"{engine.metadata['model_key']}{'.refined' if refined else ''}.joblib"
+    saved = joblib.load(cache) if cache.exists() else {}
+    if saved.get("stamp") != _fingerprint(dev, fast):
+        raise RuntimeError(f"Không có kết quả lưu đệm khớp với mô hình đang dùng ({cache.name}); hãy huấn luyện lại.")
+    candidate = saved["candidate"]
+    if np.abs(candidate.test_proba - engine.predict_proba_frame(test.X)).max() > 1e-6:
+        raise RuntimeError(f"Kết quả lưu đệm {cache.name} không khớp với mô hình trong engine; hãy huấn luyện lại.")
+    return candidate
+
+
 def attach_peers(fast: bool = False, log: Logger = _say) -> PredictionEngine:
     """Gắn bảng "người cùng giới, cùng lứa tuổi" vào engine đã lưu mà không huấn luyện lại.
 
@@ -352,6 +417,43 @@ def attach_peers(fast: bool = False, log: Logger = _say) -> PredictionEngine:
     engine.metadata["peers"] = evaluation.peer_reference(test.X, engine.predict_proba_frame(test.X))
     engine.save(path)
     log(f"Đã gắn bảng so sánh cùng giới, cùng lứa tuổi ({len(engine.metadata['peers']['groups'])} nhóm) -> {path}")
+    return engine
+
+
+def attach_support(fast: bool = False, log: Logger = _say) -> PredictionEngine:
+    """Gắn vào engine đã lưu những gì ``run`` nay tự ghi, mà không huấn luyện lại:
+
+    * bảng đếm "hồ sơ hiếm gặp" (nhóm tuổi x số bệnh nền, xem ``support.py``) - đếm trên dữ liệu phát triển;
+    * độ nhạy tại ngưỡng sàng lọc khi tệp thiếu cột bệnh nền (``support.missing_columns_effect``) - chấm lại năm
+      2025 bằng chính engine đó, như các mốc hiển thị khác;
+    * ghi chú luật chọn mô hình bản hiện hành (``LADDER_AMENDMENT``);
+    * hai bộ ngưỡng theo quần thể (``threshold_sets``) - chọn trên dự đoán ngoài mẫu đã lưu đệm của chính mô hình
+      đang dùng.
+
+    Không đổi mô hình, ngưỡng hay bất kỳ số liệu kiểm định nào.
+    """
+    path = config.engine_path(fast)
+    engine = PredictionEngine.load(path)
+    dev, test = load_splits()
+    candidate = _deployed_candidate(engine, dev, test, fast)
+    engine.metadata["threshold_sets"] = threshold_sets(dev, candidate.cv.oof, test, candidate.test_proba,
+                                                       engine.thresholds)
+    engine.metadata["support"] = support.support_table(dev.X)
+    engine.metadata["missing_columns"] = support.missing_columns_effect(
+        engine.predict_proba_frame, test.X, test.y.to_numpy(), engine.thresholds["screening"])
+    if isinstance(engine.metadata.get("selection"), dict):
+        engine.metadata["selection"]["amendment"] = LADDER_AMENDMENT
+    engine.save(path)
+    if not fast:                       # model card chỉ mô tả engine đầy đủ
+        write_model_card(engine)
+    rare = sum(count < support.MIN_SUPPORT for row in engine.metadata["support"]["counts"].values() for count in row)
+    effect = engine.metadata["missing_columns"]
+    log(f"Đã gắn bảng hồ sơ hiếm gặp ({rare} ô dưới {support.MIN_SUPPORT} người), độ nhạy khi thiếu cột "
+        f"({effect['full']:.3f} -> {effect['all']:.3f} nếu thiếu cả 8 cột) -> {path}")
+    employed = engine.metadata["threshold_sets"]["employed"]
+    log(f"Ngưỡng người đang đi làm: mời từ {employed['screening']:.4f}, nhóm Cao từ {employed['high']:.4f}; năm 2025 "
+        f"tìm {employed['test']['recall']:.3f} số ca, mời {employed['test']['invite_share']:.3f} "
+        f"(ngưỡng chung: {employed['test_with_general']['recall']:.3f}, {employed['test_with_general']['invite_share']:.3f})")
     return engine
 
 
@@ -396,7 +498,7 @@ def run(fast: bool = False, models: list[str] | None = None, log: Logger = _say)
         "high": evaluation.threshold_for_recall(dev.y, oof, config.HIGH_BAND_RECALL),
     }
 
-    # --- Kiểm định ngoài: dữ liệu năm 2025, mở một lần cho mô hình đã chốt ---
+    # --- Kiểm định ngoài: dữ liệu năm 2025, chấm mô hình đã chốt (các ứng viên khác chỉ để đối chiếu) ---
     pipeline = joblib.load(CACHE_DIR / _model_file(final))
     test_proba = positive_proba(pipeline, test.X)
     ci = evaluation.bootstrap_ci(test.y, test_proba, n_boot=100 if fast else config.BOOTSTRAP_ROUNDS)
@@ -456,6 +558,10 @@ def run(fast: bool = False, models: list[str] | None = None, log: Logger = _say)
         "age_audit": evaluation.age_direction_audit(lambda frame: positive_proba(pipeline, frame), test.X,
                                                      thresholds["screening"], thresholds["high"]),
         "peers": evaluation.peer_reference(test.X, test_proba),
+        "support": support.support_table(dev.X),
+        "missing_columns": support.missing_columns_effect(lambda frame: positive_proba(pipeline, frame), test.X,
+                                                          test.y.to_numpy(), thresholds["screening"]),
+        "threshold_sets": threshold_sets(dev, oof, test, test_proba, thresholds),
         "test_mean_predicted": float(test_proba.mean()),
         "test_calibration": evaluation.calibration_summary(test.y, test_proba),
         "bands": bands.reset_index().to_dict(orient="records"),
@@ -570,6 +676,16 @@ def write_model_card(engine: PredictionEngine) -> None:
     m = engine.metadata
     at, hi, cal, cvcal = m["test_at_screening"], m["test_at_high"], m["test_calibration"], m["cv_calibration"]
     sel = m["selection"]
+
+    def _extra(name: str) -> pd.DataFrame | None:
+        """Bảng bổ sung trong ``reports/tables`` (tính từ dự đoán đã lưu đệm, ngoài ``run``); thiếu thì bỏ qua."""
+        path = config.TABLES_DIR / name
+        return pd.read_csv(path) if path.is_file() else None
+
+    weighted, clustered = _extra("test_2025_weighted.csv"), _extra("test_2025_ci_clustered.csv")
+    employment, race = _extra("test_2025_by_employment.csv"), _extra("test_2025_by_race.csv")
+    versus_age = _extra("test_2025_employed_vs_age.csv")
+    challenger_check, education = _extra("challenger_delta_check.csv"), _extra("test_2025_by_education.csv")
     lines = [
         "# Model card - Stroke Risk Explainer 2.0",
         "",
@@ -584,13 +700,18 @@ def write_model_card(engine: PredictionEngine) -> None:
         f"{vi_number(m['train_strokes'], 0)} ca từng đột quỵ ({pct(m['prevalence'])}), {m['n_areas_train']} vùng đô thị.",
         f"- Kiểm định ngoài: khảo sát {m['test_year']} - {vi_number(m['n_test'], 0)} người, "
         f"{vi_number(m['test_strokes'], 0)} ca ({pct(m['test_prevalence'])}), {m['n_areas_test']} vùng đô thị. "
-        "Năm này không tham gia bất kỳ bước nào của việc huấn luyện, tinh chỉnh, chọn mô hình hay chọn ngưỡng.",
+        "Huấn luyện, tinh chỉnh, luật chọn mô hình và hai ngưỡng chỉ dùng dữ liệu phát triển. Năm này thì có được dùng: "
+        "để báo cáo kết quả ở mục 3 và 4; được chấm cho mọi mô hình ứng viên (cột 2025 ở mục 2); và làm mốc hiển thị "
+        "cho người dùng (phân vị và nguy cơ trung bình, tỉ lệ đột quỵ quan sát của từng nhóm, bảng người cùng giới cùng "
+        "lứa tuổi). Lần sửa luật chọn thứ hai được làm sau một lần chạy đã in kết quả năm này (xem mục 2).",
         f"- {len(m['features'])} đặc trưng: " + ", ".join(FEATURES[name].label.lower() for name in m["features"]) + ".",
+        "- Mọi con số trong tệp này tính trên mẫu khảo sát, mỗi người trả lời được tính như nhau; không dùng trọng số "
+        "khảo sát. Con số có trọng số đặt cạnh ở cuối mục 3.",
         "",
         "## 2. So sánh mô hình",
         "",
-        "Kiểm định chéo chia fold theo vùng đô thị (mỗi fold chấm trên các vùng mô hình chưa từng thấy). Cột 2025 chỉ để"
-        " đối chiếu - việc chọn mô hình hoàn toàn dựa trên cột kiểm định chéo.",
+        "Kiểm định chéo chia fold theo vùng đô thị (mỗi fold chấm trên các vùng mô hình chưa từng thấy). Cột 2025 được "
+        "tính cho mọi ứng viên ngay khi huấn luyện và chỉ để đối chiếu; luật chọn mô hình chỉ đọc cột kiểm định chéo.",
         "",
         "| Mô hình | Họ | AUC-PR (CV) | ROC-AUC (CV) | Brier (CV) | AUC-PR (2025) | ROC-AUC (2025) |",
         "|---|---|---|---|---|---|---|",
@@ -614,7 +735,7 @@ def write_model_card(engine: PredictionEngine) -> None:
         for step in sel["ladder"]:
             lines.append(f"| {step['label']} | {step['features']} | {vi_number(step['gap'], 4)} | "
                          f"{'Có' if step['within'] else 'Không'} |")
-        lines += ["", f"*Ghi chú về luật chọn:* {sel['amendment']}"]
+        lines += ["", f"*Ghi chú về luật chọn:* {LADDER_AMENDMENT}"]
     if sel.get("refinement"):
         r = sel["refinement"]
         lines += [
@@ -650,21 +771,53 @@ def write_model_card(engine: PredictionEngine) -> None:
         lines += [
             "",
             f"Đối chứng mạnh nhất ngoài họ cây là **{sel['challenger_label']}**: chênh AUC-PR so với mô hình được chọn "
-            f"{vi_number(d['delta'], 4)} (khoảng tin cậy 95%: {vi_number(d['ci_lower'], 4)} đến {vi_number(d['ci_upper'], 4)}). "
+            f"{vi_number(d['delta'], 4)} (khoảng tin cậy 95%: {vi_number(d['ci_lower'], 4)} đến {vi_number(d['ci_upper'], 4)}), "
+            "tính trên dự đoán ngoài mẫu gộp của dữ liệu phát triển, lấy mẫu lại từng hồ sơ (không theo vùng). "
             + ("Vượt ngưỡng 0,005 đã ấn định - còn dư địa cho bản sau." if sel["headroom"]
                else "Chưa đạt ngưỡng 0,005 đã ấn định trước, nên độ phức tạp thêm vào không đáng đổi lấy việc mất "
                     "lời giải thích TreeSHAP chính xác."),
         ]
+        check = (challenger_check.set_index("comparison").to_dict(orient="index")
+                 if challenger_check is not None else {})
+        year_check = check.get("2025, theo cụm CBSA")
+        if year_check:
+            lines.append(
+                f"Trên năm 2025 (chỉ để đối chiếu, không dùng để quyết định) chênh lệch là "
+                f"{vi_number(year_check['delta'], 4)}, khoảng tin cậy 95% lấy mẫu lại theo vùng đô thị "
+                f"{vi_number(year_check['ci_lower'], 4)} đến {vi_number(year_check['ci_upper'], 4)}.")
+    cl = clustered.set_index("metric") if clustered is not None else None
+
+    def _cluster(metric: str, digits: int = 3, percent: bool = False) -> str:
+        if cl is None or metric not in cl.index:
+            return "chưa tính"
+        low, high = cl.loc[metric, "cluster_ci_lower"], cl.loc[metric, "cluster_ci_upper"]
+        return f"{pct(low)}–{pct(high)}" if percent else f"{vi_number(low, digits)}–{vi_number(high, digits)}"
+
     lines += [
         "",
         "## 3. Kết quả kiểm định ngoài (năm 2025)",
         "",
-        "| Thước đo | Giá trị (khoảng tin cậy 95%) |",
-        "|---|---|",
+        "| Thước đo | Giá trị (KTC 95% lấy mẫu lại từng hồ sơ) | KTC 95% lấy mẫu lại theo vùng đô thị |",
+        "|---|---|---|",
         f"| AUC-PR | {_ci(m['test']['auc_pr'])} - gấp "
-        f"{vi_number(m['test']['auc_pr']['estimate'] / m['test_prevalence'], 1)} lần đoán ngẫu nhiên |",
-        f"| ROC-AUC | {_ci(m['test']['roc_auc'])} |",
-        f"| Brier | {_ci(m['test']['brier'], 4)} |",
+        f"{vi_number(m['test']['auc_pr']['estimate'] / m['test_prevalence'], 1)} lần đoán ngẫu nhiên | {_cluster('auc_pr')} |",
+        f"| ROC-AUC | {_ci(m['test']['roc_auc'])} | {_cluster('roc_auc')} |",
+        f"| Brier | {_ci(m['test']['brier'], 4)} | {_cluster('brier', 4)} |",
+    ]
+    if cl is not None and "recall" in cl.index:
+        r = cl.loc["recall"]
+        lines.append(f"| Recall tại ngưỡng sàng lọc | {pct(r['estimate'])} ({pct(r['iid_ci_lower'])}–"
+                     f"{pct(r['iid_ci_upper'])}) | {_cluster('recall', percent=True)} |")
+    if cl is not None:
+        lines += [
+            "",
+            f"Cột giữa lấy mẫu lại từng hồ sơ ({vi_number(100 if m.get('fast') else config.BOOTSTRAP_ROUNDS, 0)} lần, "
+            "phân tầng theo nhãn), tức coi mọi người là độc lập. Người cùng vùng đô thị có chung số đo môi trường và giống "
+            f"nhau ở nhiều mặt, nên cột phải lấy mẫu lại cả vùng ({int(cl['clusters'].iloc[0])} vùng, "
+            f"{vi_number(int(cl['rounds'].iloc[0]), 0)} lần); khoảng này rộng hơn và gần hơn với độ bất định khi đem mô hình sang vùng khác. Cột phải tính từ dự "
+            "đoán đã lưu đệm (`reports/tables/test_2025_ci_clustered.csv`), ngoài bước huấn luyện.",
+        ]
+    lines += [
         "",
         f"Tại ngưỡng sàng lọc **{pct(at['threshold'])}** (chọn trên dữ liệu phát triển để bắt 80% số ca): bắt được "
         f"**{pct(at['recall'])}** số ca ({vi_number(at['tp'], 0)}/{vi_number(at['tp'] + at['fn'], 0)}), cần mời "
@@ -685,6 +838,97 @@ def write_model_card(engine: PredictionEngine) -> None:
         f"Ưu tiên theo mô hình: 10% người nguy cơ cao nhất chứa {pct(top[0.1]['cumulative_share_of_strokes'])} số ca "
         f"(lift {vi_number(top[0.1]['cumulative_lift'], 1)}×); 20% chứa {pct(top[0.2]['cumulative_share_of_strokes'])}; "
         f"30% chứa {pct(top[0.3]['cumulative_share_of_strokes'])}.",
+    ]
+    if employment is not None:
+        groups = employment.set_index("group").to_dict(orient="index")
+        everyone, working = groups.get("Tất cả người trưởng thành"), groups.get("Đang đi làm (1-2)")
+        young = groups.get("Đang đi làm, 18-64 tuổi")
+        if everyone and working and young:
+            lines += [
+                "",
+                "**Người đang đi làm.** Con số ở trên là của toàn bộ người trưởng thành, gồm cả người nghỉ hưu và người "
+                f"không thể làm việc. Ở người đang đi làm (làm công hoặc tự làm chủ: {vi_number(working['n'], 0)} người, "
+                f"tỉ lệ từng đột quỵ {pct(working['prevalence'], 2)}), cùng ngưỡng sàng lọc chỉ tìm được "
+                f"**{pct(working['recall'])}** số ca"
+                + (f" (KTC 95% theo vùng {_cluster('recall_employed', percent=True)})"
+                   if cl is not None and "recall_employed" in cl.index else "")
+                + f" khi mời {pct(working['invite_share'])} số người, precision "
+                f"{pct(working['precision'])}, ROC-AUC {vi_number(working['roc_auc'], 3)}, AUC-PR "
+                f"{vi_number(working['auc_pr'], 3)}. Quan sát/Kỳ vọng là {vi_number(working['observed_expected'], 3)}: "
+                f"con số hiển thị cao hơn tỉ lệ thật khoảng {vi_number(1 / working['observed_expected'], 1)} lần. Riêng "
+                f"người đang đi làm 18-64 tuổi: tìm được {pct(young['recall'])} số ca, mời {pct(young['invite_share'])}, "
+                f"quan sát/kỳ vọng {vi_number(young['observed_expected'], 3)}. Tỉ lệ đột quỵ quan sát theo nhóm ở người "
+                f"đang đi làm: Thấp {pct(working['observed_rate_low'], 2)}, Cần lưu ý "
+                f"{pct(working['observed_rate_moderate'], 2)}, Cao {pct(working['observed_rate_high'], 2)} (theo ngưỡng "
+                f"chung).",
+            ]
+            if versus_age is not None:
+                row = versus_age.set_index("group").to_dict(orient="index").get("Đang đi làm, 18-64 tuổi")
+                if row:
+                    lines.append(
+                        f"Mô hình vẫn xếp hạng tốt hơn hẳn cách xếp theo tuổi: cùng mời {vi_number(row['invited'], 0)} "
+                        f"trong {vi_number(row['n'], 0)} người đang đi làm 18-64 tuổi, mô hình tìm được "
+                        f"{vi_number(row['found_model'], 0)} ca, xếp theo tuổi tìm được {vi_number(row['found_age_only'], 0)} "
+                        f"(trên {vi_number(row['strokes'], 0)} ca).")
+            employed = engine.threshold_sets.get("employed")
+            if employed is not None:
+                test_view = employed["test"]
+                rates = test_view["band_rates"]
+                lines += [
+                    "",
+                    "**Bộ ngưỡng cho người đang đi làm.** Ứng dụng có bộ ngưỡng thứ hai, chọn theo từng đợt khám (đợt "
+                    f"mới mặc định dùng bộ này): mời khám từ {pct(employed['screening'], 2)}, nhóm Cao từ "
+                    f"{pct(employed['high'], 2)}. Hai ngưỡng chọn theo đúng luật của bộ chung (tìm "
+                    f"{pct(config.TARGET_RECALL, 0)} và {pct(config.HIGH_BAND_RECALL, 0)} số ca) nhưng chỉ trên người đang "
+                    "đi làm của dữ liệu phát triển (dự đoán ngoài fold), không nhìn năm 2025. Trên người đang đi làm năm "
+                    f"2025: tìm được **{pct(test_view['recall'])}** số ca khi mời {pct(test_view['invite_share'])} số "
+                    f"người, precision {pct(test_view['precision'])}; tỉ lệ đột quỵ quan sát theo nhóm Thấp "
+                    f"{pct(rates['low'], 2)}, Cần lưu ý {pct(rates['moderate'], 2)}, Cao {pct(rates['high'], 2)}. "
+                    "Con số nguy cơ, phân vị và lời giải thích không đổi; chỉ hai vạch chia nhóm và tỉ lệ quan sát "
+                    "của từng nhóm đổi. Mọi trang của một đợt khám (danh sách, phân tích, phòng khám, báo cáo, tệp xuất) "
+                    "dùng bộ của đợt đó; Chấm nhanh và API mặc định dùng bộ chung.",
+                ]
+    if race is not None:
+        shown = race[race["strokes"] >= 30]
+        lines += [
+            "",
+            "**Theo chủng tộc** (không phải đặc trưng của mô hình; mã `_RACE` của BRFSS; nhóm dưới 30 ca không ghi). "
+            "Quan sát/Kỳ vọng năm 2025: "
+            + "; ".join(f"{row['group']} {vi_number(row['observed_expected'], 2)}" for _, row in shown.iterrows())
+            + ". Dưới 1 là mô hình ước tính cao hơn thực tế, trên 1 là thấp hơn.",
+        ]
+    if education is not None:
+        coded = education[education["code"].notna()]
+        lines += [
+            "",
+            "**Theo học vấn** (không phải đặc trưng của mô hình; mã `_EDUCAG`). ROC-AUC của bốn nhóm có mã từ "
+            f"{vi_number(coded['roc_auc'].min(), 3)} đến {vi_number(coded['roc_auc'].max(), 3)}; "
+            "quan sát/kỳ vọng: "
+            + "; ".join(f"{row['group']} {vi_number(row['observed_expected'], 2)}"
+                        for _, row in education[education["strokes"] >= 30].iterrows())
+            + ". Khả năng xếp hạng gần như bằng nhau giữa các nhóm, nhưng mức nguy cơ không được hiệu chỉnh theo học "
+            "vấn. Bảng đầy đủ: `reports/tables/test_2025_by_education.csv`; giải thích ở "
+            "`docs/02_huan_luyen_va_kiem_dinh.md`, mục 6.",
+        ]
+    if weighted is not None:
+        table = weighted.set_index(["data", "weighting"])
+        lines += [
+            "",
+            "**Trên mẫu và có trọng số khảo sát.** Mọi con số ở trên tính trên mẫu. BRFSS có trọng số (`_MMSAWT`) để suy "
+            "ra quần thể người trưởng thành của các vùng đô thị; tính lại với trọng số đó:",
+            "",
+            "| Dữ liệu | Cách tính | Tỉ lệ đột quỵ | Quan sát/Kỳ vọng | Recall tại ngưỡng sàng lọc | Phải mời | ROC-AUC "
+            "| AUC-PR |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for (data, weighting), row in table.iterrows():
+            label = f"Kiểm định ngoài {m['test_year']}" if data == str(m["test_year"]) else "Kiểm định chéo 2019-2023"
+            how = "Trên mẫu" if weighting == "không trọng số" else "Có trọng số khảo sát"
+            lines.append(
+                f"| {label} | {how} | {pct(row['prevalence'], 2)} | {vi_number(row['observed_expected'], 3)} | "
+                f"{pct(row['recall'])} | {pct(row['invite_share'])} | {vi_number(row['roc_auc'], 3)} | "
+                f"{vi_number(row['auc_pr'], 3)} |")
+    lines += [
         "",
         "## 4. Hiệu chuẩn xác suất",
         "",
@@ -704,8 +948,18 @@ def write_model_card(engine: PredictionEngine) -> None:
         "- Dữ liệu là người trưởng thành sống ở các vùng đô thị Hoa Kỳ. Dùng cho quần thể khác (ví dụ Việt Nam) cần kiểm"
         " định lại; nồng độ bụi mịn ở nhiều thành phố châu Á nằm ngoài khoảng mô hình đã thấy và ứng dụng sẽ cảnh báo.",
         "- Yếu tố môi trường đo ở cấp vùng đô thị (trung bình 3 năm trước khảo sát), không phải phơi nhiễm cá nhân.",
-        "- Mô hình không dùng thu nhập, học vấn, chủng tộc, thuốc đang dùng hay các biến là *hậu quả* của đột quỵ (sức khỏe"
-        " tự đánh giá, khó đi lại, tình trạng việc làm) - xem phân tích độ nhạy trong `reports/sensitivity_report.md`.",
+        "- Mô hình không dùng thu nhập, học vấn, chủng tộc, thuốc đang dùng hay các biến *hiển nhiên* là *hậu quả* của đột"
+        " quỵ (sức khỏe tự đánh giá, khó đi lại, tình trạng việc làm) - xem phân tích độ nhạy trong"
+        " `reports/sensitivity_report.md`. Vì nhãn là tỉ lệ hiện mắc, một số đặc trưng được giữ vẫn có thể một phần là hậu"
+        " quả của đột quỵ đã xảy ra: rối loạn trầm cảm, không vận động, uống ít rượu bia, đã bỏ thuốc, BMI thấp hơn. Lời"
+        " giải thích nêu các yếu tố này cho biết hồ sơ giống người từng đột quỵ ở điểm nào, không phải nguyên nhân.",
+        "- Ô trống của BMI và số đo môi trường được điền bằng trung vị của dữ liệu phát triển bên trong pipeline; mô hình"
+        " không tự xử lý ô trống. Hai vùng đô thị của năm 2025 (Cleveland và Lakewood-New Brunswick) không ghép được số đo"
+        " môi trường do OMB đổi mã vùng năm 2023, nên nhận trung vị (xem `docs/01_du_lieu_va_dac_trung.md`, mục 10).",
+        "- Mốc hiển thị cho người dùng (phân vị, nguy cơ trung bình, tỉ lệ đột quỵ quan sát của từng nhóm, bảng cùng giới"
+        " cùng lứa tuổi) lấy từ toàn bộ người trưởng thành năm 2025. Với lực lượng lao động của một doanh nghiệp, tỉ lệ thật"
+        " thấp hơn; bộ ngưỡng riêng cho người đang đi làm (mục 3) chỉ thay vạch chia nhóm và tỉ lệ quan sát của nhóm,"
+        " các mốc còn lại vẫn của toàn bộ người trưởng thành.",
         "",
     ]
     (config.REPORTS_DIR / "model_card.md").write_text("\n".join(lines), encoding="utf-8")

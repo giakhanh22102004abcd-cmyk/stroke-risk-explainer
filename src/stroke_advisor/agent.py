@@ -127,6 +127,9 @@ Nói đó là giới hạn của mô hình, không phải nguy cơ ngừng thay 
   + unchanged: giá trị trong kịch bản trùng với hồ sơ nên không tạo ra khác biệt.
 - Nếu <du_lieu_ho_so> có mục yeu_to_ngoai_khoang_du_lieu_huan_luyen khác rỗng, hãy nói điều đó khi diễn giải \
 con số của hồ sơ: ước tính cho hồ sơ này kém tin cậy hơn bình thường.
+- Nếu <du_lieu_ho_so> có mục ho_so_hiem_gap, hãy nói điều đó ngay cạnh con số: dữ liệu đã học có quá ít người \
+cùng lứa tuổi mang chừng ấy bệnh nền, nên con số dựa trên vài chục câu trả lời khảo sát và kém tin cậy; nên kiểm \
+tra lại các ô bệnh nền và để bác sĩ đánh giá trực tiếp. Đừng nhấn mạnh độ lớn của con số.
 - Trường co_the_tac_dong của từng yếu tố cho biết người dùng làm được gì với yếu tố đó. Yếu tố lối sống (BMI, \
 hút thuốc lá, rượu bia, vận động) thay đổi được. Chẩn đoán đã có (tăng huyết áp, mỡ máu cao, đái tháo đường, \
 nhồi máu cơ tim, bệnh mạch vành, bệnh thận mạn, bệnh phổi tắc nghẽn mạn tính, trầm cảm) không mất đi nhưng kiểm \
@@ -440,7 +443,7 @@ def build_context(engine: PredictionEngine, profile: Mapping[str, Any],
         "ho_so_gia_tri_goc_cho_cong_cu": {name: _json_value(value) for name, value in profile.items()},
         "ket_qua": {
             "y_nghia_con_so": _NUMBER_MEANING,
-            "nguy_co_uoc_tinh": pct(assessment.probability),
+            "nguy_co_uoc_tinh": assessment.risk_text,
             "dien_dat_tan_suat": f"{in_100(assessment.probability)} có hồ sơ tương tự {_LABEL_MEANING}",
             "nhom_nguy_co": assessment.band_label,
             **({"ti_le_nguoi_tung_dot_quy_trong_nhom_nay_tren_du_lieu_kiem_dinh": pct(band_rate)}
@@ -453,6 +456,7 @@ def build_context(engine: PredictionEngine, profile: Mapping[str, Any],
                 f"({_training_range(name)}); ước tính cho hồ sơ này kém tin cậy hơn bình thường."
                 for name in assessment.out_of_range
             ],
+            **({"ho_so_hiem_gap": rare} if (rare := engine.rare_note(profile)) else {}),
         },
         "giai_thich": {
             "phuong_phap": explanation.to_dict()["method"],
@@ -869,7 +873,7 @@ def opening_summary(assessment: RiskAssessment, explanation: Explanation) -> str
     (``guidelines.shown_as_reason``), nên không bao giờ là một biến bối cảnh như ozone hay nhiệt độ.
     """
     text = (
-        f"Mô hình ước tính nguy cơ của hồ sơ này là **{pct(assessment.probability)}**: "
+        f"Mô hình ước tính nguy cơ của hồ sơ này là **{assessment.risk_text}**: "
         f"{in_100(assessment.probability)} có hồ sơ tương tự {_LABEL_MEANING}. Hồ sơ thuộc nhóm "
         f"**{assessment.band_label}**. Đây là điểm sàng lọc để xếp ưu tiên mời khám, không phải chẩn đoán."
     )

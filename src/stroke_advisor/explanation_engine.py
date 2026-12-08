@@ -39,6 +39,7 @@ if TYPE_CHECKING:
 
 TREE_SHAP = "tree_shap"
 PERMUTATION_SHAP = "permutation_shap"
+SHAP_ROWS = 100   # số hồ sơ nền tối đa cho SHAP (mỗi hồ sơ nền làm phép giải thích chậm thêm tương ứng)
 METHOD_LABELS = {
     TREE_SHAP: "TreeSHAP (can thiệp, không gian xác suất)",
     PERMUTATION_SHAP: "SHAP hoán vị (model-agnostic)",
@@ -140,6 +141,29 @@ class ExplanationEngine:
         self.method = self._select_method()
 
     # --- SHAP ----------------------------------------------------------------
+    def _shap_background(self) -> pd.DataFrame:
+        """Tối đa ``SHAP_ROWS`` hồ sơ nền cho SHAP, chọn sao cho vẫn đại diện cho cả mẫu nền.
+
+        Thư viện shap tự rút ngẫu nhiên 100 hồ sơ khi nhận nhiều hơn; với 300 hồ sơ nền trải theo nguy cơ, 100 hồ sơ
+        ngẫu nhiên đó có nguy cơ trung bình 4,2% trong khi cả mẫu nền là 3,8%, nên mức nền của lời giải thích lệch
+        khỏi "nguy cơ trung bình" hiện trên màn hình và mọi đóng góp bị dịch theo. Dùng đủ 300 hồ sơ thì chậm gấp ba.
+        Cách chọn: xếp hồ sơ nền theo nguy cơ, chia thành ``SHAP_ROWS`` nhóm liền nhau, mỗi nhóm lấy hồ sơ có nguy cơ
+        gần trung bình của nhóm nhất; rồi đổi hồ sơ được chọn ở những nhóm trải rộng nhất (nhóm nguy cơ cao, phân bố
+        lệch) cho đến khi nguy cơ trung bình của 100 hồ sơ khớp cả mẫu nền.
+        """
+        background = self._background
+        if len(background) <= SHAP_ROWS:
+            return background
+        proba = self.engine.predict_proba_frame(background)
+        groups = np.array_split(np.argsort(proba, kind="stable"), SHAP_ROWS)
+        picks = [group[np.argmin(np.abs(proba[group] - proba[group].mean()))] for group in groups]
+        gap = proba.mean() * SHAP_ROWS - proba[picks].sum()        # tổng nguy cơ còn thiếu so với cả mẫu nền
+        for index in sorted(range(SHAP_ROWS), key=lambda i: np.ptp(proba[groups[i]]), reverse=True):
+            best = min(groups[index], key=lambda row: abs(gap - (proba[row] - proba[picks[index]])))
+            gap -= proba[best] - proba[picks[index]]
+            picks[index] = best
+        return background.iloc[sorted(picks)].reset_index(drop=True)
+
     def _select_method(self) -> str:
         """Dùng TreeSHAP khi có thể; nếu không thì SHAP hoán vị trên hàm xác suất cuối."""
         if self.engine.calibrator is not None:
@@ -151,7 +175,7 @@ class ExplanationEngine:
                 warnings.simplefilter("ignore")
                 explainer = shap.TreeExplainer(
                     self._clf,
-                    data=self._preprocess.transform(self._background),
+                    data=self._preprocess.transform(self._shap_background()),
                     model_output="probability",
                     feature_perturbation="interventional",
                 )
@@ -184,7 +208,7 @@ class ExplanationEngine:
         import shap
 
         if self._permutation_explainer is None:
-            masker = shap.maskers.Independent(to_ordinal(self._background), max_samples=100)
+            masker = shap.maskers.Independent(to_ordinal(self._shap_background()), max_samples=SHAP_ROWS)
             self._permutation_explainer = shap.PermutationExplainer(
                 self._predict_ordinal, masker, seed=config.RANDOM_STATE
             )

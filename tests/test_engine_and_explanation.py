@@ -327,3 +327,43 @@ def test_action_items_come_from_the_profile_for_every_band(profile):
     assert guidelines.action_items({**HEALTHY, "bmi": float("nan"), "pm25": float("nan")}) == []
     assert [name for name, _ in guidelines.advice_for(profile)] == [
         "hypertension", "high_cholesterol", "smoking_status", "heavy_drinking", "physical_activity"]
+
+
+# --- Bộ ngưỡng theo quần thể -------------------------------------------------------------------------------------
+def test_engine_without_population_sets_always_uses_its_own_thresholds(engine):
+    assert engine.threshold_sets == {} and engine.populations() == ["all"]
+    for key in ("employed", "all", "", None, "khong-co"):
+        assert engine.for_population(key) is engine
+    assert engine.population == "all" and engine.population_label == "Mọi người trưởng thành"
+
+
+def test_population_view_swaps_only_the_band_cuts(engine_with_sets):
+    base = engine_with_sets
+    chosen = base.threshold_sets["employed"]
+    view = base.for_population("employed")
+    assert base.populations() == ["all", "employed"]
+    assert view is not base and view.population == "employed" and view.population_label == "Người đang đi làm"
+    assert view.thresholds == {"screening": chosen["screening"], "high": chosen["high"]}
+    assert view.band_rates == chosen["test"]["band_rates"]
+    assert base.population == "all"
+    assert base.thresholds["screening"] == base.threshold_sets["all"]["screening"]          # engine gốc không đổi
+    # Một xác suất nằm giữa hai ngưỡng mời khám: chỉ bộ cho người đang đi làm đánh dấu mời.
+    middle = (chosen["screening"] + base.thresholds["screening"]) / 2
+    assert chosen["screening"] < base.thresholds["screening"]
+    assert view.risk_band(middle) != "low" and base.risk_band(middle) == "low"
+    # Con số của từng người, thứ hạng và lời giải thích dùng chung.
+    assert view.predict_proba(HIGH_RISK) == base.predict_proba(HIGH_RISK)
+    assert view.percentile(middle) == base.percentile(middle)
+    assert view.explainer is base.explainer and view.pipeline is base.pipeline
+    # Đổi qua lại không chồng bản sao lên bản sao.
+    assert view.for_population("employed") is view and view.for_population("all") is base
+    assert view.for_population("khong-co") is base and base.for_population("") is base
+
+
+def test_report_names_the_threshold_set_it_used(engine_with_sets):
+    from stroke_advisor import report
+
+    general = report.build_report(engine_with_sets, HIGH_RISK).to_markdown()
+    working = report.build_report(engine_with_sets.for_population("employed"), HIGH_RISK).to_markdown()
+    assert "Ngưỡng cho người đang đi làm" in working and "Ngưỡng cho" not in general
+    assert "đo trên người đang đi làm" in working

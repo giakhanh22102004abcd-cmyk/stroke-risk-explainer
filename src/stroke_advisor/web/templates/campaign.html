@@ -56,6 +56,7 @@
     <p class="small muted">Mỗi cột là số người có con số rơi vào khoảng đó của thước. Hai vạch đứng là hai ngưỡng đặt trước; thước chia ba đoạn rộng cố định để so với ngưỡng, không phải trục tỉ lệ đều.</p>
     {% endif %}
     {% call rule() %}Người <strong>vượt ngưỡng sàng lọc</strong> (nhóm Cao và Cần lưu ý, con số từ {{ pct(t_screen) }}) đứng đầu bảng: mời những người này khám chuyên sâu trước, nhóm Cao trước nhất (từ {{ pct(t_high) }}).{% endcall %}
+    {% if population_note %}<p class="small" data-population="{{ campaign['population'] }}">{{ population_note }}</p>{% endif %}
     <p class="small muted">{{ score_meaning }}</p>
     <p class="small muted">{{ data_origin }} {{ time_frame_note }} <a href="/tieu-chi#nguong">Hai ngưỡng được đặt như thế nào</a>.</p>
     {% if errors %}<p class="notice notice--warn">{{ errors }} dòng không chấm được vì thiếu hoặc sai thông tin. <a href="{{ link('errors', '', '', 1) }}">Xem các dòng lỗi</a>, sửa trong tệp gốc rồi {% if can_replace %}<a href="/dot-kham/{{ cid }}/thay-tep">thay bằng tệp đã sửa</a>{% else %}tải lên thành một đợt mới (đợt này đã có ghi nhận theo dõi nên không thay tệp){% endif %}.</p>{% endif %}

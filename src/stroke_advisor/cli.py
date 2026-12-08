@@ -190,10 +190,12 @@ def _cmd_predict(args: argparse.Namespace) -> int:
         title, _ = BAND_GUIDANCE[assessment.band]
         print("Hồ sơ: " + " · ".join(f"{label}: {value}" for label, value in describe_profile(profile).items()))
         print()
-        print(f"Nguy cơ ước tính : {pct(assessment.probability)}  ({in_100(assessment.probability)} có hồ sơ tương tự)")
+        print(f"Nguy cơ ước tính : {assessment.risk_text}  ({in_100(assessment.probability)} có hồ sơ tương tự)")
         print(f"Nhóm nguy cơ     : {assessment.band_label} - {title}")
         print(f"So với trung bình: {relative_to_average(assessment.ratio_to_average)} "
               f"(trung bình {pct(assessment.average_risk)}), cao hơn {share_below(assessment.percentile)}% hồ sơ tham chiếu")
+        if (rare := engine.rare_note(profile)) is not None:
+            print(f"Cảnh báo         : {rare}")
         if assessment.out_of_range:
             labels = ", ".join(FEATURES[name].label for name in assessment.out_of_range)
             print(f"Cảnh báo         : {labels} nằm ngoài khoảng mô hình đã học (dữ liệu Hoa Kỳ); mô hình coi giá trị "

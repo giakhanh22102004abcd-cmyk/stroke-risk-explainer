@@ -14,6 +14,7 @@ scikit-learn. API chính:
 
 from __future__ import annotations
 
+import copy
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping
@@ -22,7 +23,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from . import config, guidelines
+from . import config, guidelines, support
 from .formatting import pct, signed_pp, vi_number
 from .schema import (
     FEATURES,
@@ -39,6 +40,13 @@ if TYPE_CHECKING:  # tránh import vòng; ExplanationEngine chỉ được nạp
 BAND_LOW, BAND_MODERATE, BAND_HIGH = "low", "moderate", "high"
 BAND_LABELS = {BAND_LOW: "Thấp", BAND_MODERATE: "Cần lưu ý", BAND_HIGH: "Cao"}
 BAND_ORDER = (BAND_LOW, BAND_MODERATE, BAND_HIGH)
+
+# Bộ ngưỡng theo quần thể. Con số của một người không phụ thuộc quần thể; chỉ hai vạch chia nhóm đổi. "all": mọi
+# người trưởng thành (bộ gốc, dùng khi chấm lẻ và ở phòng khám). "employed": người đang đi làm - quần thể của một
+# đợt khám doanh nghiệp; họ khỏe hơn mặt bằng nên với bộ gốc chỉ khoảng một nửa số ca của họ vượt ngưỡng
+# (training.threshold_sets).
+POPULATION_ALL, POPULATION_EMPLOYED = "all", "employed"
+POPULATION_LABELS = {POPULATION_ALL: "Mọi người trưởng thành", POPULATION_EMPLOYED: "Người đang đi làm"}
 
 # Tiêu đề và lời dẫn "nên làm gì tiếp" cho từng nhóm - dùng chung cho giao diện và báo cáo.
 BAND_GUIDANCE = {
@@ -72,6 +80,14 @@ class RiskAssessment:
     ratio_to_average: float     # gấp bao nhiêu lần mức trung bình
     band_observed_rate: float   # tần suất đột quỵ thật trong nhóm này trên tập kiểm thử
     out_of_range: tuple[str, ...] = ()  # các yếu tố nằm ngoài khoảng dữ liệu huấn luyện
+    support: int | None = None          # số người cùng nhóm tuổi, cùng số bệnh nền trong dữ liệu phát triển
+    rare_profile: bool = False          # support dưới ngưỡng: con số dựa trên quá ít người (xem support.py)
+    shown_percent: float = float("nan")  # con số hiển thị (%, 1 chữ số thập phân), xem shown_percent()
+
+    @property
+    def risk_text(self) -> str:
+        """Nguy cơ dạng chữ để hiển thị, không bao giờ mâu thuẫn với nhóm nguy cơ (xem :func:`shown_percent`)."""
+        return pct(self.shown_percent / 100) if np.isfinite(self.shown_percent) else pct(self.probability)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -190,8 +206,8 @@ class WhatIfResult:
             },
             "risk_before": round(self.baseline.probability, 4),
             "risk_after": round(self.scenario.probability, 4),
-            "risk_before_text": pct(self.baseline.probability),
-            "risk_after_text": pct(self.scenario.probability),
+            "risk_before_text": self.baseline.risk_text,
+            "risk_after_text": self.scenario.risk_text,
             "change_in_percentage_points": round(self.delta * 100, 2),
             "change_text": f"{signed_pp(self.delta)} điểm %",
             "band_before": self.baseline.band_label,
@@ -220,6 +236,8 @@ class PredictionEngine:
         self.reference_proba = np.sort(np.asarray(reference_proba, dtype=float))
         self.band_rates = band_rates
         self.calibrator = calibrator            # hiệu chuẩn Platt (chỉ khi chiến lược làm méo xác suất)
+        self.population = POPULATION_ALL        # bộ ngưỡng đang dùng (xem for_population)
+        self._base: "PredictionEngine | None" = None   # engine gốc của một bản theo quần thể
         self._explainer: "ExplanationEngine | None" = None
 
     # --- Dự đoán -------------------------------------------------------------
@@ -269,7 +287,57 @@ class PredictionEngine:
             ratio_to_average=probability / self.average_risk,
             band_observed_rate=float(self.band_rates.get(band, float("nan"))),
             out_of_range=tuple(out_of_training_range(profile)),
+            support=support.support(profile, self.support_table),
+            rare_profile=support.is_rare(profile, self.support_table),
+            shown_percent=shown_percent(probability, self.thresholds),
         )
+
+    def risk_text(self, probability: float) -> str:
+        """Chữ hiển thị cho một xác suất bất kỳ (ví dụ một kịch bản), nhất quán với nhóm nguy cơ."""
+        return pct(shown_percent(probability, self.thresholds) / 100)
+
+    @property
+    def support_table(self) -> dict[str, Any] | None:
+        """Bảng đếm nhóm tuổi x số bệnh nền trên dữ liệu phát triển (``None`` với engine lưu trước khi có bảng)."""
+        return self.metadata.get("support")
+
+    def rare_note(self, instance: Mapping[str, Any]) -> str | None:
+        """Lời cảnh báo khi hồ sơ hiếm gặp trong dữ liệu đã học, hoặc ``None``."""
+        return support.rare_note(instance, self.support_table)
+
+    # --- Bộ ngưỡng theo quần thể ------------------------------------------------
+    @property
+    def threshold_sets(self) -> dict[str, Any]:
+        """Các bộ ngưỡng lưu trong engine (rỗng với engine lưu trước khi có bộ ngưỡng theo quần thể)."""
+        return self.metadata.get("threshold_sets") or {}
+
+    def populations(self) -> list[str]:
+        """Các quần thể chọn được, bộ gốc đứng đầu."""
+        return [POPULATION_ALL, *[key for key in self.threshold_sets if key != POPULATION_ALL]]
+
+    def for_population(self, population: str | None) -> "PredictionEngine":
+        """Engine dùng bộ ngưỡng của một quần thể; quần thể không có trong engine (hay để trống) thì dùng bộ gốc.
+
+        Bản trả về dùng chung mô hình, dữ liệu nền và bộ giải thích với engine gốc (đóng góp SHAP không phụ thuộc
+        ngưỡng); chỉ ngưỡng, nhóm nguy cơ và tỉ lệ thật của từng nhóm đổi theo quần thể.
+        """
+        base = self._base or self
+        chosen = base.threshold_sets.get(population) if population else None
+        if population in (None, "", POPULATION_ALL) or chosen is None:
+            return base
+        if population == self.population:
+            return self
+        view = copy.copy(base)
+        view.thresholds = {"screening": float(chosen["screening"]), "high": float(chosen["high"])}
+        view.band_rates = dict((chosen.get("test") or {}).get("band_rates") or base.band_rates)
+        view.population = population
+        view._base = base
+        view._explainer = base.explainer
+        return view
+
+    @property
+    def population_label(self) -> str:
+        return POPULATION_LABELS.get(self.population, self.population)
 
     # --- Giải thích và mô phỏng ----------------------------------------------
     @property
@@ -344,6 +412,21 @@ class PredictionEngine:
 def _logit(proba: np.ndarray) -> np.ndarray:
     clipped = np.clip(proba, 1e-6, 1 - 1e-6)
     return np.log(clipped / (1 - clipped))
+
+
+def shown_percent(probability: float, thresholds: Mapping[str, float]) -> float:
+    """Nguy cơ (%) làm tròn 1 chữ số thập phân để hiển thị, sao cho con số không vượt ngưỡng mà nhóm không vượt.
+
+    Ngưỡng sàng lọc 3,486% hiện thành "3,5%"; một người 3,47% làm tròn thường cũng thành "3,5%" nhưng lại ở nhóm
+    Thấp, người đọc thấy hai con số bằng nhau mà kết luận khác nhau. Khi đó con số hiện ra được hạ xuống mức ngay
+    dưới ngưỡng (3,4%). Nhóm nguy cơ luôn xét trên xác suất gốc; chỉ chữ hiển thị đổi, lệch tối đa 0,1 điểm %.
+    """
+    value = round(float(probability) * 100, 1)
+    for cut in thresholds.values():
+        edge = round(float(cut) * 100, 1)
+        if probability < cut and value >= edge:
+            value = round(edge - 0.1, 1)
+    return value
 
 
 def out_of_training_range(profile: Mapping[str, Any]) -> list[str]:

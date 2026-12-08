@@ -59,7 +59,7 @@
             {% for feature in environment_fields %}{{ feature.label }} {{ '%g'|format(feature.train_min) }} đến {{ '%g'|format(feature.train_max) }} {{ feature.unit }}{{ '; ' if not loop.last else '.' }}{% endfor %}</td>
           <td>Số đo ngoài khoảng vẫn được chấm, kèm cảnh báo là kết quả kém tin cậy hơn. Ô để trống dùng mức ở giữa của dữ liệu đã học.</td></tr>
         <tr><td class="col-num">3</td><td><strong>Xếp ưu tiên</strong><div class="small muted">Cả danh sách xếp theo con số, cao nhất ở đầu.</div></td>
-          <td>Mời khám chuyên sâu khi con số từ <strong>{{ pct(t_screen) }}</strong> (ngưỡng sàng lọc). Nhóm Cao, mời trước nhất, từ <strong>{{ pct(t_high) }}</strong>.</td>
+          <td>Mời khám chuyên sâu khi con số từ <strong>{{ pct(t_screen) }}</strong> (ngưỡng sàng lọc). Nhóm Cao, mời trước nhất, từ <strong>{{ pct(t_high) }}</strong>.{% if ev['populations'] %} Đợt khám dùng bộ cho người đang đi làm: mời từ <strong>{{ ev['populations']['rows'][0]['screening_text'] }}</strong>, nhóm Cao từ <strong>{{ ev['populations']['rows'][0]['high_text'] }}</strong> (<a href="#nguong-di-lam">vì sao</a>).{% endif %}</td>
           <td>Dưới ngưỡng: chưa ưu tiên mời trong đợt này. Ai có từ 2 yếu tố cá nhân cần xử lý (bệnh nền, lối sống, BMI) thì vào nhóm Nên tư vấn; số đo không khí của địa bàn không tính vào số này.</td></tr>
         <tr><td class="col-num">4</td><td><strong>Giải thích từng người</strong><div class="small muted">Mỗi người có danh sách yếu tố đẩy con số lên, kéo xuống.</div></td>
           <td>Một yếu tố chỉ được nêu là lý do khi chiều tác động của nó khớp với khuyến cáo y khoa và giá trị không bị bỏ trống.</td>
@@ -99,6 +99,24 @@
       </tbody>
     </table>
   </div>
+  {% endif %}
+  {% if ev['populations'] %}
+  {% set sets = ev['populations'] %}
+  <h3 id="nguong-di-lam">Bộ ngưỡng cho người đang đi làm</h3>
+  {% call rule() %}Mỗi đợt khám chọn một bộ ngưỡng khi tạo; đợt mới mặc định dùng bộ cho <strong>người đang đi làm</strong>. Bộ này đặt theo đúng luật của bộ chung, nhưng chỉ trên những người làm công hoặc tự làm chủ trong dữ liệu để học. Con số của từng người và lời giải thích không đổi; chỉ hai vạch chia nhóm đổi.{% endcall %}
+  <p class="small muted">Hai bộ so trên cùng {{ sets['n_text'] }} người đang đi làm năm {{ ev['test_year'] }}, trong đó {{ sets['strokes_text'] }} người từng được chẩn đoán đột quỵ ({{ sets['prevalence_text'] }}):</p>
+  <div class="table-wrap">
+    <table class="table" data-populations>
+      <thead><tr><th>Bộ ngưỡng</th><th class="col-num">Mời khám từ</th><th class="col-num">Nhóm Cao từ</th><th class="col-num">Tìm ra số người từng đột quỵ</th><th class="col-num">Phần danh sách phải mời</th><th class="col-num">Cứ bao nhiêu người mời có 1 người từng đột quỵ</th><th>Tỉ lệ từng đột quỵ theo nhóm</th></tr></thead>
+      <tbody>
+        {% for row in sets['rows'] %}
+        <tr><td><strong>{{ row['label'] }}</strong></td><td class="col-num">{{ row['screening_text'] }}</td><td class="col-num">{{ row['high_text'] }}</td><td class="col-num">{{ row['recall_text'] }}</td><td class="col-num">{{ row['invite_text'] }}</td><td class="col-num">{{ row['per_case_text'] }}</td>
+          <td class="small">{% for label, rate in row['rates'] %}{{ label }} {{ rate }}{{ '; ' if not loop.last }}{% endfor %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">Người đang đi làm khỏe hơn mặt bằng chung, nên với bộ chung phần lớn họ rơi vào nhóm Thấp và nhiều ca bị bỏ sót. Bộ chung hợp khi danh sách gồm cả người đã nghỉ hưu hoặc không đi làm. Mọi trang của một đợt khám (danh sách, phân tích, phòng khám, báo cáo, tệp xuất) dùng bộ của đợt đó; Chấm nhanh và API mặc định dùng bộ chung.</p>
   {% endif %}
 </section>
 

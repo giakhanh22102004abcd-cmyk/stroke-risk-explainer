@@ -2,8 +2,14 @@
 
 Tài liệu này ghi lại cách mô hình của bản 2.0 được huấn luyện, chọn và kiểm định: giao thức, luật chọn (kể cả hai
 lần luật được sửa và vì sao), kết quả, và những điều kết quả không cho phép kết luận. Mã nằm trong
-`src/stroke_advisor/training.py`, `modeling.py`, `deep.py`, `evaluation.py` và `sensitivity.py`. Mọi con số dưới
-đây lấy từ `reports/model_card.md` và `reports/sensitivity_report.md`, là hai tệp do mã sinh ra.
+`src/stroke_advisor/training.py`, `modeling.py`, `deep.py`, `evaluation.py` và `sensitivity.py`. Phần lớn con số dưới
+đây lấy từ `reports/model_card.md` và `reports/sensitivity_report.md`, là hai tệp do mã sinh ra. Các con số theo
+nhóm việc làm, chủng tộc, học vấn, có trọng số khảo sát và khoảng tin cậy theo vùng đô thị (mục 6) được tính sau,
+từ dự đoán đã lưu đệm trong `models/cache/` (không huấn luyện lại), và nằm trong các bảng
+`reports/tables/test_2025_*.csv`; bước này chưa nằm trong `scripts/`.
+
+Mọi thước đo trong tài liệu này tính **trên mẫu khảo sát**, mỗi người trả lời được tính như nhau, trừ khi ghi rõ là
+có trọng số khảo sát.
 
 ## 1. Bài toán và thước đo
 
@@ -18,31 +24,69 @@ người có hồ sơ như vậy đã từng được chẩn đoán đột quỵ
 
 ## 2. Giao thức
 
-Thứ tự dưới đây được ấn định trước khi huấn luyện mô hình đầu tiên.
+Thứ tự dưới đây được ấn định trước khi huấn luyện mô hình đầu tiên; cột cuối ghi những chỗ việc làm thực tế khác
+với ý định ban đầu.
 
 | Bước | Việc làm | Vì sao |
 |---|---|---|
-| 1. Chia dữ liệu | Phát triển: khảo sát 2019, 2021, 2023 (647.463 hồ sơ). Kiểm định ngoài: khảo sát 2025 (162.637 hồ sơ) | Kiểm định ngoài theo thời gian: mô hình được chấm trên một năm nó chưa từng thấy |
+| 1. Chia dữ liệu | Phát triển: khảo sát 2019, 2021, 2023 (647.463 hồ sơ). Kiểm định ngoài: khảo sát 2025 (162.637 hồ sơ) | Kiểm định ngoài theo thời gian: mô hình không học từ năm 2025 |
 | 2. Kiểm định chéo | 5 fold, phân tầng theo nhãn và **chia theo vùng đô thị**: mỗi vùng nằm trọn trong một fold | Biến môi trường là hằng số trong một vùng. Chia ngẫu nhiên sẽ để mô hình "nhớ" vùng và báo kết quả quá đẹp |
-| 3. Tinh chỉnh | Optuna, 12 phép thử cho mỗi mô hình boosting, mỗi phép thử chấm trên 3 fold theo vùng | Cùng ngân sách cho mọi mô hình; không mô hình nào được ưu ái |
-| 4. Chọn mô hình | Theo luật ở mục 4, chỉ dùng kết quả kiểm định chéo | Dữ liệu năm 2025 không tham gia quyết định nào |
+| 3. Tinh chỉnh | Optuna, mỗi phép thử chấm trên 3 fold theo vùng; phép thử đầu luôn là tham số mặc định | Ngân sách **không** bằng nhau giữa các mô hình; xem bảng ngay dưới |
+| 4. Chọn mô hình | Theo luật ở mục 4, chỉ đọc kết quả kiểm định chéo | Luật không đọc số liệu năm 2025; nhưng lần sửa luật thứ hai được làm sau khi kết quả năm 2025 đã được in ra (mục 4) |
 | 5. Chọn ngưỡng | Trên dự đoán ngoài mẫu của kiểm định chéo: ngưỡng sàng lọc tại recall 80%, ngưỡng nhóm Cao tại recall 50% | Ngưỡng cũng là một quyết định; chọn trên dữ liệu kiểm định là rò rỉ |
-| 6. Kiểm định ngoài | Mở dữ liệu năm 2025 **một lần** cho mô hình và hai ngưỡng đã chốt | Kết quả báo cáo là kết quả lần mở đó |
-| 7. Khoảng tin cậy | Lấy mẫu lại 1.000 lần | Mọi con số chính đều kèm khoảng tin cậy 95% |
+| 6. Kiểm định ngoài | Chấm năm 2025 bằng mô hình và hai ngưỡng đã chốt | Năm 2025 thực tế đã được chấm cho mọi ứng viên và đã được xem trước khi luật chọn chốt lần cuối; xem "Năm 2025 đã được dùng ở đâu" |
+| 7. Khoảng tin cậy | Thước đo năm 2025: lấy mẫu lại từng hồ sơ 1.000 lần, phân tầng theo nhãn. So sánh tập biến (mục 9, 10): lấy mẫu lại theo vùng đô thị 500 lần. So với mô hình đối chứng (mục 5) và với cách xếp hạng đơn giản (mục 8): lấy mẫu lại từng hồ sơ 300 lần | Lấy mẫu lại từng hồ sơ bỏ qua việc người cùng vùng giống nhau, nên khoảng tin cậy hẹp hơn thực tế; mục 5 và mục 6 đặt khoảng tin cậy theo vùng (tính sau, từ dự đoán đã lưu đệm) cạnh các con số chính |
+
+**Ngân sách tinh chỉnh thực tế** (`modeling.MODEL_SPECS`, `training._warm_start`, `training._refine`):
+
+| Mô hình | Số phép thử Optuna | Ghi chú |
+|---|---|---|
+| Logistic Regression, HistGradientBoosting | 0 | Tham số cố định, không tinh chỉnh |
+| MLP có embedding, FT-Transformer | 0 | Kiến trúc và tham số cố định (`deep._ARCH_DEFAULTS`) |
+| LightGBM, XGBoost | 12 | |
+| CatBoost | 6 | Mỗi lần huấn luyện lâu hơn |
+| LightGBM đơn điệu 10 yếu tố | 6 | Phép thử thứ hai là bộ tham số tốt nhất của LightGBM |
+| LightGBM đơn điệu tuổi + 3 biến ô nhiễm; LightGBM đơn điệu 3 biến ô nhiễm | 12 | Phép thử thứ hai là bộ tham số tốt nhất của LightGBM |
+| Mô hình được chọn | thêm 24 | Vòng tinh chỉnh sâu (mục 4), không cải thiện nên bị từ chối |
+
+Cả ba bản ràng buộc đơn điệu cuối cùng đều giữ đúng bộ tham số tốt nhất của LightGBM (phép thử khởi động từ
+LightGBM thắng trong cả ba lần tinh chỉnh). Optuna còn dừng sớm những phép thử kém (MedianPruner), nên số phép thử
+chạy đủ 3 fold có thể ít hơn con số trên.
+
+### Năm 2025 đã được dùng ở đâu
+
+Huấn luyện, tinh chỉnh, luật chọn mô hình và hai ngưỡng chỉ dùng dữ liệu phát triển. Năm 2025 thì có được dùng,
+và người đọc cần biết những chỗ này:
+
+- **Chấm mọi mô hình ứng viên.** `training._candidate` chấm năm 2025 ngay khi huấn luyện xong từng mô hình, và cột
+  2025 của bảng ở mục 5 có cho cả 12 ứng viên. Đây không phải "mở một lần cho mô hình đã chốt".
+- **Một lần chạy đầy đủ đã in kết quả 2025 trước khi luật chốt.** Lần ghép lúc 13:18 đến 13:23 ngày 08/12/2026 in
+  AUC-PR 0,1654, ROC-AUC 0,8101, recall 0,801 của mô hình đang được chọn (theo nhật ký huấn luyện của phiên làm
+  việc, không nằm trong kho mã); sau đó bậc
+  thang ràng buộc mới được sửa lần thứ hai (mục 4) và chạy ghép lại lúc 13:40. Nấc mới không được chọn nên mô hình
+  triển khai và ngưỡng không đổi, nhưng không thể nói kết quả năm 2025 chưa được nhìn thấy khi sửa luật.
+- **Mốc hiển thị trong ứng dụng.** Phân vị và nguy cơ trung bình (`reference_proba`), tỉ lệ đột quỵ quan sát của
+  từng nhóm (`band_rates`) và bảng người cùng giới cùng lứa tuổi (`peers`, `training.attach_peers`) đều tính trên
+  năm 2025. Những mốc này không đổi mô hình hay ngưỡng, nhưng chúng là số liệu của năm kiểm định được đem ra hiển
+  thị.
+- **Các phân tích sau khi chốt.** Soi hướng tuổi (mục 7), so với cách xếp hạng đơn giản (mục 8), phân tích độ nhạy
+  (mục 9, 10) và các bảng theo nhóm ở mục 6 đều chấm trên năm 2025.
 
 Mất cân bằng lớp được xử lý trước, trong một thí nghiệm riêng với luật quyết định viết sẵn
-(`reports/imbalance_report.md`). Bốn cách được so sánh trên cùng các fold theo vùng: giữ nguyên phân bố, trọng số
-lớp, SMOTE, giảm mẫu lớp đa số. Giữ nguyên phân bố được chọn: AUC-PR 0,1453 ± 0,0088, ngang trọng số lớp (0,1452)
-và hơn hẳn SMOTE (0,0644); ba cách còn lại đẩy xác suất trung bình lên 23% đến 36% trong khi tỉ lệ thật là 3,6%.
+(`reports/imbalance_report.md`). Bốn cách được so sánh trên cùng các fold theo vùng, trên một **mẫu con 200.000
+hồ sơ** của dữ liệu phát triển (`imbalance.SAMPLE_ROWS`) với LightGBM tham số mặc định: giữ nguyên phân bố, trọng
+số lớp, SMOTE, giảm mẫu lớp đa số. Giữ nguyên phân bố được chọn: AUC-PR 0,1453 ± 0,0088, ngang trọng số lớp
+(0,1452) và hơn hẳn SMOTE (0,0644); ba cách còn lại đẩy xác suất trung bình lên 23% đến 36% trong khi tỉ lệ thật
+của mẫu con là 3,6%.
 
 ## 3. Mười mô hình, ba họ
 
 | Họ | Mô hình | Ghi chú |
 |---|---|---|
-| Tuyến tính | Logistic Regression | Mốc tham chiếu |
-| Cây | HistGradientBoosting, XGBoost, LightGBM, CatBoost | Tinh chỉnh bằng Optuna |
+| Tuyến tính | Logistic Regression | Mốc tham chiếu, không tinh chỉnh |
+| Cây | HistGradientBoosting, XGBoost, LightGBM, CatBoost | XGBoost, LightGBM, CatBoost tinh chỉnh bằng Optuna; HistGradientBoosting dùng tham số cố định |
 | Cây có ràng buộc | LightGBM đơn điệu 10 yếu tố; tuổi + 3 biến ô nhiễm; chỉ 3 biến ô nhiễm | Xem mục 4 |
-| Học sâu | MLP có embedding, FT-Transformer (PyTorch) | Dừng sớm trên phần kiểm định của từng fold |
+| Học sâu | MLP có embedding, FT-Transformer (PyTorch) | Không tinh chỉnh. Dừng sớm theo AUC-PR trên 10% hồ sơ tách **ngẫu nhiên, không theo vùng** từ phần huấn luyện của mỗi fold (`deep.TabularNetClassifier.fit`); phần kiểm định của fold không được dùng để dừng sớm |
 | Kết hợp | Trung bình logit của mô hình cây được chọn và mô hình sâu tốt nhất; stacking 10 mô hình | Chỉ làm đối chứng |
 
 ## 4. Luật chọn mô hình
@@ -61,14 +105,19 @@ Luật có bốn bước, viết trong `training.select`:
 
 ### Hai lần luật được sửa
 
-Bậc thang ở bước 2 ban đầu chỉ có một nấc. Nó được sửa hai lần, cả hai lần đều ghi nguyên văn vào model card, và
-cả hai lần dung sai 0,001 giữ nguyên, quyết định chỉ dựa trên kiểm định chéo.
+Bậc thang ở bước 2 ban đầu chỉ có một nấc. Nó được sửa hai lần, cả hai lần đều ghi vào model card, và cả hai lần
+dung sai 0,001 giữ nguyên; luật chỉ đọc kết quả kiểm định chéo. Cột cuối ghi điều đã được nhìn thấy trước mỗi lần
+sửa.
 
-| Lần | Điều quan sát được | Thay đổi |
-|---|---|---|
-| Ban đầu | | Một nấc: đơn điệu ở 10 yếu tố (tuổi, bệnh nền, ô nhiễm) |
-| Sửa 1 | Nấc 10 yếu tố kém mô hình cây tốt nhất 0,0035, vượt dung sai. Bản không ràng buộc thì có thể học ngược y văn đúng ở nhóm biến ô nhiễm, nơi tín hiệu yếu và chỉ đo ở cấp vùng | Thêm nấc "chỉ 3 biến ô nhiễm" |
-| Sửa 2 | Soi trên hồ sơ mẫu: bản 3 biến ô nhiễm cho con số giảm khi tuổi tăng ở hồ sơ có rất nhiều bệnh nền | Thêm nấc giữa "tuổi + 3 biến ô nhiễm" |
+| Lần | Điều quan sát được | Thay đổi | Năm 2025 đã được xem trước đó chưa |
+|---|---|---|---|
+| Ban đầu | | Một nấc: đơn điệu ở 10 yếu tố (tuổi, bệnh nền, ô nhiễm) | |
+| Sửa 1 | Nấc 10 yếu tố kém mô hình cây tốt nhất 0,0035, vượt dung sai. Bản không ràng buộc thì có thể học ngược y văn đúng ở nhóm biến ô nhiễm, nơi tín hiệu yếu và chỉ đo ở cấp vùng | Thêm nấc "chỉ 3 biến ô nhiễm" | Nhật ký huấn luyện không cho thấy kết quả 2025 nào được in trước lần sửa này (lần chạy đầy đủ đầu tiên dừng ở CatBoost vì hết bộ nhớ, trước bước in kết quả 2025; dự đoán năm 2025 của từng mô hình đã được tính và lưu đệm nhưng không in). Không kiểm chứng được tuyệt đối |
+| Sửa 2 | Soi trên hồ sơ mẫu: bản 3 biến ô nhiễm cho con số giảm khi tuổi tăng ở hồ sơ có rất nhiều bệnh nền | Thêm nấc giữa "tuổi + 3 biến ô nhiễm" | **Có.** Lần ghép đầy đủ trước đó đã in AUC-PR, ROC-AUC và recall năm 2025 của mô hình đang được chọn. Nấc mới vượt dung sai nên mô hình triển khai không đổi |
+
+Ghi chú trong `training.LADDER_AMENDMENT` (in nguyên văn vào model card) kết thúc bằng câu "kết quả năm 2025 không
+tham gia". Câu đó đúng với luật chọn, nhưng không đúng nếu hiểu là năm 2025 chưa được nhìn thấy khi sửa luật lần
+hai; model card nay có thêm đoạn đính chính ngay sau ghi chú.
 
 Kết quả của bậc thang:
 
@@ -86,7 +135,8 @@ học 0,022, 19 lá, tối thiểu 195 hồ sơ mỗi lá, lấy mẫu dòng 0,8
 
 ## 5. So sánh mô hình
 
-Cột 2025 chỉ để đối chiếu; việc chọn dựa hoàn toàn trên cột kiểm định chéo.
+Cột 2025 chỉ để đối chiếu; luật chọn chỉ đọc cột kiểm định chéo. Cột 2025 được tính cho mọi ứng viên ngay khi
+huấn luyện, nên nó đã có trong bảng trước khi luật được sửa lần hai.
 
 | Mô hình | Họ | AUC-PR (CV) | ROC-AUC (CV) | AUC-PR (2025) | ROC-AUC (2025) |
 |---|---|---|---|---|---|
@@ -108,16 +158,30 @@ Ba điều đọc được từ bảng:
 - **Các mô hình mạnh nằm sát nhau.** Bảy mô hình đầu cách nhau chưa tới 0,002 AUC-PR, nhỏ hơn nhiều so với độ
   lệch giữa các fold (khoảng 0,007). Với 19 đặc trưng dạng bảng, kiến trúc không còn là chỗ để lấy thêm điểm.
 - **Học sâu không hơn cây.** FT-Transformer ngang LightGBM; MLP kém hơn.
-- **Kết hợp có hơn, nhưng không đủ.** Đối chứng mạnh nhất hơn mô hình được chọn 0,0004 AUC-PR trên dữ liệu 2025
-  (khoảng tin cậy 95% từ −0,0002 đến 0,0011), dưới ngưỡng 0,005 đã ấn định. Mô hình cây được giữ.
+- **Kết hợp có hơn, nhưng không đủ.** Bước 4 của luật so trên dự đoán ngoài mẫu gộp của kiểm định chéo 2019 đến
+  2023: đối chứng mạnh nhất (trung bình logit) hơn mô hình được chọn 0,0004 AUC-PR, khoảng tin cậy 95% từ −0,0002
+  đến 0,0011 khi lấy mẫu lại từng hồ sơ 300 lần như `training.select` làm (từ −0,0001 đến 0,0009 nếu lấy mẫu lại
+  theo vùng đô thị). Mức đó dưới ngưỡng 0,005 đã ấn định, nên mô hình cây được giữ. Trên năm 2025, chỉ để đối
+  chiếu, chênh lệch là 0,0015, khoảng tin cậy 95% lấy mẫu lại theo vùng từ 0,0005 đến 0,0027: trên năm này khoảng
+  tin cậy không chứa 0, nhưng chênh lệch vẫn chưa tới một phần ba ngưỡng (`reports/tables/challenger_delta_check.csv`).
 
 ## 6. Kết quả kiểm định ngoài (năm 2025)
 
-| Thước đo | Giá trị (khoảng tin cậy 95%) |
-|---|---|
-| AUC-PR | 0,165 (0,159 đến 0,173), gấp 4,2 lần đoán ngẫu nhiên |
-| ROC-AUC | 0,810 (0,805 đến 0,815) |
-| Brier | 0,0351 (0,0350 đến 0,0353) |
+| Thước đo | Giá trị (KTC 95% lấy mẫu lại từng hồ sơ) | KTC 95% lấy mẫu lại theo vùng đô thị |
+|---|---|---|
+| AUC-PR | 0,165 (0,159 đến 0,173), gấp 4,2 lần đoán ngẫu nhiên | 0,157 đến 0,175 |
+| ROC-AUC | 0,810 (0,805 đến 0,815) | 0,804 đến 0,816 |
+| Brier | 0,0351 (0,0350 đến 0,0353) | 0,0334 đến 0,0372 |
+| Recall tại ngưỡng sàng lọc | 80,1% (79,1% đến 81,1%) | 78,7% đến 81,6% |
+| Phần số người phải mời | 34,9% (34,7% đến 35,2%) | 33,4% đến 36,7% |
+| Quan sát / kỳ vọng | 1,020 | 0,988 đến 1,051 |
+
+Cột giữa lấy mẫu lại từng hồ sơ 1.000 lần, phân tầng theo nhãn: AUC-PR, ROC-AUC và Brier do
+`evaluation.bootstrap_ci` tính khi huấn luyện, recall và phần phải mời được tính lại theo cùng cách. Cách này coi
+mọi người là độc lập. Người cùng vùng đô thị có chung số đo môi trường và giống nhau ở nhiều mặt, nên cột phải lấy
+mẫu lại cả vùng: mỗi lần rút có hoàn lại 97 vùng của năm 2025, 1.000 lần
+(`reports/tables/test_2025_ci_clustered.csv`). Khoảng theo vùng rộng hơn, rõ nhất ở Brier (rộng gấp khoảng 13 lần,
+vì tỉ lệ đột quỵ khác nhau giữa các vùng), và là khoảng nên dùng khi hỏi mô hình sẽ thế nào ở vùng khác.
 
 **Hai ngưỡng.** Ngưỡng sàng lọc là 3,5%, ngưỡng nhóm Cao là 7,8%; cả hai chọn trên dữ liệu phát triển.
 
@@ -126,8 +190,10 @@ Ba điều đọc được từ bảng:
 | Sàng lọc 3,5% | 80,1% số ca (5.125 trên 6.396) | 34,9% số người | 9,0% |
 | Nhóm Cao 7,8% | 50,9% số ca | 14,5% số người | 13,8% |
 
-Mục tiêu đặt ra trên dữ liệu phát triển là 80% và 50%; trên năm 2025 đạt 80,1% và 50,9%. Ngưỡng chuyển được
-sang một năm chưa thấy mà không cần chỉnh.
+Mục tiêu đặt ra trên dữ liệu phát triển là 80% và 50%; trên mẫu năm 2025 đạt 80,1% và 50,9%. Ngưỡng chuyển được
+sang một năm chưa thấy mà không cần chỉnh, với hai điều kiện đi kèm: con số này là của toàn bộ người trưởng thành
+và tính trên mẫu. Có trọng số khảo sát thì recall là 77,4%; riêng người đang đi làm thì recall chỉ còn 55,2% (xem
+"Người đang đi làm" và "Trên mẫu và có trọng số khảo sát" ở cuối mục này).
 
 **Ba nhóm.**
 
@@ -145,7 +211,130 @@ sang một năm chưa thấy mà không cần chỉnh.
 | Kiểm định ngoài 2025 | 3,86% | 3,93% | 1,020 | 1,016 | 0,0012 |
 
 **Theo tuổi.** Dưới 60 tuổi: mời 10,2% số người, tìm được 812 trên 1.523 ca. Từ 60 tuổi: mời 65,5% số người, tìm
-được 4.313 trên 4.873 ca. Ở nhóm lớn tuổi mô hình gần như mời đa số; giá trị của nó rõ nhất ở tuổi lao động.
+được 4.313 trên 4.873 ca. Ở nhóm lớn tuổi mô hình gần như mời đa số; so với cách xếp theo tuổi, giá trị của nó rõ
+nhất ở tuổi lao động (mục 8). Tuổi lao động không phải là lực lượng lao động: xem "Người đang đi làm" ngay dưới.
+
+### Người đang đi làm
+
+Tình trạng việc làm (`EMPLOY1`, cột `x_employment`) không phải đặc trưng của mô hình (mục 10) và chỉ được dùng ở
+đây để soi kết quả. Bảng dưới chấm năm 2025 tại ngưỡng sàng lọc 3,5% (`reports/tables/test_2025_by_employment.csv`).
+
+| Nhóm việc làm | Số người | Số ca | Tỉ lệ đột quỵ | Quan sát / kỳ vọng | Recall | Phải mời | Precision | ROC-AUC | AUC-PR |
+|---|---|---|---|---|---|---|---|---|---|
+| 1. Làm công ăn lương | 69.734 | 925 | 1,33% | 0,692 | 52,2% | 14,2% | 4,9% | 0,790 | 0,083 |
+| 2. Tự làm chủ | 13.648 | 299 | 2,19% | 0,877 | 64,5% | 20,5% | 6,9% | 0,796 | 0,125 |
+| 3. Thất nghiệp từ 1 năm trở lên | 3.270 | 155 | 4,74% | 1,354 | 66,5% | 29,8% | 10,6% | 0,787 | 0,183 |
+| 4. Thất nghiệp dưới 1 năm | 4.287 | 103 | 2,40% | 1,046 | 61,2% | 17,1% | 8,6% | 0,806 | 0,129 |
+| 5. Nội trợ | 6.276 | 176 | 2,80% | 0,877 | 77,8% | 27,9% | 7,8% | 0,817 | 0,153 |
+| 6. Học sinh, sinh viên | 4.927 | 31 | 0,63% | 0,963 | 54,8% | 2,4% | 14,3% | 0,860 | 0,206 |
+| 7. Nghỉ hưu | 49.015 | 3.520 | 7,18% | 1,033 | 89,5% | 70,3% | 9,1% | 0,701 | 0,167 |
+| 8. Không thể làm việc | 8.186 | 1.087 | 13,28% | 1,680 | 83,3% | 63,9% | 17,3% | 0,687 | 0,257 |
+| Không rõ | 3.294 | 100 | 3,04% | 1,049 | 75,0% | 25,3% | 9,0% | 0,840 | 0,218 |
+| **Đang đi làm (1 và 2)** | **83.382** | **1.224** | **1,47%** | **0,730** | **55,2%** | **15,2%** | **5,3%** | **0,794** | **0,092** |
+| Đang đi làm, 18 đến 64 tuổi | 73.983 | 833 | 1,13% | 0,697 | 44,3% | 10,3% | 4,8% | 0,775 | 0,073 |
+| Không đi làm (3 đến 8) | 75.961 | 5.072 | 6,68% | 1,127 | 86,2% | 56,9% | 10,1% | 0,743 | 0,182 |
+| Tất cả người trưởng thành | 162.637 | 6.396 | 3,93% | 1,020 | 80,1% | 34,9% | 9,0% | 0,810 | 0,165 |
+
+Điều bảng này cho thấy:
+
+- **Recall 80% là của toàn bộ người trưởng thành.** Người nghỉ hưu và người không thể làm việc chiếm 72,0% số ca
+  (4.607 trên 6.396) và phần lớn họ được mời (70,3% và 63,9% số người). Người đang đi làm chỉ chiếm 1.224 ca
+  (19,1%), và cùng ngưỡng chỉ tìm được **55,2%** số ca của họ (khoảng tin cậy 95% lấy mẫu lại theo vùng: 51,9%
+  đến 58,8%); ở người đang đi làm 18 đến 64 tuổi là 44,3%. Với danh sách nhân viên của một doanh nghiệp, kỳ vọng đúng là khoảng một nửa số ca, không
+  phải 80%. Trên dự đoán ngoài mẫu của kiểm định chéo con số cũng vậy (recall 55,1%, mời 14,8% người đang đi làm),
+  nên đây không phải chuyện riêng của năm 2025.
+- **Con số hiển thị cao hơn tỉ lệ thật ở người đang đi làm.** Quan sát / kỳ vọng là 0,730 (theo vùng: 0,685 đến
+  0,773; có trọng số khảo sát: 0,710): con số mô hình đưa ra cao hơn tỉ lệ quan sát khoảng 1,4 lần. Tỉ lệ đột quỵ
+  quan sát trong ba nhóm ở người đang đi làm là 0,78% (Thấp), 3,39% (Cần lưu ý), 10,11% (Cao), trong khi bộ ngưỡng
+  chung hiển thị tỉ lệ của toàn bộ người trưởng thành: 1,2%, 5,6%, 13,8% (đợt khám dùng bộ cho người đang đi làm hiển
+  thị tỉ lệ đo trên chính nhóm này, xem ý cuối của mục). Một cách giải thích hợp lý nhưng chưa được kiểm
+  chứng: nhiều người sau đột quỵ thôi làm việc, nên ở cùng một hồ sơ, người còn đi làm ít khả năng từng đột quỵ hơn
+  mức trung bình mô hình học được; ngược lại nhóm "không thể làm việc" có quan sát / kỳ vọng 1,680.
+- **Mô hình vẫn xếp hạng tốt hơn hẳn cách xếp theo tuổi.** Trong người đang đi làm 18 đến 64 tuổi, cùng mời 7.616
+  người (10,3%), mô hình tìm được 369 trên 833 ca, xếp theo tuổi tìm được 162; ROC-AUC 0,775 so với 0,667 (chênh
+  lệch 0,093 đến 0,123, lấy mẫu lại từng hồ sơ 300 lần). Trên mọi người đang đi làm: mời 12.715 người, 676 so với
+  463 ca; ROC-AUC 0,794 so với 0,709 (`reports/tables/test_2025_employed_vs_age.csv`).
+- **Bộ ngưỡng riêng cho người đang đi làm (đã đưa vào ứng dụng).** Hai ngưỡng chọn theo đúng luật của bộ chung
+  (ngưỡng cao nhất còn tìm được 80% số ca để mời khám, 50% số ca cho nhóm Cao) nhưng chỉ trên người đang đi làm của
+  dữ liệu phát triển, dùng dự đoán ngoài fold (344.224 người, 4.689 ca): mời khám từ **1,39%**, nhóm Cao từ
+  **4,05%**. Năm 2025 không tham gia vào việc chọn. Trên người đang đi làm năm 2025:
+
+  | Bộ ngưỡng | Mời khám từ | Nhóm Cao từ | Tìm được | Phải mời | Precision | Tỉ lệ đột quỵ quan sát Thấp / Cần lưu ý / Cao |
+  |---|---|---|---|---|---|---|
+  | Người đang đi làm | 1,39% | 4,05% | 79,4% | 37,4% | 3,1% (1 trong 32) | 0,48% / 1,73% / 5,82% |
+  | Mọi người trưởng thành | 3,49% | 7,77% | 55,2% | 15,2% | 5,3% (1 trong 19) | 0,78% / 3,39% / 10,11% |
+
+  Ở người đang đi làm 18 đến 64 tuổi bộ riêng tìm được 70,2% số ca, mời 30,5%
+  (`reports/tables/test_2025_employed_threshold_option.csv`). Cái giá là phải mời gấp khoảng 2,5 lần số người.
+
+  Cách đưa vào ứng dụng: không huấn luyện lại, không đổi con số của từng người. `training.threshold_sets` tính cả hai
+  bộ (kèm số liệu trên dữ liệu phát triển và năm 2025) và `scripts/04_train.py --attach-support` gắn chúng vào
+  `metadata["threshold_sets"]` của engine. `PredictionEngine.for_population("employed")` trả về một bản dùng chung
+  mô hình, dữ liệu nền và bộ giải thích SHAP với engine gốc, chỉ thay hai ngưỡng và tỉ lệ quan sát của từng nhóm.
+  Mỗi đợt khám lưu bộ đã chọn (cột `population`); đợt mới mặc định là người đang đi làm, đợt tạo trước khi có cột này
+  giữ bộ chung. Mọi trang của một đợt (danh sách, phân tích, phòng khám, báo cáo, tệp xuất, chấm lại khi thay tệp)
+  dùng bộ của đợt; Chấm nhanh và API mặc định dùng bộ chung (API nhận `population`). Các mốc khác (phân vị, nguy cơ
+  trung bình, bảng cùng giới cùng lứa tuổi) vẫn của toàn bộ người trưởng thành.
+
+### Trên mẫu và có trọng số khảo sát
+
+Mọi thước đo khác trong tài liệu này tính trên mẫu: mỗi người trả lời được tính như nhau, và mô hình, ngưỡng cũng
+được chọn như vậy. BRFSS có trọng số `_MMSAWT` (cột `weight`) để suy ra quần thể người trưởng thành của các vùng đô
+thị. Tính lại với trọng số đó (`reports/tables/test_2025_weighted.csv`):
+
+| Dữ liệu | Cách tính | Tỉ lệ đột quỵ | Dự đoán trung bình | Quan sát / kỳ vọng | Recall tại ngưỡng sàng lọc | Phải mời | ROC-AUC | AUC-PR |
+|---|---|---|---|---|---|---|---|---|
+| Kiểm định ngoài 2025 | Trên mẫu | 3,93% | 3,86% | 1,020 | 80,1% | 34,9% | 0,810 | 0,165 |
+| Kiểm định ngoài 2025 | Có trọng số khảo sát | 3,21% | 3,07% | 1,046 | 77,4% | 26,0% | 0,836 | 0,187 |
+| Kiểm định chéo 2019 đến 2023 | Trên mẫu | 3,66% | 3,71% | 0,989 | 80,0% | 33,4% | 0,815 | 0,159 |
+| Kiểm định chéo 2019 đến 2023 | Có trọng số khảo sát | 2,91% | 2,94% | 0,988 | 76,2% | 24,7% | 0,842 | 0,166 |
+
+Người trả lời khảo sát có tỉ lệ từng đột quỵ cao hơn quần thể mà họ đại diện (3,93% so với 3,21% năm 2025). Theo
+quần thể, ngưỡng sàng lọc tìm được khoảng 77% số ca và phải mời khoảng một phần tư người trưởng thành; mục tiêu
+"80% số ca" là con số trên mẫu. Quan sát / kỳ vọng có trọng số của từng năm phát triển là 1,020 (2019), 0,965
+(2021), 0,979 (2023), và 1,046 năm 2025.
+
+### Theo chủng tộc và học vấn
+
+Chủng tộc và học vấn không phải đặc trưng của mô hình (mục 10); hai cột `x_race` và `x_education` chỉ được dùng ở
+đây. `training._subgroups` đã ghi kết quả theo tuổi, giới và chủng tộc vào `reports/tables/subgroups_test.csv`,
+nhưng chủng tộc chỉ ghi bằng mã số và không có học vấn; hai bảng dưới thêm tên nhóm và học vấn (`reports/tables/test_2025_by_race.csv`,
+`test_2025_by_education.csv`). Năm 2025, ngưỡng sàng lọc 3,5%, không có khoảng tin cậy; nhóm nhỏ dao động lớn.
+
+Mã chủng tộc là biến tính sẵn `_RACE` của BRFSS; tên nhóm theo sổ mã biến tính sẵn năm 2023 của CDC. Sổ mã năm 2025
+chưa được đối chiếu trực tiếp, nhưng phân bố từng mã gần như không đổi qua bốn năm (mã 1: 68% đến 72%, mã 2: 9% đến
+10%, mã 8: 10% đến 13%).
+
+| Mã | Nhóm | Số người | Số ca | Tỉ lệ đột quỵ | Dự đoán trung bình | Quan sát / kỳ vọng | Recall | Phải mời | ROC-AUC | AUC-PR |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Da trắng, không gốc Hispanic | 111.012 | 4.518 | 4,07% | 4,19% | 0,971 | 80,7% | 38,8% | 0,793 | 0,149 |
+| 2 | Da đen, không gốc Hispanic | 16.313 | 841 | 5,16% | 4,03% | 1,280 | 81,5% | 36,7% | 0,815 | 0,227 |
+| 3 | Người bản địa Mỹ hoặc Alaska, không gốc Hispanic | 1.405 | 81 | 5,77% | 4,30% | 1,342 | 77,8% | 33,4% | 0,802 | 0,234 |
+| 4 | Người châu Á, không gốc Hispanic | 4.639 | 58 | 1,25% | 1,70% | 0,737 | 74,1% | 12,4% | 0,887 | 0,191 |
+| 5 | Người bản địa Hawaii hoặc đảo Thái Bình Dương, không gốc Hispanic | 303 | 9 | 2,97% | 2,42% | 1,226 | 55,6% | 19,5% | 0,734 | 0,207 |
+| 6 | Chủng tộc khác, không gốc Hispanic | 1.258 | 70 | 5,56% | 4,30% | 1,294 | 77,1% | 37,1% | 0,803 | 0,226 |
+| 7 | Đa chủng tộc, không gốc Hispanic | 3.392 | 124 | 3,66% | 3,20% | 1,141 | 77,4% | 24,7% | 0,844 | 0,203 |
+| 8 | Gốc Hispanic | 20.414 | 514 | 2,52% | 2,47% | 1,020 | 74,5% | 20,0% | 0,849 | 0,188 |
+| | Không rõ | 3.901 | 181 | 4,64% | 3,85% | 1,206 | 83,4% | 32,2% | 0,842 | 0,248 |
+
+Recall gần nhau giữa các nhóm lớn (74% đến 82%), nhưng mức xác suất thì không: mô hình ước tính **thấp hơn** thực
+tế ở người da đen (quan sát 5,16% so với dự đoán 4,03%, quan sát / kỳ vọng 1,28), người bản địa Mỹ hoặc Alaska và
+nhóm "chủng tộc khác", và **cao hơn** thực tế ở người châu Á (0,74). AUC-PR khác nhau chủ yếu vì tỉ lệ dương khác
+nhau, không nên đọc là mô hình "tốt hơn" ở nhóm này hay nhóm khác.
+
+| Mã `_EDUCAG` | Học vấn | Số người | Số ca | Tỉ lệ đột quỵ | Dự đoán trung bình | Quan sát / kỳ vọng | Recall | Phải mời | ROC-AUC | AUC-PR |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Chưa tốt nghiệp trung học | 8.526 | 539 | 6,32% | 4,98% | 1,270 | 85,7% | 41,2% | 0,816 | 0,254 |
+| 2 | Tốt nghiệp trung học | 36.680 | 1.622 | 4,42% | 4,26% | 1,038 | 81,6% | 38,4% | 0,801 | 0,171 |
+| 3 | Có học cao đẳng hoặc đại học, chưa tốt nghiệp | 40.264 | 1.922 | 4,77% | 4,37% | 1,094 | 82,0% | 39,6% | 0,800 | 0,173 |
+| 4 | Tốt nghiệp cao đẳng hoặc đại học | 76.155 | 2.278 | 2,99% | 3,28% | 0,913 | 76,2% | 30,2% | 0,811 | 0,133 |
+| | Không rõ | 1.012 | 35 | 3,46% | 3,20% | 1,080 | 74,3% | 27,7% | 0,825 | 0,233 |
+
+Theo học vấn, ROC-AUC gần như bằng nhau (0,800 đến 0,816) và recall từ 76% đến 86%. Mức xác suất thì lệch theo
+hướng có hệ thống: thấp hơn thực tế ở người chưa tốt nghiệp trung học (quan sát / kỳ vọng 1,27), cao hơn thực tế ở
+người tốt nghiệp cao đẳng hoặc đại học (0,91). Đó là cái giá của việc không đưa học vấn vào mô hình (mục 10): khả năng
+xếp hạng trong từng nhóm học vấn gần như bằng nhau, nhưng mức nguy cơ không được hiệu chỉnh theo nhóm, nên người ít
+học bị ước tính thấp hơn thực tế. Các con số trên là ước lượng điểm, chưa có khoảng tin cậy.
 
 ## 7. Soi hướng tuổi
 
@@ -183,43 +372,106 @@ Mỗi cách xếp hạng được mời đúng số người mà mô hình đưa
 | | Chỉ xếp theo tuổi | 0,708 | 15.085 | 695 (31,8%) |
 
 Cùng số người được mời, mô hình tìm thêm 1.005 ca so với xếp theo tuổi trên toàn bộ người trưởng thành, và thêm
-642 ca ở tuổi lao động, gần gấp đôi (1.337 so với 695). Đây là phép so sánh quan trọng nhất với một doanh
-nghiệp, vì danh sách của họ phần lớn là người trong tuổi lao động.
+642 ca ở tuổi lao động, gần gấp đôi (1.337 so với 695). Với một doanh nghiệp, nhóm gần nhất không phải cả tuổi lao
+động (nhóm này gồm cả người thất nghiệp, nghỉ hưu sớm hay không thể làm việc) mà là người đang đi làm 18 đến 64
+tuổi: ở đó, cùng mời 10,3% số người, mô hình tìm được 369 ca so với 162 khi xếp theo tuổi, nhưng 369 chỉ là 44,3%
+trong 833 ca của nhóm (mục 6, "Người đang đi làm"). Khoảng tin cậy của các chênh lệch ROC-AUC và AUC-PR ở mục này
+(`reports/tables/baseline_comparison.csv`) lấy mẫu lại từng hồ sơ, không theo vùng.
 
 ## 9. Yếu tố môi trường đóng góp bao nhiêu
 
 Ba câu hỏi, ba câu trả lời đo được:
 
-1. **Thêm biến môi trường có xếp hạng tốt hơn không? Không phát hiện được.** Cùng thuật toán, cùng fold, chỉ
-   khác có hay không có 5 biến môi trường: chênh AUC-PR trên năm 2025 là +0,0002 (khoảng tin cậy 95% từ −0,0025
-   đến +0,0028). Lý do: mọi người trong một vùng nhận cùng một giá trị, nên biến môi trường không phân biệt được
-   hai người sống cạnh nhau.
+1. **Thêm biến môi trường có xếp hạng tốt hơn không? Không.** Cùng thuật toán (LightGBM tham số mặc định, không
+   ràng buộc đơn điệu, không phải mô hình triển khai), cùng fold, chỉ khác có hay không có 5 biến môi trường
+   (`reports/tables/sensitivity_feature_sets.csv`):
+   - Kiểm định chéo theo vùng: có biến môi trường thì AUC-PR **kém hơn** 0,0012 tính trung bình, và kém hơn ở 4
+     trên 5 fold (0,1558 so với 0,1570).
+   - Năm 2025: chênh +0,0002 (khoảng tin cậy 95% theo vùng từ −0,0025 đến +0,0028), tức không phân biệt được với 0.
+
+   Không có số đo nào cho thấy biến môi trường giúp xếp hạng. Lý do hợp lý: mọi người trong một vùng nhận cùng một
+   giá trị, nên biến môi trường không phân biệt được hai người sống cạnh nhau.
 2. **Mối liên hệ có đứng vững sau khi hiệu chỉnh không? Có, với PM2.5.** Hồi quy logistic hiệu chỉnh tuổi, giới,
    BMI, mọi bệnh nền, lối sống, năm khảo sát, học vấn, chủng tộc và nhà ở, sai số chuẩn theo cụm vùng: mỗi
    khoảng tứ phân vị PM2.5 (1,3 µg/m³) ứng với OR 1,042 (1,015 đến 1,070), và tái lập trên năm 2025 với OR 1,070
-   (1,024 đến 1,117). Ozone, NO2 và ngày không khí xấu có khoảng tin cậy chứa 1.
-3. **Mô hình triển khai phản ứng thế nào?** Đổi PM2.5 từ phân vị 10 (6,2 µg/m³) lên phân vị 90 (9,0 µg/m³) trên
-   mọi hồ sơ năm 2025 làm con số trung bình đi từ 3,73% lên 4,05% (nhân 1,085). Đổi cả ba biến ô nhiễm cùng lúc:
-   3,70% lên 4,09% (nhân 1,104).
+   (1,024 đến 1,117). Ozone, NO2 và ngày không khí xấu có khoảng tin cậy chứa 1 khi xét từng biến một.
+   **NO2 đi ngược chiều ràng buộc của mô hình:** ước lượng điểm của OR dưới 1 ở cả bốn cách dựng mô hình (từng
+   biến: 0,973; thêm kinh tế xã hội: 0,956, khoảng tin cậy 0,911 đến 1,002; năm 2025: 0,963, 0,901 đến 1,031), và
+   khi đưa PM2.5, NO2, ozone, nhiệt độ vào cùng lúc thì OR của NO2 là 0,909 (0,869 đến 0,952), khoảng tin cậy nằm
+   hẳn dưới 1. Mô hình triển khai vẫn bị ràng buộc để con số không giảm khi NO2 tăng. Ràng buộc đó đến từ y văn
+   (`guidelines.py`), không đến từ dữ liệu này.
+3. **Mô hình triển khai phản ứng thế nào?** Trên một mẫu 5.000 hồ sơ lấy ngẫu nhiên từ năm 2025 (hạt giống 42,
+   `sensitivity.run`), đổi PM2.5 từ phân vị 10 (6,2 µg/m³) lên phân vị 90 (9,0 µg/m³) làm con số trung bình đi
+   từ 3,73% lên 4,05% (nhân 1,085). Đổi cả ba biến ô nhiễm cùng lúc: 3,70% lên 4,09% (nhân 1,104).
 
-Kết luận được phép rút ra: biến môi trường được giữ để **mô tả bối cảnh và giải thích**, không phải vì chúng
-nâng điểm xếp hạng. Dữ liệu là cắt ngang và phơi nhiễm đo ở cấp vùng, nên các OR mô tả mối liên hệ, không chứng
-minh nhân quả.
+Kết luận được phép rút ra: giữ biến môi trường trong mô hình là **một lựa chọn thiết kế**, để mô tả bối cảnh,
+giải thích và cho người dùng mô phỏng "nếu không khí sạch hơn", không phải một cải thiện đã đo được; trên kiểm
+định chéo, bản có môi trường còn kém hơn chút ít. Hướng tác động của ba biến ô nhiễm trong mô hình là hướng do y văn
+áp đặt qua ràng buộc đơn điệu; với NO2, dữ liệu này nghiêng về chiều ngược lại. Dữ liệu là cắt ngang và phơi nhiễm
+đo ở cấp vùng, nên các OR mô tả mối liên hệ, không chứng minh nhân quả.
 
 ## 10. Những biến cố ý không dùng
 
-Mỗi tập biến bị loại vẫn được huấn luyện thử để biết mô hình bỏ lại bao nhiêu điểm.
+Mỗi tập biến bị loại vẫn được huấn luyện thử để biết mô hình bỏ lại bao nhiêu điểm. Như ở mục 9, phép thử dùng
+LightGBM tham số mặc định trên 19 đặc trưng của tập triển khai làm mốc, không dùng chính mô hình triển khai.
+Khoảng tin cậy của cột năm 2025 lấy mẫu lại theo vùng đô thị.
 
-| Thêm vào tập triển khai | Chênh AUC-PR năm 2025 (khoảng tin cậy 95%) | Vì sao không dùng |
-|---|---|---|
-| Hen, viêm khớp, ung thư | −0,0010 (−0,0031 đến +0,0011) | Không có cơ chế trực tiếp; biểu mẫu dài hơn mà không được gì |
-| Thuốc huyết áp, thuốc mỡ máu | +0,0037 (+0,0020 đến +0,0051) | Sau đột quỵ gần như ai cũng được kê: biến mang thông tin của chính kết cục |
-| Học vấn, chủng tộc, hôn nhân, nhà ở, việc làm | +0,0126 (+0,0085 đến +0,0166) | Chấm một người theo chủng tộc hay hoàn cảnh kinh tế là không công bằng |
-| Sức khỏe tự đánh giá, khó đi lại | +0,0159 (+0,0123 đến +0,0193) | Là hậu quả của đột quỵ, không phải yếu tố có trước |
+| Thêm vào tập triển khai | Chênh AUC-PR kiểm định chéo (số fold tốt hơn) | Chênh AUC-PR năm 2025 (khoảng tin cậy 95%) | Vì sao không dùng |
+|---|---|---|---|
+| Hen, viêm khớp, ung thư | +0,0017 (5 trên 5) | −0,0010 (−0,0031 đến +0,0011) | Không có cơ chế trực tiếp; biểu mẫu dài hơn mà không được gì rõ ràng |
+| Thuốc huyết áp, thuốc mỡ máu | +0,0015 (4 trên 5) | +0,0037 (+0,0020 đến +0,0051) | Sau đột quỵ gần như ai cũng được kê: biến mang thông tin của chính kết cục |
+| Học vấn, chủng tộc, hôn nhân, nhà ở, việc làm | +0,0147 (5 trên 5) | +0,0126 (+0,0085 đến +0,0166) | Chấm một người theo chủng tộc hay hoàn cảnh kinh tế là không công bằng; "không thể làm việc" còn là hậu quả của đột quỵ |
+| Sức khỏe tự đánh giá, khó đi lại | +0,0156 (5 trên 5) | +0,0159 (+0,0123 đến +0,0193) | Là hậu quả của đột quỵ, không phải yếu tố có trước |
 
 Hai tập cuối nâng điểm rõ rệt. Chúng vẫn bị loại: biến là hậu quả của đột quỵ thì vô dụng khi sàng lọc người
 chưa đột quỵ, còn biến kinh tế xã hội biến điểm nguy cơ thành điểm hoàn cảnh. Mọi con số của mô hình triển khai
-trong dự án đều được báo cáo không có các biến đó.
+trong dự án đều được báo cáo không có các biến đó. Tập hen, viêm khớp, ung thư tốt hơn ở cả 5 fold kiểm định chéo
+nhưng kém hơn trên năm 2025; việc loại nó là lựa chọn về độ gọn của biểu mẫu, không phải kết quả đo được.
+
+Việc loại chỉ áp cho những biến *hiển nhiên* là hậu quả. Vì nhãn là tỉ lệ hiện mắc, vài đặc trưng vẫn được giữ cũng
+có thể một phần là hậu quả của đột quỵ đã xảy ra: rối loạn trầm cảm, không vận động, uống ít rượu bia, đã bỏ thuốc,
+BMI thấp hơn (`01_du_lieu_va_dac_trung.md`, mục 5). Dự án không có cách tách phần "yếu tố có trước" khỏi phần "hậu
+quả" của các biến này, nên không có con số nào ở đây đo được phần đó.
+
+### Thử cải thiện thêm (tháng 12/2026): không cách hợp lệ nào hơn được mô hình triển khai
+
+Sau khi bản 2.0 hoàn tất, các hướng cải thiện còn lại được thử lại một lượt. Mọi phép thử chỉ dùng dữ liệu phát
+triển, đúng 5 fold theo vùng đô thị của lần huấn luyện; năm 2025 không được chấm lại. Chênh lệch là so cặp trên
+cùng các hồ sơ, khoảng tin cậy 95% lấy mẫu lại theo vùng đô thị. Mốc: mô hình triển khai, AUC-PR kiểm định chéo
+0,1585 (dòng mã hoá dùng mốc LightGBM cùng tham số nhưng không ràng buộc, 0,1582, để thêm cột cho dễ).
+
+| Hướng thử | Kết quả | Chênh AUC-PR (khoảng tin cậy 95%) |
+|---|---|---|
+| Thêm dữ liệu: học trên 25%, 50%, 75%, 100% phần huấn luyện | 0,1550 / 0,1568 / 0,1572 / 0,1585 | gấp 4 lần dữ liệu chỉ thêm 0,0035; thêm năm khảo sát cũ không đáng |
+| Tinh chỉnh sâu 24 phép thử Optuna (mục 4) | 0,1584 | −0,0001, không nhận |
+| Trung bình 5 LightGBM khác hạt giống | 0,1585 | +0,0000 (−0,0003 đến +0,0003) |
+| Học chậm hơn (tốc độ học 1/3, gấp 3 số cây) | 0,1583 | −0,0001 (−0,0005 đến +0,0001) |
+| Ghép LightGBM với CatBoost | 0,1587 | +0,0002 (−0,0001 đến +0,0006) |
+| Ghép LightGBM, CatBoost và FT-Transformer | 0,1594 | +0,0007 (+0,0003 đến +0,0012); tốt nhất trong 5 tổ hợp đã thử, mất giải thích TreeSHAP chính xác |
+| Chỉ học trên người 18 đến 64 tuổi (chấm trong 18 đến 64) | 0,1419 so với 0,1430 | −0,0011 (−0,0024 đến +0,0001) |
+| Tăng trọng số người 18 đến 64 tuổi ×2 / ×4 (chấm trong 18 đến 64) | 0,1424 / 0,1420 | −0,0005 (−0,0012 đến +0,0001) / −0,0010 (−0,0018 đến −0,0001) |
+| Huyết áp ba mức: thêm "ranh giới" (`BPHIGH` = 4, 0,95% hồ sơ) | 0,1584 | +0,0002 (−0,0002 đến +0,0005) |
+| Số năm mắc đái tháo đường (tuổi trừ `DIABAGE`) | 0,1585 | +0,0004 (−0,0001 đến +0,0008) |
+| Tách hút thuốc mỗi ngày khỏi thỉnh thoảng | 0,1582 | −0,0000 (−0,0004 đến +0,0003) |
+| Ba mã hoá trên cùng lúc | 0,1587 | +0,0005 (−0,0001 đến +0,0011) |
+| Số ly rượu bia mỗi tuần và uống say (`_DRNKWK`, `_RFBING`) | 0,1593 | +0,0012 (+0,0007 đến +0,0018), tín hiệu ngược y văn, không dùng |
+
+Đọc bảng:
+
+- Mô hình không thiếu dữ liệu và không thiếu tinh chỉnh: đường cong học đã phẳng, còn ghép hay làm chậm mô hình
+  không thêm được gì. Giới hạn nằm ở thông tin của 19 đầu vào hợp lệ, không nằm ở cách học.
+- Hướng duy nhất nâng điểm rõ là lượng rượu bia, và nó nâng điểm theo chiều sai. Trong dữ liệu phát triển, người
+  không uống có tỉ lệ từng đột quỵ cao nhất ở mọi nhóm tuổi: từ 65 tuổi, 8,39% ở người không uống so với 4,67% ở
+  người uống 3 đến 7 ly mỗi tuần; người uống say có tỉ lệ thấp hơn người không uống say. Đó là dấu vết của người
+  đã bỏ rượu vì bệnh, cùng loại với thuốc huyết áp và sức khỏe tự đánh giá ở bảng trên. Dùng nó, phần mềm sẽ học
+  rằng uống rượu làm giảm nguy cơ.
+- Số năm mắc đái tháo đường đi đúng chiều y văn (ở tuổi 45 đến 64: 6,4% với người mắc dưới 2 năm, 12,1% với người
+  mắc trên 20 năm), nhưng mô hình đã gần như nắm được điều đó qua tuổi và chẩn đoán; phần thêm nằm trong sai số.
+- Ghép ba mô hình hơn được 0,0007, khoảng tin cậy không chứa 0, nhưng đó là tổ hợp tốt nhất trong 5 tổ hợp đã
+  thử, thấp hơn nhiều so với mức 0,005 của luật chọn, và phải bỏ lời giải thích chính xác cho từng người.
+
+Vì vậy mô hình triển khai không đổi. Các phép thử chạy bằng kịch bản riêng ngoài pipeline (đọc lại tệp XPT gốc
+để lấy thêm cột), chưa đóng gói thành lệnh trong `scripts/`.
 
 ## 11. Giải thích
 
@@ -229,6 +481,12 @@ trong dự án đều được báo cáo không có các biến đó.
 - Mỗi đóng góp được đối chiếu với khuyến cáo y khoa (`guidelines.py`, nguồn ở `04_tai_lieu_tham_khao.md`) trước
   khi hiển thị. Yếu tố có hướng ngược khuyến cáo không được nêu là lý do.
 - LIME và Anchor chạy làm đối chứng trong `reports/explanation_report.md`.
+- Đóng góp đo mức độ một hồ sơ **giống người đã từng đột quỵ**, không đo nguyên nhân. Với các đặc trưng có thể một
+  phần là hậu quả (rối loạn trầm cảm, không vận động, uống ít rượu bia, đã bỏ thuốc, BMI thấp hơn), một đóng góp đẩy
+  con số lên có thể là dấu vết của một lần đột quỵ trước đó. Ví dụ rõ nhất: trong dữ liệu phát triển, người uống
+  rượu bia nhiều có tỉ lệ từng đột quỵ 2,43%, thấp hơn người không uống nhiều (3,77%). Mô hình có thể học quan hệ
+  đó; khi đóng góp của một yếu tố đi ngược khuyến cáo, ứng dụng không nêu nó làm lý do (gạch đầu dòng thứ ba ở
+  trên), nhưng con số tổng vẫn chứa đóng góp ấy.
 
 ## 12. Giới hạn
 
@@ -240,6 +498,19 @@ trong dự án đều được báo cáo không có các biến đó.
 - Con số có thể không tăng theo tuổi ở hồ sơ nhiều bệnh nền nặng (mục 7).
 - Precision tại ngưỡng sàng lọc là 9,0%: trong 100 người được mời, khoảng 9 người thật sự từng đột quỵ. Đây là
   công cụ thu hẹp danh sách, không phải công cụ khẳng định.
+- Recall 80% là của toàn bộ người trưởng thành. Với lực lượng lao động của một doanh nghiệp, cùng ngưỡng tìm được
+  khoảng một nửa số ca (55,2%; 44,3% ở người đang đi làm 18 đến 64 tuổi) và con số hiển thị cao hơn tỉ lệ thật
+  khoảng 1,4 lần (mục 6, "Người đang đi làm").
+- Mức xác suất lệch theo nhóm mà mô hình không dùng: ước tính thấp hơn thực tế ở người da đen (quan sát / kỳ vọng
+  1,28) và người chưa tốt nghiệp trung học (1,27), cao hơn thực tế ở người châu Á (0,74) (mục 6).
+- Mọi thước đo chính tính trên mẫu, không trọng số khảo sát; con số có trọng số ở mục 6.
+- Một số đặc trưng được giữ có thể một phần là hậu quả của đột quỵ (mục 10, 11).
+- Năm 2025 không hoàn toàn chưa được nhìn thấy: nó được chấm cho mọi ứng viên, được in ra trước lần sửa luật thứ
+  hai, và làm mốc hiển thị trong ứng dụng (mục 2).
+- Hai vùng đô thị của năm 2025 không ghép được số đo môi trường vì OMB đổi mã vùng năm 2023; 2.123 hồ sơ nhận trung
+  vị (`01_du_lieu_va_dac_trung.md`, mục 10). Mã hoá "Không rõ" của vận động và mỡ máu đổi giữa các năm (cùng mục).
+- Biến môi trường được giữ vì lựa chọn thiết kế, không vì đo được lợi ích; NO2 bị ràng buộc theo chiều mà dữ liệu
+  không ủng hộ (mục 9).
 
 ## 13. Chạy lại
 
@@ -252,6 +523,6 @@ trong dự án đều được báo cáo không có các biến đó.
 | `python scripts/04_train.py` | Mô hình, ngưỡng, `reports/model_card.md` |
 | `python scripts/05_sensitivity.py` | `reports/sensitivity_report.md` |
 | `python scripts/06_explain.py` | `reports/explanation_report.md` |
-| `pytest tests -q` | 305 bài kiểm thử |
+| `pytest tests -q` | 342 bài kiểm thử |
 
 Kết quả từng mô hình được lưu đệm trong `models/cache/`, nên chạy lại `04_train.py` chỉ huấn luyện phần còn thiếu.

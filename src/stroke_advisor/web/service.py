@@ -18,7 +18,7 @@ import pandas as pd
 
 from .. import batch, content, guidelines
 from ..formatting import pct, signed_pp, vi_number
-from ..prediction_engine import BAND_HIGH, BAND_LABELS, BAND_LOW, BAND_MODERATE, PredictionEngine
+from ..prediction_engine import BAND_HIGH, BAND_LABELS, BAND_LOW, BAND_MODERATE, PredictionEngine, RiskAssessment
 from ..report import PLAIN_NOTES
 from ..schema import (
     ENVIRONMENT_FEATURES,
@@ -35,6 +35,7 @@ from ..schema import (
     parse_profile,
     parse_value,
 )
+from ..support import is_rare
 from . import db as storage
 
 # Trạng thái theo dõi của từng người trong một đợt khám.
@@ -219,6 +220,8 @@ def import_campaign(database: storage.Database, engine: PredictionEngine, *, use
                     environment: Mapping[str, Any] | None = None) -> int:
     """Đọc tệp, chấm mọi dòng (dòng lỗi được giữ kèm lý do) rồi lưu thành một đợt khám. Trả về mã đợt.
 
+    ``engine`` mang bộ ngưỡng của đợt (``engine.for_population(...)``); đợt ghi lại quần thể đó để mọi trang của
+    đợt, kể cả lần thay tệp, dùng cùng bộ ngưỡng.
     ``environment``: số đo môi trường khai chung cho cả đợt (xem :func:`parse_environment`), lưu cùng đợt khám.
     Một tệp giống hệt tệp của đợt đã có bị từ chối (trừ khi ``allow_same_file``, dùng cho dữ liệu thử).
     """
@@ -293,13 +296,13 @@ def save_campaign(database: storage.Database, engine: PredictionEngine, result: 
     with database.connect() as conn:
         cursor = conn.execute(
             "INSERT INTO campaigns (name, exam_date, note, source_name, source_sha256, created_by, created_at, n_total,"
-            " n_scored, model_label, trained_on, threshold_screening, threshold_high, environment, notices)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " n_scored, model_label, trained_on, threshold_screening, threshold_high, environment, notices, population)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (name, exam_date.strip(), note.strip(), source_name, source_sha256,
              user["id"] if user is not None else None, storage.stamp(), result.n_total, result.n_scored,
              str(meta.get("model_label", "")), str(meta.get("trained_on", "")),
              engine.thresholds["screening"], engine.thresholds["high"],
-             _environment_json(environment), _notices_json(result)),
+             _environment_json(environment), _notices_json(result), engine.population),
         )
         campaign_id = int(cursor.lastrowid)
         conn.executemany(_INSERT_PEOPLE, [(campaign_id, *row) for row in rows])
@@ -331,7 +334,8 @@ def replace_file(database: storage.Database, engine: PredictionEngine, campaign_
         raise ServiceError("Hãy chọn tệp đã sửa (.csv hoặc .xlsx).")
     digest = file_digest(data)
     with database.connect() as conn:
-        current = conn.execute("SELECT source_sha256, environment FROM campaigns WHERE id = ?", (campaign_id,)).fetchone()
+        current = conn.execute("SELECT source_sha256, environment, population FROM campaigns WHERE id = ?",
+                               (campaign_id,)).fetchone()
         if environment is None:
             environment = stored_environment(current) if current is not None else {}
         unchanged = current is not None and environment == stored_environment(current)
@@ -341,10 +345,15 @@ def replace_file(database: storage.Database, engine: PredictionEngine, campaign_
         existing = _same_file(conn, digest, other_than=campaign_id)
     if existing is not None:
         raise _duplicate(existing)
+    if current is not None:                   # chấm lại bằng đúng bộ ngưỡng của đợt
+        engine = engine.for_population(current["population"])
     result = _score_upload(engine, filename, data, environment)
     rows = _people_rows(result)
     meta = engine.metadata
     with database.connect() as conn:
+        # Giữ khoá ghi từ lúc kiểm tra "đã ai được theo dõi chưa" đến lúc thay xong: một trạng thái hay phiếu khám
+        # được lưu xen vào giữa hai bước sẽ không bị xoá mất.
+        conn.execute("BEGIN IMMEDIATE")
         before = stats(conn, campaign_id)
         reason = replace_blocked_reason(followed_count(conn, campaign_id))
         if reason:
@@ -432,6 +441,21 @@ def campaigns_overview(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return [{**dict(row), **stats(conn, row["id"])} for row in rows]
 
 
+def search_clause(query: str) -> tuple[str, list[Any]]:
+    """Điều kiện SQL tìm ``query`` trong mã, họ tên và *giá trị* các cột thêm của tệp gốc.
+
+    So khớp chuỗi con sau khi bỏ dấu và chữ hoa (hàm ``fold`` đăng ký trong ``db.connect``). Không dùng LIKE: "%" hay
+    "_" người dùng gõ vào bị hiểu là ký tự đại diện, và tìm trên chuỗi JSON thô thì gõ tên cột hay dấu " cũng khớp
+    mọi dòng.
+    """
+    needle = fold_text(query)
+    if not needle:                    # chỉ có dấu "_", "-" hay khoảng trắng: không khớp gì, thay vì khớp mọi dòng
+        return "0", []
+    clause = ("(instr(fold(code), ?) > 0 OR instr(fold(name), ?) > 0 OR EXISTS "
+              "(SELECT 1 FROM json_each(extra) WHERE instr(fold(json_each.value), ?) > 0))")
+    return clause, [needle, needle, needle]
+
+
 @dataclass(frozen=True)
 class PeopleFilter:
     group: str = ""     # "" | "flagged" | high | moderate | low | "errors" | "advise" | "bp"
@@ -456,9 +480,9 @@ class PeopleFilter:
             clauses.append("status = ?")
             params.append(self.status)
         if self.query.strip():
-            like = f"%{self.query.strip()}%"
-            clauses.append("(code LIKE ? OR name LIKE ? OR extra LIKE ?)")
-            params += [like, like, like]
+            clause, values = search_clause(self.query)
+            clauses.append(clause)
+            params += values
         return " AND ".join(clauses), params
 
 
@@ -616,6 +640,10 @@ def set_status(conn: sqlite3.Connection, campaign_id: int, person_ids: list[int]
         f"UPDATE people SET {assignments} WHERE campaign_id = ? AND ok = 1 AND id IN ({marks})",
         [*values, campaign_id, *person_ids],
     )
+    if cursor.rowcount == 0:     # không để trang và nhật ký báo "đã lưu" khi thực ra không ghi được gì
+        raise ServiceError("Không ghi được: dòng này có lỗi dữ liệu nên chưa được chấm. Hãy sửa tệp và chấm lại "
+                           "đợt khám trước khi ghi trạng thái theo dõi." if len(person_ids) == 1 else
+                           "Không ghi được: những dòng đã chọn đều có lỗi dữ liệu hoặc không thuộc đợt khám này.")
     return cursor.rowcount
 
 
@@ -647,9 +675,9 @@ def exam_list(conn: sqlite3.Connection, campaign_id: int, view: str = "cho", que
     người dưới ngưỡng); không thì chỉ người vượt ngưỡng, lọc theo ``view``."""
     clauses, params = ["campaign_id = ?", "ok = 1"], [campaign_id]
     if query.strip():
-        like = f"%{query.strip()}%"
-        clauses.append("(code LIKE ? OR name LIKE ? OR extra LIKE ?)")
-        params += [like, like, like]
+        clause, values = search_clause(query)
+        clauses.append(clause)
+        params += values
     else:
         clauses.append("flagged = 1")
         if view == "cho":
@@ -780,11 +808,20 @@ def explain_profile(engine: PredictionEngine, profile: Mapping[str, Any], top: i
     }
 
 
+def engine_notes(engine: PredictionEngine, profile: Mapping[str, Any], assessment: RiskAssessment | None = None,
+                 remarks: list[str] | None = None) -> list[str]:
+    """:func:`profile_notes` với những gì chỉ engine biết: giá trị ngoài khoảng đã học, hồ sơ hiếm gặp."""
+    assessment = assessment or engine.assess(profile)
+    return profile_notes(profile, tuple(assessment.out_of_range), remarks, rare=engine.rare_note(profile))
+
+
 def profile_notes(profile: Mapping[str, Any], out_of_range: tuple[str, ...] = (),
-                  remarks: list[str] | None = None) -> list[str]:
-    """Những điều cần biết khi đọc kết quả của một hồ sơ chấm lẻ: ``remarks`` (những gì phần mềm tự quy ước khi
-    nhận hồ sơ, xem :func:`parse_form_profile`), ô số bỏ trống, giá trị ngoài khoảng đã học."""
-    notes = list(remarks or [])
+                  remarks: list[str] | None = None, rare: str | None = None) -> list[str]:
+    """Những điều cần biết khi đọc kết quả của một hồ sơ chấm lẻ: hồ sơ hiếm gặp (``rare``, đứng đầu vì nó quyết
+    định có nên tin con số hay không), ``remarks`` (những gì phần mềm tự quy ước khi nhận hồ sơ, xem
+    :func:`parse_form_profile`), ô số bỏ trống, giá trị ngoài khoảng đã học."""
+    notes = [rare] if rare else []
+    notes += list(remarks or [])
     if isinstance(profile.get("bmi"), float) and math.isnan(profile["bmi"]):
         notes.append("BMI bỏ trống: phần mềm tạm dùng mức BMI ở giữa của dữ liệu đã học, kết quả kém chính xác hơn.")
     blank = [FEATURES[name].label for name in ENVIRONMENT_FEATURES
@@ -843,7 +880,7 @@ def what_if(engine: PredictionEngine, profile: Mapping[str, Any], query: Mapping
     view.update(
         changes=[{"name": name, "label": FEATURES[name].label, "before": format_value(name, profile[name]),
                   "after": format_value(name, value)} for name, value in changes.items()],
-        before_text=pct(result.baseline.probability), after_text=pct(result.scenario.probability),
+        before_text=result.baseline.risk_text, after_text=result.scenario.risk_text,
         before=float(result.baseline.probability), after=float(result.scenario.probability),
         band_after_key=result.scenario.band,
         band_before=result.baseline.band_label, band_after=result.scenario.band_label,
@@ -916,6 +953,7 @@ def info_rows(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngi
         ("Tệp gốc", row["source_name"]),
         ("Thời điểm chấm", storage.local_text(row["created_at"])),
         ("Phiên bản chấm điểm", f"lập ngày {row['trained_on']}"),
+        ("Bộ ngưỡng", content.population_note(engine.metadata, row["population"])),
         ("Môi trường khai cho cả đợt", environment_text(environment) or "không khai (dòng không có số riêng thì phần "
                                                                        "mềm dùng mức ở giữa của dữ liệu đã học)"),
         ("Tóm tắt", f"Đã chấm {counts['scored']}/{counts['total']} người. Cao {counts['high']}, Cần lưu ý "
@@ -937,7 +975,7 @@ def export_bytes(conn: sqlite3.Connection, campaign_id: int, engine: PredictionE
                  only_flagged: bool = False) -> bytes:
     frame = export_frame(conn, campaign_id, only_flagged, plain_numbers=fmt == "csv")
     if fmt == "csv":
-        return frame.to_csv(index=False).encode("utf-8-sig")
+        return batch.csv_safe(frame).to_csv(index=False).encode("utf-8-sig")
     from openpyxl.styles import Alignment, Font
     from openpyxl.utils import get_column_letter
 
@@ -972,6 +1010,7 @@ def export_bytes(conn: sqlite3.Connection, campaign_id: int, engine: PredictionE
         for cells in notes.iter_rows(min_row=2):
             cells[0].font = Font(bold=True)
             cells[1].alignment = Alignment(wrap_text=True, vertical="top")
+        batch.xlsx_text_only(writer.book)
     return buffer.getvalue()
 
 
@@ -1052,6 +1091,7 @@ def score_profiles(engine: PredictionEngine, items: list[Mapping[str, Any]], exp
                 band_label=BAND_LABELS[record["band"]],
                 flagged=bool(record["flagged"]),
                 higher_than_percent=_clean(record["percentile"]),
+                rare_profile=is_rare(profile, engine.support_table),   # con số dựa trên quá ít người giống hồ sơ
             )
             if explain:
                 entry.update(top_increase=record["top_increase"], top_decrease=record["top_decrease"])

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .formatting import pct, vi_number
-from .prediction_engine import BAND_HIGH
+from .prediction_engine import BAND_HIGH, POPULATION_ALL, POPULATION_EMPLOYED, POPULATION_LABELS
 
 
 @dataclass(frozen=True)
@@ -187,6 +187,56 @@ def business_effect(meta: dict[str, Any]) -> str:
         "Dữ liệu huấn luyện là khảo sát người trưởng thành ở các vùng đô thị Hoa Kỳ, chưa kiểm định trên người Việt "
         "Nam: cần bác sĩ thẩm định trước khi dùng chính thức."
     )
+
+
+# --- Bộ ngưỡng theo quần thể ----------------------------------------------------------------------
+def _per_case(precision: float) -> str:
+    return vi_number(round(1 / precision), 0) if precision > 0 else "?"
+
+
+def population_choices(meta: dict[str, Any]) -> list[dict[str, str]]:
+    """Các bộ ngưỡng chọn được khi tạo đợt khám, bộ khuyên dùng đứng đầu; rỗng nếu engine chưa có bộ theo quần thể.
+
+    Hiệu quả của cả hai bộ được đo trên cùng một nhóm người - người đang đi làm năm kiểm định ngoài - để người
+    chọn so được trực tiếp.
+    """
+    sets = meta.get("threshold_sets") or {}
+    employed, general = sets.get(POPULATION_EMPLOYED), sets.get(POPULATION_ALL)
+    if not employed or not general:
+        return []
+    year = meta.get("test_year", "")
+    mine, old = employed["test"], employed["test_with_general"]
+    return [
+        {"key": POPULATION_EMPLOYED, "label": POPULATION_LABELS[POPULATION_EMPLOYED], "recommended": "1",
+         "cuts": f"Mời khám từ {pct(employed['screening'])}, nhóm Cao từ {pct(employed['high'])}.",
+         "effect": (f"Thử trên {vi_number(mine['n'], 0)} người đang đi làm năm {year}: tìm ra "
+                    f"{pct(mine['recall'], 0)} số người từng đột quỵ, phải mời {pct(mine['invite_share'], 0)} danh "
+                    f"sách; cứ khoảng {_per_case(mine['precision'])} người được mời có 1 người từng đột quỵ.")},
+        {"key": POPULATION_ALL, "label": POPULATION_LABELS[POPULATION_ALL], "recommended": "",
+         "cuts": f"Mời khám từ {pct(general['screening'])}, nhóm Cao từ {pct(general['high'])}.",
+         "effect": (f"Cùng những người đó: chỉ tìm ra {pct(old['recall'], 0)} số người từng đột quỵ, mời "
+                    f"{pct(old['invite_share'], 0)} danh sách. Hợp khi danh sách gồm cả người đã nghỉ hưu hoặc "
+                    "không đi làm.")},
+    ]
+
+
+def population_note(meta: dict[str, Any], population: str) -> str:
+    """Một câu cho trang đợt khám và tệp xuất: đợt dùng bộ ngưỡng nào và bộ đó làm được gì."""
+    sets = meta.get("threshold_sets") or {}
+    chosen = sets.get(population)
+    if population == POPULATION_EMPLOYED and chosen:
+        mine = chosen["test"]
+        return (f"Ngưỡng cho người đang đi làm: mời khám từ {pct(chosen['screening'])}, nhóm Cao từ "
+                f"{pct(chosen['high'])}. Thử trên người đang đi làm năm {meta.get('test_year', '')}, bộ ngưỡng này tìm "
+                f"ra {pct(mine['recall'], 0)} số người từng đột quỵ khi mời {pct(mine['invite_share'], 0)} danh sách.")
+    employed = sets.get(POPULATION_EMPLOYED)
+    text = "Ngưỡng chung cho mọi người trưởng thành"
+    if chosen:
+        text += f": mời khám từ {pct(chosen['screening'])}, nhóm Cao từ {pct(chosen['high'])}"
+    if employed:
+        text += (f". Với người đang đi làm, bộ ngưỡng này chỉ tìm ra khoảng "
+                 f"{pct(employed['test_with_general']['recall'], 0)} số người từng đột quỵ")
+    return text + "."
 
 
 # (nhóm, [(tên nguồn, đường dẫn, dùng vào việc gì)])

@@ -228,7 +228,7 @@ def _models(m: dict[str, Any]) -> list[str]:
         f"## {len(m['comparison'])} ứng viên, một luật chọn công bố trước",
         "",
         "Mọi ứng viên được chấm bằng kiểm định chéo chia theo vùng đô thị: mỗi lượt chấm trên những vùng mô hình chưa "
-        f"từng thấy. Cột {m['test_year']} chỉ để đối chiếu - không tham gia việc chọn.",
+        f"từng thấy. Cột {m['test_year']} chỉ để đối chiếu: luật chọn không đọc nó.",
         "",
         f"| Mô hình | Họ | AUC-PR (kiểm định chéo) | ROC-AUC (kiểm định chéo) | AUC-PR ({m['test_year']}) | ROC-AUC ({m['test_year']}) |",
         "|---|---|---|---|---|---|",
@@ -334,7 +334,8 @@ def _web() -> list[str]:
         "## Web cho doanh nghiệp",
         "",
         "Quy trình năm bước, mỗi bước có tiêu chí công khai: chuẩn bị tệp → tạo đợt khám kèm môi trường nơi làm việc → "
-        "xếp ưu tiên theo hai ngưỡng đã chốt trước → giải thích từng người → theo dõi mời khám và xuất danh sách. Một "
+        "xếp ưu tiên theo hai ngưỡng đã chốt trước (một bộ cho người đang đi làm, một bộ cho mọi người trưởng thành, "
+        "chọn theo từng đợt) → giải thích từng người → theo dõi mời khám và xuất danh sách. Một "
         "hình duy nhất đi xuyên mọi trang, **thước ngưỡng**: cả danh sách, từng người và từng phép thử \"nếu... thì\" "
         "đều nằm trên cùng một thanh có hai vạch ngưỡng. Có phân quyền, nhật ký truy vết, API, và toàn bộ dữ liệu sức "
         "khỏe ở lại trên máy chủ của doanh nghiệp.",
@@ -366,11 +367,12 @@ def _rigor(m: dict[str, Any]) -> list[str]:
         "môi trường giống nhau trong cả một vùng - chia ngẫu nhiên sẽ rò rỉ.",
         "- **Luật chọn viết trước.** Mô hình triển khai phải thuộc họ cây; trong bậc thang ràng buộc đơn điệu, mức chặt "
         "nhất không kém quá 0,001 AUC-PR được chọn; học sâu và ghép mô hình chỉ làm đối chứng.",
-        "- **Khoảng tin cậy ở mọi con số.** Bootstrap cho từng thước đo; bootstrap theo cụm vùng đô thị cho mọi phép so "
-        "sánh hai mô hình.",
+        "- **Khoảng tin cậy ở mọi con số.** Bootstrap cho từng thước đo, kèm khoảng tin cậy lấy mẫu lại theo vùng đô thị "
+        "cho các thước đo chính của năm 2025; bootstrap theo cụm vùng cho các phép so sánh tập biến.",
         "- **Phân tích độ nhạy.** Bỏ nhóm biến môi trường, thêm các nhóm biến đã loại (kinh tế - xã hội, thuốc đang dùng, "
         "hệ quả của đột quỵ) để biết mỗi quyết định thiết kế tốn bao nhiêu điểm.",
-        "- **Kiểm tra công bằng.** Độ nhạy và hiệu chuẩn theo giới, nhóm tuổi, chủng tộc, học vấn trên năm kiểm định ngoài.",
+        "- **Soi theo từng nhóm người.** Độ nhạy và hiệu chuẩn theo giới, nhóm tuổi, chủng tộc trên năm kiểm định ngoài; "
+        "theo học vấn và tình trạng việc làm trong [tài liệu huấn luyện](docs/02_huan_luyen_va_kiem_dinh.md).",
         "",
         _figure("15_subgroups.png", "Kết quả theo từng nhóm người trên năm kiểm định ngoài"), "",
     ]
@@ -389,8 +391,56 @@ def _limits(m: dict[str, Any]) -> list[str]:
         f"- Khảo sát chỉ gặp được người còn sống sau đột quỵ: {_n(m['train_strokes'] + m['test_strokes'])} ca ở đây là "
         "những người sống sót và trả lời được phỏng vấn.",
         *_age_limit(m),
+        *_workforce_limit(m),
         "",
     ]
+
+
+def _table(name: str):
+    """Bảng phân tích bổ sung trong ``reports/tables`` (None nếu chưa tính)."""
+    import pandas as pd
+
+    path = config.TABLES_DIR / name
+    return pd.read_csv(path) if path.exists() else None
+
+
+def _workforce_limit(m: dict[str, Any]) -> list[str]:
+    """Giới hạn với người đang đi làm và độ lệch hiệu chuẩn theo chủng tộc, đọc từ các bảng năm 2025."""
+    lines = []
+    jobs, versus = _table("test_2025_by_employment.csv"), _table("test_2025_employed_vs_age.csv")
+    if jobs is not None:
+        rows = jobs.set_index("group")
+        if "Đang đi làm (1-2)" in rows.index:
+            row = rows.loc["Đang đi làm (1-2)"]
+            line = (f"- Con số {pct(rows.iloc[0]['recall'], 0)} là trên mọi người trưởng thành, phần lớn ca đột quỵ nằm ở "
+                    f"người đã nghỉ hưu hoặc không thể làm việc. Với người đang đi làm, cùng ngưỡng chỉ đưa "
+                    f"{pct(row['recall'], 0)} số ca vào diện mời khám (mời {pct(row['invite_share'], 0)} danh sách), và "
+                    f"điểm số cao hơn tỉ lệ thật khoảng {vi_number(1 / row['observed_expected'], 1)} lần.")
+            if versus is not None and len(versus) > 1:
+                young = versus.iloc[1]
+                line += (f" Thứ tự mời vẫn có giá trị: ở người đi làm 18-64 tuổi, cùng số người mời, mô hình tìm "
+                         f"{_n(young['found_model'])} ca so với {_n(young['found_age_only'])} ca của cách xếp theo tuổi.")
+            employed = (m.get("threshold_sets") or {}).get("employed")
+            if employed:
+                mine = employed["test"]
+                line += (f" Vì thế mỗi đợt khám chọn được bộ ngưỡng riêng cho người đang đi làm (mặc định cho đợt mới, "
+                         f"mời từ {pct(employed['screening'])}): trên người đang đi làm năm {m['test_year']} bộ này tìm "
+                         f"{pct(mine['recall'], 0)} số ca, đổi lại phải mời {pct(mine['invite_share'], 0)} danh sách và "
+                         f"cứ khoảng {_n(round(1 / mine['precision']))} người được mời mới có 1 người từng đột quỵ.")
+            lines.append(line)
+    races = _table("test_2025_by_race.csv")
+    if races is not None:
+        high = races[races["observed_expected"] > 1.2].sort_values("observed_expected", ascending=False)
+        if len(high):
+            def short(name: str) -> str:            # "Da đen, không gốc Hispanic" -> "da đen" (giữ hoa tên riêng)
+                head = name.split(",")[0]
+                return head[0].lower() + head[1:]
+
+            named = ", ".join(f"{short(row.group)} ({vi_number(row.observed_expected, 2)})"
+                              for row in high.head(3).itertuples())
+            lines.append(f"- Điểm số thấp hơn tỉ lệ thật ở một số nhóm chủng tộc (quan sát / kỳ vọng: {named}): "
+                         "thứ tự xếp trong từng nhóm vẫn tốt, nhưng con số tuyệt đối của các nhóm này bị đánh giá thấp.")
+    return lines
 
 
 def _age_limit(m: dict[str, Any]) -> list[str]:

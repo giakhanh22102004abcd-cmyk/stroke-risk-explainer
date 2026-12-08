@@ -6,7 +6,9 @@ sống). Cách chia dữ liệu trả lời đúng hai câu hỏi mà một doan
 
 * **Dùng được ở nơi khác không?** Kiểm định chéo chia fold theo *vùng đô thị* (GroupKFold): mỗi fold chấm điểm
   trên những vùng mô hình chưa từng thấy, nên yếu tố môi trường không thể "nhớ mặt" từng thành phố.
-* **Dùng được cho năm sau không?** Toàn bộ khảo sát năm 2025 được cất riêng, chỉ mở một lần cho mô hình đã chốt.
+* **Dùng được cho năm sau không?** Toàn bộ khảo sát năm 2025 được cất riêng: không mô hình nào học trên nó, luật
+  chọn mô hình và hai ngưỡng không đọc nó. Nó được chấm cho mọi ứng viên để đối chiếu và làm mốc hiển thị (xem
+  ``training.LADDER_AMENDMENT`` về một lần sửa luật làm sau khi đã in kết quả năm này).
 """
 
 from __future__ import annotations

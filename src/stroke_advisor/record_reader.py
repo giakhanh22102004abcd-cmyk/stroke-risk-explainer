@@ -36,7 +36,8 @@ MAX_IMAGES = 4                       # số trang của một lần đọc
 MAX_IMAGE_BYTES = 12 * 1024 * 1024   # mỗi ảnh tải lên
 MAX_EDGE = 2576                      # cạnh dài lớn nhất mà mô hình nhìn ở độ phân giải đầy đủ
 MAX_SENT_BYTES = 3_500_000           # mỗi ảnh sau khi nén (giới hạn của API tính trên bản base64, lớn hơn 4/3 lần)
-MAX_PIXELS = 60_000_000              # chặn ảnh "bom giải nén"
+MAX_PIXELS = 25_000_000              # chặn ảnh "bom giải nén" với PNG, WebP (giải mã ở cỡ đầy đủ)
+MAX_PIXELS_JPEG = 60_000_000         # JPEG được giải mã thẳng ở cỡ thu nhỏ nên nhận được ảnh 48-50 triệu điểm ảnh
 READ_TIMEOUT = 120.0                 # giây; người khám đang chờ trước màn hình
 READ_MAX_TOKENS = 8000
 QUOTE_LENGTH = 160
@@ -234,9 +235,12 @@ def prepare_image(data: bytes) -> tuple[bytes, str]:
     if len(data) > MAX_IMAGE_BYTES:
         raise ReaderError(f"Ảnh lớn hơn {MAX_IMAGE_BYTES // (1024 * 1024)} MB. Hãy chụp lại ở độ phân giải thấp hơn.")
     try:
-        with Image.open(io.BytesIO(data)) as source:
-            if source.width * source.height > MAX_PIXELS:
+        with Image.open(io.BytesIO(data), formats=["JPEG", "PNG", "WEBP"]) as source:
+            if source.width * source.height > (MAX_PIXELS_JPEG if source.format == "JPEG" else MAX_PIXELS):
                 raise ReaderError("Ảnh có kích thước quá lớn. Hãy chụp lại ở độ phân giải thấp hơn.")
+            # Thu nhỏ trước (ảnh JPEG được giải mã thẳng ở cỡ nhỏ), rồi mới xoay và đổi hệ màu: làm ngược lại thì mỗi
+            # bước tạo thêm một bản đầy đủ của ảnh lớn, một ảnh 20 triệu điểm ảnh ngốn vài trăm MB bộ nhớ.
+            source.thumbnail((MAX_EDGE, MAX_EDGE), Image.LANCZOS)
             image = ImageOps.exif_transpose(source).convert("RGB")
     except ReaderError:
         raise

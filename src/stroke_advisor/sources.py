@@ -71,7 +71,7 @@ CODEBOOK = {
     "stroke": "CVDSTRK3 = 1 (từng được bác sĩ cho biết bị đột quỵ); 2 = không; 7/9/trống: loại hồ sơ",
     "age": "_AGE80: tuổi tính theo năm, CDC gộp mọi tuổi từ 80 trở lên thành 80",
     "gender": "_SEX: 1 = Male, 2 = Female",
-    "bmi": "_BMI5 / 100 (kg/m²); trống giữ nguyên, mô hình tự xử lý",
+    "bmi": "_BMI5 / 100 (kg/m²); trống giữ trống trong bộ dữ liệu, pipeline điền trung vị của phần huấn luyện",
     "hypertension": "BPHIGH*: 1 = có; 2 (chỉ khi mang thai), 3 (không), 4 (ranh giới) = không; 7/9: loại",
     "high_cholesterol": "TOLDHI*: 1 = yes, 2 = no; 7/9/trống (chưa từng xét nghiệm) = Unknown",
     "diabetes": "DIABETE4: 1 = yes; 4 = prediabetes; 2 (chỉ khi mang thai), 3 = no; 7/9: loại",

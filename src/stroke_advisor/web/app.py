@@ -5,9 +5,11 @@ Chạy:  python -m stroke_advisor.web serve        (xem ``__main__.py``)
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import json
 import math
+import re
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,10 +24,11 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, ConfigDict, Field, create_model
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
+from starlette.formparsers import MultiPartParser
 
 from .. import __version__, batch, config, content, guidelines, record_reader, report
 from ..formatting import pct, share_below, vi_number
-from ..prediction_engine import BAND_LABELS, BAND_LOW, PredictionEngine
+from ..prediction_engine import BAND_LABELS, BAND_LOW, POPULATION_LABELS, PredictionEngine
 from ..schema import ENVIRONMENT_FEATURES, FEATURE_NAMES, FEATURES, GROUPS, SAMPLE_PROFILES, features_in_group
 from . import db as storage
 from . import charts, security, service
@@ -34,6 +37,24 @@ HERE = Path(__file__).resolve().parent
 SESSION_COOKIE, CSRF_COOKIE = "sa_session", "sa_csrf"
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 AUDIT_PER_PAGE = 100
+PHOTO_PAGES_PER_HOUR = 40         # số ảnh bệnh án một người được gửi đọc mỗi giờ (mỗi lần đọc là một lần gọi tính phí)
+PHOTO_READS_AT_ONCE = 2           # số lần đọc ảnh chạy cùng lúc trên máy chủ (mỗi lần giữ vài ảnh trong bộ nhớ)
+API_PROFILES_PER_MINUTE = 5000    # số hồ sơ một khoá API được chấm mỗi phút
+
+# Tệp tải lên được giữ trong bộ nhớ thay vì ghi tạm ra đĩa (mặc định của Starlette với phần lớn hơn 1 MB): ảnh bệnh
+# án không bao giờ nằm trên đĩa máy chủ, kể cả khi máy tắt đột ngột. Kích thước đã bị chặn trước bởi BodyLimit.
+MultiPartParser.spool_max_size = record_reader.MAX_IMAGE_BYTES + 1024 * 1024
+
+
+def body_limit(path: str) -> int:
+    """Kích thước thân yêu cầu lớn nhất (byte) cho từng loại đường dẫn."""
+    if path == "/dot-kham/moi" or path.endswith("/thay-tep"):
+        return MAX_UPLOAD_BYTES + 1024 * 1024
+    if path == "/cham-nhanh/anh":
+        return record_reader.MAX_IMAGES * record_reader.MAX_IMAGE_BYTES + 1024 * 1024
+    if path.startswith("/api/"):
+        return 4 * 1024 * 1024        # 1.000 hồ sơ JSON chỉ cỡ 1 MB
+    return 256 * 1024                 # biểu mẫu thường: đăng nhập, phiếu khám, chấm một người
 
 _CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; "
@@ -141,6 +162,10 @@ class ScoreRequest(BaseModel):
     environment: Environment | None = Field(
         None, description="Số đo môi trường của địa bàn, dùng cho những hồ sơ không có số riêng. Mọi trường đều tuỳ chọn.")
     explain: bool = Field(True, description="Kèm các yếu tố làm tăng, giảm nguy cơ nhiều nhất.")
+    population: str = Field(
+        "all", description="Bộ ngưỡng chia nhóm và đánh dấu mời khám: " + "; ".join(
+            f"'{key}' = {label}" for key, label in POPULATION_LABELS.items())
+        + ". Con số nguy cơ không đổi, chỉ hai vạch chia nhóm đổi. Mặc định 'all', như trang Chấm nhanh.")
 
 
 class StatusUpdate(BaseModel):
@@ -153,7 +178,11 @@ class StatusUpdate(BaseModel):
 def create_app(settings: Settings | None = None, engine: PredictionEngine | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     database = storage.Database(settings.database)
-    throttle = security.LoginThrottle()
+    throttle = security.LoginThrottle()                              # theo tên đăng nhập
+    ip_throttle = security.LoginThrottle(limit=security.IP_LIMIT)    # theo địa chỉ IP, ngưỡng cao hơn
+    photo_quota = security.RateLimit(PHOTO_PAGES_PER_HOUR, 3600.0)
+    api_quota = security.RateLimit(API_PROFILES_PER_MINUTE, 60.0)
+    photo_slots = asyncio.Semaphore(PHOTO_READS_AT_ONCE)
     engine_lock = threading.Lock()
     state: dict[str, Any] = {"engine": engine}
 
@@ -220,6 +249,9 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         user = database.api_key_user(header[7:].strip())
         if user is None:
             raise HTTPException(401, "Khoá API không hợp lệ hoặc đã bị thu hồi.")
+        if user["must_change_password"]:
+            raise HTTPException(403, "Tài khoản đang phải đổi mật khẩu (ví dụ vừa được quản trị đặt lại): đăng "
+                                     "nhập trang web, đổi mật khẩu rồi tạo khoá API mới.")
         return user
 
     templates.env.filters["json_vi"] = lambda value, indent=None: json.dumps(value, ensure_ascii=False, indent=indent)
@@ -242,11 +274,18 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         return [FEATURES[name] for name in ENVIRONMENT_FEATURES]
 
     # --- Bảo mật cho mọi phản hồi -------------------------------------------------------
+    def rotate_csrf(response: Response) -> None:
+        """Mã CSRF mới khi đăng nhập và đăng xuất: một mã bị lộ hoặc bị cài sẵn trước đó không còn dùng được."""
+        response.set_cookie(CSRF_COOKIE, security.new_token(), httponly=True, samesite="strict",
+                            secure=settings.secure_cookies)
+
     @app.middleware("http")
     async def protect(request: Request, call_next: Any) -> Response:
         request.state.csrf = request.cookies.get(CSRF_COOKIE) or security.new_token()
         response = await call_next(request)
-        if CSRF_COOKIE not in request.cookies:
+        # Đặt lại khi chưa có hoặc rỗng (ô rỗng làm mọi biểu mẫu bị từ chối mãi), trừ khi đường dẫn đã đặt mã mới.
+        rotated = any(header.startswith(f"{CSRF_COOKIE}=") for header in response.headers.getlist("set-cookie"))
+        if not request.cookies.get(CSRF_COOKIE) and not rotated:
             response.set_cookie(CSRF_COOKIE, request.state.csrf, httponly=True, samesite="strict",
                                 secure=settings.secure_cookies)
         response.headers.setdefault("Content-Security-Policy", _CSP)
@@ -279,6 +318,15 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         message = error.detail if error.status_code != 404 else "Đường dẫn không đúng, hoặc dữ liệu đã bị xoá."
         return render(request, "error.html", error.status_code, title=titles.get(error.status_code, "Có lỗi"),
                       message=message)
+
+    @app.exception_handler(OverflowError)
+    async def too_large_number(request: Request, _: OverflowError) -> Response:
+        """Mã hoặc số trang quá lớn so với số nguyên SQLite (ví dụ /nguoi/99999999999999999999): không có dữ liệu nào
+        như vậy, trả lời như không tìm thấy thay vì lỗi máy chủ."""
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": "Không tìm thấy."}, status_code=404)
+        return render(request, "error.html", 404, title="Không tìm thấy trang",
+                      message="Đường dẫn không đúng, hoặc dữ liệu đã bị xoá.")
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, error: RequestValidationError) -> Response:
@@ -313,22 +361,31 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     def login(request: Request, username: str = Form(""), password: str = Form(""), csrf: str = Form(""),
               tiep: str = Form("")) -> Response:
         check_csrf(request, csrf)
-        keys = (f"u:{username.strip().lower()}", f"ip:{client_ip(request)}")
-        if throttle.blocked(*keys):
+        user_key, ip_key = f"u:{username.strip().lower()}", f"ip:{client_ip(request)}"
+        if throttle.blocked(user_key) or ip_throttle.blocked(ip_key):
             return render(request, "login.html", 429, next=tiep,
                           error="Đăng nhập sai quá nhiều lần. Hãy đợi 5 phút rồi thử lại.")
         user = database.user_by_name(username)
-        if user is None or not user["active"] or not security.verify_password(password, user["password_hash"]):
-            throttle.fail(*keys)
-            log(request, user, "dang_nhap_sai", f"tên đăng nhập: {username.strip()[:60]}")
+        if user is None or not user["active"]:
+            security.waste_password_check(password)      # trả lời chậm như khi tên có thật: không dò được tên
+            known = False
+        else:
+            known = security.verify_password(password, user["password_hash"])
+        if not known:
+            throttle.fail(user_key)
+            ip_throttle.fail(ip_key)
+            # Không ghi nguyên văn chữ gõ vào ô tên khi tên không tồn tại: người dùng hay gõ nhầm mật khẩu vào đó.
+            log(request, user, "dang_nhap_sai", "tên đăng nhập có trong hệ thống" if user is not None
+                else "tên đăng nhập không tồn tại")
             return render(request, "login.html", 401, next=tiep,
                           error="Tên đăng nhập hoặc mật khẩu không đúng (hoặc tài khoản đã bị khoá).")
-        throttle.reset(*keys)
+        throttle.reset(user_key)                         # bộ đếm theo IP giữ nguyên: một lần đúng không xoá nó
         token = database.open_session(user["id"])
         log(request, user, "dang_nhap")
         response = redirect("/tai-khoan?tb=doi-mat-khau" if user["must_change_password"] else _safe_next(tiep))
         response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="lax", secure=settings.secure_cookies,
                             max_age=storage.SESSION_HOURS * 3600)
+        rotate_csrf(response)
         return response
 
     @app.post("/dang-xuat")
@@ -340,6 +397,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             database.close_session(token)
         response = redirect("/dang-nhap?tb=da-dang-xuat")
         response.delete_cookie(SESSION_COOKIE)
+        rotate_csrf(response)
         return response
 
     # --- Tổng quan và đợt khám --------------------------------------------------------------
@@ -353,7 +411,19 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
 
     def new_campaign_context() -> dict[str, Any]:
         return {"guide": batch.column_guide().to_dict("records"), "max_rows": batch.MAX_ROWS,
-                "environment_fields": environment_fields()}
+                "environment_fields": environment_fields(),
+                "populations": content.population_choices(get_engine().metadata)}
+
+    def chosen_population(engine: PredictionEngine, value: str) -> str:
+        """Bộ ngưỡng của đợt mới: lựa chọn trên biểu mẫu nếu engine có; không chọn thì lấy bộ khuyên dùng."""
+        choices = [choice["key"] for choice in content.population_choices(engine.metadata)]
+        if value in choices:
+            return value
+        return choices[0] if choices else ""
+
+    def campaign_engine(row: Any) -> PredictionEngine:
+        """Engine mang bộ ngưỡng mà đợt khám đã được chấm."""
+        return get_engine().for_population(row["population"])
 
     @app.get("/dot-kham/moi", response_class=HTMLResponse)
     def new_campaign_page(request: Request, user: Any = Depends(require_user)) -> Response:
@@ -362,9 +432,11 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     @app.post("/dot-kham/moi")
     async def new_campaign(request: Request, user: Any = Depends(require_user), csrf: str = Form(""),
                            name: str = Form(""), exam_date: str = Form(""), note: str = Form(""),
-                           file: UploadFile | None = File(None), demo: str = Form("")) -> Response:
+                           file: UploadFile | None = File(None), demo: str = Form(""),
+                           population: str = Form("")) -> Response:
         check_csrf(request, csrf)
-        engine = get_engine()
+        population = chosen_population(get_engine(), population)
+        engine = get_engine().for_population(population)
         if demo:
             filename, data = service.demo_upload(engine)
             name = name.strip() or "Đợt thử với 50 hồ sơ mẫu"
@@ -373,19 +445,23 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             data = await file.read(MAX_UPLOAD_BYTES + 1) if file is not None else b""
         submitted = await request.form()     # đã được FastAPI đọc sẵn; lấy thêm các ô môi trường theo lược đồ
         environment_raw = {field: str(submitted.get(field) or "") for field in ENVIRONMENT_FEATURES}
-        form = {"name": name, "exam_date": exam_date, "note": note, **environment_raw}
+        form = {"name": name, "exam_date": exam_date, "note": note, "population": population, **environment_raw}
         try:
             if len(data) > MAX_UPLOAD_BYTES:
                 raise service.ServiceError("Tệp lớn hơn 20 MB. Hãy tách danh sách thành nhiều tệp.")
             environment = service.parse_environment(environment_raw)
-            campaign_id = service.import_campaign(database, engine, user=user, name=name, exam_date=exam_date,
-                                                  note=note, filename=filename, data=data, allow_same_file=bool(demo),
-                                                  environment=environment)
+            # Chấm điểm và giải thích cả tệp mất cỡ chục giây đến vài phút: chạy ở luồng riêng để các trang khác
+            # (đăng nhập, phiếu khám) không phải chờ.
+            campaign_id = await run_in_threadpool(
+                lambda: service.import_campaign(database, engine, user=user, name=name, exam_date=exam_date,
+                                                note=note, filename=filename, data=data, allow_same_file=bool(demo),
+                                                environment=environment))
         except service.ServiceError as error:
             return render(request, "campaign_new.html", 400, error=str(error), form=form,
                           existing=getattr(error, "campaign_id", None), **new_campaign_context())
         log(request, user, "tao_dot_kham", f"đợt #{campaign_id}: {name.strip()} ({filename})"
-            + ("; có khai môi trường chung" if environment else ""))
+            + ("; có khai môi trường chung" if environment else "")
+            + f"; ngưỡng cho {POPULATION_LABELS.get(engine.population, engine.population).lower()}")
         return redirect(f"/dot-kham/{campaign_id}")
 
     @app.get("/tep-mau.xlsx")
@@ -421,7 +497,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                       filter=chosen, pages=pages, can_replace=not followed, duplicates=duplicates,
                       bands=service.band_summary(counts), errors=counts["total"] - counts["scored"],
                       environment=service.environment_items(service.stored_environment(row)),
-                      notices=service.stored_notices(row), histogram=histogram)
+                      notices=service.stored_notices(row), histogram=histogram,
+                      population_note=content.population_note(get_engine().metadata, row["population"]))
 
     def replace_page_context(conn: Any, campaign_id: int, form: dict[str, Any] | None = None) -> dict[str, Any]:
         row = load_campaign(conn, campaign_id)
@@ -454,8 +531,10 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             if len(data) > MAX_UPLOAD_BYTES:
                 raise service.ServiceError("Tệp lớn hơn 20 MB. Hãy tách danh sách thành nhiều tệp.")
             environment = service.parse_environment(environment_raw) if has_environment else None
-            result = service.replace_file(database, get_engine(), campaign_id, filename=filename, data=data,
-                                          environment=environment)
+            engine = get_engine()
+            result = await run_in_threadpool(lambda: service.replace_file(database, engine, campaign_id,
+                                                                          filename=filename, data=data,
+                                                                          environment=environment))
         except service.ServiceError as error:
             with database.connect() as conn:
                 context = replace_page_context(conn, campaign_id, environment_raw if has_environment else None)
@@ -486,7 +565,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
 
         with database.connect() as conn:
             row = load_campaign(conn, campaign_id)
-            data = analysis.campaign_analysis(conn, campaign_id, get_engine())
+            data = analysis.campaign_analysis(conn, campaign_id, campaign_engine(row))
         log(request, user, "xem_phan_tich", f"đợt #{campaign_id}")
         return render(request, "analysis.html", campaign=row, a=data)
 
@@ -505,8 +584,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         fmt = "csv" if dinh_dang == "csv" else "xlsx"
         only_flagged = pham_vi == "moi-kham"
         with database.connect() as conn:
-            load_campaign(conn, campaign_id)
-            data = service.export_bytes(conn, campaign_id, get_engine(), fmt, only_flagged)
+            row = load_campaign(conn, campaign_id)
+            data = service.export_bytes(conn, campaign_id, campaign_engine(row), fmt, only_flagged)
         log(request, user, "tai_ve", f"đợt #{campaign_id}: {'danh sách mời khám' if only_flagged else 'tất cả'} ({fmt})")
         stem = f"dot-kham-{campaign_id}-{'moi-kham' if only_flagged else 'ket-qua'}"
         media = "text/csv" if fmt == "csv" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -557,14 +636,14 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         elif item["legacy"]:               # đợt chấm bằng phiên bản cũ: chỉ còn danh sách giá trị
             context["groups"] = service.profile_groups(service.profile_for_model(item["profile"]))
         else:
-            engine = get_engine()
+            engine = campaign_engine(row)
             profile = service.profile_for_model(item["profile"])
             explanation = service.explain_profile(engine, profile)
             scenario = service.what_if(engine, profile, request.query_params)
             context.update(
                 explained=True, groups=explanation["groups"], reasons_up=explanation["reasons_up"],
                 reasons_down=explanation["reasons_down"], actions=explanation["actions"],
-                notes=service.profile_notes(profile, tuple(engine.assess(profile).out_of_range)),
+                notes=service.engine_notes(engine, profile),
                 what_if=scenario, what_if_form=scenario["form"] if scenario else item["profile"],
             )
             if item["band"] == BAND_LOW:
@@ -595,13 +674,14 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     def person_report(request: Request, person_id: int, user: Any = Depends(require_user)) -> Response:
         with database.connect() as conn:
             item = load_person(conn, person_id)
+            row = load_campaign(conn, item["campaign_id"])
         if not item["ok"]:
             raise HTTPException(400, "Dòng này không chấm được nên không có báo cáo.")
         if item["legacy"]:
             raise HTTPException(400, "Đợt khám này được chấm bằng phiên bản cũ của phần mềm. Hãy chấm lại bằng tệp "
                                      "theo mẫu mới rồi mở báo cáo.")
         log(request, user, "bao_cao", f"đợt #{item['campaign_id']}, dòng {item['row_no']}")
-        return report_response(get_engine(), service.profile_for_model(item["profile"]), item["label"])
+        return report_response(campaign_engine(row), service.profile_for_model(item["profile"]), item["label"])
 
     # --- Phòng khám: màn hình làm việc của bác sĩ ---------------------------------------------
     @app.get("/kham", response_class=HTMLResponse)
@@ -633,14 +713,14 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         context: dict[str, Any] = {"explained": False, "reasons_up": [], "reasons_down": [], "notes": [],
                                    "actions": item["actions"], "groups": [], "charts": None}
         if item["ok"] and not item["legacy"]:
-            engine = get_engine()
+            engine = campaign_engine(load_campaign(conn, item["campaign_id"]))
             profile = service.profile_for_model(item["profile"])
             raw = engine.explain(profile)
             explanation = service.explain_profile(engine, profile, top=4, explanation=raw)
             context.update(explained=True, groups=explanation["groups"], reasons_up=explanation["reasons_up"],
                            reasons_down=explanation["reasons_down"], actions=explanation["actions"],
                            charts=charts.profile_charts(engine, profile, raw),
-                           notes=service.profile_notes(profile, tuple(engine.assess(profile).out_of_range)))
+                           notes=service.engine_notes(engine, profile))
         elif item["ok"]:
             context["groups"] = service.profile_groups(service.profile_for_model(item["profile"]))
         context["position"] = service.exam_position(conn, item["campaign_id"], item["id"])
@@ -717,7 +797,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             for item in explained[key]:
                 item["assumed"] = item["name"] in assumed
         return {
-            "risk_text": pct(assessment.probability), "band": assessment.band, "band_label": assessment.band_label,
+            "risk_text": assessment.risk_text, "band": assessment.band, "band_label": assessment.band_label,
             "risk": assessment.probability, "screening": engine.thresholds["screening"],
             "high": engine.thresholds["high"],
             "flagged": assessment.flagged, "percentile": share_below(assessment.percentile),
@@ -727,7 +807,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             **explained,
             "charts": charts.profile_charts(engine, profile, explanation),
             "gaps": charts.gaps(engine, profile, float(assessment.probability), unstated),
-            "notes": service.profile_notes(profile, tuple(assessment.out_of_range), remarks),
+            "notes": service.engine_notes(engine, profile, assessment, remarks),
             "young_note": (content.young_low_note(engine.metadata, profile["age"])
                            if assessment.band == BAND_LOW else ""),
         }
@@ -760,10 +840,11 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         label = str(form.get("label", ""))[:80]
         if form.get("action") == "report":
             log(request, user, "bao_cao", "chấm một người")
-            return report_response(engine, profile, label)
+            return await run_in_threadpool(report_response, engine, profile, label)
         log(request, user, "cham_mot_nguoi")
         unstated = service.complete_profile(form)[1]
-        return quick_render(request, form=form, result=quick_result(engine, profile, remarks, label, unstated))
+        result = await run_in_threadpool(quick_result, engine, profile, remarks, label, unstated)
+        return quick_render(request, form=form, result=result)
 
     @app.post("/cham-nhanh/anh", response_class=HTMLResponse)
     async def quick_photo(request: Request, user: Any = Depends(require_user), csrf: str = Form(""),
@@ -786,6 +867,9 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             return fail("Chưa chọn ảnh.")
         if len(files) > record_reader.MAX_IMAGES:
             return fail(f"Mỗi lần đọc tối đa {record_reader.MAX_IMAGES} ảnh của cùng một bệnh án.")
+        if not photo_quota.take(f"u:{user['id']}", len(files)):
+            return fail(f"Mỗi tài khoản đọc được tối đa {PHOTO_PAGES_PER_HOUR} ảnh bệnh án mỗi giờ (mỗi lần đọc là một "
+                        "lần gọi dịch vụ tính phí). Hãy thử lại sau ít phút, hoặc nhập hồ sơ bằng tay.", 429)
         images = []
         for item in files:
             data = await item.read(record_reader.MAX_IMAGE_BYTES + 1)
@@ -794,7 +878,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             images.append(data)
         engine = get_engine()
         try:
-            reading = await run_in_threadpool(app.state.read_record, images)
+            async with photo_slots:       # vài lần đọc cùng lúc là đủ; các lần sau chờ đến lượt
+                reading = await run_in_threadpool(app.state.read_record, images)
         except record_reader.ReaderError as error:
             log(request, user, "doc_anh_benh_an", f"{len(images)} ảnh, không đọc được")
             return fail(str(error), 422)
@@ -826,7 +911,12 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                         current: str = Form(""), new: str = Form(""), again: str = Form("")) -> Response:
         check_csrf(request, csrf)
         error = ""
+        user_key = f"u:{user['username'].lower()}"
+        if throttle.blocked(user_key):
+            return render(request, "account.html", 429, keys=database.api_keys(user["id"]), new_key="",
+                          error="Nhập sai mật khẩu hiện tại quá nhiều lần. Hãy đợi 5 phút rồi thử lại.")
         if not security.verify_password(current, user["password_hash"]):
+            throttle.fail(user_key)              # dùng chung bộ đếm với trang đăng nhập: không dò được mật khẩu
             error = "Mật khẩu hiện tại không đúng."
         elif new != again:
             error = "Hai lần gõ mật khẩu mới không khớp."
@@ -882,7 +972,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         error = ""
         if not username or not full_name:
             error = "Hãy điền cả tên đăng nhập và họ tên."
-        elif not all(ch.isalnum() or ch in "._-" for ch in username) or len(username) > 40:
+        elif not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", username):   # chỉ ASCII: không có hai tên trông giống hệt nhau
             error = "Tên đăng nhập chỉ gồm chữ không dấu, số và các dấu . _ -, tối đa 40 ký tự."
         elif database.user_by_name(username) is not None:
             error = f"Tên đăng nhập \"{username}\" đã có người dùng."
@@ -940,14 +1030,23 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
 
     @app.post("/api/v1/score", tags=["Chấm điểm"], summary="Chấm một hoặc nhiều hồ sơ (không lưu)")
     def api_score(request: Request, body: ScoreRequest, user: Any = Depends(api_user)) -> dict[str, Any]:
+        if not api_quota.take(f"u:{user['id']}", len(body.profiles)):
+            raise HTTPException(429, f"Vượt hạn mức {API_PROFILES_PER_MINUTE} hồ sơ mỗi phút cho một tài khoản; "
+                                     "hãy chờ một phút rồi gửi tiếp.")
+        engine = get_engine()
+        if body.population not in engine.populations():
+            raise HTTPException(422, "Bộ ngưỡng không hợp lệ; dùng một trong: " + ", ".join(engine.populations()))
+        engine = engine.for_population(body.population)
         try:
             environment = service.parse_environment(body.environment.model_dump() if body.environment else {})
-            results, notices = service.score_profiles(get_engine(), [profile.model_dump() for profile in body.profiles],
+            results, notices = service.score_profiles(engine, [profile.model_dump() for profile in body.profiles],
                                                       body.explain, environment)
         except service.ServiceError as error:
             raise HTTPException(400, str(error)) from error
-        log(request, user, "api_cham", f"{len(results)} hồ sơ")
-        return {"results": results, "notices": notices, "score_meaning": service.SCORE_MEANING,
+        log(request, user, "api_cham", f"{len(results)} hồ sơ, ngưỡng {engine.population}")
+        return {"results": results, "notices": notices, "population": engine.population,
+                "thresholds_percent": {key: round(value * 100, 2) for key, value in engine.thresholds.items()},
+                "score_meaning": service.SCORE_MEANING,
                 "data_origin": service.DATA_ORIGIN, "time_frame_note": report.TIME_FRAME_NOTE,
                 "disclaimer": batch.DISCLAIMER}
 
@@ -956,7 +1055,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         with database.connect() as conn:
             items = service.campaigns_overview(conn)
         log(request, user, "api_doc", "danh sách đợt khám")
-        keys = ("id", "name", "exam_date", "created_at", "total", "scored", "high", "moderate", "low",
+        keys = ("id", "name", "exam_date", "created_at", "population", "total", "scored", "high", "moderate", "low",
                 "flagged", "contacted", "examined")
         return {"campaigns": [{key: item[key] for key in keys} for item in items]}
 
@@ -964,6 +1063,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
              summary="Người trong một đợt khám, nguy cơ cao nhất trước")
     def api_people(request: Request, campaign_id: int, flagged_only: bool = False, status: str = "",
                    page: int = 1, user: Any = Depends(api_user)) -> dict[str, Any]:
+        if status and status not in service.STATUS_LABELS:   # gõ sai thì báo lỗi, không lặng lẽ trả về cả đợt
+            raise HTTPException(422, "Trạng thái không hợp lệ; dùng một trong: " + ", ".join(service.STATUS_LABELS))
         chosen = service.PeopleFilter(group="flagged" if flagged_only else "", status=status, page=max(1, page))
         with database.connect() as conn:
             if service.campaign(conn, campaign_id) is None:
@@ -991,6 +1092,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         return {"id": person_id, "status": item["status"], "status_label": item["status_label"],
                 "outcome": item["outcome"], "follow_note": item["follow_note"]}
 
+    app.add_middleware(security.BodyLimit, limit_for=body_limit)   # ngoài cùng: chặn trước mọi bước khác
     return app
 
 

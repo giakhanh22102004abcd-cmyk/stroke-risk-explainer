@@ -216,6 +216,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--action); }
 .choice label:hover { border-color: var(--ink); }
 .choice label:has(input:checked) { border-color: var(--ink); background: var(--info-bg); color: var(--ink); font-weight: 500; }
 .choice label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.options { display: grid; gap: 8px; }
+.options label { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 2px; padding: 10px 12px; border: 1px solid var(--line-strong);
+                 border-radius: var(--r-sm); background: var(--card); cursor: pointer; transition: border-color .15s var(--ease), background-color .15s var(--ease); }
+.options label:hover { border-color: var(--ink); }
+.options label:has(input:checked) { border-color: var(--ink); background: var(--info-bg); }
+.options label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.options input { grid-row: 1 / span 3; margin-top: 3px; }
+.options__title { font-weight: 600; color: var(--ink); }
+.options__text { font-size: var(--t-sm); color: var(--muted); }
 fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 12px; min-width: 0; }
 legend { font-weight: 600; color: var(--ink); padding: 0; margin-bottom: 2px; font-size: var(--t-md); }
 .fieldset { padding-top: 16px; border-top: 1px solid var(--line); }
