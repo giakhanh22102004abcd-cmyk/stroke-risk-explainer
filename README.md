@@ -1,3 +1,5 @@
+[![Stroke Risk Explainer · Đặng Gia Khánh](docs/images/portfolio-cover.jpg)](https://giakhanh22102004abcd-cmyk.github.io/#du-an-health)
+
 # Stroke Risk Explainer · Giải thích điểm số từ dữ liệu khảo sát
 
 [Portfolio](https://giakhanh22102004abcd-cmyk.github.io/) · [Dự án trên website](https://giakhanh22102004abcd-cmyk.github.io/#du-an-health) · [Nhật ký dự án](https://app.notion.com/p/Stroke-Risk-Explainer-f539a2d45069836bbbc0014ea7b398a5) · [CV PDF](https://giakhanh22102004abcd-cmyk.github.io/assets/Dang-Gia-Khanh-CV.pdf)
@@ -6,18 +8,26 @@
 
 **Đặng Gia Khánh** · Trưởng nhóm · Học máy có thể giải thích · Phiên bản 2.0
 
+**[Nguồn dữ liệu và cách kiểm tra số liệu](NGUON.md)** · [CDC SMART BRFSS](https://www.cdc.gov/brfss/smart/smart_data.htm) · [Khảo sát 2025](https://www.cdc.gov/brfss/smart/smart_2025.html)
+
 > **Phạm vi nghiên cứu.** Dữ liệu ghi nhận tiền sử tự khai. Mô hình không dự báo thời điểm đột quỵ trong tương lai. Đây chỉ là mô hình nghiên cứu, không thay thế cho bác sĩ chuyên khoa. Mọi chẩn đoán y khoa phải được thực hiện bởi nhân viên y tế có chuyên môn.
 
 ## Kết quả và phạm vi
 
-Trong **162.637 hồ sơ khảo sát tại Hoa Kỳ năm 2025**, có 6.396 người tự khai từng bị đột quỵ. Tại ngưỡng điểm 3,5% do nhóm chọn trên dữ liệu phát triển, 56.803 hồ sơ vượt hoặc đạt ngưỡng. Trong số này, 5.125 người tự khai từng bị đột quỵ.
+Trên 162.637 hồ sơ khảo sát tại Hoa Kỳ năm 2025, nhóm đạt ngưỡng điểm 3,5% chiếm **34,9%** số người tham gia và bao gồm **80,1%** những người tự khai từng đột quỵ. Với cùng ngưỡng, độ nhạy ở người đang đi làm giảm còn **55,2%**.
 
-| Mẫu khảo sát | Tỉ lệ hồ sơ đạt ngưỡng | Số người có tiền sử tự khai trong nhóm đạt ngưỡng / tổng số người có tiền sử tự khai | Độ nhạy | Độ chính xác dương tính |
-| --- | ---: | ---: | ---: | ---: |
-| Toàn bộ 162.637 người | 34,9% | 5.125 / 6.396 | **80,1%** | **9,0%** |
-| Riêng 83.382 người đang đi làm | 15,2% | 676 / 1.224 | **55,2%** | **5,3%** |
+| Chỉ số | Toàn mẫu | Đang đi làm |
+| --- | ---: | ---: |
+| Số hồ sơ | 162.637 | 83.382 |
+| Đạt ngưỡng | 56.803 | 12.715 |
+| Tỉ lệ đạt ngưỡng | 34,9% | 15,2% |
+| Độ nhạy | **80,1%** | **55,2%** |
+| Giá trị dự báo dương | 9,0% | 5,3% |
 
-Hai tỉ lệ có mẫu số khác nhau. Trong toàn bộ những người tự khai từng đột quỵ, 80,1% đạt ngưỡng. Nhìn từ phía 56.803 hồ sơ đạt ngưỡng, chỉ 9,0% có tiền sử tự khai. Khi xét người đang đi làm, độ nhạy giảm đáng kể dù giữ nguyên ngưỡng.
+Nhóm chọn ngưỡng trên dữ liệu phát triển. Hai chỉ số cuối dùng cùng tử số nhưng khác mẫu số.
+
+- **Độ nhạy** cho biết bao nhiêu người có tiền sử tự khai đạt ngưỡng. Toàn mẫu có 5.125/6.396 người, nhóm đang đi làm có 676/1.224 người.
+- **Giá trị dự báo dương** cho biết bao nhiêu người đạt ngưỡng có tiền sử tự khai. Toàn mẫu có 5.125/56.803 người, nhóm đang đi làm có 676/12.715 người.
 
 ## Cách kiểm chứng
 
@@ -31,11 +41,11 @@ Hai tỉ lệ có mẫu số khác nhau. Trong toàn bộ những người tự 
 
 Nếu chỉ xem 56.803 hồ sơ đầu tiên, có bao nhiêu người trong số 6.396 người có tiền sử tự khai xuất hiện trong danh sách?
 
-| Cách xếp hạng | Số người có tiền sử tự khai trong danh sách | Độ nhạy |
+| Cách xếp hạng | Có tiền sử | Độ nhạy |
 | --- | ---: | ---: |
 | Theo tuổi | 4.120 | 64,4% |
 | Đếm yếu tố nguy cơ | 4.792 | 74,9% |
-| LightGBM | 5.125 | 80,1% |
+| **LightGBM** | **5.125** | **80,1%** |
 
 [Bảng đối chứng](reports/tables/baseline_comparison.csv) còn có kết quả của nhóm 18–64 tuổi. Nhóm này được xác định theo tuổi, còn nhóm đang đi làm ở bảng đầu được xác định theo câu trả lời về việc làm.
 
