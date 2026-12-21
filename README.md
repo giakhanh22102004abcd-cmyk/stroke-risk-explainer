@@ -31,6 +31,20 @@ Nhóm chọn ngưỡng trên dữ liệu phát triển. Hai chỉ số cuối d�
 
 ## Cách kiểm chứng
 
+<details>
+<summary>Chạy kiểm thử trên dữ liệu mẫu với Python 3.12</summary>
+
+Từ thư mục gốc trong môi trường ảo đã kích hoạt, cài các thư viện cho web và kiểm thử. Ba nhóm dưới đây dùng [dữ liệu mẫu](tests/data/sample.parquet) và [mô hình nhỏ dựng trong phiên kiểm thử](tests/conftest.py). Bạn không cần tải lại bộ dữ liệu CDC hay cung cấp khóa API.
+
+```bash
+python -m pip install -e ".[web,dev]"
+python -m pytest -q tests/test_schema_and_data.py tests/test_engine_and_explanation.py tests/test_web.py
+```
+
+Các ca này kiểm tra dữ liệu đầu vào, điểm mô hình, đóng góp của đặc trưng và giao diện web. Để đối chiếu kết quả trên tập khảo sát 2025, dùng các bảng ở phần dưới.
+
+</details>
+
 1. Mở [bảng theo tình trạng việc làm](reports/tables/test_2025_by_employment.csv), đối chiếu hai hàng `Tất cả người trưởng thành` và `Đang đi làm (1-2)`. Tính số người đạt ngưỡng từ `n × invite_share` và số người có tiền sử trong nhóm đó từ `strokes × recall`.
 2. Kiểm tra [ước lượng theo cụm vùng](reports/tables/test_2025_ci_clustered.csv). Trên toàn mẫu, ROC-AUC đạt 0,810 và AUC-PR đạt 0,165. Khoảng tin cậy 95% của độ nhạy khi lấy mẫu lại theo vùng là 78,7–81,6%.
 3. Đọc [hồ sơ mô hình](reports/model_card.md) và [quy trình kiểm định](docs/02_huan_luyen_va_kiem_dinh.md). Bảng trên tính mỗi người như nhau. Khi áp dụng [trọng số khảo sát](reports/tables/test_2025_weighted.csv), độ nhạy trên toàn mẫu còn 77,4%.
