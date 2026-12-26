@@ -16,7 +16,7 @@
   <div class="page-head__text">
     <p class="crumbs"><a href="/kham">Phòng khám</a> / {{ campaign['name'] }}</p>
     <h1>Danh sách khám</h1>
-    <p class="lead-line"><strong>{{ progress['waiting'] }} người chờ khám</strong>, {{ progress['examined'] }} đã khám{% if progress['declined'] %}, {{ progress['declined'] }} không tham gia{% endif %}.</p>
+    <p class="lead-line"><strong>{{ progress['waiting']|so }} người chờ khám</strong>, {{ progress['examined']|so }} đã khám{% if progress['declined'] %}, {{ progress['declined'] }} không tham gia{% endif %}.</p>
   </div>
   <div class="actions">
     {% if first_waiting %}<a class="btn btn--primary btn--lg" href="/kham/{{ first_waiting }}">Khám người tiếp theo</a>{% endif %}

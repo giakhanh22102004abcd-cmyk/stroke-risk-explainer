@@ -96,7 +96,7 @@ Phần hơn nằm ở người dưới 60 tuổi, nơi có 667 trên 1.224 ca: c
 | **Chưa đo** | Giảm được đột quỵ thật | chưa theo dõi |
 <!-- tieu-chi:ket-thuc -->
 
-Mốc của từng tiêu chí và khoảng tin cậy: [báo cáo mục tiêu](reports/goal_report.md).
+Mốc của từng tiêu chí và khoảng tin cậy: [báo cáo mục tiêu](reports/goal_report.md). Có danh sách ở Việt Nam thì [phần mềm tự chấm mình](docs/02_huan_luyen_va_kiem_dinh.md#82-tự-chấm-trên-danh-sách-của-chính-nơi-dùng).
 
 ## Nhập số suất, có ngay danh sách kèm lý do
 
@@ -157,6 +157,7 @@ Trên Windows, thay `stroke-advisor` bằng `run`. Muốn huấn luyện lại v
 | `stroke-advisor score danh_sach.xlsx --slots 20` | Chấm cả danh sách, chọn 20 người mời khám trước, ghi ra Excel |
 | `stroke-advisor goal --slots 20 --people 400` | Mục tiêu, bảy tiêu chí, và mức mời 20 trong 400 người gặp được bao nhiêu |
 | `stroke-advisor verify` | Tính lại các con số đã công bố |
+| `stroke-advisor validate danh_sach.xlsx` | Phần mềm tự chấm mình trên danh sách của nơi bạn, nếu tệp ghi ai từng đột quỵ |
 | `stroke-advisor test` | Chạy bộ kiểm thử |
 
 </details>
@@ -176,7 +177,7 @@ GitHub tự chạy lại phép kiểm này mỗi lần mã thay đổi: [![Kiể
 
 Nó chấm lại 162.637 hồ sơ, đếm lại mọi mức mời, rồi so với README, báo cáo và trang xem thử. Thêm `--full` (khoảng một phút) thì huấn luyện lại 5 lượt kiểm định chéo và chọn lại cả bốn ngưỡng.
 
-Muốn chạy cả bộ kiểm thử (hơn 400 bài, có cả phép kiểm này): `stroke-advisor test`. Các bảng và câu kết quả ở trên được sinh từ kết quả tính lại; sửa tay một con số là phép kiểm báo lỗi.
+Muốn chạy cả bộ kiểm thử (hơn 500 bài, có cả phép kiểm này): `stroke-advisor test`. Các bảng và câu kết quả ở trên được sinh từ kết quả tính lại; sửa tay một con số là phép kiểm báo lỗi.
 
 </details>
 
@@ -244,4 +245,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.6 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.7 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

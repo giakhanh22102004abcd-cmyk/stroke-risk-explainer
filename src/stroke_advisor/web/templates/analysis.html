@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import flow, fold %}
+{% from "_ui.html" import flow, fold, reach_bars %}
 {% block title %}Phân tích · {{ campaign['name'] }}{% endblock %}
 {% macro meter(share) %}<div class="meter"><div class="progress"><span style="width: {{ (share * 100)|round(1) }}%"></span></div><span class="num">{{ pct(share, 0) }}</span></div>{% endmacro %}
 {% macro group_table(caption, rows, first) %}
@@ -28,7 +28,7 @@
   <div class="page-head__text">
     <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / <a href="/dot-kham/{{ cid }}">{{ campaign['name'] }}</a> / Phân tích</p>
     <h1>Phân tích đợt khám</h1>
-    {% if a['scored'] %}<p class="lead-line"><strong>{{ a['flagged'] }} người nên mời khám</strong>, {{ a['with_actions'] }} người có việc cần xử lý, trong {{ a['scored'] }} người.</p>{% endif %}
+    {% if a['scored'] %}<p class="lead-line"><strong>{{ a['planned']|so }} người được mời khám</strong>, {{ a['with_actions']|so }} người có việc cần xử lý, trong {{ a['scored']|so }} người.</p>{% endif %}
   </div>
   <div class="actions">
     <a class="btn btn--primary btn--lg" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=tat-ca">Tải Excel kèm phân tích</a>
@@ -47,17 +47,25 @@
     <ol class="steps">{% for step in a['steps'] %}<li>{{ step }}</li>{% endfor %}</ol>
     <p class="actions">
       <a class="btn btn--secondary btn--sm" href="/dot-kham/{{ cid }}?nhom=plan&trang_thai=chua_lien_he">Xem người chưa liên hệ</a>
-      {% if a['advise'] %}<a class="btn btn--secondary btn--sm" href="/dot-kham/{{ cid }}?nhom=advise">Xem {{ a['advise'] }} người nên tư vấn</a>{% endif %}
+      {% if a['advise'] %}<a class="btn btn--secondary btn--sm" href="/dot-kham/{{ cid }}?nhom=advise">Xem {{ a['advise']|so }} người nên tư vấn</a>{% endif %}
     </p>
   </section>
   <section class="box" aria-labelledby="gap-nhieu">
     <h2 id="gap-nhieu">Gặp nhiều nhất</h2>
     {% if a['issues'] %}
-    <ul class="bars">{% for item in a['issues'][:6] %}<li><span>{{ item['label'] }}</span><span class="progress"><span style="width: {{ (item['n'] / a['issues'][0]['n'] * 100)|round(1) }}%"></span></span><b class="num">{{ item['n'] }}</b></li>{% endfor %}</ul>
-    <p class="small muted">Số người, trong {{ a['scored'] }} người. <a href="#van-de">Nên làm gì với từng vấn đề</a></p>
+    <ul class="bars">{% for item in a['issues'][:6] %}<li><span>{{ item['label'] }}</span><span class="progress"><span style="width: {{ (item['n'] / a['issues'][0]['n'] * 100)|round(1) }}%"></span></span><b class="num">{{ item['n']|so }}</b></li>{% endfor %}</ul>
+    <p class="small muted">Số người, trong {{ a['scored']|so }} người. <a href="#van-de">Nên làm gì với từng vấn đề</a></p>
     {% else %}<p>Không ai trong danh sách có yếu tố cần xử lý theo khuyến cáo.</p>{% endif %}
   </section>
 </div>
+
+{% if a['own'].cases %}
+<section class="box" aria-labelledby="tu-cham">
+  <h2 id="tu-cham">Mời {{ pct(check.SHARE, 0) }} danh sách này, phần mềm gặp {{ a['own'].found() }} trong {{ a['own'].cases }} người từng đột quỵ</h2>
+  {{ reach_bars(check.bars(a['own'])) }}
+  <p class="small muted">Làm như phần mềm không biết ai từng đột quỵ. {{ check.note(a['own']) }} <a href="/tieu-chi#o-day">Gộp mọi danh sách</a></p>
+</section>
+{% endif %}
 
 {% if a['issues'] %}
 {% call fold('van-de', a['issues']|length ~ ' vấn đề sức khỏe cần xử lý', 'Bao nhiêu người, nên làm gì, theo nguồn nào') %}

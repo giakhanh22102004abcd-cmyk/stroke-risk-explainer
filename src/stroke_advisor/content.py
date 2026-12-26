@@ -304,6 +304,13 @@ SOURCES: list[tuple[str, list[tuple[str, str, str]]]] = [
          "Phương pháp độc lập thứ hai: luật NẾU-THÌ giữ nguyên quyết định sàng lọc."),
         ("Collins và cs. (2024) - TRIPOD+AI, BMJ", "https://www.bmj.com/content/385/bmj-2023-078378",
          "Chuẩn báo cáo mô hình dự đoán lâm sàng; thẻ mô hình viết theo chuẩn này."),
+        ("Collins và cs. (2016) - cỡ mẫu khi kiểm chứng mô hình, Statistics in Medicine", "https://doi.org/10.1002/sim.6787",
+         "Cần ít nhất 100 ca, tốt nhất từ 200, mới kết luận khi thử ở nơi khác."),
+        ("Vergouwe và cs. (2005) - cỡ mẫu khi kiểm chứng mô hình, Journal of Clinical Epidemiology", "https://doi.org/10.1016/j.jclinepi.2004.06.017",
+         "Cùng mốc 100 ca."),
+        ("Agresti, Min (2005) - khoảng tin cậy cho hai tỉ lệ so cặp, Statistics in Medicine", "https://doi.org/10.1002/sim.1781",
+         "So hai cách xếp trên chính những người từng đột quỵ."),
+        ("DeLong và cs. (1988) - so sánh AUC, Biometrics", "https://doi.org/10.2307/2531595", "Khoảng tin cậy của AUC khi tự chấm trên danh sách."),
     ]),
 ]
 

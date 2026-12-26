@@ -14,6 +14,8 @@ __pycache__/
 # Bộ dữ liệu đã ghép (data/processed/dataset.parquet, ~8 MB) và mô hình đã đóng gói
 # (models/prediction_engine.joblib) ĐƯỢC đưa lên git để ai cũng kiểm tra lại được kết quả.
 data/raw/
+# Khảo sát STEPS của WHO: mỗi người tự tải và tự nhận điều kiện sử dụng, không đưa lên git.
+data/steps/
 models/cache/
 models/fast/
 

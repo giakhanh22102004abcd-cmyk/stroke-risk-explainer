@@ -17,7 +17,7 @@ from typing import Any
 
 import pandas as pd
 
-from .. import batch, content, goal, guidelines, mechanism
+from .. import batch, content, goal, guidelines, local_check, mechanism
 from ..formatting import pct, signed_pp, vi_number
 from ..prediction_engine import (
     BAND_HIGH,
@@ -463,6 +463,33 @@ def last_planned(conn: sqlite3.Connection, campaign_id: int) -> int | None:
     row = conn.execute("SELECT id FROM people WHERE campaign_id = ? AND in_plan = 1 ORDER BY "
                        "prior_stroke, atrial_fibrillation, risk, row_no DESC LIMIT 1", (campaign_id,)).fetchone()
     return int(row["id"]) if row is not None else None
+
+
+def own_outcome(conn: sqlite3.Connection, campaign_id: int) -> local_check.Outcome:
+    """Phần mềm tự chấm mình trên đúng danh sách này: làm như không biết ai từng đột quỵ thì con số gặp được mấy người trong số họ."""
+    rows = conn.execute("SELECT profile, risk, prior_stroke FROM people WHERE campaign_id = ? AND ok = 1", (campaign_id,)).fetchall()
+    if not any(row["prior_stroke"] for row in rows):
+        return local_check.pool([])
+    profiles = pd.DataFrame([json.loads(row["profile"]) for row in rows])
+    return local_check.measure([row["prior_stroke"] for row in rows], local_check.rankings(profiles, [row["risk"] for row in rows]))
+
+
+def own_outcomes(conn: sqlite3.Connection, known: dict[tuple[Any, ...], local_check.Outcome]) -> local_check.Outcome:
+    """Gộp mọi danh sách tải lên có ghi ai từng đột quỵ, mới nhất trước. Danh sách cũ của cùng nhóm người thì bỏ, bệnh nhân nhập
+    tay thì không tính vì họ không phải một danh sách. ``known`` giữ kết quả đã tính của từng tệp."""
+    counted: list[set[str]] = []
+    parts = []
+    for row in conn.execute("SELECT id, created_at, replaced_at FROM campaigns WHERE source_name != ? AND EXISTS (SELECT 1 FROM people"
+                            " WHERE campaign_id = campaigns.id AND ok = 1 AND prior_stroke = 1) ORDER BY id DESC", (SINGLES_SOURCE,)).fetchall():
+        codes = {found[0] for found in conn.execute("SELECT code FROM people WHERE campaign_id = ? AND code != ''", (row["id"],))}
+        if local_check.seen_before(codes, counted):
+            continue
+        counted.append(codes)
+        key = tuple(row)
+        if key not in known:
+            known[key] = own_outcome(conn, row["id"])
+        parts.append(known[key])
+    return local_check.pool(parts)
 
 
 def ahead_words(counts: Mapping[str, int]) -> str:

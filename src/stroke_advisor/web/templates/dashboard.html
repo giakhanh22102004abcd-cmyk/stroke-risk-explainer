@@ -40,13 +40,13 @@
         {% for item in campaigns %}
         <tr>
           <td><a class="rowlink" href="/dot-kham/{{ item['id'] }}">{{ item['name'] }}</a><div class="small muted">{% if item['exam_date'] %}Khám ngày {{ item['exam_date'] }}{% else %}{{ local_text(item['created_at']) }}{% endif %}</div></td>
-          <td class="col-num">{{ item['scored'] }}{% if item['scored'] != item['total'] %}<div class="small muted">/ {{ item['total'] }} dòng</div>{% endif %}</td>
+          <td class="col-num">{{ item['scored']|so }}{% if item['scored'] != item['total'] %}<div class="small muted">/ {{ item['total']|so }} dòng</div>{% endif %}</td>
           <td class="col-num">{% if item['slots'] %}{{ item['slots'] }}{% else %}<span class="muted">theo ngưỡng</span>{% endif %}</td>
-          <td class="col-num">{{ item['planned'] }}</td>
+          <td class="col-num">{{ item['planned']|so }}</td>
           <td style="min-width:160px">
             {% set share = (item['contacted'] / item['planned'] * 100) if item['planned'] else 0 %}
             <div class="progress" role="img" aria-label="Đã liên hệ {{ item['contacted'] }} trên {{ item['planned'] }} người"><span style="width: {{ share|round(1) }}%"></span></div>
-            <div class="small muted">{{ item['contacted'] }} / {{ item['planned'] }} đã liên hệ</div>
+            <div class="small muted">{{ item['contacted']|so }} / {{ item['planned']|so }} đã liên hệ</div>
           </td>
           <td class="col-num">{{ item['examined'] }}</td>
         </tr>
@@ -55,8 +55,8 @@
       {% if campaigns|length > 1 %}
       <tfoot><tr>
         <td>Tất cả {{ campaigns|length }} đợt</td>
-        <td class="col-num">{{ totals['scored'] }}</td>
-        <td></td><td class="col-num">{{ totals['planned'] }}</td><td>{{ totals['contacted'] }} / {{ totals['planned'] }} đã liên hệ</td><td class="col-num">{{ totals['examined'] }}</td>
+        <td class="col-num">{{ totals['scored']|so }}</td>
+        <td></td><td class="col-num">{{ totals['planned']|so }}</td><td>{{ totals['contacted']|so }} / {{ totals['planned']|so }} đã liên hệ</td><td class="col-num">{{ totals['examined'] }}</td>
       </tr></tfoot>
       {% endif %}
     </table>

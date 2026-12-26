@@ -267,6 +267,10 @@ xuất được ra Excel.
 
 ![Trang Phân tích của một đợt khám: việc nên làm tiếp và vấn đề sức khỏe thường gặp](anh/04_phan_tich.png)
 
+**Phần mềm tự chấm mình.** Danh sách nào ghi ai từng đột quỵ thì trang Phân tích nói phần mềm gặp được mấy người trong số họ khi mời
+10% danh sách, làm như không biết điều đó, so với xếp theo tuổi. Trang Tiêu chí gộp mọi danh sách và chỉ kết luận từ 100 ca, theo
+luật chốt trước khi có dữ liệu ([cách tính](02_huan_luyen_va_kiem_dinh.md#82-tự-chấm-trên-danh-sách-của-chính-nơi-dùng)).
+
 ## 7. Phòng khám: phần dành cho bác sĩ
 
 ### 7.1. Ba màn hình
@@ -389,7 +393,7 @@ nếu có sẽ đưa con số lên 10,6%. Đây là phép thử từng mục, kh
 | `/nguoi/{id}/trang-benh-nhan` | Trang của bệnh nhân, mở tại chỗ cho họ xem | Đăng nhập |
 | `/nguoi/{id}/sua` | Sửa một bệnh nhân nhập tay | Đăng nhập (xoá: Quản trị) |
 | `/dot-kham/{id}/phan-tich` | Bước 5: phân tích đợt khám | Đăng nhập |
-| `/tieu-chi` | Bảy tiêu chí của mục tiêu, tiêu chí của năm bước và toàn bộ bằng chứng kiểm định | Đăng nhập |
+| `/tieu-chi` | Bảy tiêu chí của mục tiêu, phần mềm tự chấm mình trên danh sách ở đây, và toàn bộ bằng chứng kiểm định | Đăng nhập |
 | `/kham`, `/dot-kham/{id}/kham`, `/kham/{id}` | Phòng khám: chọn đợt, danh sách khám, phiếu khám | Đăng nhập |
 | `/cham-nhanh` | Nhập một bệnh nhân rồi lưu, hoặc chỉ xem thử: bệnh trên cơ thể 3D, mục còn thiếu, bốn biểu đồ | Đăng nhập |
 | `/cham-nhanh/anh` | Nhận ảnh bệnh án, đọc thành hồ sơ rồi phân tích ngay | Đăng nhập |
@@ -437,7 +441,8 @@ Năm điểm cuối, xác thực bằng tiêu đề `Authorization: Bearer <kho�
 - **Kích thước yêu cầu:** mỗi đường dẫn có hạn mức riêng (tệp danh sách 21 MB, ảnh bệnh án 4 x 12 MB, API 4 MB,
   biểu mẫu thường 256 KB), kiểm tra trước khi máy chủ đọc thân yêu cầu và trước bước đăng nhập. Tệp danh sách chỉ
   được đọc tới dòng thứ 20.001; tệp Excel nở ra quá 200 MB khi giải nén bị từ chối. Việc chấm cả tệp chạy ở luồng
-  riêng nên các trang khác không phải chờ.
+  riêng; phần giải thích tính từng phần nhỏ, và chia cho các nhân của máy khi danh sách từ 800 người. Nhờ vậy các trang khác không
+  phải chờ: 6.000 người mất khoảng 25 giây trên máy 2 nhân.
 - **Hạn mức:** mỗi tài khoản đọc tối đa 40 ảnh bệnh án mỗi giờ (mỗi lần đọc là một lần gọi dịch vụ tính phí), máy
   chủ chạy tối đa 2 lần đọc ảnh cùng lúc; mỗi khoá API chấm tối đa 5.000 hồ sơ mỗi phút.
 - **Trình duyệt:** chính sách CSP không cho chạy mã viết thẳng trong trang, cấm nhúng khung, tắt dò kiểu tệp.

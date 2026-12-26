@@ -240,10 +240,10 @@ _e = html.escape
 _MARKS = {goal.MET: "M14 25.5l7 7L35 17", goal.MISSED: "M17 17l14 14M31 17L17 31", goal.OPEN: "M18.5 19.5a5.5 5.5 0 1 1 7.6 5.1c-1.4.6-2.1 1.5-2.1 3v.9M24 33.2v.1"}
 
 
-def scorecard(evidence: Mapping[str, Any]) -> str:
+def scorecard(evidence: Mapping[str, Any], here: str = "") -> str:
     """Bảy tiêu chí để nhìn lướt: dấu, tên gọn, một con số. Đạt đứng trước, rồi chưa đạt, rồi chưa đo."""
     rows = []
-    for item in goal.by_verdict(goal.criteria(evidence)):
+    for item in goal.by_verdict(goal.criteria(evidence, here)):
         dashed = ' stroke-dasharray="5 5"' if item.verdict == goal.OPEN else ""
         rows.append(f'<li class="is-{item.verdict}"><svg viewBox="0 0 48 48" role="img" aria-label="{item.verdict_label}">'
                     f'<g fill="none" stroke="currentColor"><circle cx="24" cy="24" r="21.5" stroke-width="3"{dashed}/>'

@@ -17,8 +17,8 @@
   --paper: light-dark(#f7f9f8, #0b1f24); --wash: light-dark(#e6eeec, #0f2930); --card: light-dark(#ffffff, #12323a);
   --ink: light-dark(#17333a, #dfeceb); --head: light-dark(#063f48, #d5f0f1); --soft: light-dark(#4a676c, #9fb9bc);
   --line: light-dark(#cddad7, #25464d); --bar: light-dark(#06525c, #5cc4cf); --bar-soft: light-dark(#a9c5c8, #3a717b);
-  --hot: light-dark(#d2470f, #ff9b76); --on-hot: light-dark(#ffffff, #351004); --focus: light-dark(#0b7c8a, #7fd0d6);
-  --teal: light-dark(#06525c, #06363e); --on: #f7f9f8; --on-soft: #bcd5d7; --on-line: #2b6d76; --on-hot-line: #ff9b76;
+  --hot: light-dark(#c43f0c, #ff9b76); --on-hot: light-dark(#ffffff, #351004); --focus: light-dark(#0b7c8a, #7fd0d6);
+  --teal: light-dark(#06525c, #06363e); --on: #f7f9f8; --on-soft: #bcd5d7; --on-line: #2b6d76; --on-hot-line: #ffa886;
   --font: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --man: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 24'%3E%3Ccircle cx='6' cy='3.4' r='3.1'/%3E%3Cpath d='M3 7.6h6a2.6 2.6 0 0 1 2.6 2.6v5.4a1.1 1.1 0 0 1-2.2 0V24H6.6v-7H5.4v7H2.6v-8.4a1.1 1.1 0 0 1-2.2 0v-5.4A2.6 2.6 0 0 1 3 7.6z'/%3E%3C/svg%3E");
 }
@@ -225,7 +225,7 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
 .slotbox u { position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #06525c 32%, #c6d6d2 32%); text-decoration: none; } .slotbox u::after { content: ""; position: absolute; left: 32%; top: -9px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: #06525c; }
 .steps figure ul { display: grid; gap: 4px; } .steps figure li { display: grid; grid-template: auto / 1.2rem minmax(0, 1fr) 5.5rem; gap: 0 12px; align-items: center; min-height: 46px; } .steps figure i { font-style: normal; color: #4a676c; }
 .steps figure span { font-weight: 500; } .steps figure small { display: block; font-size: .9375rem; font-weight: 400; color: #4a676c; } .steps figure li u { height: 12px; width: calc(var(--w) * 1%); border-radius: 3px; background: #06525c; }
-.steps figure .cut { display: flex; gap: 10px; min-height: 28px; font-weight: 600; color: #bf3d0c; } .steps figure .cut::after { content: ""; flex: 1; height: 2px; background: #bf3d0c; } .steps figure .off { opacity: .55; }
+.steps figure .cut { display: flex; gap: 10px; min-height: 28px; font-weight: 600; color: #bf3d0c; } .steps figure .cut::after { content: ""; flex: 1; height: 2px; background: #bf3d0c; } .steps figure .off { opacity: .92; }
 .do { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 40px; color: var(--on-soft); }
 .btn { display: inline-flex; align-items: center; min-height: 54px; padding: 0 28px; border: 0; border-radius: 10px; background: var(--on); color: #06525c; font-size: 1.125rem; font-weight: 600; text-decoration: none; }
 .btn:hover { background: #fff; text-decoration: underline; } .hero .btn { justify-self: start; margin-top: 18px; }
@@ -251,7 +251,7 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
 .m3 * { box-sizing: border-box; min-width: 0; }
 .m3 button { font: inherit; color: inherit; cursor: pointer; }
 .m3 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 6px; }
-.m3 h3 { margin: 0; font-size: 1.0625rem; font-weight: 500; line-height: 1.35; letter-spacing: -.01em; color: var(--m-ink); }
+.m3__hint { margin: 0; font-size: 1.0625rem; font-weight: 500; line-height: 1.35; letter-spacing: -.01em; color: var(--m-ink); }
 .m3 ul, .m3 ol { margin: 0; padding: 0; list-style: none; } .m3 li { max-width: none; }
 
 .m3__stage { position: relative; height: clamp(500px, 82svh, 620px); background: radial-gradient(70% 62% at 50% 40%, #15434d, #0b252d 68%, var(--m-deep)); overflow: hidden; }
@@ -335,7 +335,7 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
 /* Điện thoại và máy tính bảng: tên người và bệnh của họ nằm trên hình, để bấm là thấy ngay */
 @media (max-width: 899px) {
   .m3 { display: flex; flex-direction: column; } .m3__side { display: contents; }
-  .m3__head { order: 1; padding: 18px 18px 0; } .m3__mine { order: 2; padding: 12px 0 16px; } .m3__mine h3 { padding: 0 18px; } .m3__stage { order: 3; flex: none; }
+  .m3__head { order: 1; padding: 18px 18px 0; } .m3__mine { order: 2; padding: 12px 0 16px; } .m3__hint { padding: 0 18px; } .m3__stage { order: 3; flex: none; }
   .m3__more, .m3__source, .m3__foot, .m3__free { order: 4; padding: 14px 18px 0; } .m3__free { padding-bottom: 18px; }
   .m3__own { display: flex; gap: 8px; overflow-x: auto; padding: 4px 18px !important; scrollbar-width: none; } .m3__own li { flex: none; }
   .m3__own button { min-height: 50px; padding: 8px 16px; font-size: 1.0625rem; }
@@ -360,7 +360,7 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
 .mine__staff { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 20px; padding-inline: max(18px, 4vw); background: #04262d; color: #b6ced0; font-size: 1rem; }
 .mine__staff a { display: inline-flex; align-items: center; min-height: 44px; color: #f1f8f7; }
 .mine__who { margin-bottom: 10px; font-size: 1.125rem; color: #b6ced0; } .mine__top h1 { color: #f1f8f7; }
-.mine .m3__mine h3, .mine .m3__head, .mine .m3__foot { display: none; }      /* câu mở đầu trang đã nói "bấm từng điều"; cách tính là việc của nhân viên */
+.mine .m3__hint, .mine .m3__head, .mine .m3__foot { display: none; }      /* câu mở đầu trang đã nói "bấm từng điều"; cách tính là việc của nhân viên */
 .invited { background: var(--hot); color: var(--on-hot); font-size: clamp(1.1875rem, 1.8vw, 1.4375rem); font-weight: 600; line-height: 1.35; } .invited .wrap { display: block; padding-block: 18px; }
 .mine section:not(.mine__top) { padding-block: clamp(44px, 6vw, 84px); }
 .tasks { display: grid; gap: 0 48px; margin-top: 26px; }
@@ -455,7 +455,7 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
 </div>
 <div class="m3__side">
 <div class="m3__head"><div id="who" aria-live="polite"></div></div>
-<div class="m3__mine" hidden><h3>Bấm để xem</h3><ul class="m3__own"></ul></div>
+<div class="m3__mine" hidden><p class="m3__hint">Bấm để xem</p><ul class="m3__own"></ul></div>
 <details class="m3__more" open><summary>Bấm một điều để xem</summary><ul class="m3__all"><li><button type="button" data-disease="hypertension" aria-pressed="false">Tăng huyết áp</button></li><li><button type="button" data-disease="high_cholesterol" aria-pressed="false">Mỡ máu cao</button></li><li><button type="button" data-disease="diabetes" aria-pressed="false">Đái tháo đường</button></li><li><button type="button" data-disease="smoking" aria-pressed="false">Hút thuốc</button></li><li><button type="button" data-disease="physical_activity" aria-pressed="false">Ít vận động</button></li><li><button type="button" data-disease="bmi" aria-pressed="false">Béo phì</button></li><li><button type="button" data-disease="kidney_disease" aria-pressed="false">Bệnh thận mạn</button></li><li><button type="button" data-disease="copd" aria-pressed="false">Phổi tắc nghẽn mạn</button></li><li><button type="button" data-disease="coronary_disease" aria-pressed="false">Bệnh mạch vành</button></li><li><button type="button" data-disease="heart_attack" aria-pressed="false">Từng nhồi máu cơ tim</button></li><li><button type="button" data-disease="atrial_fibrillation" aria-pressed="false">Rung nhĩ</button></li><li><button type="button" data-disease="depression" aria-pressed="false">Trầm cảm</button></li><li><button type="button" data-disease="heavy_drinking" aria-pressed="false">Uống nhiều rượu bia</button></li><li><button type="button" data-disease="age" aria-pressed="false">Tuổi từ 55</button></li><li><button type="button" data-disease="air" aria-pressed="false">Không khí ô nhiễm</button></li><li><button type="button" data-disease="bleeding" aria-pressed="false">Huyết áp cao làm vỡ mạch</button></li></ul></details>
 <p class="m3__source" hidden></p>
 <div class="m3__foot"><div id="calc"></div></div>
@@ -537,7 +537,7 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
 
 <!-- Trang riêng của bệnh nhân vừa nhập: mở từ phần hồ sơ thì che mọi phần khác. Trong ứng dụng, mỗi người có trang thật mở bằng
      đường dẫn riêng (web/templates/patient.html). Khối 3D được chuyển từ phần danh sách sang đây rồi trả lại khi đóng. -->
-<div class="mine" id="mine" hidden>
+<div class="mine" id="mine" role="main" hidden>
 <p class="mine__staff"><span>Trang bệnh nhân nhìn thấy</span><a href="#ho-so" id="mine-back">Quay lại</a></p>
 <section id="benh-nhan" class="night mine__top"><div class="wrap wrap--wide">
   <p class="mine__who" id="mine-who"></p>
@@ -558,7 +558,7 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
 </div>
 
 <!-- Phiếu duyệt cho bác sĩ, mở bằng #duyet: mechanism/review.js dựng câu và hình từ chính dữ liệu của phần 3D. -->
-<div class="rv" id="duyet" data-version="2.6.0" hidden></div>
+<div class="rv" role="main" id="duyet" data-version="2.7.0" hidden></div>
 
 <noscript><p class="noscript">Hãy bật JavaScript để dùng thử, hoặc xem kết quả trong <a href="https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer">mã nguồn</a>.</p></noscript>
 

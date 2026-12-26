@@ -1536,3 +1536,36 @@ def test_api_scores_with_the_chosen_threshold_set(sets_admin, engine_with_sets):
     import_demo(sets_admin)
     listed = api.get("/api/v1/campaigns", headers=headers).json()["campaigns"]
     assert listed[0]["population"] == "employed"
+
+
+def test_the_app_grades_itself_on_the_lists_it_is_given(admin):
+    """Danh sách có ghi ai từng đột quỵ thì trang Phân tích và trang Tiêu chí nói phần mềm gặp được mấy người trong số họ."""
+    empty = admin.get("/tieu-chi").text
+    assert "chưa danh sách nào ghi ai từng đột quỵ" in empty
+    save_one = admin.post("/cham-nhanh", data={"csrf": csrf(admin), "viec": "save", "label": "Bà Tư", "age": "70", "gender": "Female", "prior_stroke": "1"})
+    assert save_one.status_code in (200, 303) and "chưa danh sách nào" in admin.get("/tieu-chi").text          # nhập tay thì không phải một danh sách
+    rows = [{**PROFILE, "ma_nv": f"NV{i}", "age": 30 + i % 40, "hypertension": int(i % 7 == 0), "Tiền sử đột quỵ": "Có" if i % 20 == 0 else ""} for i in range(100)]
+    url = upload(admin, "/dot-kham/moi", as_csv(pd.DataFrame(rows)), name="Đợt có tiền sử").headers["location"].split("?")[0]
+    page = admin.get(url + "/phan-tich").text
+    assert re.search(r"phần mềm gặp \d trong 5 người từng đột quỵ", page) and "5 người là quá ít để kết luận, cần 100" in page
+    again = [{**row, "age": row["age"] + 1} for row in rows]                 # khám lại năm sau: vẫn những người đó
+    upload(admin, "/dot-kham/moi", as_csv(pd.DataFrame(again)), name="Năm sau")
+    whole = admin.get("/tieu-chi").text
+    assert "Ở đây mới có 5 người từng đột quỵ. Cần 100 để kết luận." in whole and "100 người trong 1 danh sách" in whole
+    others = [{**row, "ma_nv": f"KH{i}"} for i, row in enumerate(rows)]
+    upload(admin, "/dot-kham/moi", as_csv(pd.DataFrame(others)), name="Nơi khác")
+    assert "Ở đây mới có 10 người từng đột quỵ" in admin.get("/tieu-chi").text
+    plain = [{key: value for key, value in row.items() if key != "Tiền sử đột quỵ"} for row in rows]
+    other = upload(admin, "/dot-kham/moi", as_csv(pd.DataFrame(plain)), name="Không ghi tiền sử").headers["location"].split("?")[0]
+    assert "tu-cham" not in admin.get(other + "/phan-tich").text
+
+
+def test_large_counts_are_easy_to_read_and_agree(admin):
+    """Dòng đầu trang Phân tích và việc đầu tiên nói cùng một số người được mời, có dấu chấm ngăn hàng nghìn."""
+    rows = [{"age": 60, "gender": "Nam", "Tiền sử đột quỵ": "Có" if i == 0 else ""} for i in range(1200)]
+    rows[0]["age"] = 18
+    url = upload(admin, "/dot-kham/moi", as_csv(pd.DataFrame(rows)), name="Đợt đông người").headers["location"].split("?")[0]
+    page = admin.get(url + "/phan-tich").text
+    invited = re.search(r"<strong>([\d.]+) người được mời khám</strong>", page).group(1)
+    assert "trong 1.200 người" in page and f"Mời khám chuyên sâu {invited} người" in page and "ai đã từng đột quỵ trước, rồi nhóm Cao" in page
+    assert f"<strong>{invited} người được mời</strong>" in admin.get(url).text

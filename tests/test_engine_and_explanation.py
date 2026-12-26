@@ -1,6 +1,7 @@
 """Prediction Engine, thước đo và Explanation Engine."""
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from stroke_advisor import evaluation, guidelines
@@ -199,6 +200,47 @@ def test_shap_contributions_add_up_to_the_prediction(engine, name):
     assert total == pytest.approx(explanation.probability, abs=1e-4)
     assert explanation.probability == pytest.approx(engine.predict_proba(SAMPLE_PROFILES[name]))
     assert explanation.method in METHOD_LABELS
+
+
+def test_a_long_list_is_shared_between_processes_with_the_same_numbers(engine, splits, monkeypatch):
+    """Danh sách dài chia cho nhiều tiến trình; máy không mở được tiến trình thì tính tại chỗ. Con số luôn y hệt."""
+    import joblib
+
+    from stroke_advisor import explanation_engine
+
+    frame = splits[1].iloc[:90]
+    alone, base = engine.explainer.shap_values(frame)
+    monkeypatch.setattr(explanation_engine, "MANY", 40)
+    monkeypatch.setattr(explanation_engine.os, "cpu_count", lambda: 2)
+    shared, same_base = engine.explainer.shap_values(frame)
+    assert np.array_equal(alone, shared) and base == same_base
+    monkeypatch.setattr(joblib, "Parallel", lambda **_: (_ for _ in ()).throw(OSError("không mở được tiến trình")))
+    assert np.array_equal(alone, engine.explainer.shap_values(frame)[0])
+
+
+def test_explaining_a_list_does_not_freeze_the_other_pages(engine, splits):
+    """Thư viện shap giữ khoá của Python suốt một lượt gọi: tính cả danh sách một lượt thì mọi trang khác của ứng dụng đứng yên."""
+    import threading
+    import time
+
+    waits, done, frame = [], threading.Event(), pd.concat([splits[1].iloc[:200]] * 3, ignore_index=True)
+
+    def other_page():
+        last = time.perf_counter()
+        while not done.is_set():
+            time.sleep(0.002)
+            now = time.perf_counter()
+            waits.append(now - last)
+            last = now
+
+    page = threading.Thread(target=other_page)
+    page.start()
+    started = time.perf_counter()
+    engine.explainer.shap_values(frame)
+    took = time.perf_counter() - started
+    done.set()
+    page.join()
+    assert max(waits) < max(0.25, took / 4), (max(waits), took)
 
 
 def test_explanation_covers_every_original_feature_once(engine, profile):

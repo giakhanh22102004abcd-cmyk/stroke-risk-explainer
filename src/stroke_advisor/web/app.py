@@ -30,7 +30,7 @@ from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from starlette.formparsers import MultiPartParser
 
-from .. import __version__, batch, config, content, demo_page, goal, guidelines, mechanism, record_reader, report
+from .. import __version__, batch, config, content, demo_page, goal, guidelines, local_check, mechanism, record_reader, report
 from ..formatting import pct, share_below, vi_number
 from ..prediction_engine import BAND_LABELS, BAND_LOW, POPULATION_LABELS, PredictionEngine
 from ..schema import ENVIRONMENT_FEATURES, FEATURE_NAMES, FEATURES, GROUPS, SAMPLE_PROFILES, features_in_group
@@ -258,7 +258,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     api_quota = security.RateLimit(API_PROFILES_PER_MINUTE, 60.0)
     photo_slots = asyncio.Semaphore(PHOTO_READS_AT_ONCE)
     engine_lock = threading.Lock()
-    state: dict[str, Any] = {"engine": engine}
+    state: dict[str, Any] = {"engine": engine, "own": {}}
 
     app = FastAPI(title="Stroke Risk Explainer - API sàng lọc cho doanh nghiệp", version=__version__,
                   docs_url=None, redoc_url=None, openapi_url="/api/v1/openapi.json")
@@ -292,16 +292,16 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         among = "người đang đi làm" if engine.population == goal.EMPLOYED else ""
         return content.young_low_note(engine.metadata, age, at.get("by_age"), among)
 
-    def goal_view() -> dict[str, Any]:
-        """Mục tiêu viết sẵn cho trang Tiêu chí. Phần kết quả vắng mặt khi chưa có bằng chứng."""
+    def goal_view(here: str = "") -> dict[str, Any]:
+        """Mục tiêu viết sẵn cho trang Tiêu chí. Phần kết quả vắng mặt khi chưa có bằng chứng. ``here``: nơi này tự đo được gì."""
         evidence = goal_evidence()
         view: dict[str, Any] = {"question": goal.QUESTION, "audience": goal.AUDIENCE, "decision": goal.DECISION,
                                 "not_for": goal.NOT_FOR, "criteria": [], "headline": "", "where": "", "boundary": "",
                                 "chart": None}
         if evidence:
-            rows = goal.criteria(evidence)
+            rows = goal.criteria(evidence, here)
             view.update(criteria=rows, met=sum(item.verdict == goal.MET for item in rows),
-                        score=Markup(demo_page.scorecard(evidence)), headline=goal.headline(evidence),
+                        score=Markup(demo_page.scorecard(evidence, here)), headline=goal.headline(evidence),
                         where=goal.where_it_helps(evidence), boundary=goal.boundary(evidence),
                         chart=charts.capacity(evidence))
         return view
@@ -367,6 +367,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         invite_note=service.invite_note, demo_slots=service.DEMO_SLOTS,
     )
     templates.env.filters["input_value"] = service.input_value
+    templates.env.filters["so"] = lambda count: vi_number(count, 0)          # 1889 -> 1.889
 
     def mechanism_parts(present: Any = (), profile: Any = None) -> dict[str, Any]:
         """Khối 3D và phần nguồn y khoa của nó. ``present``: bệnh của một người (:func:`service.illnesses`), để trống là mọi bệnh.
@@ -720,15 +721,17 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             row = load_campaign(conn, campaign_id)
             data = analysis.campaign_analysis(conn, campaign_id, campaign_engine(row))
         log(request, user, "xem_phan_tich", f"đợt #{campaign_id}")
-        return render(request, "analysis.html", campaign=row, a=data)
+        return render(request, "analysis.html", campaign=row, a=data, check=local_check)
 
     @app.get("/tieu-chi", response_class=HTMLResponse)
     def criteria_page(request: Request, user: Any = Depends(require_user)) -> Response:
-        """Tiêu chí của từng bước và bằng chứng đi kèm phần mềm; không phụ thuộc đợt khám nào."""
+        """Tiêu chí của từng bước, bằng chứng đi kèm phần mềm, và phần mềm tự chấm mình trên mọi danh sách của nơi này."""
         from . import analysis
 
         engine = get_engine()
-        return render(request, "criteria.html", ev=analysis.evidence(engine), goal=goal_view(),
+        with database.connect() as conn:
+            own = service.own_outcomes(conn, state["own"])
+        return render(request, "criteria.html", ev=analysis.evidence(engine), goal=goal_view(local_check.glance(own)), own=own, check=local_check,
                       thresholds=engine.thresholds,
                       meta=engine.metadata, max_rows=batch.MAX_ROWS, environment_fields=environment_fields())
 

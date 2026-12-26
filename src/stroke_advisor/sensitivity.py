@@ -34,6 +34,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 from . import config, evaluation, viz
 from .data import Split, load_splits
 from .formatting import vi_number
+from .goal import simple_scores
 from .modeling import cross_validate, fit_model, grouped_folds, positive_proba, reference_pipeline
 from .schema import ENVIRONMENT_FEATURES, FEATURE_NAMES, FEATURES, INDIVIDUAL_FEATURES
 
@@ -275,27 +276,6 @@ def model_response(engine, sample: pd.DataFrame, reference: pd.DataFrame, points
 
 # --- 4. So với cách xếp hạng đơn giản --------------------------------------------
 WORKING_AGE = (18, 64)
-_RULE_FLAGS = ("hypertension", "heart_attack", "coronary_disease")
-
-
-def simple_scores(X: pd.DataFrame, seed: int = config.RANDOM_STATE) -> dict[str, np.ndarray]:
-    """Hai cách xếp hạng một doanh nghiệp có thể tự làm mà không cần mô hình.
-
-    * ``age_only``: người lớn tuổi hơn được mời trước.
-    * ``risk_count``: đếm số yếu tố nguy cơ kinh điển (từ 65 tuổi, tăng huyết áp, đái tháo đường, mỡ máu cao, từng
-      nhồi máu cơ tim, bệnh mạch vành, đang hút thuốc); bằng điểm thì người lớn tuổi hơn đứng trước.
-
-    Người cùng điểm được xếp ngẫu nhiên (hạt giống cố định) để phép so "cùng số người được mời" có nghĩa.
-    """
-    jitter = np.random.default_rng(seed).random(len(X)) * 1e-3
-    age = X["age"].to_numpy(dtype=float)
-    count = (age >= 65).astype(float)
-    for name in _RULE_FLAGS:
-        count += X[name].to_numpy(dtype=float)
-    count += (X["diabetes"] == "yes").to_numpy(dtype=float)
-    count += (X["high_cholesterol"] == "yes").to_numpy(dtype=float)
-    count += (X["smoking_status"] == "smokes").to_numpy(dtype=float)
-    return {"age_only": age + jitter, "risk_count": count + age / 1000 + jitter}
 
 
 _RANKING_LABELS = {"model": "Mô hình triển khai", "risk_count": "Đếm số yếu tố nguy cơ", "age_only": "Chỉ xếp theo tuổi"}

@@ -1388,7 +1388,8 @@ _HELPER_GUIDE = (
      "Ghi theo mmol/L hoặc mg/dL (giá trị dưới 15 được hiểu là mmol/L). Chỉ dùng để suy ra Mỡ máu cao khi ô chẩn "
      "đoán để trống."),
     ("prior_stroke", "Tiền sử đột quỵ",
-     "Có hoặc Không. Không phải đầu vào của mô hình: người ghi Có đứng đầu danh sách mời khám, không xét theo con số."),
+     "Có hoặc Không. Không phải đầu vào của mô hình: người ghi Có đứng đầu danh sách mời khám, không xét theo con số. "
+     "Ghi đủ thì phần mềm tự đo được nó đúng tới đâu ở nơi của bạn."),
     (guidelines.AFIB, guidelines.AFIB_LABEL,
      "Có hoặc Không. Không phải đầu vào của mô hình: người ghi Có được mời ngay sau người đã từng đột quỵ. Tệp có cột Điện "
      "tim ghi \"rung nhĩ\" thì cũng được nhận ra."),

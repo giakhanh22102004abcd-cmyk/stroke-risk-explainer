@@ -29,6 +29,8 @@ from . import config
 from .formatting import pct, vi_number
 
 if TYPE_CHECKING:
+    import pandas as pd
+
     from .data import Split
     from .prediction_engine import PredictionEngine
 
@@ -63,6 +65,30 @@ Logger = Callable[[str], None]
 
 def _say(message: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {message}", flush=True)
+
+
+# --- Hai cách xếp không cần mô hình -----------------------------------------------
+_RULE_FLAGS = ("hypertension", "heart_attack", "coronary_disease")
+
+
+def simple_scores(X: "pd.DataFrame", seed: int = config.RANDOM_STATE) -> dict[str, np.ndarray]:
+    """Hai cách xếp hạng một doanh nghiệp có thể tự làm mà không cần mô hình.
+
+    * ``age_only``: người lớn tuổi hơn được mời trước.
+    * ``risk_count``: đếm số yếu tố nguy cơ kinh điển (từ 65 tuổi, tăng huyết áp, đái tháo đường, mỡ máu cao, từng
+      nhồi máu cơ tim, bệnh mạch vành, đang hút thuốc); bằng điểm thì người lớn tuổi hơn đứng trước.
+
+    Người cùng điểm được xếp ngẫu nhiên (hạt giống cố định) để phép so "cùng số người được mời" có nghĩa.
+    """
+    jitter = np.random.default_rng(seed).random(len(X)) * 1e-3
+    age = X["age"].to_numpy(dtype=float)
+    count = (age >= 65).astype(float)
+    for name in _RULE_FLAGS:
+        count += X[name].to_numpy(dtype=float)
+    count += (X["diabetes"] == "yes").to_numpy(dtype=float)
+    count += (X["high_cholesterol"] == "yes").to_numpy(dtype=float)
+    count += (X["smoking_status"] == "smokes").to_numpy(dtype=float)
+    return {"age_only": age + jitter, "risk_count": count + age / 1000 + jitter}
 
 
 # --- Đường sức khám ----------------------------------------------------------------
@@ -196,8 +222,6 @@ def employed_mask(split: "Split") -> np.ndarray:
 
 
 def _scores(split: "Split", proba: np.ndarray) -> dict[str, np.ndarray]:
-    from .sensitivity import simple_scores
-
     simple = simple_scores(split.X)
     return {MODEL: np.asarray(proba, dtype=float), RISK_COUNT: simple[RISK_COUNT], AGE_ONLY: simple[AGE_ONLY]}
 
@@ -370,8 +394,11 @@ def _of_hundred(item: Mapping[str, Any]) -> str:
     return vi_number(item["recall"] * 100, 0)
 
 
-def criteria(evidence: Mapping[str, Any]) -> list[Criterion]:
-    """Bảy tiêu chí của mục tiêu và kết quả. Hai tiêu chí cuối cần dữ liệu mà dự án chưa có, nên để ngỏ."""
+def criteria(evidence: Mapping[str, Any], here: str = "") -> list[Criterion]:
+    """Bảy tiêu chí của mục tiêu và kết quả. Hai tiêu chí cuối cần dữ liệu mà dự án chưa có, nên để ngỏ.
+
+    ``here``: nơi đang dùng phần mềm tự đo được gì (:mod:`local_check`); một nơi thì chưa đủ nói thay cho cả nước.
+    """
     five, ten = point(evidence, 0.05), point(evidence, 0.10)
     third = evidence["at_screening"][EMPLOYED]
     audit, target = evidence["explanations"], config.TARGET_RECALL
@@ -412,7 +439,7 @@ def criteria(evidence: Mapping[str, Any]) -> list[Criterion]:
         Criterion(
             "vietnam", "Có đúng với người lao động Việt Nam không?", "Kiểm định lại trên dữ liệu trong nước",
             "Dữ liệu hiện có là người trưởng thành ở Hoa Kỳ.", OPEN,
-            "Đúng với người Việt Nam", "chưa có dữ liệu"),
+            "Đúng với người Việt Nam", here or "chưa có dữ liệu"),
         Criterion(
             "future", "Người được mời trước có thật sự bớt đột quỵ về sau không?", "Theo dõi sau khi mời khám",
             "Khảo sát chỉ hỏi tiền sử, không theo dõi ai sau đó.", OPEN,

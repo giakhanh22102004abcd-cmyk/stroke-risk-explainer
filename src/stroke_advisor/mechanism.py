@@ -375,7 +375,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 </div>
 <div class="m3__side">
 <div class="m3__head">{head}</div>
-<div class="m3__mine" hidden><h3>Bấm để xem</h3><ul class="m3__own"></ul></div>
+<div class="m3__mine" hidden><p class="m3__hint">Bấm để xem</p><ul class="m3__own"></ul></div>
 <details class="m3__more"{"" if here else " open"}><summary>{"Xem điều khác" if here else "Bấm một điều để xem"}</summary><ul class="m3__all">{every}</ul></details>
 <p class="m3__source" hidden></p>
 <div class="m3__foot">{foot}</div>
