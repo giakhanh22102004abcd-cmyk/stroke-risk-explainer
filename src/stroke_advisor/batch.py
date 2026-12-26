@@ -25,9 +25,11 @@ Dữ liệu chỉ được xử lý trên máy đang chạy - không có lời g
 
 from __future__ import annotations
 
+import csv
 import io
 import math
 import re
+import unicodedata
 import zipfile
 from dataclasses import dataclass, replace
 from datetime import date, datetime
@@ -39,7 +41,7 @@ import numpy as np
 import pandas as pd
 from pandas.api.types import is_datetime64_any_dtype, is_numeric_dtype
 
-from . import __version__, config, guidelines
+from . import __version__, config, guidelines, history, layout
 from .formatting import pct, signed_pp, so, vi_number
 from .prediction_engine import BAND_LABELS, BAND_ORDER, PredictionEngine, out_of_training_range, shown_percent
 from .schema import (
@@ -60,6 +62,7 @@ from .schema import (
 from .support import is_rare, rare_note
 
 MAX_ROWS = 20_000     # giới hạn một lần chấm (phần giải thích mất khoảng 2 ms mỗi hồ sơ)
+SPARE_ROWS = 1_000    # đọc thêm chừng này, vì trong tệp có dòng trống và dòng tên phòng ban không tính là người
 TOP_FACTORS = 3       # số yếu tố tăng / giảm được nêu cho mỗi hồ sơ
 
 STATUS_OK, STATUS_ERROR = "ok", "error"
@@ -119,7 +122,7 @@ TEMPLATE_KEYS = {
 # "Bệnh tim" / heart_disease là cột của lược đồ cũ (v1): nay được đọc thành Bệnh mạch vành.
 _ALIASES: dict[str, tuple[str, ...]] = {
     "age": ("so tuoi",),
-    "gender": ("sex", "gioi", "phai"),
+    "gender": ("sex", "gioi", "phai", "nam/nu", "nam / nu"),
     "bmi": ("chi so bmi", "chi so khoi co the", "chi so khoi"),
     "hypertension": ("huyet ap", "cao huyet ap", "tien su tang huyet ap", "benh tang huyet ap", "tha",
                      "high blood pressure"),
@@ -271,10 +274,19 @@ class BatchResult:
 
 
 # --- Đọc tệp -----------------------------------------------------------------
+TOO_LONG = f"Tệp có hơn {so(MAX_ROWS)} dòng, vượt giới hạn mỗi lần. Hãy tách thành nhiều tệp."
+ROW = "dòng trong tệp"          # tên chỉ mục của bảng đọc bằng read_table: số dòng thật của từng người, để báo lỗi đúng chỗ
+ONE_SHEET = "Chỉ đọc trang tính"   # câu này được đưa lên đầu trang đợt khám: có thể cả một bộ phận chưa được đọc
+_OLE = b"\xd0\xcf\x11\xe0"      # tệp .xls kiểu cũ, và tệp .xlsx đặt mật khẩu
+
+
 def read_table(source: str | Path | bytes, name: str | None = None) -> pd.DataFrame:
     """Đọc CSV (tự nhận dấu phân cách , ; hoặc tab) hoặc Excel (.xlsx).
 
     ``source`` là đường dẫn hoặc nội dung tệp; khi là nội dung, ``name`` cho biết phần mở rộng.
+
+    Bảng không cần bắt đầu ở dòng 1 hay ở trang tính đầu: xem ``layout``. Chỉ mục của kết quả là số dòng thật trong tệp;
+    ``attrs["layout"]`` là các câu nói phần mềm đã đọc từ đâu và bỏ qua dòng nào.
     """
     if isinstance(source, (str, Path)):
         path = Path(source)
@@ -284,14 +296,26 @@ def read_table(source: str | Path | bytes, name: str | None = None) -> pd.DataFr
     else:
         data = bytes(source)
     suffix = Path(name or "").suffix.lower()
-    # Chỉ đọc tới quá giới hạn một dòng (score_frame báo lỗi nếu vượt): một tệp nhỏ mà rất nhiều dòng không bắt
-    # máy chủ phân tích hết trước khi bị từ chối.
-    limit = MAX_ROWS + 1
+    # Chỉ đọc quá giới hạn một ít: một tệp nhỏ mà rất nhiều dòng không bắt máy chủ phân tích hết trước khi bị từ chối.
+    # Còn dòng chưa đọc thì ``_people`` từ chối cả tệp; đọc hết mà vẫn quá số người thì score_frame từ chối.
+    limit = MAX_ROWS + SPARE_ROWS
+    if suffix in (".xls", ".xlsx", ".xlsm") and data.startswith(_OLE):
+        raise BatchError("Đây là tệp Excel kiểu cũ (.xls). Mở bằng Excel, chọn Lưu thành, kiểu .xlsx, rồi tải lại." if suffix == ".xls" else
+                         "Tệp đang đặt mật khẩu nên không mở được. Mở bằng Excel, bỏ mật khẩu, lưu lại rồi tải lên.")
     try:
-        if suffix in (".xlsx", ".xlsm"):
+        if suffix in (".xlsx", ".xlsm") or suffix == ".xls" and data.startswith(b"PK"):
             _check_unpacked_size(data)
-            return _keep_text(pd.read_excel(io.BytesIO(data), nrows=limit),
-                              pd.read_excel(io.BytesIO(data), dtype=str, nrows=limit))
+            with pd.ExcelFile(io.BytesIO(data)) as book:
+                top = {sheet: book.parse(sheet, header=None, dtype=str, nrows=layout.SEARCH + 3).to_numpy(dtype=object).tolist() for sheet in book.sheet_names[:12]}
+                lists = {sheet: found for sheet, rows in top.items() if (found := layout.find(rows, _column_kind))}
+                sheet = next(iter(lists), book.sheet_names[0])
+                found, how = lists.get(sheet), {"nrows": limit, **_skipped(lists.get(sheet))}
+                frame = _people(_keep_text(book.parse(sheet, **how), book.parse(sheet, dtype=str, **how)), found, "" if sheet == book.sheet_names[0] else sheet)
+                if len(lists) > 1:                                      # không để ai bị sót mà không ai biết
+                    others = ", ".join(f'"{name}"' for name in list(lists)[1:])
+                    frame.attrs["layout"] = [f'{ONE_SHEET} "{sheet}". Trang {others} cũng có danh sách: hãy gộp vào một trang, hoặc tải thành đợt riêng.',
+                                             *frame.attrs["layout"]]
+                return frame
         if suffix in ("", ".csv", ".txt", ".tsv"):
             if data.startswith((b"\xff\xfe", b"\xfe\xff")):      # "Unicode Text" của Excel: UTF-16 có BOM
                 encodings: tuple[str, ...] = ("utf-16",)
@@ -300,15 +324,102 @@ def read_table(source: str | Path | bytes, name: str | None = None) -> pd.DataFr
                 encodings = ("utf-8-sig", "cp1258", "latin-1")
             for encoding in encodings:
                 try:
-                    return _keep_text(
-                        pd.read_csv(io.BytesIO(data), sep=None, engine="python", encoding=encoding, nrows=limit),
-                        pd.read_csv(io.BytesIO(data), sep=None, engine="python", encoding=encoding, dtype=str,
-                                    nrows=limit))
+                    content = unicodedata.normalize("NFC", data.decode(encoding))     # cp1258 và máy Mac tách dấu khỏi chữ
                 except UnicodeDecodeError:
                     continue
+                found, separator = _find_in_text(content)
+                how = {"sep": separator, "engine": "python", "nrows": limit, **_skipped(found)}
+                if found:
+                    how["skip_blank_lines"] = False                     # dòng trống vẫn được đếm, để số dòng khớp với tệp
+                return _people(_keep_text(pd.read_csv(io.StringIO(content), **how), pd.read_csv(io.StringIO(content), dtype=str, **how)), found)
     except (pd.errors.ParserError, pd.errors.EmptyDataError, ValueError, OSError, KeyError, zipfile.BadZipFile) as error:
         raise BatchError(f"Không đọc được tệp {name or ''}: {error}") from error
     raise BatchError(f"Định dạng '{suffix}' chưa được hỗ trợ. Hãy dùng tệp .csv hoặc .xlsx.")
+
+
+def _column_kind(column: str) -> str | None:
+    """Một tên cột là tuổi (kể cả năm sinh, ngày sinh), giới tính, cột khác phần mềm biết, hay không biết."""
+    feature = resolve_column(column)
+    if feature in REQUIRED_COLUMNS:
+        return feature
+    plain = _plain_name(column)
+    if plain in _BIRTH_YEAR_COLUMNS or plain in _BIRTH_DATE_COLUMNS:
+        return layout.AGE
+    return layout.KNOWN if feature or plain in _SBP_COLUMNS | _DBP_COLUMNS | _BP_COLUMNS | _HEIGHT_COLUMNS | _WEIGHT_COLUMNS else None
+
+
+def _find_in_text(content: str) -> tuple[layout.Layout | None, str | None]:
+    """Dòng tiêu đề và dấu phân cách của một tệp chữ. Không thấy thì để pandas tự đoán dấu phân cách như trước."""
+    top = "".join(content.splitlines(keepends=True)[:4 * layout.SEARCH])
+    for separator in (",", ";", "\t", "|"):
+        rows = [row for row, _ in zip(csv.reader(io.StringIO(top), delimiter=separator), range(layout.SEARCH + 3))]
+        if found := layout.find(rows, _column_kind):
+            return found, separator
+    return None, None
+
+
+def _skipped(found: layout.Layout | None) -> dict[str, Any]:
+    """Những dòng phải bỏ khi đọc: phần trên tiêu đề, và phần giữa tiêu đề với người đầu tiên."""
+    return {} if found is None else {"skiprows": [*range(found.top), *range(found.top + 1, found.data)], "header": 0}
+
+
+def _people(frame: pd.DataFrame, found: layout.Layout | None, sheet: str = "") -> pd.DataFrame:
+    """Đặt tên cột đã ghép, gộp hai cột Nam và Nữ, bỏ những dòng không phải một người, và ghi số dòng thật vào chỉ mục."""
+    if len(frame) >= MAX_ROWS + SPARE_ROWS:                             # còn dòng chưa đọc: thà từ chối còn hơn bỏ sót người
+        raise BatchError(TOO_LONG)
+    if found is None:
+        frame.index = pd.RangeIndex(2, len(frame) + 2, name=ROW)
+        return frame
+    if found.data > 1 or found.pair:
+        names = [found.names[at] if at < len(found.names) else "" for at in range(frame.shape[1])]
+        used = [bool(name) or frame.iloc[:, at].notna().any() for at, name in enumerate(names)]                 # cột không tên mà trống thì bỏ
+        names = [name or str(column) for name, column in zip(names, frame.columns)]
+        frame.columns = [name if names.index(name) == at else f"{name}.{names[:at].count(name)}" for at, name in enumerate(names)]
+        if found.pair is None:
+            frame = frame.loc[:, used]
+    frame.index = pd.RangeIndex(found.data + 1, found.data + 1 + len(frame), name=ROW)
+    if found.pair:
+        frame = _one_gender_column(frame, *found.pair)
+    kinds = [_column_kind(str(column)) for column in frame.columns]
+    ages, sexes = (frame.iloc[:, kinds.index(kind)] for kind in (layout.AGE, layout.GENDER))
+    drop, told, gap = [], [], False
+    for number, row, years, sex in zip(frame.index, frame.to_numpy(dtype=object).tolist(), map(layout.text, ages), map(layout.text, sexes)):
+        if not any(map(layout.text, row)):
+            drop.append(number)
+            gap = True
+        elif words := layout.not_a_person(row, any(map(str.isdigit, years)), _is_gender(sex), gap):
+            drop.append(number)
+            told.append(f'dòng {number} "{words}"')
+        else:
+            gap = False
+    frame = frame.drop(index=drop)
+    said = []
+    if sheet or found.top:
+        where = f"tiêu đề bảng ở dòng {found.top + 1}" if found.top else ""
+        said.append(f'Đọc trang tính "{sheet}"{", " + where if where else ""}.' if sheet else f"{where.capitalize()} của tệp.")
+    if told:
+        said.append(f"Bỏ qua {so(len(told))} dòng không phải một người: {', '.join(told[:4])}{' và các dòng tương tự' if len(told) > 4 else ''}.")
+    frame.attrs["layout"] = said
+    return frame
+
+
+def _is_gender(cell: str) -> bool:
+    try:
+        return bool(cell) and parse_value("gender", cell) is not None
+    except ProfileError:
+        return False
+
+
+def _one_gender_column(frame: pd.DataFrame, male: int, female: int) -> pd.DataFrame:
+    """Phiếu Việt Nam hay ghi giới tính bằng cách chọn cột: đánh dấu, hoặc viết luôn năm sinh, vào cột Nam hay cột Nữ."""
+    marked = lambda cell: "" if layout.text(cell).casefold() in ("0", "0.0", "không", "-") else layout.text(cell)  # noqa: E731
+    pairs = [(marked(a), marked(b)) for a, b in zip(frame.iloc[:, male], frame.iloc[:, female])]
+    label = str(frame.columns[male]).removesuffix(" Nam")
+    rest = frame.drop(columns=[frame.columns[male], frame.columns[female]])
+    rest["Giới tính"] = [None if bool(a) == bool(b) else "Nam" if a else "Nữ" for a, b in pairs]
+    if _column_kind(label) == layout.AGE:
+        rest[label] = pd.Series([(a or b) if bool(a) != bool(b) else None for a, b in pairs], index=rest.index, dtype=object)
+    return rest
 
 
 MAX_UNPACKED_BYTES = 200 * 1024 * 1024   # tệp .xlsx là tệp nén; giải nén quá mức này thì từ chối
@@ -388,6 +499,8 @@ def match_columns(columns: Iterable[Any]) -> dict[str, Any]:
             mapping[feature] = column
     missing = [name for name in REQUIRED_COLUMNS if name not in mapping]
     if missing:
+        if any(re.search(r"\w\?|\?\w", str(column)) for column in columns):
+            raise BatchError("Tệp này đã mất chữ có dấu: những chữ ấy thành dấu ? khi lưu. Trong Excel, chọn Lưu thành, kiểu .xlsx hoặc CSV UTF-8, rồi tải lại.")
         listed = ", ".join(f"{name} ({FEATURES[name].label})" for name in missing)
         raise BatchError(
             f"Tệp thiếu cột: {listed}. Tuổi (hoặc Năm sinh, Ngày sinh) và Giới tính là hai cột bắt buộc; "
@@ -399,7 +512,7 @@ def match_columns(columns: Iterable[Any]) -> dict[str, Any]:
 @lru_cache(maxsize=4096)
 def _plain_name(column: Any) -> str:
     """Tên cột đã bỏ dấu, chữ thường, bỏ đơn vị ghi kèm: "Huyết áp tâm thu (mmHg)" -> "huyet ap tam thu"."""
-    return " ".join(_UNIT_SUFFIX.sub(" ", fold_text(column)).split())
+    return " ".join(_UNIT_SUFFIX.sub(" ", fold_text(column)).replace(",", " ").split())
 
 
 def _find_column(columns: Iterable[Any], names: set[str]) -> Any | None:
@@ -716,6 +829,7 @@ def _hba1c(value: Any) -> float | None:
 # --- Đọc một dòng thành hồ sơ ----------------------------------------------------
 # Nguồn của một giá trị trong hồ sơ; dùng để đếm và viết ghi chú ở mức tệp.
 _GIVEN = "given"          # ô của tệp đã điền
+_TOLD = "told"            # đọc từ cột Tiền sử bệnh viết tự do (history)
 _DERIVED = "derived"      # ô chẩn đoán trống, suy ra từ số đo của phiếu khám
 _INFERRED = "inferred"    # Bệnh mạch vành suy ra từ tiền sử nhồi máu cơ tim
 _ASSUMED = "assumed"      # bệnh nền trống, coi là "Không"
@@ -772,15 +886,19 @@ class _Reader:
         self.hba1c = _find_column(columns, _HBA1C_COLUMNS)
         self.cholesterol = _find_column(columns, _CHOLESTEROL_COLUMNS)
 
-    def read(self, record: Mapping[Any, Any]) -> tuple[dict[str, Any], list[str], list[str], dict[str, str]]:
-        """(hồ sơ, lỗi của dòng, ghi chú của dòng, nguồn của từng trường). Có lỗi thì hồ sơ có thể chưa đủ trường."""
+    def read(self, record: Mapping[Any, Any], told: Mapping[str, tuple[str, str, str]] | None = None) -> tuple[dict[str, Any], list[str], list[str], dict[str, str]]:
+        """(hồ sơ, lỗi của dòng, ghi chú của dòng, nguồn của từng trường). Có lỗi thì hồ sơ có thể chưa đủ trường.
+
+        ``told``: những bệnh đọc được từ cột Tiền sử bệnh của dòng này (:func:`history.read`).
+        """
+        told = told or {}
         profile: dict[str, Any] = {}
         origins: dict[str, str] = {}
         problems: list[str] = []
         remarks: list[str] = []
         for name in FEATURE_NAMES:
             try:
-                profile[name], origins[name], remark = self._value(name, record)
+                profile[name], origins[name], remark = self._with_history(name, record, told)
             except ProfileError as error:
                 problems.append(str(error))
                 continue
@@ -791,6 +909,23 @@ class _Reader:
             profile["coronary_disease"], origins["coronary_disease"] = 1, _INFERRED
             remarks.append(CORONARY_NOTE)
         return profile, problems, remarks, origins
+
+    def _with_history(self, name: str, record: Mapping[Any, Any], told: Mapping[str, tuple[str, str, str]]) -> tuple[Any, str, str]:
+        """Cột riêng của bệnh đã điền thì dùng cột riêng; để trống thì xét cột viết tự do, rồi mới tới số đo và quy ước bỏ trống."""
+        level = "prediabetes" if name == "diabetes" and "diabetes" not in told and "prediabetes" in told else name
+        if level not in told:
+            return self._value(name, record)
+        state, words, column = told[level]
+        label = FEATURES[name].label
+        given = name in self.mapping and not is_blank(record[self.mapping[name]])
+        if state == history.YES and not given:
+            value = level if level == "prediabetes" else 1 if name in BINARY_FEATURES else "yes"
+            return value, _TOLD, f'{label}: ghi là {format_value(name, value)} theo chữ "{words}" ở cột {column}.'
+        value, origin, remark = self._value(name, record)
+        if value in (0, "no", FEATURES[name].blank):
+            doubt = f'Cột {column} ghi "{words}" ' + (f"nhưng cột {label} ghi Không" if state == history.YES else f"nên chưa coi là {label}") + ": nhờ bác sĩ xem lại."
+            remark = " ".join(filter(None, (remark, doubt)))
+        return value, origin, remark
 
     def _value(self, name: str, record: Mapping[Any, Any]) -> tuple[Any, str, str]:
         """(giá trị đã chuẩn hoá, nguồn, ghi chú) của một trường."""
@@ -890,7 +1025,8 @@ def _missing_effect_text(absent: Iterable[str], effect: Mapping[str, Any] | None
 
 def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]], outside: list[list[str]],
                   mapping: Mapping[str, Any], campaign: Mapping[str, float],
-                  effect: Mapping[str, Any] | None = None, prior: int = 0, afib: int = 0, doubt: int = 0) -> tuple[str, ...]:
+                  effect: Mapping[str, Any] | None = None, prior: int = 0, afib: int = 0, doubt: int = 0,
+                  free_text: Iterable[str] = (), unsure: int = 0) -> tuple[str, ...]:
     """Những điều phần mềm đã tự quy ước khi đọc tệp, đếm trên các hồ sơ đã chấm. Viết cho người không chuyên."""
     if not profiles:
         return ()
@@ -906,14 +1042,21 @@ def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]],
     if doubt:
         notices.append(f"{so(doubt)} hồ sơ có điện tim ghi nghi rung nhĩ. Phần mềm chưa coi là rung nhĩ; nhờ bác sĩ xem lại những người này trước.")
 
+    told = _count(origins, INDIVIDUAL_FEATURES, _TOLD)
+    if told or unsure:
+        notices.append(f"Đọc từ cột viết tự do ({', '.join(free_text)}): " + (_listed(told) if told else "không có bệnh nào ghi rõ")
+                       + ". Mỗi hồ sơ có ghi chú trích đúng chữ trong tệp."
+                       + (f" {so(unsure)} hồ sơ có chỗ viết chưa chắc (theo dõi, nghi, hoặc nằm sau chữ \"không\") nên chưa được tính; ghi chú ở hồ sơ nói rõ chỗ nào." if unsure else ""))
+
     assumed = _count(origins, ASSUMED_NO_FEATURES, _ASSUMED)
     absent = {name: count for name, count in assumed.items() if name not in mapping}
     blank = {name: count for name, count in assumed.items() if name in mapping}
     if absent:
         notices.append(
-            f"Tệp không có cột {_listed(absent)}. Phần mềm coi các hồ sơ này là \"Không\" (không ghi nhận bệnh); nếu "
+            f"Tệp không có cột {_listed(absent)}" + (f", và cột {', '.join(free_text)} cũng không nhắc tới" if free_text else "")
+            + ". Phần mềm coi các hồ sơ này là \"Không\" (không ghi nhận bệnh); nếu "
             "thực tế có bệnh thì nguy cơ bị ước tính thấp hơn, nên bổ sung cột rồi chấm lại."
-            + _missing_effect_text(absent, effect))
+            + ("" if told else _missing_effect_text(absent, effect)))
     if blank:
         notices.append(f"Ô bệnh nền để trống được coi là \"Không\" (không ghi nhận bệnh): {_listed(blank)}.")
 
@@ -1048,10 +1191,10 @@ def score_frame(
     """
     if frame.empty:
         raise BatchError("Tệp không có dòng dữ liệu nào.")
+    lines = frame.index.to_numpy() if frame.index.name == ROW else np.arange(2, len(frame) + 2)     # dòng 1 của tệp là tiêu đề
+    told = list(frame.attrs.get("layout", ()))
     if len(frame) > MAX_ROWS:
-        raise BatchError(
-            f"Tệp có hơn {so(MAX_ROWS)} dòng, vượt giới hạn mỗi lần. Hãy tách thành nhiều tệp."
-        )
+        raise BatchError(TOO_LONG)
     campaign = _campaign_environment(environment)
     frame = fill_bmi(fill_age(split_bp_column(frame.reset_index(drop=True))))
     mapping = match_columns(frame.columns)
@@ -1070,15 +1213,22 @@ def score_frame(
     origins: list[dict[str, str]] = []
     outside: list[list[str]] = []
     notes: list[str] = []
-    asks_stroke = any(_is_stroke_column(column) for column in extra)
-    prior = [asks_stroke and had_stroke(record) for record in records]
-    asks_afib = any(_is_afib_column(column) or _is_ecg_column(column) for column in extra)
-    afib = [has_afib(record) if asks_afib else False for record in records]
-    for record, stroke, rhythm in zip(records, prior, afib):
-        profile, problems, remarks, origin = reader.read(record)
+    free_text = [column for column in extra if history.is_history(column)]
+    stories = [history.read(record, free_text) if free_text else {} for record in records]
+    says = lambda story, name: story.get(name, ("",))[0]  # noqa: E731
+    asks_stroke = any(_is_stroke_column(column) for column in extra) or any(says(story, history.STROKE) for story in stories)
+    prior = [asks_stroke and (had_stroke(record) or says(story, history.STROKE) == history.YES) for record, story in zip(records, stories)]
+    asks_afib = any(_is_afib_column(column) or _is_ecg_column(column) for column in extra) or any(says(story, history.AFIB) for story in stories)
+    afib = [True if says(story, history.AFIB) == history.YES else has_afib(record) if asks_afib else False for record, story in zip(records, stories)]
+    unsure = 0
+    for record, story, stroke, rhythm in zip(records, stories, prior, afib):
+        profile, problems, remarks, origin = reader.read(record, story)
         if not problems:                                            # lời nhắc đi kèm dòng, không chặn việc chấm
+            maybe = [f'Cột {story[name][2]} ghi "{story[name][1]}" nên chưa coi là {what}: nhờ bác sĩ xem lại.'
+                     for name, what, sure in ((history.STROKE, "từng đột quỵ", stroke), (history.AFIB, "rung nhĩ", rhythm)) if says(story, name) == history.DOUBT and not sure]
+            unsure += any(state == history.DOUBT for state, _, _ in story.values())
             remarks = [*filter(None, [STROKE_NOTE if stroke else "", AFIB_NOTE if rhythm else AFIB_DOUBT_NOTE if rhythm is None else "",
-                                      rare_note(profile, engine.support_table, short=True)]), *remarks,
+                                      rare_note(profile, engine.support_table, short=True)]), *maybe, *remarks,
                        *consistency_issues(profile)]
         if require_bmi and _blank_bmi(profile):
             problems.append(MISSING_BMI)
@@ -1094,7 +1244,7 @@ def score_frame(
 
     valid = [index for index, profile in enumerate(profiles) if profile is not None]
     count = len(frame)
-    table = pd.DataFrame({"row": np.arange(2, count + 2)})    # dòng 1 của tệp là tiêu đề
+    table = pd.DataFrame({"row": lines})
     for column in extra:
         table[extra_names[column]] = frame[column].to_numpy()
     for name in FEATURE_NAMES:                                # dòng hợp lệ: giá trị đã chuẩn hoá; dòng lỗi: ô gốc
@@ -1138,9 +1288,10 @@ def score_frame(
     table["note"] = notes
     scored = [profiles[i] for i in valid]
     return BatchResult(table=table, explained=explain,
-                       notices=_file_notices(scored, origins, outside, mapping, campaign,
-                                             engine.metadata.get("missing_columns"),
-                                             prior=sum(prior[i] for i in valid), afib=sum(bool(afib[i]) for i in valid), doubt=sum(afib[i] is None for i in valid)))
+                       notices=(*told, *_file_notices(scored, origins, outside, mapping, campaign,
+                                                      engine.metadata.get("missing_columns"),
+                                                      free_text=[" ".join(str(column).split()) for column in free_text], unsure=unsure,
+                                                      prior=sum(prior[i] for i in valid), afib=sum(bool(afib[i]) for i in valid), doubt=sum(afib[i] is None for i in valid))))
 
 
 # --- Ghi tệp -----------------------------------------------------------------
@@ -1393,6 +1544,9 @@ _HELPER_GUIDE = (
     (guidelines.AFIB, guidelines.AFIB_LABEL,
      "Có hoặc Không. Không phải đầu vào của mô hình: người ghi Có được mời ngay sau người đã từng đột quỵ. Tệp có cột Điện "
      "tim ghi \"rung nhĩ\" thì cũng được nhận ra."),
+    ("medical_history", "Tiền sử bệnh (hoặc Bệnh nền), viết tự do",
+     "Dùng khi tệp không tách mỗi bệnh một cột, ví dụ \"THA 5 năm, ĐTĐ type 2\". Chỉ bệnh ghi rõ mới được nhận; câu có chữ "
+     "không, theo dõi, nghi, và bệnh của người nhà thì không tính. Cột riêng của từng bệnh đã điền thì được ưu tiên."),
 )
 
 

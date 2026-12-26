@@ -112,7 +112,7 @@ Mốc của từng tiêu chí và khoảng tin cậy: [báo cáo mục tiêu](re
 <details>
 <summary>Năm bước của một đợt khám, trang của từng người và phiếu khám</summary>
 
-1. **Chuẩn bị tệp.** Điền danh sách theo tệp mẫu Excel. Chỉ Tuổi và Giới tính là bắt buộc.
+1. **Chuẩn bị tệp.** Dùng luôn danh sách phòng nhân sự đang có, kể cả khi bệnh chỉ ghi chung một ô ("THA 5 năm, ĐTĐ type 2"). Chỉ Tuổi và Giới tính là bắt buộc.
 2. **Tạo đợt khám.** Tải tệp lên và nhập số suất khám chuyên sâu.
 3. **Chọn người mời.** Phần mềm lấy vừa đủ số suất từ trên xuống. Ai đã từng đột quỵ hoặc có rung nhĩ thì được mời trước, không xét theo con số.
 4. **Giải thích từng người.** Bác sĩ thấy người này có bệnh gì, vì sao được mời và nên xử lý gì.
@@ -252,4 +252,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.14 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.15 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
