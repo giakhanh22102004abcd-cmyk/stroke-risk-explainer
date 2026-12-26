@@ -33,6 +33,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 - **Để yên hay chặn lại, thấy ngay.** Đoạn cuối chia đôi khung hình: hai bên bắt đầu giống hệt nhau, rồi khác dần trước mắt.
 - **Chặn được bao nhiêu, có số.** Dưới đó là 100 chấm, tức 100 ca đột quỵ, ca tránh được thì tắt đi. Mỗi con số đọc từ [một nghiên cứu](docs/04_tai_lieu_tham_khao.md#chặn-được-bao-nhiêu-con-số-ở-đoạn-cách-chặn); bệnh nào chưa có bằng chứng thì hình nói là chưa có.
 - **Một việc cho tuần này.** Mỗi bệnh có một việc cụ thể, có [nguồn](docs/04_tai_lieu_tham_khao.md#việc-cho-tuần-này), như đo huyết áp 7 ngày liền. Bảy ngày sau, tên họ hiện trong danh sách Hỏi thăm của nhân viên, kèm đúng việc cần hỏi.
+- **Lưu huyết áp ngay trên trang.** Ai chọn đo huyết áp thì lưu số ở đó: đủ 3 ngày là có trung bình, từ 135/85 thì đưa bác sĩ xem, từ 180/120 thì đo lại và tên họ lên đầu danh sách Hỏi thăm ngay lúc đó. Bác sĩ thấy đúng bảng đó trên phiếu khám. [Mốc nào, theo nguồn nào](docs/04_tai_lieu_tham_khao.md#sổ-huyết-áp).
 - **Cần giúp thì bấm một nút.** "Tôi cần giúp" trên trang của bệnh nhân đưa họ lên đầu danh sách đó ngay.
 - **Dáng người của chính họ.** Thân người vẽ theo giới tính và BMI trong hồ sơ, nội tạng luôn nằm gọn bên trong.
 - **Mắt kém thì nghe.** Bấm Nghe, máy đọc lời kể bằng giọng tiếng Việt có sẵn trên máy, không gửi chữ đi đâu.
@@ -46,7 +47,7 @@ Chi tiết: [nhập một bệnh nhân, và trang riêng của họ](docs/03_web
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
 
-**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Đánh dấu trên máy, hoặc in ra 11 trang A4.
+**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Đánh dấu trên máy, hoặc in ra 12 trang A4.
 
 ## Càng ít suất, mô hình càng đáng dùng
 
@@ -246,4 +247,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.8 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.9 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

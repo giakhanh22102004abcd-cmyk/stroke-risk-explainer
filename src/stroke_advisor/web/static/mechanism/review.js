@@ -81,10 +81,11 @@
   const KEY = 'phieu-duyet', today = () => new Date().toLocaleDateString('vi-VN');
   const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (error) { return {}; } };
 
-  // box: chỗ trống của phiếu trong trang; tools: phần 3D đã gắn vào trang (player.js), để lấy dữ liệu và nạp hình giải phẫu.
-  function mount(box, {data, base, anatomy, clock, Mechanism, THREE}, steps) {
+  // box: chỗ trống của phiếu trong trang; tools: phần 3D đã gắn vào trang (player.js), để lấy dữ liệu và nạp hình giải phẫu; more: thẻ chỉ có
+  // chữ do trang thêm vào, như sổ huyết áp (pressure.js).
+  function mount(box, {data, base, anatomy, clock, Mechanism, THREE}, steps, more = []) {
     const signs = [...document.querySelectorAll('.signs li')].map(li => ({where: li.querySelector('b').textContent, say: li.querySelector('span').textContent, icon: li.querySelector('svg').outerHTML, scenes: []}));
-    const list = cards(data, steps, [{key: '', title: 'Gọi 115', sources: [], units: [...signs, ...[60, 300].map(minutes => ({where: 'Thanh thời gian ở cảnh não', say: clock(minutes), scenes: []}))]}]);
+    const list = cards(data, steps, [...more, {key: '', title: 'Gọi 115', sources: [], units: [...signs, ...[60, 300].map(minutes => ({where: 'Thanh thời gian ở cảnh não', say: clock(minutes), scenes: []}))]}]);
     const units = list.flatMap(card => card.units), old = saved(), marks = old.marks || {}, begun = !!Object.keys(marks).length || !!(old.person && old.person.who), person = {who: '', field: '', general: '', ...old.person, day: begun ? today() : ''}, version = box.dataset.version;
     let n = 0, making = null;
     box.innerHTML = `<p class="mine__staff"><span>Phiếu dành cho bác sĩ</span><a href="#tieu-chi">Quay lại</a></p>

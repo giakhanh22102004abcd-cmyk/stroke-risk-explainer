@@ -37,7 +37,7 @@ def reply_by(asked: datetime) -> datetime:
 
 
 def _view(row: Mapping[str, Any]) -> dict[str, Any]:
-    asked = datetime.fromisoformat(row["data_ask_at"]).astimezone()
+    asked = storage.here(datetime.fromisoformat(row["data_ask_at"]))
     return {"kind": row["data_ask"], "words": ASKS[row["data_ask"]], "asked": asked, "told": bool(row["data_told_at"]),
             "reply_by": f"{reply_by(asked):%d/%m/%Y}", "finish_by": f"{asked + timedelta(days=FINISH_DAYS[row['data_ask']]):%d/%m/%Y}"}
 

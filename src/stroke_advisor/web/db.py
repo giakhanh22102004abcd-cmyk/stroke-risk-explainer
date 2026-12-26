@@ -122,6 +122,17 @@ CREATE TABLE IF NOT EXISTS patient_links (
     opens INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS patient_links_by_person ON patient_links(person_id);
+CREATE TABLE IF NOT EXISTS readings (
+    id INTEGER PRIMARY KEY,
+    person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    since TEXT NOT NULL,
+    day TEXT NOT NULL,
+    evening INTEGER NOT NULL,
+    sbp INTEGER NOT NULL,
+    dbp INTEGER NOT NULL,
+    at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS readings_by_person ON readings(person_id, since);
 CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY,
     at TEXT NOT NULL,
@@ -135,8 +146,16 @@ CREATE INDEX IF NOT EXISTS audit_by_time ON audit(at DESC);
 """
 
 
+# Giờ hiện cho người dùng luôn là giờ Việt Nam (không có giờ mùa hè), dù máy chủ hay Docker đặt giờ khác.
+VIETNAM = timezone(timedelta(hours=7))
+
+
 def now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def here(moment: datetime | None = None) -> datetime:
+    return (moment or now()).astimezone(VIETNAM)
 
 
 def stamp(moment: datetime | None = None) -> str:
@@ -144,7 +163,7 @@ def stamp(moment: datetime | None = None) -> str:
 
 
 def local_text(value: str | None, with_time: bool = True) -> str:
-    """'2026-12-07T08:05:00+00:00' -> '07/12/2026 15:05' theo giờ của máy chủ."""
+    """'2026-12-07T08:05:00+00:00' -> '07/12/2026 15:05', giờ Việt Nam."""
     if not value:
         return ""
     try:
@@ -152,7 +171,7 @@ def local_text(value: str | None, with_time: bool = True) -> str:
     except ValueError:
         return value
     if moment.tzinfo is not None:
-        moment = moment.astimezone()
+        moment = here(moment)
     return moment.strftime("%d/%m/%Y %H:%M" if with_time else "%d/%m/%Y")
 
 
@@ -267,7 +286,7 @@ class Database:
 
     def daily_backup(self, folder: str | Path, keep: int = KEEP_BACKUPS) -> Path | None:
         """Mỗi ngày một bản, giữ ``keep`` bản mới nhất. Hôm nay có rồi thì thôi."""
-        target = Path(folder) / f"{self.path.stem}-{datetime.now():%Y%m%d}.db"
+        target = Path(folder) / f"{self.path.stem}-{here():%Y%m%d}.db"
         made = None if target.exists() else self.backup(target)
         for old in self.backups(folder)[keep:]:
             old.unlink()
@@ -281,7 +300,7 @@ class Database:
             raise ValueError(f"Không thấy bản sao lưu {source}.")
         with closing(sqlite3.connect(f"{source.as_uri()}?mode=ro", uri=True)) as saved:
             check_copy(saved)
-            before = self.backup(self.path.with_name(f"{self.path.stem}-truoc-phuc-hoi-{datetime.now():%Y%m%d-%H%M%S}.db"))
+            before = self.backup(self.path.with_name(f"{self.path.stem}-truoc-phuc-hoi-{here():%Y%m%d-%H%M%S}.db"))
             with self.connect() as conn:
                 saved.backup(conn)
         self._prepare()

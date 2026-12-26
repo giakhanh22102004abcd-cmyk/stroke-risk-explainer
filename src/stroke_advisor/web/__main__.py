@@ -19,7 +19,6 @@ import sys
 import threading
 import time
 from dataclasses import replace
-from datetime import datetime
 from pathlib import Path
 
 from .. import config
@@ -103,7 +102,7 @@ def _demo(args: argparse.Namespace) -> int:
 def _backup(args: argparse.Namespace) -> int:
     database = storage.Database(_settings(args.db).database)
     folder = Path(args.to) if args.to else backup_folder(database)
-    target = database.backup(folder / f"{database.path.stem}-{datetime.now():%Y%m%d-%H%M%S}.db")
+    target = database.backup(folder / f"{database.path.stem}-{storage.here():%Y%m%d-%H%M%S}.db")
     print(f"Đã sao lưu vào {target}. Tệp này chứa hồ sơ sức khỏe: hãy cất ở nơi khoá được.")
     return 0
 

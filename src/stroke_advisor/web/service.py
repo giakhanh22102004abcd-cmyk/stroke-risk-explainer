@@ -341,7 +341,8 @@ def replace_blocked_reason(conn: sqlite3.Connection, campaign_id: int) -> str:
     row = campaign(conn, campaign_id)
     if row is not None and is_single(row):
         return "Danh sách này gồm bệnh nhân nhập từng người, không có tệp để thay. Muốn sửa ai thì mở trang của người đó."
-    followed = conn.execute("SELECT COUNT(*) FROM people WHERE campaign_id = ? AND (status != ? OR follow_note != '' OR first_step != '' OR done_steps != '{}')",
+    followed = conn.execute("SELECT COUNT(*) FROM people WHERE campaign_id = ? AND (status != ? OR follow_note != '' OR first_step != '' OR done_steps != '{}' "
+                            "OR EXISTS (SELECT 1 FROM readings WHERE person_id = people.id))",
                             (campaign_id, STATUS_NEW)).fetchone()[0]
     if not followed:
         return ""
@@ -1147,7 +1148,9 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_plan: bool = F
     ``plain_numbers`` (tệp CSV cho phần mềm khác): tuổi, BMI, số đo môi trường là số thuần, đơn vị ghi ở tiêu đề cột.
     """
     query = "SELECT * FROM people WHERE campaign_id = ?" + (" AND in_plan = 1" if only_plan else "")
-    rows = conn.execute(query + f" ORDER BY ok DESC, {_PRIORITY}", (campaign_id,)).fetchall()
+    from . import pressure                           # nhập ở đây vì pressure cần mô-đun này
+
+    rows, home = conn.execute(query + f" ORDER BY ok DESC, {_PRIORITY}", (campaign_id,)).fetchall(), pressure.told(conn, campaign_id)
     records = []
     for rank, row in enumerate(rows, start=1):
         profile, extra = json.loads(row["profile"]), json.loads(row["extra"])
@@ -1173,6 +1176,7 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_plan: bool = F
             "Nên xử lý theo khuyến cáo": actions_text(known) if row["ok"] else "",
             "Bệnh nhân chọn làm trước": (chosen_step(known, row["first_step"]) or ("",))[0] if row["ok"] else "",
             "Việc bệnh nhân đã làm": "; ".join(step_name(name) for name in json.loads(row["done_steps"])),
+            "Huyết áp đo ở nhà": home.get(row["id"], ""),
             "Trạng thái theo dõi": STATUS_LABELS.get(row["status"], row["status"]) if row["ok"] else "",
             "Kết quả khám chuyên sâu": OUTCOME_LABELS.get(row["outcome"], ""),
             "Ghi chú theo dõi": row["follow_note"],

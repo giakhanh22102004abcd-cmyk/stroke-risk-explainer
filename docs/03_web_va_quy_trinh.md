@@ -250,6 +250,10 @@ Vài quyết định có chủ ý:
   "Đo huyết áp 7 ngày liền", chứ không chung chung kiểu "theo dõi huyết áp định kỳ". Không việc nào nêu liều thuốc hay bảo đổi thuốc. Bệnh
   nhân bấm chọn một việc thì việc đó lên đầu trang của họ, và nhân viên hỏi lại đúng việc đó sau bảy ngày ([mục 6](#6-theo-dõi)). Họ
   cũng tự bấm được "Tôi làm xong rồi" hoặc "Tôi cần giúp". Việc đã làm xuống cuối trang, và trang mời chọn việc tiếp theo. Lời khuyên đầy đủ theo khuyến cáo (`guidelines.action_items`) vẫn nằm ở trang của nhân viên.
+- **Lưu huyết áp ngay trên trang.** Ai chọn "Đo huyết áp 7 ngày liền" thì có chỗ lưu số ngay dưới việc đó: số trên, số dưới, buổi đo (lưu bù
+  được 14 buổi gần nhất). Mỗi lần đo là một vạch trên bảng bảy ngày. Đủ 3 ngày và 12 lần thì trang nói trung bình, không tính ngày đầu: từ
+  135/85 thì đưa bác sĩ xem, dưới 90/60 thì hỏi bác sĩ. Một lần từ 180/120 thì trang nhắc nghỉ một phút rồi đo lại, hai lần liền thì gặp bác
+  sĩ ngay hôm đó, có dấu hiệu nguy hiểm thì gọi 115 ([các mốc và nguồn](04_tai_lieu_tham_khao.md#sổ-huyết-áp)). Trang không bảo ai đổi thuốc.
 - **Nói rõ khi chưa có bác sĩ duyệt.** Lúc lấy đường dẫn để gửi, trang nhắc nhân viên rằng chữ và hình chưa có bác sĩ duyệt. Có người
   duyệt thì ghi tên họ vào `mechanism.REVIEWS`: lời nhắc tự mất, và trang của bệnh nhân hiện tên người đó (mục 12).
 - **Không nêu con số.** Con số chỉ để xếp thứ tự; bệnh nhân rất dễ đọc nó thành xác suất bị đột quỵ.
@@ -274,6 +278,11 @@ xuất được ra Excel.
 gọi. Nhân viên ghi một trong ba câu: Đã làm, Chưa làm, Cần giúp. Chưa làm thì bảy ngày nữa hỏi lại; ai cần giúp đứng đầu danh sách, kể cả
 khi họ tự bấm trên trang của mình và chưa đủ bảy ngày. Con số cạnh chữ "Hỏi thăm" trên thanh của mọi trang là số người đang chờ, nên không ai
 bị quên (`web/follow.py`). Số điện thoại lấy từ ô Điện thoại khi nhập tay, hoặc từ cột Số điện thoại, SĐT, Di động của tệp.
+
+**Huyết áp đo ở nhà.** Số bệnh nhân lưu trên trang của họ hiện ở trang của từng người, ở phiếu khám và trong tệp xuất ra: một câu ("Tự đo ở nhà 7
+ngày, 28 lần: trung bình 141/87, cao"), hình bảy ngày và bảng từng số. Ai lưu số từ 180/120 thì đứng đầu danh sách Hỏi thăm ngay lúc đó, kèm số
+đo ấy; họ bỏ số gõ nhầm thì lời báo tự rút lại. Họ đọc số qua điện thoại thì nhân viên lưu hộ ở "Đưa bệnh nhân xem" (`web/pressure.py`). Không ai
+trực trang này cả ngày đêm, nên lời nhắc trên trang của bệnh nhân luôn bảo họ tự đi khám hoặc gọi 115, không bảo họ đợi.
 
 Vì sao phải hỏi: gộp dữ liệu 25 thử nghiệm tự đo huyết áp, tự đo một mình thì sau 12 tháng huyết áp tâm thu coi như không đổi (−1,0 mmHg,
 khoảng tin cậy 95% từ −3,3 đến 1,2), có người theo sát suốt thì −6,1 mmHg (−9,0 đến −3,2), một phần nhờ bác sĩ chỉnh thuốc theo số đo
@@ -433,14 +442,15 @@ Năm điểm cuối, xác thực bằng tiêu đề `Authorization: Bearer <kho�
 
 ## 10. Dữ liệu và bảo mật
 
-- **Lưu trữ:** một tệp SQLite với các bảng tài khoản, phiên, khoá API, đợt khám, người, đường dẫn của bệnh nhân và nhật ký. Mỗi
-  đợt khám ghi lại tên mô hình, ngày huấn luyện, bộ ngưỡng và hai ngưỡng tại thời điểm chấm, nên kết quả cũ vẫn đọc đúng
+- **Lưu trữ:** một tệp SQLite với các bảng tài khoản, phiên, khoá API, đợt khám, người, huyết áp họ tự đo, đường dẫn của bệnh nhân và
+  nhật ký. Mỗi đợt khám ghi lại tên mô hình, ngày huấn luyện, bộ ngưỡng và hai ngưỡng tại thời điểm chấm, nên kết quả cũ vẫn đọc đúng
   khi mô hình được thay.
 - **Sao lưu:** máy chủ tự chép mỗi ngày một bản vào thư mục `sao-luu` cạnh cơ sở dữ liệu và giữ 14 bản (`--backup-dir` đổi nơi để, nên là
   một ổ khác; `--backup-dir khong` để tắt). Lấy ngay một bản: trang Quản trị, Sao lưu, hoặc `python -m stroke_advisor.web backup`. Phục hồi:
   `python -m stroke_advisor.web restore <tệp>`; dữ liệu đang có được sao lưu trước, bản của phiên bản cũ vẫn dùng được, và mọi người phải đăng
   nhập lại. Đừng chép thẳng tệp `.db` khi máy chủ đang chạy: phần vừa ghi còn nằm trong tệp `-wal` bên cạnh, bản chép sẽ thiếu
   (`tests/test_privacy.py` dựng lại đúng lỗi này). Bản sao có hồ sơ sức khỏe của mọi người, nên cất như hồ sơ bệnh án.
+- **Giờ Việt Nam:** mọi ngày giờ hiện trên trang là giờ Việt Nam, kể cả khi máy chủ hay Docker chạy giờ khác.
 - **Định danh là tuỳ chọn:** cột mã nhân viên và họ tên có thể bỏ trống; phần mềm chấm theo số thứ tự dòng.
 - **Mật khẩu:** băm bằng scrypt với muối riêng; tối thiểu 10 ký tự, có cả chữ và số. Tài khoản mới nhận mật khẩu
   tạm và phải đổi ở lần đăng nhập đầu.
@@ -536,10 +546,10 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 91 câu, 57 hình, chia
-18 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 99 câu, 57 hình, chia
+19 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
-vào Zalo hay email, hoặc "In phiếu" ra 11 trang A4 ngang rồi đánh dấu bằng bút.
+vào Zalo hay email, hoặc "In phiếu" ra 12 trang A4 ngang rồi đánh dấu bằng bút.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.

@@ -173,6 +173,29 @@
   // Mỗi điều có một việc cụ thể cho tuần này. Bệnh nhân chọn một việc, bảy ngày sau có người hỏi lại; họ cũng tự báo được đã xong
   // hay cần giúp (trong ứng dụng: web/follow.py). state.done: việc đã làm, state.help: đang cần giúp việc đã chọn.
   const day = (ahead = 0) => new Date(Date.now() + ahead * 864e5).toLocaleDateString('vi-VN', {day: '2-digit', month: '2-digit', year: 'numeric'});
+  // Sổ huyết áp (trong ứng dụng: web/pressure.py): lưu số ngay trên trang, đủ ngày thì có trung bình. state.log: các lần đã lưu.
+  const BP = window.StrokePressure, iso = ago => new Date(Date.now() - ago * 864e5).toLocaleDateString('sv');
+  const SAMPLE = [152, 94, 149, 92, 146, 90, 144, 88, 150, 93, 147, 90, 139, 86, 136, 84, 146, 91, 143, 89, 138, 85, 133, 82, 149, 92, 145, 90, 141, 87, 137, 84, 144, 90, 142, 88, 134, 83, 131, 80, 147, 91, 143, 89, 139, 86, 135, 84, 145, 90, 141, 88, 136, 84, 132, 81];
+  function logBook() {
+    const {words, sources} = data.pressure, found = BP.summary(state.log), alarm = BP.alarm(found, words), skip = new Date().getHours() < 12 ? 1 : 0;
+    const slots = Array.from({length: 14}, (_, k) => { const ago = k + skip >> 1, evening = 1 - (k + skip) % 2; return `<option value="${iso(ago)}.${evening}">${evening ? 'Chiều tối' : 'Sáng'} ${['nay', 'qua'][ago] || day(-ago).slice(0, 5)}</option>`; }).join('');
+    const box = (name, label) => `<label>${label}<input name="${name}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" required></label>`;
+    return `<div class="bp" id="so"><div>${alarm ? `<p class="bp__alarm" role="alert">${alarm}</p>` : ''}<p>${words.how}</p>
+      <form class="bp__form">${box('tren', 'Số trên (SYS)')}${box('duoi', 'Số dưới (DIA)')}<label>Đo lúc<select name="luc">${slots}</select></label><button class="pick">Lưu số đo</button></form>
+      ${state.wrong ? `<p class="bp__wrong" role="alert">${words.wrong}</p>` : ''}${found.count ? `<p class="bp__say">${BP.say(found, words)}</p><p><button type="button" class="link" data-log="undo">Bỏ số vừa lưu (${found.last.join('/')})</button></p>` : '<p><button type="button" class="link" data-log="fill">Điền thử 7 ngày</button></p>'}</div>
+      ${found.count ? `<div data-bp>${BP.show(state.log, words.chart)}</div>` : ''}<p class="bp__from">Theo ${sources.map(([name, url]) => `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${safe(name)}</a>`).join(', ')}</p></div>`;
+  }
+  function keepLog(log, wrong = false) {                              // số rất cao thì báo nhân viên ngay; bỏ số đó đi thì rút lại lời báo
+    const {severe, top} = BP.summary(log);
+    Object.assign(state, {log, wrong, help: severe ? 'log' : state.help === 'log' && !top.length ? false : state.help});
+    showTasks(); showResult();
+    $('mine-tasks').querySelector('[name="tren"]').focus();
+  }
+  $('mine-tasks').addEventListener('submit', event => {
+    event.preventDefault();
+    const {tren, duoi, luc} = event.target.elements, pair = BP.read(tren.value, duoi.value), [on, evening] = luc.value.split('.');
+    keepLog(pair ? [...state.log, [on, +evening, ...pair]] : state.log, !pair);
+  });
   function showTasks() {
     const place = ([name]) => name === state.first ? 0 : state.done[name] ? 2 : 1;                    // việc đang chọn lên đầu, việc đã làm xuống cuối
     const todo = actions(data.actions, state.profile).sort((a, b) => place(a) - place(b)), finished = todo.filter(([name]) => state.done[name]).length;
@@ -182,15 +205,16 @@
       const {do: first, careful, source, url} = data.steps[name], mine = state.first === name, done = state.done[name];
       return `<li${mine ? ' class="is-mine"' : done ? ' class="is-done"' : ''}><b>${safe(what)}</b><span>${safe(first)}</span>${careful ? `<em>${safe(careful)}</em>` : ''}
         <p>${done ? `<strong class="tasks__done">Đã làm, ${done}</strong><button type="button" class="link" data-pick="${name}">Làm lại</button>` : `<button type="button" class="pick" data-pick="${name}" aria-pressed="${mine}">${mine ? 'Bạn chọn việc này' : 'Chọn việc này'}</button>`}<a href="${safe(url)}" target="_blank" rel="noopener noreferrer" title="${safe(source)}">Nguồn</a></p>${mine ? `<p class="tasks__told" role="status">${state.help ? 'Đã báo nhân viên y tế: bạn cần giúp việc này.' : `Nhân viên y tế sẽ hỏi thăm bạn về việc này, khoảng ${day(7)}.`}</p>
-        <p><button type="button" class="pick" data-say="xong">Tôi làm xong rồi</button>${state.help ? '' : '<button type="button" class="pick" data-say="can-giup">Tôi cần giúp</button>'}</p>` : ''}</li>`;
+        ${name === 'hypertension' ? logBook() : ''}<p><button type="button" class="pick" data-say="xong">Tôi làm xong rồi</button>${state.help ? '' : '<button type="button" class="pick" data-say="can-giup">Tôi cần giúp</button>'}</p>` : ''}</li>`;
     }).join('');
     $('viec').hidden = !todo.length;
   }
   $('mine-tasks').addEventListener('click', event => {
-    const pick = event.target.closest('[data-pick]'), say = event.target.closest('[data-say]');
+    const pick = event.target.closest('[data-pick]'), say = event.target.closest('[data-say]'), log = event.target.closest('[data-log]');
+    if (log) keepLog(log.dataset.log === 'undo' ? state.log.slice(0, -1) : Array.from({length: 28}, (_, k) => [iso(6 - (k >> 2)), k >> 1 & 1, SAMPLE[2 * k], SAMPLE[2 * k + 1]]));
     if (!pick && !say) return;
     const name = pick ? pick.dataset.pick : state.first;
-    if (pick) { state.first = state.first === name ? '' : name; delete state.done[name]; }
+    if (pick) { state.first = state.first === name ? '' : name; delete state.done[name]; state.log = []; state.wrong = false; }
     else if (say.dataset.say === 'xong') { state.done[name] = day(); state.first = ''; }
     state.help = !!say && say.dataset.say !== 'xong';
     showTasks(); showResult();
@@ -202,7 +226,7 @@
   function openSheet() {
     document.title = 'Phiếu duyệt nội dung y khoa';                      // cũng là tên tệp khi in ra PDF
     window.scrollTo({top: left, behavior: 'instant'});
-    if (!sheet) sheet = mechanism.review($('duyet'), data.steps).then(() => $('duyet').querySelector('h1').focus({preventScroll: true}));
+    if (!sheet) sheet = mechanism.review($('duyet'), data.steps, [BP.sheet(data.pressure)]).then(() => $('duyet').querySelector('h1').focus({preventScroll: true}));
   }
   // Trang của bệnh nhân và phiếu duyệt mở ra thì che cả trang này. to: chỗ cần mở, để trống là trở về.
   const PAGES = {[OWN]: ['mine', openOwn], '#duyet': ['duyet', openSheet]}, title = document.title;
@@ -237,7 +261,7 @@
     ['Nam 58, hút thuốc', {age: 58, gender: 'Male', hypertension: 1, diabetes: 'yes', high_cholesterol: 'yes', smoking_status: 'smokes'}, {height: 168, weight: 82}],
   ];
   const bmi = ({height, weight}) => Math.round(weight / (height / 100) ** 2 * 10) / 10;
-  const preset = i => ({preset: i, name: '', first: '', done: {}, help: false, body: {...PRESETS[i][2]}, profile: {...PLAIN, ...PRESETS[i][1], bmi: bmi(PRESETS[i][2])}});
+  const preset = i => ({preset: i, name: '', first: '', done: {}, help: false, log: [], body: {...PRESETS[i][2]}, profile: {...PLAIN, ...PRESETS[i][1], bmi: bmi(PRESETS[i][2])}});
 
   $('presets').innerHTML = PRESETS.map(([label], i) => `<button type="button" data-preset="${i}">${label}</button>`).join('');
 
