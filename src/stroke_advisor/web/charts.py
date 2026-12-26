@@ -11,6 +11,9 @@ Bốn hình trả lời bốn câu hỏi của người khám:
 * ``scenarios``   nếu hồ sơ khác đi ở một yếu tố lối sống thì con số đổi thế nào
 
 Thêm một bảng không phải hình vẽ: ``gaps`` trả lời "hồ sơ còn thiếu gì, và thiếu như vậy có đổi được kết luận không".
+
+Hình thứ năm, ``capacity``, không nói về một người mà về mục tiêu của phần mềm: cùng số suất khám, mỗi cách xếp hạng gặp
+bao nhiêu phần số người từng đột quỵ. Trang giới thiệu và trang Tiêu chí dùng chung hình này.
 """
 
 from __future__ import annotations
@@ -21,7 +24,7 @@ from typing import Any
 
 import numpy as np
 
-from .. import guidelines
+from .. import goal, guidelines
 from ..formatting import pct, signed_pp, vi_number
 from ..prediction_engine import (
     BAND_LABELS,
@@ -364,4 +367,43 @@ def profile_charts(engine: PredictionEngine, profile: Mapping[str, Any], explana
         "waterfall": waterfall(engine, explanation), "domains": domains(explanation),
         "peers": peers(engine, profile, float(explanation.probability)),
         "age_curve": age_curve(engine, profile), "scenarios": scenarios(engine, profile),
+    }
+
+
+# --- Đường sức khám: bằng chứng của mục tiêu ---------------------------------------------------
+CAPACITY_LIMIT = 40        # vẽ tới 40% danh sách: vùng mà số suất còn là chuyện phải chọn
+
+
+def capacity(evidence: Mapping[str, Any], population: str = goal.EMPLOYED, limit: int = CAPACITY_LIMIT) -> dict[str, Any]:
+    """Ba cách xếp hạng ở cùng số suất: đường cong, dải tin cậy của mô hình và bảng số tại vài mức mời."""
+    block, third = evidence["populations"][population], evidence["at_screening"][population]
+    top = _ceiling(max(block["curve"][goal.MODEL][limit - 1] / block["strokes"], 0.05) * 1.02)
+
+    def spot(share: float, reached: float) -> str:
+        return f"{round(share * 10000 / limit, 2)},{round(100 - reached / top * 100, 2)}"
+
+    band = [item for item in block["points"] if item["share"] * 100 <= limit]
+    upper = [spot(item["share"], min(item[goal.MODEL]["ci"][1], top)) for item in band]
+    lower = [spot(item["share"], item[goal.MODEL]["ci"][0]) for item in band]
+    shown = [goal.point(evidence, share, population) for share in (0.05, 0.10, 0.20)] + [third]
+    return {
+        "band": " ".join(["0,100", *upper, *reversed(lower)]),
+        "lines": [{"key": key, "label": label,
+                   "points": " ".join(["0,100", *(spot((step + 1) / 100, found / block["strokes"])
+                                                  for step, found in enumerate(block["curve"][key][:limit]))])}
+                  for key, label in goal.RANKING_LABELS.items()],
+        "guides": [{"at": round(item["share"] * 10000 / limit, 2), "text": pct(item["share"], 0)}
+                   for item in (shown[0], third) if item["share"] * 100 <= limit],
+        "x_ticks": [{"at": round(step / limit * 100, 2), "text": f"{step}%"} for step in range(0, limit + 1, 10)],
+        "y_ticks": [{"at": round(100 - value / top * 100, 2), "text": pct(value, 0)} for value in (0.0, top / 2, top)],
+        "heads": [{"text": pct(item["share"], 0), "is_threshold": item is third} for item in shown],
+        "rows": [{"key": key, "label": label, "cells": [pct(item[key]["recall"]) for item in shown]}
+                 for key, label in goal.RANKING_LABELS.items()],
+        "n_text": vi_number(block["n"], 0), "strokes_text": vi_number(block["strokes"], 0), "year": evidence["test_year"],
+        "people": "người đang đi làm" if population == goal.EMPLOYED else "người trưởng thành",
+        "summary": (f"Mời {pct(shown[0]['share'], 0)} danh sách: "
+                    + ", ".join(f"{label.lower()} gặp {pct(shown[0][key]['recall'])}"
+                                for key, label in goal.RANKING_LABELS.items())
+                    + f" số người từng đột quỵ. Mời {pct(third['share'], 0)}: "
+                    + ", ".join(pct(third[key]["recall"]) for key in goal.RANKING_LABELS) + "."),
     }

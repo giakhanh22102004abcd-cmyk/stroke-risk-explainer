@@ -44,9 +44,9 @@ def _thinking(signature: str = "chu-ky-gia") -> dict:
     return {"type": "thinking", "signature": signature}
 
 
-def _fallback(to_model: str = "claude-sonnet-5-5") -> dict:
+def _fallback(to_model: str = "claude-opus-5-5") -> dict:
     """Mốc chuyển giao khi mô hình chính từ chối giữa chừng và mô hình dự phòng viết tiếp."""
-    return {"type": "fallback", "from": {"model": "claude-opus-5-5"}, "to": {"model": to_model},
+    return {"type": "fallback", "from": {"model": "claude-opus-5-6"}, "to": {"model": to_model},
             "trigger": {"type": "refusal", "category": None}}
 
 
@@ -54,7 +54,7 @@ def _halves(text: str) -> tuple[str, str]:
     return text[: len(text) // 2], text[len(text) // 2:]
 
 
-def _events(*blocks: dict, stop_reason: str = "end_turn", model: str = "claude-opus-5-5") -> list[dict]:
+def _events(*blocks: dict, stop_reason: str = "end_turn", model: str = "claude-opus-5-6") -> list[dict]:
     """Chuỗi sự kiện mà Messages API phát ra cho một phản hồi dạng luồng."""
     events = [{"type": "message_start", "message": {
         "id": "msg_test", "type": "message", "role": "assistant", "model": model, "content": [],
@@ -182,12 +182,12 @@ def test_real_sdk_builds_the_request_and_completes_a_tool_round_trip(server, eng
 
 def test_usage_and_model_are_recorded_for_every_api_call(server, engine, profile):
     server.queue(_events(_text("Mô phỏng."), _tool_use({"bmi": 24}), stop_reason="tool_use"),
-                 _events(_text("Xong."), model="claude-sonnet-5-5"))
+                 _events(_text("Xong."), model="claude-opus-5-5"))
     advisor = StrokeAdvisor(engine, profile, client=server.client())
     list(advisor.ask("Giảm BMI thì sao?"))
     assert advisor.usage == {"requests": 2, "input_tokens": 200, "output_tokens": 100,
                              "cache_read_input_tokens": 80, "cache_creation_input_tokens": 0}
-    assert advisor.models_used == ["claude-opus-5-5", "claude-sonnet-5-5"]
+    assert advisor.models_used == ["claude-opus-5-6", "claude-opus-5-5"]
 
 
 def test_second_question_does_not_repeat_the_profile_context(server, engine, profile):
@@ -386,8 +386,8 @@ def test_blocks_from_before_a_fallback_are_neither_run_nor_echoed(server, engine
     server.queue(
         _events(_thinking("chu-ky-mo-hinh-chinh"), _text("Trước khi chuyển."), _tool_use({"bmi": 20}, "toolu_truoc"),
                 _fallback(), _text("Sau khi chuyển."), _tool_use({"bmi": 24}, "toolu_sau"),
-                stop_reason="tool_use", model="claude-sonnet-5-5"),
-        _events(_text("Kết luận."), model="claude-sonnet-5-5"))
+                stop_reason="tool_use", model="claude-opus-5-5"),
+        _events(_text("Kết luận."), model="claude-opus-5-5"))
     advisor = StrokeAdvisor(engine, profile, client=server.client())
 
     events = _tool_events(advisor.ask("Giảm BMI thì sao?"))
@@ -397,9 +397,9 @@ def test_blocks_from_before_a_fallback_are_neither_run_nor_echoed(server, engine
     _assert_valid_history(messages)
     echoed = messages[1]["content"]
     assert [block["type"] for block in echoed] == ["text", "fallback", "text", "tool_use"]
-    assert echoed[1]["from"] == {"model": "claude-opus-5-5"} and echoed[1]["to"] == {"model": "claude-sonnet-5-5"}
+    assert echoed[1]["from"] == {"model": "claude-opus-5-6"} and echoed[1]["to"] == {"model": "claude-opus-5-5"}
     assert [block["tool_use_id"] for block in messages[2]["content"]] == ["toolu_sau"]
-    assert advisor.models_used == ["claude-sonnet-5-5"]
+    assert advisor.models_used == ["claude-opus-5-5"]
 
 
 # --- Đầu vào công cụ do mô hình sinh ra ----------------------------------------
@@ -428,7 +428,7 @@ def test_binary_values_sent_as_whole_floats_are_accepted(server, engine, profile
 
 # --- Thông báo lỗi --------------------------------------------------------------
 def test_error_messages_name_the_likely_cause(server, engine, profile):
-    server.queue((404, "model: claude-opus-5-5"), (400, "Your credit balance is too low to access the Anthropic API."),
+    server.queue((404, "model: claude-opus-5-6"), (400, "Your credit balance is too low to access the Anthropic API."),
                  (400, "Your credit balance is too low to access the Anthropic API."))
     advisor = StrokeAdvisor(engine, profile, client=server.client())
     with pytest.raises(anthropic.NotFoundError) as missing:

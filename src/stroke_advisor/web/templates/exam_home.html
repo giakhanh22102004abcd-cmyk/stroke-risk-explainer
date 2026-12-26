@@ -4,7 +4,7 @@
 <div class="page-head">
   <div class="page-head__text">
     <h1>Phòng khám</h1>
-    <p class="muted">Chỗ làm việc của bác sĩ: mở danh sách khám của một đợt, xem vì sao từng người được mời, ghi kết quả rồi sang người kế tiếp.</p>
+    <p class="lead-line">Mở một đợt, khám lần lượt từng người, ghi kết quả.</p>
   </div>
 </div>
 
@@ -20,7 +20,7 @@
       <thead><tr><th>Đợt khám</th><th>Ngày khám</th><th class="col-num">Còn chờ khám</th><th>Tiến độ</th><th><span class="sr-only">Mở</span></th></tr></thead>
       <tbody>
         {% for item in campaigns %}
-        {% set done = item['examined'] + item['declined'] %}
+        {% set done = item['total'] - item['waiting'] %}
         <tr>
           <td><a class="rowlink" href="/dot-kham/{{ item['id'] }}/kham">{{ item['name'] }}</a></td>
           <td class="nowrap">{{ item['exam_date'] or '—' }}</td>
@@ -36,6 +36,6 @@
     </table>
   </div>
 </section>
-<p class="small muted">Người cần xem không có trong danh sách nào? Dùng <a href="/cham-nhanh">Phân tích hồ sơ</a>: nhập thông tin trong bệnh án, phần mềm chấm và vẽ kết quả thành biểu đồ; kết quả không được lưu.</p>
+<p class="small muted">Người cần khám không có trong danh sách nào? <a href="/cham-nhanh">Nhập một bệnh nhân</a>.</p>
 {% endif %}
 {% endblock %}

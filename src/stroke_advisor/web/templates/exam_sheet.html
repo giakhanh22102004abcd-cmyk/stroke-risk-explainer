@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import threshold_ruler %}
+{% from "_ui.html" import fold, threshold_ruler %}
 {% from "_charts.html" import waterfall, domain_chips, peer_strip, age_curve, scenario_table %}
 {% block title %}Phiếu khám: {{ person['label'] }}{% endblock %}
 {% block content %}
@@ -18,7 +18,7 @@
   </div>
   <nav class="queue" aria-label="Hàng chờ khám">
     {% if position['index'] %}<span>Người {{ position['index'] }} / {{ position['total'] }} cần khám · còn {{ position['waiting'] }} người khác chờ</span>
-    {% else %}<span>Dưới ngưỡng sàng lọc: không nằm trong danh sách cần khám · còn {{ position['waiting'] }} người chờ</span>{% endif %}
+    {% else %}<span>Không nằm trong diện mời của đợt · còn {{ position['waiting'] }} người chờ</span>{% endif %}
     {% if position['prev_id'] %}<a class="btn btn--secondary btn--sm" href="/kham/{{ position['prev_id'] }}">Người trước</a>{% endif %}
     {% if position['next_id'] %}<a class="btn btn--secondary btn--sm" href="/kham/{{ position['next_id'] }}">Người sau</a>{% endif %}
     <a class="btn btn--quiet btn--sm" href="/dot-kham/{{ cid }}/kham">Danh sách khám</a>
@@ -28,35 +28,16 @@
 <div class="cols cols--aside cols--exam">
   <div class="stack">
     <section class="box" aria-labelledby="vi-sao">
-      <div class="box__head"><h2 id="vi-sao">{% if person['flagged'] %}Vì sao người này được mời{% else %}Kết quả sàng lọc{% endif %}</h2><span class="chip chip--{{ person['band'] }}">Nhóm {{ person['band_label'] }}</span></div>
-      <div class="result">
-        <span class="result-number">{{ person['risk_text'] }}</span>
-        <p class="muted">{% if person['flagged'] %}<strong>Vượt ngưỡng sàng lọc</strong> ({{ pct(t_screen) }}).{% else %}Dưới ngưỡng sàng lọc ({{ pct(t_screen) }}).{% endif %} Cao hơn {{ person['percentile']|int }}% hồ sơ mẫu.</p>
-      </div>
-      {{ threshold_ruler(t_screen, t_high, risk=person['risk_share'], band=person['band'], label='Con số ' ~ person['risk_text'] ~ ', nhóm ' ~ person['band_label'] ~ '; ngưỡng sàng lọc ' ~ pct(t_screen) ~ ', ngưỡng nhóm Cao ' ~ pct(t_high)) }}
-      {% if charts and charts['peers'] %}{{ peer_strip(charts['peers']) }}{% endif %}
-      {% if explained and (reasons_up or reasons_down) %}
-      <div class="cols cols--even">
-        <div class="stack-sm">
-          <h3>Đẩy con số lên</h3>
-          {% if reasons_up %}<ul class="factors factors--up">{% for item in reasons_up %}<li><span>{{ item['label'] }} ({{ item['value_text'] }})</span></li>{% endfor %}</ul>
-          {% else %}<p class="small muted">Không có yếu tố nổi bật.</p>{% endif %}
-        </div>
-        <div class="stack-sm">
-          <h3>Kéo con số xuống</h3>
-          {% if reasons_down %}<ul class="factors factors--down">{% for item in reasons_down %}<li><span>{{ item['label'] }} ({{ item['value_text'] }})</span></li>{% endfor %}</ul>
-          {% else %}<p class="small muted">Không có yếu tố nổi bật.</p>{% endif %}
-        </div>
-      </div>
-      {% endif %}
+      <h2 id="vi-sao">{% if person['in_plan'] %}Vì sao được mời{% else %}Chưa được mời trong đợt này{% endif %}</h2>
+      {% if person['prior_stroke'] %}<p class="answer__lead">Đã từng đột quỵ.</p>
+      {% elif reasons_up %}<ul class="factors factors--up">{% for item in reasons_up %}<li><span>{{ item['short'] }}</span></li>{% endfor %}</ul>
+      {% else %}<p class="muted">Không có yếu tố nổi bật.</p>{% endif %}
       {% if person['bp_unrecorded'] %}<p class="notice notice--warn">Huyết áp trong tệp {{ person['bp_text'] }} (từ 140/90) nhưng hồ sơ ghi không tăng huyết áp: nên đo lại trong buổi khám này.</p>{% endif %}
-      {% if person['row_note'] %}<p class="notice notice--warn">Khi đọc tệp: {{ person['row_note'] }}</p>{% endif %}
-      {% for note in notes %}<p class="notice notice--warn">{{ note }}</p>{% endfor %}
-      <p class="small muted">{{ score_meaning }}</p>
+      {% if not person['legacy'] %}<p class="actions"><a class="btn btn--secondary" href="/nguoi/{{ person['id'] }}/trang-benh-nhan">Cho bệnh nhân xem trên cơ thể 3D</a></p>{% endif %}
     </section>
 
     <section class="box" aria-labelledby="xu-ly">
-      <div class="box__head"><h2 id="xu-ly">Nên xử lý theo khuyến cáo</h2></div>
+      <h2 id="xu-ly">Nên xử lý theo khuyến cáo</h2>
       {% if actions %}
       <ul class="todo">{% for _, state, advice in actions %}<li><strong>{{ state }}:</strong> {{ advice }}</li>{% endfor %}</ul>
       {% else %}
@@ -64,25 +45,27 @@
       {% endif %}
     </section>
 
-    {% if charts %}
-    <section class="box" aria-labelledby="tu-dau">
-      <div class="box__head"><h2 id="tu-dau">Con số này từ đâu ra</h2></div>
+    {% call fold('con-so', 'Con số ' ~ person['risk_text'] ~ ', nhóm ' ~ person['band_label'], 'Từ đâu ra, so với người cùng tuổi, và nếu khác đi') %}
+      <p><strong>{{ invite_note(person, campaign) }}</strong> Cao hơn {{ person['percentile']|int }}% hồ sơ mẫu.</p>
+      {{ threshold_ruler(t_screen, t_high, risk=person['risk_share'], band=person['band'], label='Con số ' ~ person['risk_text'] ~ ', nhóm ' ~ person['band_label'] ~ '; ngưỡng sàng lọc ' ~ pct(t_screen) ~ ', ngưỡng nhóm Cao ' ~ pct(t_high)) }}
+      {% if charts and charts['peers'] %}{{ peer_strip(charts['peers']) }}{% endif %}
+      {% if reasons_down %}<h3>Kéo con số xuống</h3>
+      <ul class="factors factors--down">{% for item in reasons_down %}<li><span>{{ item['label'] }} ({{ item['value_text'] }})</span></li>{% endfor %}</ul>{% endif %}
+      {% if person['row_note'] %}<p class="notice notice--warn">Khi đọc hồ sơ: {{ person['row_note'] }}</p>{% endif %}
+      {% for note in notes %}<p class="notice notice--warn">{{ note }}</p>{% endfor %}
+      <p class="small muted">{{ score_meaning }}</p>
+      {% if charts %}
+      <h3>Con số này từ đâu ra</h3>
       {{ domain_chips(charts['domains']) }}
       {{ waterfall(charts['waterfall']) }}
-    </section>
-
-    <section class="box" aria-labelledby="theo-tuoi">
-      <div class="box__head"><h2 id="theo-tuoi">Cùng hồ sơ ở các tuổi khác</h2></div>
+      <h3>Cùng hồ sơ ở các tuổi khác</h3>
       {{ age_curve(charts['age_curve']) }}
-    </section>
-
-    {% if charts['scenarios'] %}
-    <section class="box" aria-labelledby="neu-khac">
-      <div class="box__head"><h2 id="neu-khac">Nếu khác đi một yếu tố lối sống</h2></div>
+      {% if charts['scenarios'] %}
+      <h3>Nếu khác đi một yếu tố lối sống</h3>
       {{ scenario_table(charts['scenarios']) }}
-    </section>
-    {% endif %}
-    {% endif %}
+      {% endif %}
+      {% endif %}
+    {% endcall %}
 
     {% if groups %}
     <details class="box box--details">
@@ -106,7 +89,7 @@
       {% endfor %}
     </details>
     {% endif %}
-    <p class="small muted"><a href="/nguoi/{{ person['id'] }}">Hồ sơ đầy đủ và mô phỏng "nếu... thì"</a>{% if not person['legacy'] %} · <a href="/nguoi/{{ person['id'] }}/bao-cao" target="_blank" rel="noopener">Phiếu in cho người được khám</a>{% endif %}</p>
+    <p class="small muted"><a href="/nguoi/{{ person['id'] }}">Hồ sơ đầy đủ</a>{% if not person['legacy'] %} · <a href="/nguoi/{{ person['id'] }}/bao-cao" target="_blank" rel="noopener">Phiếu in cho người được khám</a>{% endif %}</p>
   </div>
 
   <aside class="stack sticky">
@@ -119,15 +102,13 @@
           <legend>Kết quả khám chuyên sâu</legend>
           <div class="outcomes">
             {% for key, label in outcome_labels.items() %}
-            <label><input type="radio" name="outcome" value="{{ key }}" {% if person['outcome'] == key %}checked{% endif %}{% if loop.first and not person['outcome'] %} autofocus{% endif %}><span>{{ label }}</span><kbd aria-hidden="true">{{ loop.index }}</kbd></label>
+            <label><input type="radio" name="outcome" value="{{ key }}" {% if person['outcome'] == key %}checked{% endif %}><span>{{ label }}</span><kbd aria-hidden="true">{{ loop.index }}</kbd></label>
             {% endfor %}
           </div>
-          <span class="field__hint">Bấm phím 1, 2 hoặc 3 để chọn nhanh.</span>
         </fieldset>
         <div class="field">
           <label for="follow_note">Ghi chú</label>
           <textarea id="follow_note" name="follow_note" maxlength="1000" placeholder="Hẹn tái khám, nơi chuyển đến">{{ person['follow_note'] }}</textarea>
-          <span class="field__hint">Ghi việc cần làm tiếp; chẩn đoán chi tiết để trong bệnh án.</span>
         </div>
         <div class="stack-sm">
           {% if position['next_waiting_id'] %}<button class="btn btn--primary btn--lg" type="submit" name="viec" value="tiep">Lưu và sang người tiếp theo</button>

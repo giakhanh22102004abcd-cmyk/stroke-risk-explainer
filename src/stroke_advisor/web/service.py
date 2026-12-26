@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 import math
+import re
 import sqlite3
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -16,9 +17,17 @@ from typing import Any
 
 import pandas as pd
 
-from .. import batch, content, guidelines
+from .. import batch, content, goal, guidelines, mechanism
 from ..formatting import pct, signed_pp, vi_number
-from ..prediction_engine import BAND_HIGH, BAND_LABELS, BAND_LOW, BAND_MODERATE, PredictionEngine, RiskAssessment
+from ..prediction_engine import (
+    BAND_HIGH,
+    BAND_LABELS,
+    BAND_LOW,
+    BAND_MODERATE,
+    POPULATION_ALL,
+    PredictionEngine,
+    RiskAssessment,
+)
 from ..report import PLAIN_NOTES
 from ..schema import (
     ENVIRONMENT_FEATURES,
@@ -73,7 +82,7 @@ DATA_ORIGIN = (
 _CODE_COLUMNS = {"ma", "ma ho so", "ma nhan vien", "ma nv", "msnv", "id", "code", "employee id", "so ho so", "stt"}
 _NAME_COLUMNS = {"ho ten", "ho va ten", "ten", "name", "full name", "ten nhan vien", "nhan vien"}
 _RESULT_COLUMNS = {"row", "risk_percent", "band", "flagged", "percentile", "top_increase", "top_decrease",
-                   "status", "note", *FEATURE_NAMES}
+                   "status", "note", "prior_stroke", "in_plan", *FEATURE_NAMES}
 
 
 class ServiceError(ValueError):
@@ -207,6 +216,14 @@ def _same_file(conn: sqlite3.Connection, digest: str, other_than: int = 0) -> sq
     ).fetchone()
 
 
+class DuplicatePerson(ServiceError):
+    """Mã vừa ghi đang là của một bệnh nhân nhập tay khác; ``person_id`` là người đó."""
+
+    def __init__(self, message: str, person_id: int) -> None:
+        super().__init__(message)
+        self.person_id = person_id
+
+
 def _duplicate(row: sqlite3.Row) -> DuplicateUpload:
     return DuplicateUpload(
         f"Tệp này đã được tải lên ở đợt khám \"{row['name']}\" ({storage.local_text(row['uploaded_at'], False)}), "
@@ -217,12 +234,13 @@ def _duplicate(row: sqlite3.Row) -> DuplicateUpload:
 
 def import_campaign(database: storage.Database, engine: PredictionEngine, *, user: Any, name: str, exam_date: str,
                     note: str, filename: str, data: bytes, allow_same_file: bool = False,
-                    environment: Mapping[str, Any] | None = None) -> int:
+                    environment: Mapping[str, Any] | None = None, slots: int | None = None) -> int:
     """Đọc tệp, chấm mọi dòng (dòng lỗi được giữ kèm lý do) rồi lưu thành một đợt khám. Trả về mã đợt.
 
     ``engine`` mang bộ ngưỡng của đợt (``engine.for_population(...)``); đợt ghi lại quần thể đó để mọi trang của
     đợt, kể cả lần thay tệp, dùng cùng bộ ngưỡng.
     ``environment``: số đo môi trường khai chung cho cả đợt (xem :func:`parse_environment`), lưu cùng đợt khám.
+    ``slots``: số suất khám chuyên sâu (xem :func:`parse_slots`); ``None`` là mời mọi người vượt ngưỡng.
     Một tệp giống hệt tệp của đợt đã có bị từ chối (trừ khi ``allow_same_file``, dùng cho dữ liệu thử).
     """
     name = name.strip()
@@ -238,7 +256,7 @@ def import_campaign(database: storage.Database, engine: PredictionEngine, *, use
             raise _duplicate(existing)
     result = _score_upload(engine, filename, data, environment)
     return save_campaign(database, engine, result, user=user, name=name, exam_date=exam_date, note=note,
-                         source_name=filename, source_sha256=digest, environment=environment)
+                         source_name=filename, source_sha256=digest, environment=environment, slots=slots)
 
 
 def _people_rows(result: batch.BatchResult) -> list[tuple[Any, ...]]:
@@ -270,14 +288,15 @@ def _people_rows(result: batch.BatchResult) -> list[tuple[Any, ...]]:
             record["note"] or "",
             systolic,
             diastolic,
+            int(ok and record.get("prior_stroke") is True),
         ))
     return rows
 
 
-_INSERT_PEOPLE = (
-    "INSERT INTO people (campaign_id, row_no, code, name, extra, profile, ok, risk, band, flagged, percentile,"
-    " top_increase, top_decrease, row_note, sbp, dbp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-)
+_PERSON_COLUMNS = ("code", "name", "extra", "profile", "ok", "risk", "band", "flagged", "percentile", "top_increase", "top_decrease",
+                   "row_note", "sbp", "dbp", "prior_stroke")      # đúng thứ tự của _people_rows, sau số dòng
+_INSERT_PEOPLE = (f"INSERT INTO people (campaign_id, row_no, {', '.join(_PERSON_COLUMNS)})"
+                  f" VALUES ({', '.join('?' * (len(_PERSON_COLUMNS) + 2))})")
 
 
 def _environment_json(environment: Mapping[str, Any] | None) -> str | None:
@@ -290,34 +309,38 @@ def _notices_json(result: batch.BatchResult) -> str:
 
 def save_campaign(database: storage.Database, engine: PredictionEngine, result: batch.BatchResult, *, user: Any,
                   name: str, exam_date: str, note: str, source_name: str, source_sha256: str = "",
-                  environment: Mapping[str, Any] | None = None) -> int:
+                  environment: Mapping[str, Any] | None = None, slots: int | None = None) -> int:
     rows = _people_rows(result)
     meta = engine.metadata
     with database.connect() as conn:
         cursor = conn.execute(
             "INSERT INTO campaigns (name, exam_date, note, source_name, source_sha256, created_by, created_at, n_total,"
-            " n_scored, model_label, trained_on, threshold_screening, threshold_high, environment, notices, population)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " n_scored, model_label, trained_on, threshold_screening, threshold_high, environment, notices, population,"
+            " slots) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (name, exam_date.strip(), note.strip(), source_name, source_sha256,
              user["id"] if user is not None else None, storage.stamp(), result.n_total, result.n_scored,
              str(meta.get("model_label", "")), str(meta.get("trained_on", "")),
              engine.thresholds["screening"], engine.thresholds["high"],
-             _environment_json(environment), _notices_json(result), engine.population),
+             _environment_json(environment), _notices_json(result), engine.population, slots),
         )
         campaign_id = int(cursor.lastrowid)
         conn.executemany(_INSERT_PEOPLE, [(campaign_id, *row) for row in rows])
+        refresh_plan(conn, campaign_id)
     return campaign_id
 
 
-def followed_count(conn: sqlite3.Connection, campaign_id: int) -> int:
-    """Số người đã có ghi nhận theo dõi (trạng thái khác "Chưa liên hệ" hoặc có ghi chú)."""
-    return int(conn.execute(
-        "SELECT COUNT(*) FROM people WHERE campaign_id = ? AND (status != ? OR follow_note != '')",
-        (campaign_id, STATUS_NEW),
-    ).fetchone()[0])
+def is_single(row: Any) -> bool:
+    """Đợt khám chung của các bệnh nhân nhập tay, không đến từ một tệp."""
+    return row["source_name"] == SINGLES_SOURCE
 
 
-def replace_blocked_reason(followed: int) -> str:
+def replace_blocked_reason(conn: sqlite3.Connection, campaign_id: int) -> str:
+    """Vì sao đợt này không thay tệp được; rỗng là thay được."""
+    row = campaign(conn, campaign_id)
+    if row is not None and is_single(row):
+        return "Danh sách này gồm bệnh nhân nhập từng người, không có tệp để thay. Muốn sửa ai thì mở trang của người đó."
+    followed = conn.execute("SELECT COUNT(*) FROM people WHERE campaign_id = ? AND (status != ? OR follow_note != '')",
+                            (campaign_id, STATUS_NEW)).fetchone()[0]
     if not followed:
         return ""
     return (f"Đợt này đã ghi nhận theo dõi cho {followed} người, nên không thay tệp được (thay tệp sẽ xoá các "
@@ -355,7 +378,7 @@ def replace_file(database: storage.Database, engine: PredictionEngine, campaign_
         # được lưu xen vào giữa hai bước sẽ không bị xoá mất.
         conn.execute("BEGIN IMMEDIATE")
         before = stats(conn, campaign_id)
-        reason = replace_blocked_reason(followed_count(conn, campaign_id))
+        reason = replace_blocked_reason(conn, campaign_id)
         if reason:
             raise ServiceError(reason)
         conn.execute("DELETE FROM people WHERE campaign_id = ?", (campaign_id,))
@@ -368,8 +391,107 @@ def replace_file(database: storage.Database, engine: PredictionEngine, campaign_
              str(meta.get("trained_on", "")), engine.thresholds["screening"], engine.thresholds["high"],
              _environment_json(environment), _notices_json(result), campaign_id),
         )
+        refresh_plan(conn, campaign_id)
     return {"errors_before": before["total"] - before["scored"], "errors_after": result.n_errors,
             "total": result.n_total, "scored": result.n_scored}
+
+
+# --- Số suất khám: ai được mời -------------------------------------------------------------------
+# Câu hỏi của cả phần mềm là "suất khám có hạn thì mời ai trước". Diện mời khám (people.in_plan) là câu trả lời đang
+# lưu của một đợt, và là thứ duy nhất mà tiến độ, danh sách của bác sĩ và tệp mời khám dựa vào:
+#   * có số suất: đúng chừng ấy người đứng đầu danh sách; ai không tham gia thì suất của họ sang người kế tiếp;
+#   * chưa có số suất: mọi người vượt ngưỡng sàng lọc.
+# Người được tệp ghi đã từng đột quỵ luôn đứng đầu, không xét theo con số.
+MAX_SLOTS = 1_000_000
+AFTER_CUT = 3             # số người hiện thêm ngay dưới vạch "hết suất"
+_PRIORITY = "prior_stroke DESC, risk DESC, row_no"
+_SLOTS_FORMAT = re.compile(r"[0-9]+|[0-9]{1,3}(\.[0-9]{3})+")       # "1200" hoặc "1.200", không nhận "1.5"
+
+
+def parse_slots(value: Any) -> int | None:
+    """Ô "Số suất khám": để trống là mời theo ngưỡng sàng lọc."""
+    text = str(value if value is not None else "").replace(" ", "")
+    if not text:
+        return None
+    if _SLOTS_FORMAT.fullmatch(text):
+        slots = int(text.replace(".", ""))
+        if 1 <= slots <= MAX_SLOTS:
+            return slots
+    raise ServiceError("Số suất khám phải là một số nguyên từ 1 trở lên. Để trống nếu muốn mời mọi người vượt ngưỡng.")
+
+
+def refresh_plan(conn: sqlite3.Connection, campaign_id: int) -> None:
+    """Tính lại ai trong diện mời khám. Gọi sau mỗi thay đổi về danh sách, số suất hay trạng thái."""
+    row = conn.execute("SELECT slots FROM campaigns WHERE id = ?", (campaign_id,)).fetchone()
+    if row is None:
+        return
+    if row["slots"] is None:
+        conn.execute("UPDATE people SET in_plan = CASE WHEN ok = 1 THEN (flagged = 1 OR prior_stroke = 1) END"
+                     " WHERE campaign_id = ?", (campaign_id,))
+        return
+    conn.execute(
+        "UPDATE people SET in_plan = CASE WHEN ok = 1 THEN id IN (SELECT id FROM people WHERE campaign_id = ?"
+        f" AND ok = 1 AND status != ? ORDER BY {_PRIORITY} LIMIT ?) END WHERE campaign_id = ?",
+        (campaign_id, STATUS_DECLINED, row["slots"], campaign_id))
+
+
+def rank_of(conn: sqlite3.Connection, campaign_id: int, person_id: int) -> int | None:
+    """Người này đứng thứ mấy trong đợt khám của họ, theo đúng thứ tự của bảng; None với dòng không chấm được."""
+    row = conn.execute(f"SELECT place FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY {_PRIORITY}) AS place FROM people"
+                       " WHERE campaign_id = ? AND ok = 1) WHERE id = ?", (campaign_id, person_id)).fetchone()
+    return int(row["place"]) if row is not None else None
+
+
+def set_slots(conn: sqlite3.Connection, campaign_id: int, slots: int | None) -> None:
+    conn.execute("UPDATE campaigns SET slots = ? WHERE id = ?", (slots, campaign_id))
+    refresh_plan(conn, campaign_id)
+
+
+def mark_invited(conn: sqlite3.Connection, campaign_id: int, user: Any) -> int:
+    """Ghi "Đã mời khám" cho mọi người trong diện mời mà chưa ai liên hệ; trả về số người vừa ghi."""
+    return conn.execute(
+        "UPDATE people SET status = ?, updated_by = ?, updated_at = ?"
+        " WHERE campaign_id = ? AND in_plan = 1 AND status = ?",
+        (STATUS_INVITED, user["id"], storage.stamp(), campaign_id, STATUS_NEW)).rowcount
+
+
+def last_planned(conn: sqlite3.Connection, campaign_id: int) -> int | None:
+    """Mã của người cuối cùng còn trong diện mời: vạch "hết suất" trong bảng nằm ngay dưới người này."""
+    row = conn.execute("SELECT id FROM people WHERE campaign_id = ? AND in_plan = 1 ORDER BY "
+                       "prior_stroke, risk, row_no DESC LIMIT 1", (campaign_id,)).fetchone()
+    return int(row["id"]) if row is not None else None
+
+
+def planner(row: Any, counts: Mapping[str, int], evidence: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Khung "số suất khám" của trang đợt khám: đang mời bao nhiêu người, và mức mời đó đáng giá tới đâu.
+
+    ``reach``: khi thử lại, mời chừng ấy phần danh sách thì mỗi cách xếp gặp bao nhiêu phần số người từng đột quỵ. Rỗng
+    khi chưa có bằng chứng đo trên đúng mô hình đang chạy (``goal.load`` trả về ``None``): khung vẫn dùng được, chỉ là
+    không nói thay bằng chứng. Người tệp đã ghi từng đột quỵ được mời trước và không tính vào phép so này.
+    """
+    planned, scored, known = counts["planned"], counts["scored"], counts["prior_planned"]
+    pool = scored - counts["prior"]
+    share = max(0, planned - known) / pool if pool > 0 else 0.0
+    view: dict[str, Any] = {
+        "slots": row["slots"], "planned": planned, "scored": scored, "known": known, "pool": pool,
+        "left_out": counts["left_out"], "declined": counts["declined"], "share": share, "share_text": pct(share, 0),
+        "waiting": planned - counts["contacted"], "reach": [], "curve": "", "basis": "", "verdict": "",
+    }
+    if evidence and pool > 0:
+        population = row["population"] if row["population"] in evidence["populations"] else goal.EVERYONE
+        block = evidence["populations"][population]
+        reached = goal.expected(evidence, population, share)
+        view.update(
+            reach=[{"key": key, "label": label, "share": reached[key], "text": pct(reached[key], 0)}
+                   for key, label in goal.RANKING_LABELS.items()],
+            curve=json.dumps({key: [round(found / block["strokes"], 4) for found in block["curve"][key]]
+                              for key in goal.RANKING_LABELS}, separators=(",", ":")),
+            basis=(f"{vi_number(block['n'], 0)} "
+                   + ("người đang đi làm" if population == goal.EMPLOYED else "người trưởng thành")
+                   + f" ở Hoa Kỳ năm {evidence['test_year']}"),
+            verdict=goal.verdict(reached),
+        )
+    return view
 
 
 # Số yếu tố cần xử lý theo khuyến cáo, tính ngay trong SQL. Mỗi điều kiện ứng với một mục của
@@ -407,8 +529,13 @@ SELECT COUNT(*) AS total,
        COALESCE(SUM(band = 'moderate'), 0) AS moderate,
        COALESCE(SUM(band = 'low'), 0) AS low,
        COALESCE(SUM(flagged = 1), 0) AS flagged,
-       COALESCE(SUM(flagged = 1 AND status != 'chua_lien_he'), 0) AS contacted,
-       COALESCE(SUM(flagged = 1 AND status = 'da_kham'), 0) AS examined,
+       COALESCE(SUM(in_plan = 1), 0) AS planned,
+       COALESCE(SUM(in_plan = 1 AND status != 'chua_lien_he'), 0) AS contacted,
+       COALESCE(SUM(in_plan = 1 AND status = 'da_kham'), 0) AS examined,
+       COALESCE(SUM(in_plan = 0 AND flagged = 1 AND status != 'khong_tham_gia'), 0) AS left_out,
+       COALESCE(SUM(ok = 1 AND status = 'khong_tham_gia'), 0) AS declined,
+       COALESCE(SUM(prior_stroke = 1), 0) AS prior,
+       COALESCE(SUM(in_plan = 1 AND prior_stroke = 1), 0) AS prior_planned,
        COALESCE(SUM(__ADVISE__), 0) AS advise,
        COALESCE(SUM(__BP__), 0) AS bp_unrecorded
 FROM people WHERE campaign_id = ?
@@ -458,14 +585,18 @@ def search_clause(query: str) -> tuple[str, list[Any]]:
 
 @dataclass(frozen=True)
 class PeopleFilter:
-    group: str = ""     # "" | "flagged" | high | moderate | low | "errors" | "advise" | "bp"
+    group: str = ""     # "" | "plan" | "left_out" | "flagged" | high | moderate | low | "errors" | "advise" | "bp"
     status: str = ""
     query: str = ""
     page: int = 1
 
     def where(self, campaign_id: int) -> tuple[str, list[Any]]:
         clauses, params = ["campaign_id = ?"], [campaign_id]
-        if self.group == "flagged":
+        if self.group == "plan":
+            clauses.append("in_plan = 1")
+        elif self.group == "left_out":
+            clauses.append(f"in_plan = 0 AND flagged = 1 AND status != '{STATUS_DECLINED}'")
+        elif self.group == "flagged":
             clauses.append("flagged = 1")
         elif self.group in BAND_LABELS:
             clauses.append("band = ?")
@@ -487,16 +618,17 @@ class PeopleFilter:
 
 
 def people(conn: sqlite3.Connection, campaign_id: int, chosen: PeopleFilter) -> tuple[list[dict[str, Any]], int]:
-    """Một trang danh sách, người nguy cơ cao nhất trước; dòng lỗi ở cuối."""
+    """Một trang danh sách theo thứ tự mời khám; dòng lỗi ở cuối."""
     where, params = chosen.where(campaign_id)
     total = int(conn.execute(f"SELECT COUNT(*) FROM people WHERE {where}", params).fetchone()[0])
     page = max(1, chosen.page)
+    # Thứ tự luôn là thứ tự trong cả đợt khám, dù đang lọc hay tìm: một người có một thứ hạng duy nhất ở mọi trang.
     rows = conn.execute(
-        f"SELECT * FROM people WHERE {where} ORDER BY ok DESC, risk DESC, row_no LIMIT ? OFFSET ?",
-        [*params, PER_PAGE, (page - 1) * PER_PAGE],
+        f"SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY ok DESC, {_PRIORITY}) AS place FROM people WHERE campaign_id = ?)"
+        f" WHERE {where} ORDER BY place LIMIT ? OFFSET ?",
+        [campaign_id, *params, PER_PAGE, (page - 1) * PER_PAGE],
     ).fetchall()
-    rank = (page - 1) * PER_PAGE
-    return [person_view(row, rank + index + 1) for index, row in enumerate(rows)], total
+    return [person_view(row, row["place"]) for row in rows], total
 
 
 _LABEL_TO_FEATURE = {FEATURES[name].label: name for name in FEATURE_NAMES}
@@ -535,6 +667,26 @@ def visible_factors(text: str, profile: dict[str, Any]) -> str:
         if name is None or guidelines.shown_as_reason(name, model_profile[name], contribution):
             kept.append(part)
     return "; ".join(kept)
+
+
+def reason_name(name: str, value: Any, label: str = "") -> str:
+    """Tên gọn của một yếu tố đang đẩy con số lên, như nói với người được khám: 'đang hút thuốc', '61 tuổi', 'béo phì'."""
+    if name == "age":
+        return f"{_text(value)} tuổi"
+    if name == "gender":
+        return format_value(name, value).lower()
+    return "béo phì" if name == "bmi" else content.CHIPS[name][0] if name in content.CHIPS else label or name
+
+
+def _sentence(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
+def short_reasons(text: str, profile: Mapping[str, Any], limit: int = 3) -> str:
+    """'Bệnh thận mạn (Có): +7,1; Tuổi (61 tuổi): +2,0' -> 'Bệnh thận mạn, 61 tuổi': lý do gọn cho một dòng của bảng."""
+    labels = [(part.rpartition(": ")[0] or part).rsplit(" (", 1)[0] for part in (text or "").split("; ") if part]
+    names = [(_LABEL_TO_FEATURE.get(label, ""), label) for label in labels[:limit]]
+    return _sentence(", ".join(reason_name(name, profile.get(name), label) for name, label in names))
 
 
 def actions_text(profile: dict[str, Any]) -> str:
@@ -592,10 +744,25 @@ def person_view(row: sqlite3.Row, rank: int | None = None) -> dict[str, Any]:
         bmi_text=_bmi_text(profile.get("bmi")) if ok else "",
         gender_text=format_value("gender", profile.get("gender")) if ok else _text(profile.get("gender")),
         first_increase=(item["top_increase"] or "").split("; ")[0].rsplit(": ", 1)[0],
+        short_reasons=short_reasons(item["top_increase"], profile) if ok else "",
         action_states=", ".join(ACTION_SHORT.get(feature, state) for feature, state, _ in actions),
         actions=actions,
     )
     return item
+
+
+def invite_note(item: Mapping[str, Any], row: Any) -> str:
+    """Một câu: vì sao người này được mời, hoặc vì sao chưa. ``item`` từ :func:`person_view`, ``row`` là đợt khám."""
+    cut = pct(row["threshold_screening"])
+    if item["prior_stroke"]:
+        return "Hồ sơ ghi người này đã từng đột quỵ nên được mời trước, không xét theo con số."
+    if item["flagged"]:
+        if item["in_plan"] or item["status"] == STATUS_DECLINED:
+            return f"Vượt ngưỡng sàng lọc ({cut})."
+        return f"Vượt ngưỡng sàng lọc ({cut}) nhưng chưa có suất trong đợt này."
+    if item["in_plan"]:
+        return f"Dưới ngưỡng sàng lọc ({cut}); được mời vì đợt này còn suất khám."
+    return f"Dưới ngưỡng sàng lọc ({cut})."
 
 
 def person(conn: sqlite3.Connection, person_id: int) -> dict[str, Any] | None:
@@ -640,6 +807,7 @@ def set_status(conn: sqlite3.Connection, campaign_id: int, person_ids: list[int]
         f"UPDATE people SET {assignments} WHERE campaign_id = ? AND ok = 1 AND id IN ({marks})",
         [*values, campaign_id, *person_ids],
     )
+    refresh_plan(conn, campaign_id)          # người không tham gia trả lại suất cho người kế tiếp
     if cursor.rowcount == 0:     # không để trang và nhật ký báo "đã lưu" khi thực ra không ghi được gì
         raise ServiceError("Không ghi được: dòng này có lỗi dữ liệu nên chưa được chấm. Hãy sửa tệp và chấm lại "
                            "đợt khám trước khi ghi trạng thái theo dõi." if len(person_ids) == 1 else
@@ -653,33 +821,39 @@ def delete_campaign(conn: sqlite3.Connection, campaign_id: int) -> None:
 
 # --- Phòng khám: danh sách khám và phiếu khám của bác sĩ --------------------------------------
 # Bác sĩ không cần cả bảng xếp ưu tiên: họ cần biết ai đang chờ, người đang ngồi trước mặt vì sao được mời, và
-# một chỗ ghi kết quả rồi sang người kế tiếp. Người cần khám là người vượt ngưỡng sàng lọc; thứ tự là thứ tự mời.
+# một chỗ ghi kết quả rồi sang người kế tiếp. Người cần khám là người trong diện mời; thứ tự là thứ tự mời.
 WAITING_STATUSES = (STATUS_NEW, STATUS_INVITED)
 EXAM_VIEWS = {"cho": "Chờ khám", "da-kham": "Đã khám", "tat-ca": "Tất cả"}
-_EXAM_ORDER = "ORDER BY risk DESC, row_no"
+_EXAM_ORDER = f"ORDER BY {_PRIORITY}"
 
 
 def exam_progress(conn: sqlite3.Connection, campaign_id: int) -> dict[str, int]:
-    """Trong số người vượt ngưỡng của một đợt: bao nhiêu người đã khám, không tham gia, còn chờ."""
+    """Trong diện mời khám của một đợt: bao nhiêu người đã khám, còn chờ; và bao nhiêu người không tham gia.
+
+    Đợt có số suất: người không tham gia đã nhường suất nên không còn trong ``total``, nhưng vẫn được đếm để báo lại.
+    """
     row = conn.execute(
-        "SELECT COUNT(*) AS total, COALESCE(SUM(status = ?), 0) AS examined, COALESCE(SUM(status = ?), 0) AS declined"
-        " FROM people WHERE campaign_id = ? AND ok = 1 AND flagged = 1",
-        (STATUS_EXAMINED, STATUS_DECLINED, campaign_id)).fetchone()
-    total, examined, declined = int(row["total"]), int(row["examined"]), int(row["declined"])
-    return {"total": total, "examined": examined, "declined": declined, "waiting": total - examined - declined}
+        "SELECT COALESCE(SUM(in_plan = 1), 0) AS total, COALESCE(SUM(in_plan = 1 AND status = ?), 0) AS examined,"
+        " COALESCE(SUM(in_plan = 1 AND status = ?), 0) AS declined_in_plan,"
+        " COALESCE(SUM(ok = 1 AND in_plan = 0 AND status = ? AND campaigns.slots IS NOT NULL), 0) AS gave_up"
+        " FROM people JOIN campaigns ON campaigns.id = campaign_id WHERE campaign_id = ?",
+        (STATUS_EXAMINED, STATUS_DECLINED, STATUS_DECLINED, campaign_id)).fetchone()
+    total, examined, declined = int(row["total"]), int(row["examined"]), int(row["declined_in_plan"])
+    return {"total": total, "examined": examined, "declined": declined + int(row["gave_up"]),
+            "waiting": total - examined - declined}
 
 
 def exam_list(conn: sqlite3.Connection, campaign_id: int, view: str = "cho", query: str = "",
               page: int = 1) -> tuple[list[dict[str, Any]], int]:
     """Một trang của danh sách khám. Có ``query`` thì tìm trong cả đợt (ai đến phòng khám cũng tra được, kể cả
-    người dưới ngưỡng); không thì chỉ người vượt ngưỡng, lọc theo ``view``."""
+    người ngoài diện mời); không thì chỉ người trong diện mời, lọc theo ``view``."""
     clauses, params = ["campaign_id = ?", "ok = 1"], [campaign_id]
     if query.strip():
         clause, values = search_clause(query)
         clauses.append(clause)
         params += values
     else:
-        clauses.append("flagged = 1")
+        clauses.append("in_plan = 1")
         if view == "cho":
             clauses.append(f"status IN ({','.join('?' * len(WAITING_STATUSES))})")
             params += list(WAITING_STATUSES)
@@ -697,11 +871,11 @@ def exam_list(conn: sqlite3.Connection, campaign_id: int, view: str = "cho", que
 def exam_position(conn: sqlite3.Connection, campaign_id: int, person_id: int) -> dict[str, Any]:
     """Vị trí của một người trong danh sách khám và người kế tiếp còn chờ.
 
-    ``index``/``total``: thứ tự trong số người vượt ngưỡng (None nếu người này dưới ngưỡng).
+    ``index``/``total``: thứ tự trong diện mời khám (None nếu người này ở ngoài diện mời).
     ``next_waiting_id``: người còn chờ đứng ngay sau trong thứ tự mời; hết thì quay lại người còn chờ đứng đầu.
     """
     queue = conn.execute(
-        f"SELECT id, status FROM people WHERE campaign_id = ? AND ok = 1 AND flagged = 1 {_EXAM_ORDER}",
+        f"SELECT id, status FROM people WHERE campaign_id = ? AND in_plan = 1 {_EXAM_ORDER}",
         (campaign_id,)).fetchall()
     ids = [row["id"] for row in queue]
     order = {pid: place for place, pid in enumerate(ids)}
@@ -740,7 +914,7 @@ _DIRECTION_LABELS = {"increase": "Làm tăng", "decrease": "Làm giảm", "neutr
 
 def _reason(item: Any) -> dict[str, Any]:
     return {"name": item.feature, "label": item.label, "value_text": item.value_text,
-            "contribution_text": signed_pp(item.contribution)}
+            "short": _sentence(reason_name(item.feature, item.value, item.label)), "contribution_text": signed_pp(item.contribution)}
 
 
 def input_value(value: Any) -> str:
@@ -901,14 +1075,14 @@ def _plain_number(value: Any) -> Any:
     return value
 
 
-def export_frame(conn: sqlite3.Connection, campaign_id: int, only_flagged: bool = False,
+def export_frame(conn: sqlite3.Connection, campaign_id: int, only_plan: bool = False,
                  plain_numbers: bool = False) -> pd.DataFrame:
-    """Bảng xuất ra Excel/CSV: người nguy cơ cao nhất trước, giữ mọi cột gốc, kèm trạng thái theo dõi.
+    """Bảng xuất ra Excel/CSV theo thứ tự mời khám, giữ mọi cột gốc, kèm trạng thái theo dõi.
 
     ``plain_numbers`` (tệp CSV cho phần mềm khác): tuổi, BMI, số đo môi trường là số thuần, đơn vị ghi ở tiêu đề cột.
     """
-    query = "SELECT * FROM people WHERE campaign_id = ?" + (" AND flagged = 1" if only_flagged else "")
-    rows = conn.execute(query + " ORDER BY ok DESC, risk DESC, row_no", (campaign_id,)).fetchall()
+    query = "SELECT * FROM people WHERE campaign_id = ?" + (" AND in_plan = 1" if only_plan else "")
+    rows = conn.execute(query + f" ORDER BY ok DESC, {_PRIORITY}", (campaign_id,)).fetchall()
     records = []
     for rank, row in enumerate(rows, start=1):
         profile, extra = json.loads(row["profile"]), json.loads(row["extra"])
@@ -928,6 +1102,7 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_flagged: bool 
             "Nguy cơ (%)": row["risk"],
             "Nhóm nguy cơ": BAND_LABELS.get(row["band"], "Lỗi"),
             "Vượt ngưỡng sàng lọc": {1: "Có", 0: "Không"}.get(row["flagged"], ""),
+            "Trong diện mời khám": {1: "Có", 0: "Không"}.get(row["in_plan"], ""),
             "Yếu tố làm tăng nguy cơ": factor_names(visible_factors(row["top_increase"], profile)) if row["ok"] else "",
             "Yếu tố làm giảm nguy cơ": factor_names(visible_factors(row["top_decrease"], profile)) if row["ok"] else "",
             "Nên xử lý theo khuyến cáo": actions_text(profile) if row["ok"] else "",
@@ -941,6 +1116,19 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_flagged: bool 
     if len(frame):
         frame["Thứ tự ưu tiên"] = frame["Thứ tự ưu tiên"].astype("Int64")   # dòng lỗi để trống, không thành 1.0
     return frame
+
+
+def plan_text(row: Any, counts: Mapping[str, int]) -> str:
+    """Một câu: diện mời khám của đợt gồm ai."""
+    if row["slots"] is None:
+        text = f"{counts['planned']} người: mọi người vượt ngưỡng sàng lọc"
+        return text + (", và người đã từng đột quỵ." if counts["prior"] else ".")
+    text = f"{counts['planned']} người đứng đầu danh sách, theo {vi_number(row['slots'], 0)} suất khám chuyên sâu"
+    if counts["prior_planned"]:
+        text += f"; {counts['prior_planned']} người đã từng đột quỵ được mời trước"
+    if counts["left_out"]:
+        text += f". Còn {counts['left_out']} người vượt ngưỡng chưa có suất"
+    return text + "."
 
 
 def info_rows(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngine) -> list[tuple[str, str]]:
@@ -958,12 +1146,15 @@ def info_rows(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngi
                                                                        "mềm dùng mức ở giữa của dữ liệu đã học)"),
         ("Tóm tắt", f"Đã chấm {counts['scored']}/{counts['total']} người. Cao {counts['high']}, Cần lưu ý "
                     f"{counts['moderate']}, Thấp {counts['low']}. Vượt ngưỡng sàng lọc: {counts['flagged']} người."),
+        ("Diện mời khám", plan_text(row, counts)),
         ("Nhóm Thấp", f"Nguy cơ dưới {pct(row['threshold_screening'])} (dưới ngưỡng sàng lọc)."),
         ("Nhóm Cần lưu ý", f"Nguy cơ từ {pct(row['threshold_screening'])} đến dưới {pct(row['threshold_high'])}."),
         ("Nhóm Cao", f"Nguy cơ từ {pct(row['threshold_high'])} trở lên."),
     ]
     lines += [("Ghi chú khi đọc tệp", notice) for notice in stored_notices(row)]
-    effect = content.plain_effect(engine.metadata).get("detail")
+    # Đợt của người đang đi làm đã có hiệu quả đo trên đúng nhóm đó ở dòng "Bộ ngưỡng"; câu dưới đây nói về mọi người
+    # trưởng thành nên chỉ đi kèm bộ ngưỡng chung.
+    effect = content.plain_effect(engine.metadata) if row["population"] == POPULATION_ALL else ""
     if effect:
         lines.append(("Hiệu quả khi thử lại", effect))
     lines += [("Con số nghĩa là gì", SCORE_MEANING), ("Dữ liệu phần mềm đã học", DATA_ORIGIN),
@@ -972,8 +1163,8 @@ def info_rows(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngi
 
 
 def export_bytes(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngine, fmt: str,
-                 only_flagged: bool = False) -> bytes:
-    frame = export_frame(conn, campaign_id, only_flagged, plain_numbers=fmt == "csv")
+                 only_plan: bool = False) -> bytes:
+    frame = export_frame(conn, campaign_id, only_plan, plain_numbers=fmt == "csv")
     if fmt == "csv":
         return batch.csv_safe(frame).to_csv(index=False).encode("utf-8-sig")
     from openpyxl.styles import Alignment, Font
@@ -982,9 +1173,9 @@ def export_bytes(conn: sqlite3.Connection, campaign_id: int, engine: PredictionE
     info = pd.DataFrame(info_rows(conn, campaign_id, engine), columns=["Mục", "Nội dung"])
     buffer = io.BytesIO()
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
-        sheet_name = "Danh sách mời khám" if only_flagged else "Kết quả"
+        sheet_name = "Danh sách mời khám" if only_plan else "Kết quả"
         frame.to_excel(writer, sheet_name=sheet_name, index=False)
-        if not only_flagged:
+        if not only_plan:
             from . import analysis
 
             summary = pd.DataFrame(analysis.sheet_rows(analysis.campaign_analysis(conn, campaign_id, engine)),
@@ -1115,6 +1306,129 @@ def parse_form_profile(form: Mapping[str, Any]) -> tuple[dict[str, Any], list[st
     return profile, [*remarks, *consistency_issues(profile), *filter(None, [assumed_note(assumed)])]
 
 
+# --- Nhập từng bệnh nhân, và trang riêng của họ -----------------------------------------------------
+SINGLES_NAME, SINGLES_SOURCE = "Bệnh nhân nhập từng người", "nhập tay"
+
+
+# Yếu tố có thêm mức ở giữa hoặc mức "Không rõ": khi không bấm nút thì mức nào là do ô chi tiết quyết định.
+GRADED_CHIPS = tuple(name for name in content.CHIPS if len(FEATURES[name].options) > 2)
+
+
+def form_values(form: Any) -> dict[str, Any]:
+    """Biểu mẫu "Nhập một bệnh nhân" -> giá trị theo lược đồ. Không báo lỗi: biểu mẫu nhập dở vẫn hiện lại được đủ.
+
+    Nút bệnh nền (tên ô ``co``) đang bấm nghĩa là có. Không bấm một bệnh chỉ có hai mức là "Không"; các yếu tố trong
+    :data:`GRADED_CHIPS` thì theo ô chi tiết. ``nut`` cho biết đây là biểu mẫu có nút, không phải lời gọi thiếu trường.
+    """
+    values = {key: form.get(key) for key in dict(form) if key != "co"}
+    pressed = set(form.getlist("co") if hasattr(form, "getlist") else form.get("co", ()))
+    for name, (_, present, absent) in content.CHIPS.items():
+        if name in pressed:
+            values[name] = present
+        elif values.get("nut") and name not in GRADED_CHIPS:
+            values[name] = absent
+    return values
+
+
+def fill_bmi(values: dict[str, Any]) -> None:
+    """Chiều cao (cm) và cân nặng (kg) -> BMI. Có đủ hai số này thì chúng thay ô BMI."""
+    if is_blank(values.get("height")) and is_blank(values.get("weight")):
+        return
+    try:
+        height, weight = (float(str(values.get(key) or "").replace(",", ".")) for key in ("height", "weight"))
+    except ValueError as error:
+        raise ServiceError("Chiều cao và cân nặng phải là số, ví dụ 165 và 62.") from error
+    if not 100 <= height <= 230 or not 25 <= weight <= 300:
+        raise ServiceError("Hãy xem lại chiều cao (cm) và cân nặng (kg).")
+    values["bmi"] = round(weight / (height / 100) ** 2, 1)
+
+
+# Chiều cao, cân nặng của bệnh nhân nhập tay được giữ lại như hai cột của một tệp, để lần sửa sau còn thấy số đã đo.
+_MEASURED = {key: batch.VI_TEMPLATE_HEADERS[key] for key in ("height", "weight")}
+
+
+def _score_person(engine: PredictionEngine, form: Mapping[str, Any]) -> tuple[batch.BatchResult, tuple[Any, ...]]:
+    """Chấm một bệnh nhân nhập tay: (kết quả chấm, giá trị cho các cột _PERSON_COLUMNS)."""
+    parse_form_profile(form)                      # báo lỗi bằng lời của biểu mẫu trước khi chấm
+    raw, assumed, remarks = complete_profile(form)
+    name, code = (str(form.get(key) or "").strip()[:80] for key in ("label", "code"))
+    if not name and not code:
+        raise ServiceError("Hãy ghi tên hoặc mã, để tìm lại được bệnh nhân này.")
+    prior = str(form.get("prior_stroke") or "") == "1"
+    measured = {header: str(form[key]).strip()[:20] for key, header in _MEASURED.items() if not is_blank(form.get(key))}
+    frame = pd.DataFrame([{"Mã": code, "Họ tên": name, **measured, **raw, "Đã từng đột quỵ": "Có" if prior else "Không"}])
+    try:
+        result = batch.score_frame(engine, frame, explain=True, require_bmi=False)
+    except batch.BatchError as error:
+        raise ServiceError(str(error)) from error
+    values = dict(zip(_PERSON_COLUMNS, _people_rows(result)[0][1:]))
+    if not values["ok"]:
+        raise ServiceError(values["row_note"] or "Hồ sơ này chưa chấm được. Hãy xem lại các ô vừa nhập.")
+    values["row_note"] = " ".join(filter(None, [values["row_note"], *remarks, assumed_note(assumed)]))
+    return result, tuple(values.values())
+
+
+def _check_code(conn: sqlite3.Connection, code: str, person_id: int = 0) -> None:
+    """Mỗi mã chỉ thuộc về một bệnh nhân nhập tay: nhập lại người cũ thì sửa hồ sơ của họ, không lập thêm một người nữa."""
+    row = conn.execute("SELECT people.id, people.name FROM people JOIN campaigns ON campaigns.id = people.campaign_id WHERE campaigns.source_name = ?"
+                       " AND people.code = ? COLLATE NOCASE AND people.code != '' AND people.id != ?", (SINGLES_SOURCE, code, person_id)).fetchone()
+    if row is not None:
+        raise DuplicatePerson(f"Mã {code} đang là của {row['name'] or 'một bệnh nhân khác'}.", int(row["id"]))
+
+
+def add_person(database: storage.Database, engine: PredictionEngine, *, user: Any, form: Mapping[str, Any]) -> int:
+    """Lưu một bệnh nhân nhập tay; trả về mã người. Mọi bệnh nhân nhập tay nằm chung một đợt khám, lập khi chưa có, nên
+    cũng được xếp thứ tự và có số suất như một danh sách tải lên."""
+    result, values = _score_person(engine, form)
+    with database.connect() as conn:
+        _check_code(conn, values[0])
+        found = conn.execute("SELECT id FROM campaigns WHERE source_name = ? AND trained_on = ? AND population = ? ORDER BY id DESC LIMIT 1",
+                             (SINGLES_SOURCE, str(engine.metadata.get("trained_on", "")), engine.population)).fetchone()
+    if found is None:
+        campaign_id = save_campaign(database, engine, result, user=user, name=SINGLES_NAME, exam_date="", note="", source_name=SINGLES_SOURCE)
+    with database.connect() as conn:
+        if found is not None:
+            campaign_id = int(found["id"])
+            last = conn.execute("SELECT COALESCE(MAX(row_no), 1) FROM people WHERE campaign_id = ?", (campaign_id,)).fetchone()[0]
+            conn.execute(_INSERT_PEOPLE, (campaign_id, int(last) + 1, *values))
+            conn.execute("UPDATE campaigns SET n_total = n_total + 1, n_scored = n_scored + 1 WHERE id = ?", (campaign_id,))
+            refresh_plan(conn, campaign_id)
+        person_id = int(conn.execute("SELECT MAX(id) FROM people WHERE campaign_id = ?", (campaign_id,)).fetchone()[0])
+        conn.execute("UPDATE people SET row_note = ? WHERE id = ?", (values[_PERSON_COLUMNS.index("row_note")], person_id))
+    return person_id
+
+
+def person_form(item: Mapping[str, Any]) -> dict[str, Any]:
+    """Hồ sơ đã lưu -> giá trị ban đầu của biểu mẫu sửa."""
+    return {**item["profile"], **{key: item["extra"].get(header) for key, header in _MEASURED.items()},
+            "label": item["name"], "code": item["code"], "prior_stroke": "1" if item["prior_stroke"] else ""}
+
+
+def update_person(database: storage.Database, engine: PredictionEngine, item: Mapping[str, Any], form: Mapping[str, Any]) -> None:
+    """Sửa một bệnh nhân nhập tay rồi chấm lại. Trạng thái theo dõi và đường dẫn trang riêng giữ nguyên."""
+    _, values = _score_person(engine, form)
+    with database.connect() as conn:
+        _check_code(conn, values[0], item["id"])
+        conn.execute(f"UPDATE people SET {', '.join(f'{name} = ?' for name in _PERSON_COLUMNS)} WHERE id = ?", (*values, item["id"]))
+        refresh_plan(conn, item["campaign_id"])
+
+
+def remove_person(conn: sqlite3.Connection, item: Mapping[str, Any]) -> None:
+    """Xoá một bệnh nhân nhập tay cùng trang riêng của họ. Xoá người cuối cùng thì xoá luôn đợt chung đang trống."""
+    conn.execute("DELETE FROM people WHERE id = ?", (item["id"],))
+    left = conn.execute("SELECT COUNT(*) FROM people WHERE campaign_id = ?", (item["campaign_id"],)).fetchone()[0]
+    if not left:
+        return delete_campaign(conn, item["campaign_id"])
+    conn.execute("UPDATE campaigns SET n_total = n_total - 1, n_scored = n_scored - 1 WHERE id = ?", (item["campaign_id"],))
+    refresh_plan(conn, item["campaign_id"])
+
+
+def illnesses(engine: PredictionEngine, profile: Mapping[str, Any], explanation: Any = None) -> list[tuple[str, float]]:
+    """Bệnh của một hồ sơ để kể trên cơ thể 3D: (khoá câu chuyện, phần góp vào con số), mạnh trước yếu sau."""
+    explanation = explanation or engine.explain(profile)
+    return mechanism.present_stories(profile, {item.feature: item.contribution for item in explanation.contributions})
+
+
 # --- Thước ngưỡng -----------------------------------------------------------------------------
 # Mọi trang vẽ con số trên cùng một cây thước: hai ngưỡng luôn nằm ở cùng một chỗ, nên người dùng nhìn là biết
 # một người (hay cả đợt khám) đứng ở đâu so với tiêu chí mời khám.
@@ -1171,39 +1485,7 @@ def band_summary(counts: dict[str, int]) -> list[tuple[str, str, int]]:
     return [(band, BAND_LABELS[band], counts[band]) for band in (BAND_HIGH, BAND_MODERATE, BAND_LOW)]
 
 
-def showcase(engine: PredictionEngine, rows: int = 300, shown: int = 10) -> dict[str, Any]:
-    """Số liệu cho phần minh hoạ trên trang giới thiệu: chấm thật ``rows`` hồ sơ mẫu đi kèm phần mềm.
-
-    Không dùng dữ liệu của doanh nghiệp nào: trang giới thiệu không cần đăng nhập.
-    """
-    result = batch.score_frame(engine, batch.demo_frame(engine, rows, working_age=True), explain=True, require_bmi=False)
-    table = result.table[result.table["status"] == batch.STATUS_OK]
-    table = table.sort_values(["risk_percent", "row"], ascending=[False, True])
-    counts = {band: int((table["band"] == band).sum()) for band in BAND_LABELS}
-    items = []
-    for rank, record in enumerate(table.head(shown).to_dict("records"), start=1):
-        factors = [part for part in str(record.get("top_increase") or "").split("; ") if part]
-        items.append({
-            "rank": rank,
-            "code": f"NV{int(record['row']):04d}",
-            "label": f"Nhân viên thử {int(record['row']):03d}",
-            "initials": f"{int(record['row']) % 100:02d}",
-            "age": int(record["age"]),
-            "gender": format_value("gender", record["gender"]),
-            "risk_text": pct(record["risk_percent"] / 100),
-            "band": record["band"],
-            "band_label": BAND_LABELS[record["band"]],
-            "percentile": _clean(record["percentile"]),
-            "factors": factors,
-            "factor_names": [part.rsplit(": ", 1)[0] for part in factors],
-            "main": ", ".join(part.split(" (")[0] for part in factors[:2]),
-        })
-    risks = table["risk_percent"].astype(float)
-    top = max(1, math.ceil(float(risks.max()))) if len(risks) else 1
-    histogram = [int(((risks >= low) & ((risks < low + 1) | (low + 1 == top))).sum()) for low in range(top)]
-    return {"read": int(result.n_total), "total": int(len(table)), "counts": counts,
-            "flagged": int(table["flagged"].sum()) if len(table) else 0, "items": items, "histogram": histogram,
-            "top": top}
+DEMO_SLOTS = 10            # đợt thử 50 người chỉ có 10 suất: thấy ngay vạch "hết suất" và người chưa có suất
 
 
 def demo_upload(engine: PredictionEngine, rows: int = 50) -> tuple[str, bytes]:

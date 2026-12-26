@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stroke Risk Explainer</title>
+<meta name="description" content="Suất khám có hạn, nên mời ai trước? Bấm một người, xem bệnh của họ dẫn tới đột quỵ ra sao trên cơ thể 3D. Mô hình chạy ngay trong trình duyệt, không gửi dữ liệu đi đâu.">
+%%head%%
+</head>
+<body>
+<!-- Mỗi phần: một câu chốt (h1, h2), nhiều nhất một dòng dẫn (.one), một hình. Điều cần nhìn có màu cam. Số liệu và
+     nguồn nằm trong <details>. tests/test_demo_page.py giữ số chữ nhìn thấy của từng phần ở mức thấp. -->
+
+<header class="teal" id="dau-trang">
+  <nav class="wrap bar" aria-label="Chính">
+    <a class="brand" href="#dau-trang"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f7f9f8"/><path d="M8 9h16M8 16h11M8 23h6" stroke="#06525c" stroke-width="3" stroke-linecap="round"/></svg>Stroke Risk Explainer</a>
+    <span class="links"><a href="#danh-sach">Cơ thể 3D</a><a href="#ho-so">Nhập hồ sơ</a><a href="#vi-sao">Vì sao hơn</a><a href="#tieu-chi">Kết quả</a><a href="#chay">Cách dùng</a></span>
+    %%door%%
+  </nav>
+  <div class="wrap hero">
+    <div class="hero__say">
+      <h1>Suất khám có hạn, nên mời ai trước?</h1>
+      <p class="lead">Công ty có 1.000 nhân viên mà chỉ đủ <b id="slots">50</b> suất khám đột quỵ. Phần mềm này xếp ai cần khám trước, kèm lý do.</p>
+      <div class="dial"><label for="cut">Kéo để đổi số suất</label>
+        <input id="cut" type="range" min="0.5" max="50" step="0.5" value="5"></div>
+      <a class="btn" href="#danh-sach">Xem bệnh trên cơ thể 3D</a>
+    </div>
+    <div class="hero__show">
+      <p class="answer" id="lead" aria-live="polite"></p>
+      <p class="key">Trong 100 người từng đột quỵ, mỗi cách xếp tìm ra:</p>
+      <div class="crowd is-ours"><b id="got-model"></b><span>Phần mềm này</span><div class="heads" id="crowd-model" role="img"></div></div>
+      <div class="crowd"><b id="got-risk_count"></b><span>Đếm yếu tố nguy cơ</span><div class="heads" id="crowd-risk_count" role="img"></div></div>
+      <div class="crowd"><b id="got-age_only"></b><span>Xếp theo tuổi</span><div class="heads" id="crowd-age_only" role="img"></div></div>
+    </div>
+  </div>
+  <div class="wrap">
+    <details class="more"><summary>Xem số liệu</summary>
+      <p>Người từng đột quỵ là thước đo: không được báo trước ai là họ, cách xếp tốt vẫn phải đưa họ lên đầu danh sách. Đếm trên %%n%% người đang đi làm trong khảo sát CDC năm %%year%%, gồm %%strokes%% người từng đột quỵ. Mô hình chỉ học từ %%n_train%% hồ sơ của các năm 2019, 2021 và 2023.</p>
+      <div class="scroll">%%numbers%%</div>
+      <p>Số nhỏ là khoảng tin cậy 95%, lấy mẫu lại theo vùng đô thị. Đếm yếu tố nguy cơ là việc một bảng tính làm được: ai có nhiều yếu tố hơn thì mời trước.</p>
+      <p>%%boundary%%</p>
+    </details>
+  </div>
+</header>
+
+<main>
+<section id="danh-sach" class="night"><div class="wrap wrap--wide">
+  <h2>Bấm một người, xem bệnh đi tới não ra sao.</h2>
+  <p class="one">%%people%% nhân viên mẫu, %%people_slots%% suất khám. Chọn người, rồi chọn bệnh.</p>
+  <div class="living" id="co-che">
+    <ol class="people" id="people" data-draw></ol>
+%%mechanism%%
+  </div>
+  <div class="m3-credit">%%mechanism_sources%%</div>
+</div></section>
+
+<section id="ho-so" class="wash"><div class="wrap">
+  <h2>Nhập một hồ sơ, bệnh nhân có trang riêng.</h2>
+  <p class="one">Tính trên máy bạn, không gửi đi đâu.</p>
+  <div class="split">
+    <form id="form" autocomplete="off">
+      <div class="presets" id="presets" role="group" aria-label="Hồ sơ điền sẵn"></div>
+      <label class="named">Tên bệnh nhân<input id="f-name" type="text" maxlength="60"></label>
+      <div class="body">
+        <label>Tuổi<input id="f-age" type="number" inputmode="numeric" min="18" max="100"></label>
+        <fieldset class="seg"><legend>Giới tính</legend><label><input type="radio" name="gender" value="Female" id="f-female"><span>Nữ</span></label><label><input type="radio" name="gender" value="Male" id="f-male"><span>Nam</span></label></fieldset>
+        <label>Cao (cm)<input id="f-height" type="number" inputmode="numeric" min="120" max="220"></label>
+        <label>Nặng (kg)<input id="f-weight" type="number" inputmode="numeric" min="30" max="250"></label>
+      </div>
+      <fieldset class="chips"><legend>Bấm những gì hồ sơ có</legend>%%chips%%</fieldset>
+    </form>
+    <article class="card" id="result" aria-live="polite"></article>
+  </div>
+</div></section>
+
+<section id="vi-sao" class="wrap">
+  <h2>Xếp theo tuổi bỏ sót người dưới 60.</h2>
+  <p class="one">Mỗi chấm là một người từng đột quỵ được tìm ra khi mời 5% danh sách.</p>
+  %%ages%%
+  <details class="more"><summary>Xem số liệu</summary><p>%%where%%</p></details>
+</section>
+
+<section id="sua-duoc" class="wrap">
+  <h2>Phần lớn nguy cơ sửa được.</h2>
+  <p class="one">Mỗi năm khoảng 200.000 người Việt bị đột quỵ. Mười yếu tố này gắn với khoảng 90% nguy cơ.</p>
+  <div class="split split--even">
+    %%factors%%
+    <article class="card gain">%%gain%%</article>
+  </div>
+  <details class="more"><summary>Nguồn</summary><p>Phần mềm xét %%seen%%.</p>%%facts%%</details>
+</section>
+
+<section id="tieu-chi" class="wrap">
+  <h2>Đạt %%met%% trên %%total%%. Chưa thử ở Việt Nam.</h2>
+  <ul class="score">%%score%%</ul>
+  <div class="never"><h3>Không dùng để</h3><ul>%%not_for%%</ul></div>
+  <details class="more"><summary>Xem số liệu từng tiêu chí</summary>
+    <ul class="criteria">
+%%criteria%%
+    </ul>
+    <p>Dữ liệu là khảo sát qua điện thoại ở Hoa Kỳ, hỏi một người đã từng đột quỵ hay chưa. Cần bác sĩ thẩm định trước khi dùng thật.</p>
+  </details>
+</section>
+</main>
+
+<footer class="teal" id="chay"><div class="wrap">
+  <h2>Ba bước, có danh sách mời.</h2>
+  <ol class="steps">%%steps%%</ol>
+  <p class="do">%%cta%%<span>Chạy trên máy của công ty.</span></p>
+  <div class="ask"><h3>Hỏi nhanh</h3><div>%%questions%%</div></div>
+  <div class="foot">
+    <p class="call">Đột ngột méo miệng, yếu tay chân, nói khó: gọi 115 ngay.</p>
+    <p>Đặng Gia Khánh, trưởng nhóm. %%links%%</p>
+    <p>Bản nghiên cứu, không thay chẩn đoán của bác sĩ. Dữ liệu CDC và EPA.</p>
+  </div>
+</div></footer>
+
+<!-- Trang riêng của bệnh nhân vừa nhập: mở từ phần hồ sơ thì che mọi phần khác. Trong ứng dụng, mỗi người có trang thật mở bằng
+     đường dẫn riêng (web/templates/patient.html). Khối 3D được chuyển từ phần danh sách sang đây rồi trả lại khi đóng. -->
+<div class="mine" id="mine" hidden>
+<p class="mine__staff"><span>Trang bệnh nhân nhìn thấy</span><a href="#ho-so">Quay lại</a></p>
+<section id="benh-nhan" class="night mine__top"><div class="wrap wrap--wide">
+  <p class="mine__who" id="mine-who"></p>
+  <h1 id="mine-say" tabindex="-1">Điều làm bạn dễ bị đột quỵ.</h1>
+  <p class="one" id="mine-one">Bấm từng điều để xem nó làm gì trong cơ thể, và cách chặn lại.</p>
+  <div class="living living--one" id="mine-body"></div>
+</div></section>
+<section id="viec" class="wrap">
+  <h2>Việc nên làm.</h2>
+  <p class="one">Hỏi bác sĩ trước khi bắt đầu, đổi hoặc ngưng thuốc.</p>
+  <ul class="tasks" id="mine-tasks"></ul>
+</section>
+<section id="dau-hieu" class="wash"><div class="wrap">
+  <h2>Một trong ba dấu hiệu này: gọi 115 ngay.</h2>
+  %%signs%%
+</div></section>
+<div class="teal mine__foot"><div class="wrap"><p>Trang này giúp bạn hiểu bệnh của mình. Nó không phải chẩn đoán, và hình 3D không phải ảnh chụp cơ thể bạn.</p></div></div>
+</div>
+
+<noscript><p class="noscript">Hãy bật JavaScript để dùng thử, hoặc xem kết quả trong <a href="%%repo%%">mã nguồn</a>.</p></noscript>
+
+<script type="application/json" id="data">%%data%%</script>
+%%scripts%%
+</body>
+</html>

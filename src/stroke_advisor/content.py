@@ -55,8 +55,8 @@ class AgeFacts:
         return self.over_caught / self.over_strokes if self.over_strokes else float("nan")
 
 
-def age_facts(meta: dict[str, Any]) -> AgeFacts | None:
-    split = meta.get("test_by_age")
+def age_facts(meta: dict[str, Any], split: dict[str, Any] | None = None) -> AgeFacts | None:
+    split = split or meta.get("test_by_age")
     if not split:
         return None
     under, over = split["groups"]
@@ -64,19 +64,22 @@ def age_facts(meta: dict[str, Any]) -> AgeFacts | None:
                     over_caught=over["caught"], over_strokes=over["strokes"])
 
 
-def young_low_note(meta: dict[str, Any], age: float | None = None) -> str:
+def young_low_note(meta: dict[str, Any], age: float | None = None, split: dict[str, Any] | None = None,
+                   among: str = "") -> str:
     """Câu cảnh báo cho kết quả Thấp ở người trẻ; rỗng nếu không áp dụng hoặc mô hình chưa ghi số liệu theo tuổi.
 
     ``age`` bỏ trống: câu chung (trang giới thiệu). Chỉ cảnh báo khi phần mềm thật sự tìm ca ở người trẻ kém hơn
-    rõ rệt so với người lớn tuổi.
+    rõ rệt so với người lớn tuổi. ``split`` (kèm ``among``): số đo trên đúng quần thể của bộ ngưỡng đang dùng, thay cho
+    số chung mà mô hình ghi sẵn.
     """
-    facts = age_facts(meta)
+    facts = age_facts(meta, split)
     if facts is None or (age is not None and age >= facts.cut) or not facts.under_strokes:
         return ""
     if not facts.under_share < facts.over_share - 0.1:
         return ""
     return (f"Với người dưới {facts.cut} tuổi, phần mềm chỉ tìm ra {vi_number(facts.under_caught, 0)}/"
-            f"{vi_number(facts.under_strokes, 0)} ca đột quỵ ({pct(facts.under_share, 0)}) khi thử lại, so với "
+            f"{vi_number(facts.under_strokes, 0)} ca đột quỵ ({pct(facts.under_share, 0)}) khi thử lại"
+            f"{' trên ' + among if among else ''}, so với "
             f"{pct(facts.over_share, 0)} ở người từ {facts.cut} tuổi - nên nhóm Thấp ở tuổi này không có nghĩa là an toàn.")
 
 
@@ -132,39 +135,17 @@ def priority_facts(meta: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
-def plain_effect(meta: dict[str, Any]) -> dict[str, str]:
-    """Hiệu quả sàng lọc bằng lời thường (trang giới thiệu web); rỗng nếu mô hình chưa ghi số liệu."""
+def plain_effect(meta: dict[str, Any]) -> str:
+    """Hiệu quả sàng lọc bằng lời thường; rỗng nếu mô hình chưa ghi số liệu."""
     facts = screening_facts(meta)
     if facts is None or not facts.strokes:
-        return {}
-    in_ten, per = round(facts.caught / facts.strokes * 10), round(facts.flagged_per_stroke)
-    year = meta.get("test_year", "")
-    short = (f"Khi thử lại trên {vi_number(facts.n_test, 0)} hồ sơ năm {year} mà phần mềm chưa từng thấy, mời "
-             f"{simple_fraction(facts.flagged_share)} danh sách thì tìm ra {in_ten} trên 10 người từng đột quỵ.")
-    detail = (f"Trên {vi_number(facts.n_test, 0)} hồ sơ thử lại có {vi_number(facts.strokes, 0)} người từng đột quỵ. "
-              f"Mời {simple_fraction(facts.flagged_share)} danh sách ({pct(facts.flagged_share, 0)} số người) thì tìm "
-              f"ra {vi_number(facts.caught, 0)} người; chọn ngẫu nhiên cùng số người chỉ tìm được khoảng "
-              f"{vi_number(round(facts.random_caught), 0)}. Cứ khoảng {per} người được mời thì 1 người thật sự từng "
-              f"đột quỵ; {per - 1} người còn lại là cái giá để không bỏ sót.")
-    return {"short": short, "detail": detail}
-
-
-# Năm bước của một đợt khám. Trang giới thiệu, thanh quy trình trong ứng dụng và trang Tiêu chí dùng cùng tên
-# bước, cùng thứ tự; bộ kiểm thử so ba nơi với nhau.
-BUSINESS_STEPS = [
-    ("Chuẩn bị tệp",
-     "Điền danh sách sau khám định kỳ theo tệp mẫu, mỗi người một dòng. Tệp đạt khi có cột Tuổi và Giới tính."),
-    ("Tạo đợt khám",
-     "Tải tệp lên và khai số đo không khí của địa bàn (PM2.5, NO2, số ngày không khí xấu) một lần cho cả đợt; "
-     "dòng nào có số riêng thì dùng số riêng."),
-    ("Xếp ưu tiên",
-     "Cả danh sách được xếp theo con số, cao nhất ở đầu. Ai vượt ngưỡng sàng lọc thì được mời khám chuyên sâu, "
-     "nhóm Cao mời trước nhất."),
-    ("Giải thích từng người",
-     "Mỗi người có danh sách yếu tố đẩy con số lên hoặc kéo xuống; chỉ nêu yếu tố khớp với khuyến cáo y khoa."),
-    ("Theo dõi và báo cáo",
-     "Ghi trạng thái từng người đến khi khám xong, xuất danh sách ra Excel và xem phân tích của cả đợt."),
-]
+        return ""
+    per = round(facts.flagged_per_stroke)
+    return (f"Trên {vi_number(facts.n_test, 0)} hồ sơ thử lại có {vi_number(facts.strokes, 0)} người từng đột quỵ. "
+            f"Mời {simple_fraction(facts.flagged_share)} danh sách ({pct(facts.flagged_share, 0)} số người) thì tìm "
+            f"ra {vi_number(facts.caught, 0)} người; chọn ngẫu nhiên cùng số người chỉ tìm được khoảng "
+            f"{vi_number(round(facts.random_caught), 0)}. Cứ khoảng {per} người được mời thì 1 người thật sự từng "
+            f"đột quỵ; {per - 1} người còn lại là cái giá để không bỏ sót.")
 
 
 def business_effect(meta: dict[str, Any]) -> str:
@@ -239,6 +220,40 @@ def population_note(meta: dict[str, Any], population: str) -> str:
     return text + "."
 
 
+@dataclass(frozen=True)
+class StrokeFactor:
+    """Một trong mười yếu tố thay đổi được của nghiên cứu INTERSTROKE."""
+
+    label: str
+    share: float                    # phần nguy cơ của cả dân số gắn với yếu tố này (%); các phần chồng lên nhau
+    features: tuple[str, ...]       # thông tin tương ứng mà phần mềm xét; rỗng là chưa xét
+    icon: str                       # nét vẽ trong ô 24 x 24
+
+
+# Con số chép đúng phần tóm tắt của bài báo (đã đối chiếu lại ngày 26/12/2026).
+STROKE_FACTORS: tuple[StrokeFactor, ...] = (
+    StrokeFactor("Huyết áp cao", 47.9, ("hypertension",), "M2.5 12.5h4l2.2-6 4.2 12 2.6-8 1.4 2h4.6"),
+    StrokeFactor("Ít vận động", 35.8, ("physical_activity",), "M3 9.5v5M6.5 7v10M17.5 7v10M21 9.5v5M6.5 12h11"),
+    StrokeFactor("Mỡ máu cao", 26.8, ("high_cholesterol",), "M12 3.2c3.8 4.6 5.8 7.7 5.8 10.8a5.8 5.8 0 0 1-11.6 0c0-3.1 2-6.2 5.8-10.8z"),
+    StrokeFactor("Ăn uống", 23.2, (), "M7 3v18M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.3 1.2-3.5 4-3.5 8.5H17"),
+    StrokeFactor("Béo bụng", 18.6, ("bmi",), "M4.5 4h15v16h-15zM8 10.5a5.6 5.6 0 0 1 8 0M12 11l1.8-2.6"),
+    StrokeFactor("Căng thẳng, trầm cảm", 17.4, ("depression",), "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM8.5 16.2c1.6-2 5.4-2 7 0M9 9.8v.1M15 9.8v.1"),
+    StrokeFactor("Hút thuốc", 12.4, ("smoking_status",), "M3 15h13v4H3zM19 15v4M22 15v4M19 11.5c0-2.4-2.6-2-2.6-4.3 0-1.5 1-2.2 1-3.7M22 11.5c0-1.7-.6-2.6-1.5-3.2"),
+    StrokeFactor("Bệnh tim", 9.1, ("heart_attack", "coronary_disease"), "M12 20.3S4 15.6 4 9.7a4.2 4.2 0 0 1 8-1.9 4.2 4.2 0 0 1 8 1.9c0 5.9-8 10.6-8 10.6z"),
+    StrokeFactor("Rượu bia", 5.8, ("heavy_drinking",), "M6.5 3.5h11l-1 7.5a4.5 4.5 0 0 1-9 0zM12 15.5V20.5M8 20.5h8"),
+    StrokeFactor("Đái tháo đường", 3.9, ("diabetes",), "M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9zM12 8.5v7M8.5 12h7"),
+)
+# (điều được nêu, nguồn, đường dẫn)
+STROKE_FACTS: tuple[tuple[str, str, str], ...] = (
+    ("Mười yếu tố gắn với 90,7% nguy cơ đột quỵ của cả dân số, riêng Đông Nam Á là 97,4%. Nghiên cứu so 26.919 người ở 32 nước; phần "
+     "của các yếu tố chồng lên nhau, nên cộng lại quá 100%.", "INTERSTROKE, Lancet 2016;388:761-775",
+     "https://doi.org/10.1016/S0140-6736(16)30506-2"),
+    ("Hạ huyết áp tâm thu 10 mmHg thì nguy cơ đột quỵ còn 0,73 lần (khoảng tin cậy 95%: 0,68 đến 0,77), gộp từ các thử nghiệm điều "
+     "trị. Mức hạ và cách điều trị ở từng người do bác sĩ quyết định.", "Ettehad và cộng sự, Lancet 2016;387:957-967",
+     "https://doi.org/10.1016/S0140-6736(15)01225-8"),
+)
+
+
 # (nhóm, [(tên nguồn, đường dẫn, dùng vào việc gì)])
 SOURCES: list[tuple[str, list[tuple[str, str, str]]]] = [
     ("Dữ liệu", [
@@ -291,3 +306,14 @@ SOURCES: list[tuple[str, list[tuple[str, str, str]]]] = [
          "Chuẩn báo cáo mô hình dự đoán lâm sàng; thẻ mô hình viết theo chuẩn này."),
     ]),
 ]
+
+
+# Bệnh nền và lối sống bất lợi: thông tin -> (tên gọn, giá trị khi có, giá trị khi không). Là các nút bấm của hai biểu mẫu nhập hồ
+# sơ (trang giới thiệu và ứng dụng), và là tên của lý do trên thẻ một người.
+CHIPS: dict[str, tuple[str, Any, Any]] = {
+    "hypertension": ("tăng huyết áp", 1, 0), "high_cholesterol": ("mỡ máu cao", "yes", "no"),
+    "diabetes": ("đái tháo đường", "yes", "no"), "smoking_status": ("đang hút thuốc", "smokes", "never smoked"),
+    "heart_attack": ("từng nhồi máu cơ tim", 1, 0), "coronary_disease": ("bệnh mạch vành", 1, 0),
+    "kidney_disease": ("bệnh thận mạn", 1, 0), "copd": ("phổi tắc nghẽn mạn", 1, 0), "depression": ("trầm cảm", 1, 0),
+    "physical_activity": ("ít vận động", "no", "yes"), "heavy_drinking": ("uống nhiều rượu bia", "yes", "no"),
+}

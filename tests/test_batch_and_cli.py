@@ -365,6 +365,61 @@ def test_column_guide_covers_every_feature_and_says_what_a_blank_means():
     assert batch.resolve_column("Đường huyết") is None and batch.resolve_column("xyz") is None   # số đo, không phải đầu vào
 
 
+# --- Số suất khám và tiền sử đột quỵ ------------------------------------------------
+@pytest.mark.parametrize("value, expected", [
+    ("Có", True), ("x", True), (1, True), (True, True), ("2019", True), ("nhồi máu não 2021", True),
+    ("Không", False), ("không có tiền sử", False), ("Chưa ghi nhận", False), ("Không rõ", False), (0, False), ("0", False),
+    (False, False), ("", False), (None, False), (float("nan"), False)])
+def test_stroke_history_column_is_read_the_way_people_fill_it(value, expected):
+    for column in ("Tiền sử đột quỵ", "tai biến mạch máu não", "Prior stroke"):
+        assert batch.had_stroke({"Mã": "A1", column: value}) is expected
+    assert not batch.had_stroke({"Ghi chú": "đột quỵ 2019", "Tuổi": 60})        # chỉ xét đúng cột tiền sử
+
+
+def test_slots_mark_the_first_people_and_known_strokes_lead_the_list(engine):
+    frame = pd.DataFrame({"Mã": list("abcde"), "Tuổi": [79, 30, 70, 25, 17], "Giới tính": ["Nam"] * 5,
+                          "Tăng huyết áp": ["Có", "Không", "Có", "Không", "Không"],
+                          "Tiền sử đột quỵ": ["Không", "Có", "", "Không", "Có"]})
+    result = batch.score_frame(engine, frame)
+    assert list(result.table["prior_stroke"]) == [False, True, False, False, None]          # dòng lỗi (17 tuổi) không xét
+    assert batch.STROKE_NOTE in result.table.loc[1, "note"]
+    assert result.notices[0].startswith("1 hồ sơ được tệp ghi là đã từng đột quỵ")
+    assert result.export(sort=True)["Mã"].tolist() == ["b", "a", "c", "d", "e"]
+
+    planned = result.with_slots(2)
+    assert list(planned.table["in_plan"]) == [True, True, False, False, None]
+    exported = planned.export(sort=True)
+    assert exported["Trong diện mời khám"].tolist()[:4] == ["Có", "Có", "Không", "Không"]
+    assert list(result.with_slots(100).table["in_plan"]) == [True, True, True, True, None]   # nhiều suất hơn số người
+    assert "in_plan" not in result.table.columns                                             # không sửa kết quả gốc
+    with pytest.raises(batch.BatchError):
+        result.with_slots(0)
+
+    plain = batch.score_frame(engine, frame.drop(columns="Tiền sử đột quỵ"))
+    assert "prior_stroke" not in plain.table.columns                 # tệp không hỏi thì kết quả giữ dạng cũ
+
+
+def test_cli_score_with_slots_writes_the_invitation_list(engine, model_path, tmp_path, capsys):
+    source, output = tmp_path / "ds.csv", tmp_path / "moi.csv"
+    batch.demo_frame(engine, 12).to_csv(source, index=False)
+    assert cli.main(["score", str(source), "-o", str(output), "--slots", "3", "--model", str(model_path)]) == 0
+    assert "được mời" in capsys.readouterr().out
+    table = pd.read_csv(output, encoding="utf-8-sig")
+    assert table["Trong diện mời khám"].tolist() == ["Có"] * 3 + ["Không"] * 9
+    assert table["Nguy cơ (%)"].is_monotonic_decreasing
+    assert cli.main(["score", str(source), "-o", str(output), "--slots", "0", "--model", str(model_path)]) == 2
+
+
+def test_formula_guard_covers_headers_and_every_text_column_type():
+    """pandas 3 lưu chữ bằng kiểu ``str`` thay cho ``object``: ô và tiêu đề đều phải được vô hiệu hoá."""
+    frame = pd.DataFrame({"=HYPERLINK(1)": ["=1+1", "bình thường"], "Ghi chú": pd.Series(["+84", None], dtype="string"),
+                          "Tuổi": [30, 40]})
+    safe = batch.csv_safe(frame)
+    assert not any(str(column).startswith(("=", "+", "-", "@")) for column in safe.columns)
+    assert not any(str(value).startswith(("=", "+", "@")) for column in safe.columns[:2] for value in safe[column].dropna())
+    assert safe["Tuổi"].tolist() == [30, 40] and safe.iloc[1, 0] == "bình thường"
+
+
 # --- Báo cáo một hồ sơ -----------------------------------------------------------
 def test_report_states_the_result_and_its_limits(engine, profile, tmp_path):
     built = report.build_report(engine, profile, label="HS<002>")
@@ -511,6 +566,16 @@ def test_cli_app_serves_the_web_app_and_pipeline_runs_the_steps_in_order(tmp_pat
     assert cli.main(["app", "--host", "0.0.0.0", "--port", "8123"]) == 0
     assert served == [["serve", "--host", "0.0.0.0", "--port", "8123"]]
 
+    # --demo: tạo dữ liệu thử ở lần đầu, các lần sau mở lại đúng tệp đó và luôn chỉ chỗ xem mật khẩu.
+    made, trial = [], tmp_path / "thu.db"
+    monkeypatch.setattr(web_cli, "create_demo", lambda path: made.append(path) or path.write_bytes(b""))
+    capsys.readouterr()
+    for _ in range(2):
+        served.clear()
+        assert cli.main(["app", "--demo", "--db", str(trial)]) == 0
+        assert served == [["serve", "--db", str(trial)]] and "thu-tai-khoan.txt" in capsys.readouterr().out
+    assert made == [trial]
+
     # Mỗi bước được nạp ngay trước khi chạy và nhận fast nếu hàm run của nó có tham số đó.
     seen = []
     fakes = {".training": types.SimpleNamespace(run=lambda fast=False: seen.append(("training", fast))),
@@ -529,7 +594,7 @@ def test_cli_app_serves_the_web_app_and_pipeline_runs_the_steps_in_order(tmp_pat
     monkeypatch.setattr(cli, "_run_step", lambda module, fast: ran.append((module, fast)))
     assert cli.main(["pipeline", "--fast"]) == 0
     assert ran == [("eda", True), ("imbalance", True), ("training", True), ("sensitivity", True),
-                   ("explain_report", True)]
+                   ("explain_report", True), ("goal", True), ("demo_page", True)]
     ran.clear()
     assert cli.main(["pipeline", "--steps", "explain", "train", "--trials", "3"]) == 0
     assert ran == [("training", False), ("explain_report", False)] and config.OPTUNA_TRIALS == 3

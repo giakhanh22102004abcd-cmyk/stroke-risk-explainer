@@ -1,119 +1,108 @@
 {% extends "base.html" %}
 {% from "_fields.html" import environment_inputs %}
-{% from "_ui.html" import flow, rule %}
+{% from "_ui.html" import flow, fold %}
 {% block title %}Tải danh sách mới{% endblock %}
 {% block content %}
 <div class="page-head">
   <div class="page-head__text">
     <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / Tải danh sách mới</p>
     <h1>Tải danh sách sau khám định kỳ</h1>
-    <p class="muted">Phần mềm đọc tệp, chấm từng người và lưu thành một đợt khám. Dòng thiếu hoặc sai được giữ lại kèm lý do.</p>
+    <p class="lead-line">Tệp Excel hoặc CSV, mỗi dòng một người, có cột <strong>Tuổi</strong> và <strong>Giới tính</strong>.</p>
   </div>
 </div>
 
 {{ flow(1, 2) }}
 
 <div class="cols cols--aside">
-  <div class="stack">
-    <section class="box" aria-labelledby="chuan-bi">
-      <div class="box__head"><h2 id="chuan-bi">Bước 1. Chuẩn bị tệp</h2></div>
-      {% call rule() %}Tệp đạt khi có hai cột <strong>Tuổi</strong> và <strong>Giới tính</strong>, tối đa {{ vi_number(max_rows, 0) }} dòng và 20 MB. Các cột khác thiếu thì dòng vẫn được chấm và trang đợt khám ghi rõ phần mềm đã giả định gì.{% endcall %}
-      <p class="small muted">Tệp mẫu Excel có sẵn tên cột tiếng Việt và ô chọn giá trị; thêm cột mã nhân viên, họ tên, phòng ban nếu muốn, các cột thêm được giữ nguyên khi xuất.</p>
-      <div class="actions">
-        <a class="btn btn--secondary" href="/tep-mau.xlsx">Tải tệp mẫu Excel</a>
-        <a class="btn btn--secondary" href="/tep-mau.csv">Tệp mẫu CSV</a>
-        <a class="btn btn--quiet" href="#cot">Xem ý nghĩa từng cột</a>
+  <section class="box entry-box">
+    {% if error %}<p class="notice notice--error" role="alert">{{ error }}{% if existing %} <a href="/dot-kham/{{ existing }}">Mở đợt khám đó</a>.{% endif %}</p>{% endif %}
+    <form class="entry" method="post" action="/dot-kham/moi" enctype="multipart/form-data" data-busy>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="field">
+        <label for="file">Tệp danh sách</label>
+        <div class="dropzone">
+          <input id="file" name="file" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-file>
+          <span class="field__hint">Tối đa {{ vi_number(max_rows, 0) }} dòng và 20 MB.</span>
+          <span class="small" data-file-name></span>
+        </div>
       </div>
-    </section>
-
-    <section class="box" aria-labelledby="tai-tep">
-      <div class="box__head"><h2 id="tai-tep">Bước 2. Tạo đợt khám</h2></div>
-      {% if error %}<p class="notice notice--error" role="alert">{{ error }}{% if existing %} <a href="/dot-kham/{{ existing }}">Mở đợt khám đó</a>.{% endif %}</p>{% endif %}
-      <form class="form" method="post" action="/dot-kham/moi" enctype="multipart/form-data" data-busy>
-        <input type="hidden" name="csrf" value="{{ csrf }}">
-        <div class="field">
+      <div class="entry__who">
+        <div class="field entry__name">
           <label for="name">Tên đợt khám</label>
           <input id="name" name="name" type="text" maxlength="120" value="{{ form.get('name', '') }}" placeholder="Khám định kỳ quý 4/2026">
         </div>
+        <div class="field">
+          <label for="so_suat">Số suất khám</label>
+          <input id="so_suat" name="so_suat" type="number" min="1" step="1" inputmode="numeric" value="{{ form.get('so_suat', '') }}" placeholder="Ví dụ 20" aria-describedby="so_suat-hint">
+        </div>
+      </div>
+      <p class="small muted" id="so_suat-hint">Chưa biết số suất thì để trống, đổi lại lúc nào cũng được.</p>
+      {% set stated = namespace(any=false) %}
+      {% for feature in environment_fields %}{% if form.get(feature.name) %}{% set stated.any = true %}{% endif %}{% endfor %}
+      <details class="fold" id="tuy-chon"{% if stated.any or form.get('note') or form.get('exam_date') or (form.get('population') and populations and form.get('population') != populations[0]['key']) %} open{% endif %}>
+        <summary>Tuỳ chọn thêm: ngày khám, ngưỡng, không khí nơi ở</summary>
         <div class="form-row">
           <div class="field">
             <label for="exam_date">Ngày khám</label>
             <input id="exam_date" name="exam_date" type="date" value="{{ form.get('exam_date', '') }}">
-            <span class="field__hint">Không bắt buộc.</span>
           </div>
           <div class="field">
             <label for="note">Ghi chú</label>
             <input id="note" name="note" type="text" maxlength="300" value="{{ form.get('note', '') }}" placeholder="Đơn vị khám, phạm vi nhân viên">
           </div>
         </div>
-        <div class="field">
-          <label for="file">Tệp danh sách</label>
-          <div class="dropzone">
-            <input id="file" name="file" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-file>
-            <span class="field__hint">CSV hoặc Excel, tối đa {{ vi_number(max_rows, 0) }} dòng và 20 MB.</span>
-            <span class="small" data-file-name></span>
-          </div>
-        </div>
         {% if populations %}
-        <fieldset class="fieldset" id="nguong">
+        <fieldset id="nguong">
           <legend>Ngưỡng mời khám</legend>
-          <p class="small muted">Con số của từng người không đổi; chỉ hai vạch chia nhóm Thấp, Cần lưu ý, Cao đổi. Người đang đi làm khỏe hơn mặt bằng chung, nên cần ngưỡng thấp hơn mới tìm đủ số ca.</p>
           <div class="options">
             {% for choice in populations %}
             {% set picked = form.get('population') or populations[0]['key'] %}
             <label><input type="radio" name="population" value="{{ choice['key'] }}"{% if picked == choice['key'] %} checked{% endif %}>
-              <span class="options__title">{{ choice['label'] }}{% if choice['recommended'] %} (khuyên dùng cho khám định kỳ của doanh nghiệp){% endif %}</span>
+              <span class="options__title">{{ choice['label'] }}{% if choice['recommended'] %} (khuyên dùng){% endif %}</span>
               <span class="options__text">{{ choice['cuts'] }}</span>
               <span class="options__text">{{ choice['effect'] }}</span></label>
             {% endfor %}
           </div>
         </fieldset>
         {% endif %}
-        <fieldset class="fieldset" id="moi-truong">
-          <legend>Môi trường sống của địa bàn (không bắt buộc)</legend>
-          {% call rule() %}Số đo nằm trong khoảng phần mềm đã học thì được dùng nguyên. Số đo <strong>ngoài khoảng</strong> vẫn được chấm, nhưng trang đợt khám sẽ cảnh báo là kết quả kém tin cậy hơn. Ô để trống thì dùng mức ở giữa của dữ liệu đã học.{% endcall %}
-          <p class="small muted">Khai một lần cho cả đợt, ví dụ số đo trung bình năm của thành phố nơi nhân viên sống. Số này dùng cho những dòng không có số đo riêng trong tệp. Ô nào để trống thì phần mềm dùng mức ở giữa của dữ liệu đã học (các vùng đô thị Hoa Kỳ).</p>
+        <fieldset id="moi-truong">
+          <legend>Không khí nơi nhân viên sống</legend>
+          <p class="small muted">Khai một lần cho cả đợt. Để trống thì phần mềm dùng mức ở giữa của dữ liệu đã học; số <strong>ngoài khoảng</strong> đã học vẫn được chấm nhưng kém tin cậy hơn.{% if environment_verdict %} {{ environment_verdict }}{% endif %}</p>
           {{ environment_inputs(environment_fields, form) }}
         </fieldset>
-        <div class="actions">
-          <button class="btn btn--primary" type="submit" data-busy-text="Đang đọc tệp và chấm">Chấm và lưu đợt khám</button>
-        </div>
-      </form>
-    </section>
-  </div>
+      </details>
+      <div class="actions">
+        <button class="btn btn--primary btn--lg" type="submit" data-busy-text="Đang đọc tệp và chấm">Xếp danh sách mời</button>
+      </div>
+    </form>
+  </section>
 
-  <aside class="stack sticky">
+  <aside class="stack">
+    <section class="box" aria-labelledby="tep-mau">
+      <h2 id="tep-mau">Tệp mẫu</h2>
+      <p class="small muted">Có sẵn tên cột tiếng Việt và ô chọn giá trị.</p>
+      <div class="actions">
+        <a class="btn btn--secondary" href="/tep-mau.xlsx">Tải mẫu Excel</a>
+        <a class="btn btn--quiet" href="/tep-mau.csv">Mẫu CSV</a>
+      </div>
+      <p class="small"><a href="#cot">Ý nghĩa từng cột</a></p>
+    </section>
     <section class="box box--soft" aria-labelledby="thu">
       <h2 id="thu">Chưa có tệp?</h2>
-      <p>Xem thử với 50 hồ sơ mẫu có sẵn của phần mềm, tuổi từ 18 đến 65. Không phải dữ liệu của ai trong công ty.</p>
+      <p class="small">Thử với 50 hồ sơ mẫu và {{ demo_slots }} suất khám. Không phải dữ liệu của ai trong công ty.</p>
       <form method="post" action="/dot-kham/moi" data-busy>
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="demo" value="1">
         <input type="hidden" name="name" value="Đợt thử với 50 hồ sơ mẫu">
+        <input type="hidden" name="so_suat" value="{{ demo_slots }}">
         <button class="btn btn--secondary" type="submit" data-busy-text="Đang chấm 50 hồ sơ">Dùng thử 50 hồ sơ mẫu</button>
       </form>
-    </section>
-    <section class="box" aria-labelledby="sau-khi">
-      <h2 id="sau-khi">Sau khi tải lên</h2>
-      <ol class="sources">
-        <li>Mỗi người có một con số, nhóm Cao, Cần lưu ý hoặc Thấp, và các yếu tố đóng góp.</li>
-        <li>Người vượt ngưỡng sàng lọc đứng đầu danh sách: mời những người này khám chuyên sâu trước.</li>
-        <li>Ghi trạng thái từng người, xuất danh sách mời khám ra Excel.</li>
-      </ol>
-      <p class="small muted">{{ score_meaning }}</p>
-      <p class="small muted">{{ data_origin }} {{ time_frame_note }}</p>
-      <p class="small"><a href="/tieu-chi">Tiêu chí của từng bước và bằng chứng</a></p>
     </section>
   </aside>
 </div>
 
-<section class="box box--flush" id="cot" aria-labelledby="cot-h">
-  <div class="box__head">
-    <h2 id="cot-h">Các cột của tệp</h2>
-  </div>
-  <div class="box__body">
-    <p class="muted small">Tên cột viết hoa hay thường, có dấu hay không đều được. Giá trị nhận cả nhãn tiếng Việt, ví dụ "Có/Không". Tuổi và giới tính không thể thiếu; thiếu BMI hoặc số đo môi trường thì dòng vẫn được chấm, kèm ghi chú. Những gì phần mềm tự suy ra khi đọc tệp được ghi lại trên trang đợt khám.</p>
-  </div>
+{% call fold('cot', 'Các cột của tệp', 'Thiếu cột nào phần mềm vẫn chấm, trừ Tuổi và Giới tính') %}
+  <p class="muted small">Tên cột viết hoa hay thường, có dấu hay không đều được. Giá trị nhận cả nhãn tiếng Việt, ví dụ "Có/Không". Những gì phần mềm tự suy ra khi đọc tệp được ghi lại trên trang đợt khám. {{ score_meaning }} {{ data_origin }}</p>
   {% if guide %}
   <div class="table-wrap">
     <table class="table">
@@ -126,5 +115,5 @@
     </table>
   </div>
   {% endif %}
-</section>
+{% endcall %}
 {% endblock %}

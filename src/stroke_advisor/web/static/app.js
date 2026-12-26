@@ -14,19 +14,66 @@
       if (count) count.textContent = picked;
       if (submit) submit.disabled = picked === 0 || !status || !status.value;
       if (all) {
-        var total = boxes().length;
+        var total = boxes().filter(function (box) { return box.offsetParent !== null; }).length;
         all.checked = total > 0 && picked === total;
         all.indeterminate = picked > 0 && picked < total;
       }
     };
     if (all) all.addEventListener('change', function () {
-      boxes().forEach(function (box) { box.checked = all.checked; });
+      // Chỉ những người đang hiện: phần "Xem thêm" chưa mở thì không bị chọn lây.
+      boxes().forEach(function (box) { box.checked = all.checked && box.offsetParent !== null; });
       refresh();
     });
     form.addEventListener('change', function (event) {
       if (event.target.name === 'ids' || event.target === status) refresh();
     });
     refresh();
+  });
+
+  // Số suất khám: gõ số hay kéo thanh thì thấy ngay mức mời đó đáng giá tới đâu, trước khi bấm nút. Phép tính nằm ở
+  // goal.js; ở đây chỉ vẽ lại. Tắt JavaScript thì ô số vẫn dùng được.
+  document.querySelectorAll('[data-planner]').forEach(function (box) {
+    var number = box.querySelector('[data-slots]'), range = box.querySelector('[data-slots-range]');
+    if (!number || !range) return;
+    var read = function (name) { return Number(box.getAttribute('data-' + name)) || 0; };
+    var parse = function (name) { return box.hasAttribute('data-' + name) ? JSON.parse(box.getAttribute('data-' + name)) : null; };
+    var curve = parse('curve'), verdicts = parse('verdicts') || [];
+    var scored = read('scored'), available = read('available'), prior = read('prior'), pool = read('pool');
+    var saved = Number(number.value), button = box.querySelector('[data-slots-submit]'), label = button.textContent;
+    var show = function (selector, text) { var node = box.querySelector(selector); if (node) node.textContent = text; };
+    var percent = window.StrokeGoal.percent;
+    var draw = function (slots) {
+      var draft = slots !== saved, invited = Math.min(slots, available);
+      box.classList.toggle('is-draft', draft);
+      button.textContent = draft ? 'Lập danh sách mời ' + invited + ' người' : label;
+      show('[data-plan-text]', invited + ' trong ' + scored + ' người được mời (' + percent(invited / scored) + ')');
+      if (!curve || pool <= 0) return;
+      var share = Math.max(0, invited - prior) / pool, found = {};
+      box.querySelectorAll('[data-reach]').forEach(function (row) {
+        var key = row.getAttribute('data-reach');
+        found[key] = window.StrokeGoal.reach(curve[key], share);
+        row.querySelector('.versus__bar > span').style.width = (found[key] * 100).toFixed(1) + '%';
+        row.querySelector('[data-reach-text]').textContent = percent(found[key]);
+      });
+      show('[data-share-text]', percent(share));
+      show('[data-verdict]', window.StrokeGoal.verdict(verdicts, found));
+    };
+    range.hidden = false;
+    range.addEventListener('input', function () { number.value = range.value; draw(Number(range.value)); });
+    number.addEventListener('input', function () {
+      var slots = Math.floor(Number(number.value));
+      if (!(slots >= 1)) return;
+      range.value = Math.min(slots, scored);
+      draw(slots);
+    });
+  });
+
+  // Bảng nhỏ "Thêm": bấm ra ngoài hoặc phím Esc thì đóng.
+  document.querySelectorAll('details.more').forEach(function (menu) {
+    document.addEventListener('click', function (event) { if (!menu.contains(event.target)) menu.open = false; });
+    menu.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); }
+    });
   });
 
   // Bộ lọc: đổi lựa chọn là lọc ngay (vẫn có nút "Lọc" khi tắt JavaScript).
@@ -97,6 +144,16 @@
       event.preventDefault();
     });
   }
+
+  // Liên kết tới một phần đang gập (/tieu-chi#nguong) thì mở phần đó ra.
+  var reveal = function () {
+    var target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (!target) return;
+    for (var fold = target.closest('details'); fold; fold = fold.parentElement.closest('details')) fold.open = true;
+    target.scrollIntoView();
+  };
+  window.addEventListener('hashchange', reveal);
+  reveal();
 
   // Nút in.
   document.querySelectorAll('[data-print]').forEach(function (button) {

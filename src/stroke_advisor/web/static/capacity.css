@@ -1,0 +1,40 @@
+/* Đường sức khám (macro capacity_chart): dùng chung cho trang giới thiệu và trang Tiêu chí. Màu của ba cách xếp trùng với
+   hình 22 trong reports/figures và thanh so sánh trên trang đợt khám. */
+.cap { --cap-model: #06525c; --cap-count: #a85d00; --cap-age: #5f6f73; margin: 0; display: grid; grid-template-columns: 2.6em minmax(0, 1fr); grid-template-rows: 260px auto auto auto; column-gap: 10px; }
+.cap__y { position: relative; grid-row: 1; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cap__y span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+.cap__plot { position: relative; grid-column: 2; grid-row: 1; border-left: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+.cap__plot svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.cap__grid { stroke: var(--line); stroke-width: 1; }
+.cap__guide { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 4; }
+.cap__band { fill: var(--cap-model); opacity: .12; }
+.cap__line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.cap__line--model { stroke: var(--cap-model); stroke-width: 3; }
+.cap__line--risk_count { stroke: var(--cap-count); stroke-dasharray: 9 5; }
+.cap__line--age_only { stroke: var(--cap-age); stroke-dasharray: 2 5; }
+.cap__x { position: relative; grid-column: 2; grid-row: 2; height: 3.6em; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cap__x span { position: absolute; top: 5px; transform: translateX(-50%); }
+.cap__x span:last-of-type { transform: translateX(-100%); }
+.cap__x em { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); font-style: normal; white-space: nowrap; }
+.cap__table { grid-column: 1 / -1; grid-row: 3; margin-top: 14px; overflow-x: auto; }
+.cap table { width: 100%; border-collapse: collapse; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.cap caption { text-align: left; font-size: .8125rem; color: var(--muted); padding-bottom: 4px; }
+.cap tbody th { white-space: nowrap; }
+.cap th, .cap td { padding: 8px 6px; text-align: right; font-weight: 400; border-top: 1px solid var(--line); vertical-align: baseline; }
+.cap thead th { border-top: 0; font-size: .8125rem; color: var(--muted); }
+.cap thead small { display: block; font-size: .75rem; }
+.cap th:first-child { text-align: left; padding-left: 0; }
+.cap tbody i { display: inline-block; width: 22px; height: 0; margin-right: 10px; vertical-align: middle; border-top: 3px solid var(--cap-model); }
+.cap .cap__row--risk_count i { border-top: 2.5px dashed var(--cap-count); }
+.cap .cap__row--age_only i { border-top: 2.5px dotted var(--cap-age); }
+.cap .cap__row--model th, .cap .cap__row--model td { font-weight: 600; color: var(--cap-model); }
+.cap figcaption { grid-column: 1 / -1; grid-row: 4; margin-top: 10px; font-size: .8125rem; line-height: 1.5; color: var(--muted); max-width: 72ch; }
+@media (max-width: 480px) {
+  .cap { grid-template-rows: 210px auto auto auto; }
+  .cap table { font-size: .8125rem; }
+  .cap th, .cap td { padding-inline: 3px; }
+  .cap thead th { font-size: .75rem; }
+  .cap thead small { font-size: .6875rem; max-width: 3.4rem; margin-left: auto; line-height: 1.25; }
+  .cap tbody th { white-space: normal; line-height: 1.35; }
+  .cap tbody i { width: 16px; margin-right: 6px; }
+}

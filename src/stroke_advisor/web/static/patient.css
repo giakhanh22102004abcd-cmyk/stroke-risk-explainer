@@ -1,0 +1,35 @@
+/* Trang riêng của một bệnh nhân: /toi/... trong ứng dụng, và phần xem thử trong docs/index.html. Dùng chung màu và chữ với
+   page.css; ở đây chỉ có phần riêng của trang này. */
+.mine { font-size: 1.125rem; }
+.mine__top { padding-block: clamp(22px, 3.2vw, 44px) clamp(40px, 5vw, 72px); }
+.mine__staff { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 20px; padding-inline: max(18px, 4vw); background: #04262d; color: #b6ced0; font-size: 1rem; }
+.mine__staff a { display: inline-flex; align-items: center; min-height: 44px; color: #f1f8f7; }
+.mine__who { margin-bottom: 10px; font-size: 1.125rem; color: #b6ced0; } .mine__top h1 { color: #f1f8f7; }
+.mine .m3__mine h3, .mine .m3__head, .mine .m3__foot { display: none; }      /* câu mở đầu trang đã nói "bấm từng điều"; cách tính là việc của nhân viên */
+.invited { background: var(--hot); color: var(--on-hot); font-size: clamp(1.1875rem, 1.8vw, 1.4375rem); font-weight: 600; line-height: 1.35; } .invited .wrap { display: block; padding-block: 18px; }
+.mine section:not(.mine__top) { padding-block: clamp(44px, 6vw, 84px); }
+.tasks { display: grid; gap: 0 48px; margin-top: 26px; }
+@media (min-width: 860px) { .tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tasks li { display: grid; gap: 4px; align-content: start; padding: 18px 0 20px; border-top: 1px solid var(--line); }
+.tasks b { color: var(--head); font-size: 1.3125rem; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; }
+.signs { display: grid; gap: 28px 40px; margin-top: 32px; }
+@media (min-width: 720px) { .signs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.signs li { display: grid; gap: 2px; justify-items: start; }
+.signs svg { width: 112px; height: 112px; margin-bottom: 10px; fill: none; stroke: var(--head); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.signs .hot { stroke: var(--hot); stroke-width: 4.4; }
+.signs b { color: var(--head); font-size: 1.5rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.2; } .signs span { color: var(--soft); }
+@media (max-width: 719px) { .signs li { grid-template-columns: 88px minmax(0, 1fr); gap: 0 18px; align-items: center; } .signs svg { grid-row: span 2; width: 88px; height: 88px; margin: 0; } .signs b { align-self: end; } .signs span { align-self: start; } }
+.signs__go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 36px; font-size: 1.1875rem; } .signs__go .btn { font-size: 1.25rem; min-height: 58px; padding: 0 34px; }
+.mine__foot { padding-block: 34px 40px; } .mine__foot .wrap { display: grid; gap: 10px; color: var(--on-soft); font-size: 1rem; }
+.link { min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
+/* In ra một tờ: tên các bệnh thay cho hình 3D, việc nên làm, và ba dấu hiệu gọi 115. */
+@media print {
+  .mine { font-size: 11.5pt; } .mine h1 { font-size: 22pt; } .mine h2 { font-size: 16pt; }
+  .mine__staff, .mine__top .one, .mine .m3__stage, .mine .m3__more, .mine .m3__source, .mine .m3__free, .mine .m3-credit, .signs__go .btn, .link { display: none; }
+  .mine__top { padding-block: 0 10px; } .mine__top, .mine .m3 { background: none; } .mine__top h1, .mine__who, .mine .m3 { color: #000; }
+  .mine .living { margin-top: 10px; } .mine .m3 { display: block; border: 0; } .mine .m3__side { display: block; max-height: none; padding: 0; border: 0; }
+  .mine .m3__own { display: flex; flex-wrap: wrap; margin: 0 !important; padding: 0 !important; } .mine .m3__own li:has([data-disease="bleeding"]) { display: none; } .mine .m3__own button { min-height: 0; padding: 4px 12px; border: 1px solid #888; background: none; font-size: 1em; } .mine .m3__own u { display: none; }
+  .mine section:not(.mine__top) { padding-block: 14px; } .tasks, .signs { margin-top: 10px; } .tasks li { padding: 7px 0 8px; }
+  .signs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .signs li { display: grid; grid-template-columns: none; } .signs svg { width: 64px; height: 64px; } .signs__go { margin-top: 10px; } .mine__foot { padding-block: 12px; }
+  .tasks li, .mine .wash, .mine__foot { break-inside: avoid; }
+}

@@ -105,7 +105,7 @@ def test_landing_page_is_public_and_has_no_inline_script(app):
     client = TestClient(app)
     response = client.get("/")
     assert response.status_code == 200
-    assert "Sàng lọc nguy cơ đột quỵ cho doanh nghiệp" in response.text
+    assert "Suất khám có hạn, nên mời ai trước?" in response.text and 'href="/dang-nhap"' in response.text
     assert "script-src 'self'" in response.headers["content-security-policy"]
     assert response.headers["x-frame-options"] == "DENY"
     inline = [tag for tag in re.findall(r"<script\b[^>]*>", response.text)
@@ -251,11 +251,9 @@ def test_file_needs_only_age_and_gender_and_the_page_says_what_was_assumed(admin
 
 def test_quick_score_needs_only_age_and_gender_and_accepts_comma(admin):
     page = admin.get("/cham-nhanh").text
-    for name in FEATURE_NAMES:                                 # biểu mẫu dựng từ lược đồ: đủ 19 ô, chia theo nhóm
-        assert f'name="{name}"' in page, name
-    for group in GROUPS:
-        assert group in page
-    assert page.count("(bắt buộc)") == len(service.REQUIRED_FIELDS) == 2
+    for name in FEATURE_NAMES:                                 # đủ 19 thông tin: ô nhập, hoặc nút bấm cho bệnh nền và lối sống
+        assert f'name="{name}"' in page or f'name="co" value="{name}"' in page, name
+    assert len(re.findall(r'<input[^>]*name="(?:age|gender)"[^>]* required', page)) == 3        # tuổi, và hai lựa chọn giới tính
 
     form = {name: str(value) for name, value in PROFILE.items()}
     form.update(csrf=csrf(admin), bmi="27,5", pm25="8,5", action="score")
@@ -307,19 +305,11 @@ def test_missing_bmi_is_scored_with_a_note_and_every_person_gets_guideline_advic
     assert table["Ghi chú khi đọc tệp"].fillna("").str.contains("BMI bỏ trống").sum() == 1
 
 
-def test_landing_states_effect_in_plain_words(app, engine, monkeypatch):
-    meta = {"model_label": "LightGBM (test)", "n_test": 1000, "test_year": 2025,
-            "test_at_screening": {"tp": 40, "fp": 240, "fn": 10, "flagged_share": 0.28},
-            "test_by_age": {"cut": 60, "threshold": 0.05, "groups": [
-                {"group": "under", "n": 700, "strokes": 12, "caught": 2, "flagged_share": 0.1},
-                {"group": "over", "n": 300, "strokes": 38, "caught": 38, "flagged_share": 0.76}]}}
-    monkeypatch.setattr(engine, "metadata", meta)
+def test_landing_without_evidence_quotes_no_numbers(app):
+    """Chưa có bằng chứng đo trên đúng mô hình đang chạy: trang giới thiệu chỉ nêu câu hỏi và hình 3D, không nêu kết quả nào."""
     page = TestClient(app).get("/").text
-    assert "hồ sơ năm 2025 mà phần mềm chưa từng thấy" in page
-    assert "mời khoảng 1/4 danh sách thì tìm ra 8 trên 10 người từng đột quỵ" in page
-    assert "Cứ khoảng 7 người được mời thì 1 người" in page
-    assert "Người dưới 60 tuổi thì sao?" in page and "2/12 ca" in page
-    assert "khám định kỳ như cũ" not in page
+    shown = re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style|details)\b.*?</\1>", " ", page, flags=re.S))
+    assert "%" not in shown and "1.000" not in shown and 'class="m3"' in page and service.DATA_ORIGIN in page
 
 
 def test_every_page_says_what_the_number_means_and_where_the_data_comes_from(admin, app):
@@ -327,10 +317,10 @@ def test_every_page_says_what_the_number_means_and_where_the_data_comes_from(adm
     Hoa Kỳ, chưa kiểm định trên dữ liệu Việt Nam. Câu này phải có ở mọi nơi người dùng đọc con số."""
     url = import_demo(admin)
     first = person_ids(admin.get(url).text)[0]
-    pages = {"giới thiệu": TestClient(app).get("/").text, "đợt khám": admin.get(url).text,
-             "một người": admin.get(f"/nguoi/{first}").text, "phân tích": admin.get(url + "/phan-tich").text,
-             "chấm một người": admin.get("/cham-nhanh").text, "tải danh sách": admin.get("/dot-kham/moi").text,
-             "tài liệu API": admin.get("/tai-lieu-api").text}
+    scored = admin.post("/cham-nhanh", data={"csrf": csrf(admin), "nut": "1", "age": "62", "gender": "Male", "action": "score"}).text
+    pages = {"đợt khám": admin.get(url).text, "một người": admin.get(f"/nguoi/{first}").text,
+             "phân tích": admin.get(url + "/phan-tich").text, "xem thử một người": scored,
+             "tải danh sách": admin.get("/dot-kham/moi").text, "tài liệu API": admin.get("/tai-lieu-api").text}
     for name, html in pages.items():
         assert service.SCORE_MEANING in html, f"trang {name} thiếu ý nghĩa của con số"
         assert service.DATA_ORIGIN in html, f"trang {name} thiếu nguồn gốc dữ liệu"
@@ -468,6 +458,13 @@ def test_campaign_environment_is_stored_shown_used_and_rescored(admin, engine):
     assert all(profile["pm25"] == 7.5 for profile in stored_profiles(admin, url))
 
 
+def own_illnesses(page: str) -> list[str]:
+    """Khoá những câu chuyện mà khối 3D của trang coi là của người đang xem."""
+    from html import unescape
+
+    return [key for key, _ in json.loads(unescape(re.search(r'data-own="([^"]*)"', page).group(1)))]
+
+
 # --- Trang một người: giải thích và thử thay đổi ---------------------------------------------------------------
 def one_person(admin: TestClient, profile: dict, name: str = "Đợt một người") -> tuple[str, str]:
     created = upload(admin, "/dot-kham/moi", as_csv(pd.DataFrame([{"ma_ho_so": "P1", **profile}])), name=name)
@@ -483,7 +480,7 @@ def test_person_page_shows_all_inputs_by_group_and_keeps_context_variables_out_o
         assert group in html, group
     for name in FEATURE_NAMES:
         assert FEATURES[name].label in html, name
-    assert "Vì sao ra con số này" in html and "Nên xử lý theo khuyến cáo" in html
+    assert "Vì sao ra thứ tự này" in html and "Nên xử lý theo khuyến cáo" in html
     assert html.count("(bối cảnh)") == len(guidelines.PROXY_FEATURES)   # ozone, nhiệt độ được đánh dấu là bối cảnh
 
     stored = service.profile_for_model(stored_profiles(admin, url)[0])
@@ -779,7 +776,7 @@ def test_analysis_page_counts_match_the_list_and_cites_sources(admin, engine):
     page = admin.get(f"{url}/phan-tich")
     assert page.status_code == 200
     html = page.text
-    for text in ("Việc nên làm tiếp", "Vấn đề sức khỏe cần xử lý", "Theo nhóm tuổi", "Môi trường sống", "Bằng chứng",
+    for text in ("Việc nên làm tiếp", "vấn đề sức khỏe cần xử lý", "Theo nhóm tuổi", "Môi trường sống", "Vì sao tin được thứ tự",
                  'href="/tieu-chi"', 'class="flow"'):
         assert text in html, text
     # Bằng chứng kiểm định nằm ở trang riêng, không phụ thuộc đợt khám nào.
@@ -898,17 +895,15 @@ def test_criteria_page_states_the_rule_of_every_step(admin, engine):
     page = admin.get("/tieu-chi")
     assert page.status_code == 200
     html = page.text
-    for text in ("Năm bước và tiêu chí của từng bước", "Hai ngưỡng được đặt như thế nào", "Khi không đạt",
+    for text in ("Năm bước, mỗi bước một tiêu chí", "Hai ngưỡng được đặt như thế nào", "Khi không đạt",
                  'id="cac-buoc"', 'id="nguong"', 'id="gioi-han"', 'class="ruler"', service.SCORE_MEANING,
                  service.DATA_ORIGIN, FEATURES["pm25"].label):
         assert text in html, text
     assert re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>", html) == []          # CSP: không có script viết thẳng
     assert "Tiêu chí và bằng chứng" in admin.get("/tong-quan").text          # có trong thanh điều hướng
-    # Một quy trình duy nhất: trang giới thiệu, thanh năm bước trong ứng dụng và trang này dùng cùng tên bước.
-    landing, flow_page = TestClient(admin.app).get("/").text, admin.get("/dot-kham/moi").text
-    assert len(content.BUSINESS_STEPS) == 5
-    for title, _ in content.BUSINESS_STEPS:
-        assert title in html and title in flow_page and title in landing, title
+    # Một quy trình duy nhất: thanh năm bước trong ứng dụng và trang này dùng cùng tên bước.
+    titles = re.findall(r'class="flow__t">([^<]+)<', admin.get("/dot-kham/moi").text)
+    assert len(titles) == 5 and all(f"<strong>{title}</strong>" in html for title in titles)
 
 
 def test_ruler_positions_and_distribution_follow_the_two_thresholds(admin, engine):
@@ -925,7 +920,7 @@ def test_ruler_positions_and_distribution_follow_the_two_thresholds(admin, engin
 
     url = import_demo(admin)
     page = admin.get(url).text
-    for text in ('class="flow"', 'class="ruler"', 'class="dist"', "ruler--mini", "Tiêu chí"):
+    for text in ('class="flow"', 'class="ruler"', 'class="dist"', "Cách đọc con số"):
         assert text in page, text
     with admin.app.state.db.connect() as conn:
         campaign_id = int(url.rsplit("/", 1)[1])
@@ -938,7 +933,7 @@ def test_ruler_positions_and_distribution_follow_the_two_thresholds(admin, engin
 
     first = person_ids(page)[0]
     person = admin.get(f"/nguoi/{first}").text
-    assert 'class="flow"' in person and "ruler__pin" in person and "ruler__pin--ghost" not in person
+    assert "ruler__pin" in person and "ruler__pin--ghost" not in person
     with admin.app.state.db.connect() as conn:
         top = service.person(conn, int(first))
     assert top["risk_share"] == pytest.approx(top["risk"] / 100)             # cột risk lưu theo phần trăm
@@ -960,7 +955,7 @@ def test_analysis_groups_by_department_and_compares_with_the_previous_campaign(a
     assert "Theo Phòng ban" in html and "Sản xuất" in html and "So với đợt trước" not in html
     second = upload(admin, "/dot-kham/moi", as_csv(frame.head(30)), name="Đợt hai")
     assert second.status_code == 303, second.text[:300]
-    assert "So với đợt trước: Đợt một" in admin.get(second.headers["location"] + "/phan-tich").text
+    assert re.search(r"So với đợt trước</h2><p>Đợt một</p>", admin.get(second.headers["location"] + "/phan-tich").text)
 
 
 def test_bmi_is_worked_out_from_height_and_weight(admin, engine):
@@ -988,7 +983,7 @@ def test_exam_outcome_is_recorded_and_compared_by_group(admin):
     admin.post(f"/nguoi/{ids[1]}", data={"csrf": csrf(admin), "status": "da_kham", "follow_note": "",
                                           "outcome": "binh_thuong"}, follow_redirects=False)
     page = admin.get(f"{url}/phan-tich").text
-    assert "Chưa có kết quả khám chuyên sâu nào được ghi" not in page and "Đối chiếu trên người của công ty" in page
+    assert "Chưa có kết quả khám chuyên sâu nào được ghi" not in page and "Đã có 2 kết quả khám" in page
     csv = pd.read_csv(io.BytesIO(admin.get(url + "/tai-ve?dinh_dang=csv").content), encoding="utf-8-sig")
     assert csv["Kết quả khám chuyên sâu"].notna().sum() == 2
     bad = admin.post(f"/nguoi/{ids[0]}", data={"csrf": csrf(admin), "status": "da_kham", "follow_note": "",
@@ -1014,8 +1009,8 @@ def test_measured_blood_pressure_points_out_people_to_recheck(admin, engine):
     page = admin.get(url).text
     assert "Cần đo lại huyết áp" in page and scored == 2
     analysis_page = admin.get(url + "/phan-tich").text
-    assert "tệp ghi là không tăng huyết áp" in analysis_page and "Tệp chưa có số đo huyết áp" not in analysis_page
-    assert "Tệp chưa có số đo huyết áp" in admin.get(import_demo(admin, "Không có huyết áp") + "/phan-tich").text
+    assert "tệp ghi là không tăng huyết áp" in analysis_page and "Chưa có số đo huyết áp" not in analysis_page
+    assert "Chưa có số đo huyết áp" in admin.get(import_demo(admin, "Không có huyết áp") + "/phan-tich").text
 
     blank = frame.drop(columns=["hypertension"])                     # không có ô chẩn đoán: suy ra từ số đo, có ghi chú
     derived = upload(admin, "/dot-kham/moi", as_csv(blank), name="Suy ra từ số đo")
@@ -1061,7 +1056,7 @@ def test_vietnamese_hr_file_quirks(admin, engine):
     assert "000052" in csv
     page = admin.get(url).text
     assert ">000052<" in page or "000052" in page
-    assert "Huyết áp đo được" in admin.get(url + "/phan-tich").text and "Tệp chưa có số đo" not in admin.get(url + "/phan-tich").text
+    assert "Huyết áp đo được" in admin.get(url + "/phan-tich").text and "Chưa có số đo" not in admin.get(url + "/phan-tich").text
 
 
 def test_previous_campaign_is_the_one_with_the_same_people(admin, engine):
@@ -1078,7 +1073,7 @@ def test_previous_campaign_is_the_one_with_the_same_people(admin, engine):
         url = response.headers["location"]
         if name == "Văn phòng 2026":
             assert "So với đợt trước" not in admin.get(url + "/phan-tich").text
-    assert "So với đợt trước: Nhà máy 2025" in admin.get(url + "/phan-tich").text
+    assert re.search(r"So với đợt trước</h2><p>Nhà máy 2025</p>", admin.get(url + "/phan-tich").text)
 
 
 # --- Phòng khám: màn hình làm việc của bác sĩ ------------------------------------------------------------
@@ -1104,14 +1099,14 @@ def test_exam_room_lists_people_to_examine_in_invitation_order(admin):
     assert f'href="/kham/{queue[0]}">Khám người tiếp theo' in html
     assert f"Chờ khám {len(queue)}" in html and "Đã khám 0" in html
     assert 'href="/kham" aria-current="page"' in html                  # mục Phòng khám trên thanh trên đang sáng
-    assert 'href="' + url + '/kham">Danh sách khám cho bác sĩ' in admin.get(url).text
+    assert 'href="' + url + '/kham">Danh sách cho bác sĩ' in admin.get(url).text
 
     with admin.app.state.db.connect() as conn:                         # một người dưới ngưỡng, tra bằng ô tìm kiếm
         low = conn.execute("SELECT id, code, name FROM people WHERE campaign_id = ? AND ok = 1 AND flagged = 0"
                            " AND code != '' LIMIT 1", (int(url.rsplit("/", 1)[1]),)).fetchone()
     assert low is not None
     found = admin.get(url + "/kham", params={"q": low["code"]}).text
-    assert f'href="/kham/{low["id"]}"' in found and "kể cả người dưới ngưỡng" in found
+    assert f'href="/kham/{low["id"]}"' in found and "kể cả người không được mời" in found
     assert "Không tìm thấy ai" in admin.get(url + "/kham", params={"q": "khong-co-ma-nay"}).text
 
 
@@ -1124,7 +1119,7 @@ def test_exam_sheet_explains_the_invitation_and_moves_to_the_next_person(admin):
     sheet = admin.get(f"/kham/{first}")
     assert sheet.status_code == 200
     html = sheet.text
-    for text in ("Vì sao người này được mời", "Nên xử lý theo khuyến cáo", "Ghi kết quả khám", 'class="ruler"',
+    for text in ("Vì sao được mời", "Nên xử lý theo khuyến cáo", "Ghi kết quả khám", 'class="ruler"', "Cho bệnh nhân xem trên cơ thể 3D",
                  "Lưu và sang người tiếp theo", "Không đến khám", f"Người 1 / {len(queue)} cần khám",
                  f'href="/kham/{second}">Người sau', "Toàn bộ thông tin trong hồ sơ", 'data-exam',
                  service.SCORE_MEANING, "Con số này từ đâu ra", 'class="wf"', "Cùng hồ sơ ở các tuổi khác",
@@ -1167,7 +1162,7 @@ def test_exam_sheet_explains_the_invitation_and_moves_to_the_next_person(admin):
     assert "Không còn ai chờ khám." in admin.get(url + "/kham").text
     analysis_page = admin.get(url + "/phan-tich").text                 # kết quả bác sĩ ghi đi vào trang Phân tích
     assert "Chưa có kết quả khám chuyên sâu nào được ghi" not in analysis_page
-    assert "Đối chiếu trên người của công ty" in analysis_page
+    assert re.search(r"Đã có \d+ kết quả khám", analysis_page)
 
 
 def test_exam_pages_need_login_and_send_unscored_rows_back_to_the_profile(admin, app):
@@ -1299,7 +1294,7 @@ def test_photo_of_a_medical_record_is_read_checked_and_answered_in_three_lines(a
 
     page = admin.get("/cham-nhanh").text
     for text in ('action="/cham-nhanh/anh"', 'enctype="multipart/form-data"', 'name="consent"', 'name="anh"',
-                 "Cách 1: chụp ảnh bệnh án", "Cách 2: nhập bằng tay", "Ảnh được đọc bằng mô hình thử.",
+                 "Có ảnh bệnh án? Đọc từ ảnh", "Lưu và xem trên cơ thể", "Ảnh được đọc bằng mô hình thử.",
                  "Phần mềm không lưu ảnh"):
         assert text in page, text
 
@@ -1307,26 +1302,22 @@ def test_photo_of_a_medical_record_is_read_checked_and_answered_in_three_lines(a
     assert response.status_code == 200, response.text[:400]
     text = response.text
     assert len(seen) == 1 and len(seen[0]) == 2                                  # cả hai trang tới được bộ đọc
-    for words in ("Trả lời ngắn", "Có nguy cơ không", "Vì đang có gì", "Hồ sơ còn thiếu gì",        # ba câu hỏi
-                  "Đây là mức ưu tiên khám, không phải chẩn đoán",
+    for words in ("Nên mời khám chuyên sâu", "Hồ sơ còn thiếu gì", service.SCORE_MEANING,          # kết luận, việc phải hỏi thêm
                   "Đọc được từ ảnh bệnh án", "5/14 mục", "Chữ trong bệnh án",                       # bảng đối chiếu
                   "Sinh năm 1958", "Tính từ năm sinh 1958, đến năm 2026.", "Tính từ chiều cao 168 cm",
                   "Bệnh án không ghi:", "Đái tháo đường",
-                  "Bệnh án còn ghi, mô hình chưa tính", "Rung nhĩ", "ECG: rung nhĩ",                # ngoài mô hình
+                  "Bệnh án còn ghi, phần mềm chưa tính", "Rung nhĩ", "ECG: rung nhĩ",                # ngoài mô hình
                   'class="table table--gaps"', "Không ghi, tạm coi là Không", "Hỏi tiền sử",        # mục còn thiếu
-                  "Bệnh án 0142", "Con số này từ đâu ra", "Sửa thông tin và phân tích lại"):
+                  "Bệnh án 0142", "Con số này từ đâu ra", "Sửa thông tin, hoặc lưu bệnh nhân này"):
         assert words in text, words
     assert "THA &lt;b&gt;độ 2&lt;/b&gt;" in text and "<b>độ 2</b>" not in text   # chữ trong ảnh là dữ liệu, không là HTML
     assert 'value="68"' in text and 'value="29.1"' in text                       # biểu mẫu sửa đã điền sẵn tuổi, BMI
-    assert re.search(r'<option value="Male" selected>', text) and re.search(r'<option value="smokes" selected>', text)
+    pressed = set(re.findall(r'name="co" value="(\w+)" checked', text))
+    assert 'value="Male" required checked' in text and pressed == {"hypertension", "smoking_status"}
 
-    # bệnh mà bệnh án không ghi chỉ là "Không" do phần mềm tạm coi: không được kể như lý do trong câu trả lời ngắn,
+    # bệnh mà bệnh án không ghi chỉ là "Không" do phần mềm tạm coi: không được vẽ lên cơ thể như bệnh của người này,
     # và ở danh sách lý do thì phải nói rõ là tạm coi
-    answer_box = text[text.index('class="box answer"'):text.index("</section>", text.index('class="box answer"'))]
-    lead = answer_box[answer_box.index("Vì đang có gì"):answer_box.index("Hồ sơ còn thiếu gì")]
-    assert "Tăng huyết áp (Có)" in lead and "Hút thuốc (Đang hút)" in lead
-    for assumed in ("Bệnh mạch vành", "Bệnh thận mạn", "Từng nhồi máu cơ tim", "Rối loạn trầm cảm"):
-        assert assumed not in lead, assumed
+    assert {"hypertension", "smoking"} <= set(own_illnesses(text)) <= {"hypertension", "smoking", "age", "bleeding"}
     assert "(Không, tạm coi vì hồ sơ không ghi)" in text
 
     log_page = admin.get("/quan-tri/nhat-ky").text
@@ -1362,19 +1353,17 @@ def test_photo_reading_asks_for_what_it_must_have_and_fails_in_plain_words(app, 
     outcome["error"] = "Ảnh này không giống một trang bệnh án hay giấy khám sức khoẻ."
     failed = _photo_post(admin)
     assert failed.status_code == 422 and outcome["error"] in failed.text and "notice--error" in failed.text
-    assert "Cách 2: nhập bằng tay" in failed.text                                # vẫn còn đường nhập tay
+    assert "Lưu và xem trên cơ thể" in failed.text                               # vẫn còn đường nhập tay
 
     # Ảnh không cho biết tuổi: không chấm, hiện những gì đã đọc và xin điền nốt.
     del outcome["error"]
     outcome["answer"] = _record_answer(gender=("female", "Giới tính: Nữ"), diabetes=("yes", "ĐTĐ típ 2"),
                                        legibility="partly")
     partial = _photo_post(admin)
-    assert partial.status_code == 200 and "Trả lời ngắn" not in partial.text
-    for words in ("Ảnh không cho biết tuổi", "Đọc được từ ảnh bệnh án", "ĐTĐ típ 2", "Bổ sung rồi phân tích",
-                  "Ảnh có chỗ mờ"):
+    assert partial.status_code == 200 and 'class="m3"' not in partial.text
+    for words in ("Ảnh không cho biết tuổi", "Đọc được từ ảnh bệnh án", "ĐTĐ típ 2", "Ảnh có chỗ mờ"):
         assert words in partial.text, words
-    assert re.search(r'<option value="Female" selected>', partial.text)
-    assert re.search(r'<option value="yes" selected>Có</option>', partial.text)
+    assert 'value="Female" required checked' in partial.text and 'name="co" value="diabetes" checked' in partial.text
 
     # Bệnh án ghi đã từng đột quỵ: nói rõ con số sàng lọc không dùng cho người này.
     outcome["answer"] = _record_answer(age=("71", "71 tuổi"), gender=("male", "Nam"),
@@ -1429,7 +1418,7 @@ def test_gaps_name_what_is_missing_and_whether_it_could_change_the_band(engine, 
 
     # Trên trang: hồ sơ gửi thiếu bệnh nền (như từ API hay từ ảnh) có bảng; biểu mẫu khai đủ thì không.
     minimal = admin.post("/cham-nhanh", data={"csrf": csrf(admin), "age": "62", "gender": "Male", "action": "score"})
-    assert 'class="table table--gaps"' in minimal.text and "Trả lời ngắn" in minimal.text
+    assert 'class="table table--gaps"' in minimal.text and "Hồ sơ còn thiếu gì" in minimal.text
     complete = admin.post("/cham-nhanh", data={**{name: str(value) for name, value in PROFILE.items()},
                                                "csrf": csrf(admin), "action": "score"})
     assert 'class="table table--gaps"' not in complete.text and "Không thiếu mục cá nhân nào" in complete.text

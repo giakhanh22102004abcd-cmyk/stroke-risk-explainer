@@ -16,6 +16,7 @@ from ..schema import fold_text
 from . import security
 
 SESSION_HOURS = 10    # một ca làm việc; hết hạn thì đăng nhập lại
+PATIENT_LINK_DAYS = 30        # trang riêng của bệnh nhân mở được trong bao lâu
 
 ROLE_ADMIN, ROLE_STAFF = "admin", "staff"
 ROLE_LABELS = {ROLE_ADMIN: "Quản trị", ROLE_STAFF: "Nhân viên y tế, nhân sự"}
@@ -66,7 +67,8 @@ CREATE TABLE IF NOT EXISTS campaigns (
     threshold_high REAL NOT NULL,
     environment TEXT,
     notices TEXT,
-    population TEXT NOT NULL DEFAULT 'all'
+    population TEXT NOT NULL DEFAULT 'all',
+    slots INTEGER
 );
 CREATE TABLE IF NOT EXISTS people (
     id INTEGER PRIMARY KEY,
@@ -89,10 +91,24 @@ CREATE TABLE IF NOT EXISTS people (
     outcome TEXT NOT NULL DEFAULT '',
     sbp REAL,
     dbp REAL,
+    prior_stroke INTEGER NOT NULL DEFAULT 0,
+    in_plan INTEGER,
     updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
     updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS people_by_campaign ON people(campaign_id, risk DESC);
+CREATE TABLE IF NOT EXISTS patient_links (
+    id INTEGER PRIMARY KEY,
+    person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT,
+    opened_at TEXT,
+    opens INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS patient_links_by_person ON patient_links(person_id);
 CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY,
     at TEXT NOT NULL,
@@ -135,9 +151,15 @@ _ADDED_COLUMNS = {
                   ("environment", "TEXT"), ("notices", "TEXT"),
                   # population: bộ ngưỡng theo quần thể dùng khi chấm đợt (PredictionEngine.for_population). Đợt lập
                   # trước khi có lựa chọn này được chấm bằng bộ gốc, nên mặc định 'all'.
-                  ("population", "TEXT NOT NULL DEFAULT 'all'")],
-    "people": [("outcome", "TEXT NOT NULL DEFAULT ''"), ("sbp", "REAL"), ("dbp", "REAL")],
+                  ("population", "TEXT NOT NULL DEFAULT 'all'"),
+                  # slots: số suất khám chuyên sâu của đợt; NULL là mời mọi người vượt ngưỡng sàng lọc.
+                  ("slots", "INTEGER")],
+    # prior_stroke: tệp ghi người này đã từng đột quỵ. in_plan: có trong diện mời khám không (service.refresh_plan).
+    "people": [("outcome", "TEXT NOT NULL DEFAULT ''"), ("sbp", "REAL"), ("dbp", "REAL"),
+               ("prior_stroke", "INTEGER NOT NULL DEFAULT 0"), ("in_plan", "INTEGER")],
 }
+# Giá trị của cột mới trên dữ liệu đã có: đợt cũ mời theo ngưỡng, nên diện mời khám là người vượt ngưỡng.
+_BACKFILL = {("people", "in_plan"): "UPDATE people SET in_plan = flagged"}
 
 
 def _add_missing_columns(conn: sqlite3.Connection) -> None:
@@ -146,6 +168,8 @@ def _add_missing_columns(conn: sqlite3.Connection) -> None:
         for name, spec in columns:
             if name not in present:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {spec}")
+                if (table, name) in _BACKFILL:
+                    conn.execute(_BACKFILL[table, name])
 
 
 class Database:
@@ -271,6 +295,36 @@ class Database:
             ).fetchone()
             if row is not None:
                 conn.execute("UPDATE api_keys SET last_used_at = ? WHERE id = ?", (stamp(), row["key_id"]))
+            return row
+
+    # --- Trang riêng của bệnh nhân -----------------------------------------------
+    def open_patient_link(self, person_id: int, user: Any, days: int = PATIENT_LINK_DAYS) -> str:
+        """Đường dẫn mới cho một người; đường dẫn cũ của họ mất hiệu lực ngay. Cơ sở dữ liệu chỉ giữ mã băm."""
+        token = security.new_token()
+        with self.connect() as conn:
+            conn.execute("UPDATE patient_links SET revoked_at = ? WHERE person_id = ? AND revoked_at IS NULL", (stamp(), person_id))
+            conn.execute("INSERT INTO patient_links (person_id, token_hash, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
+                         (person_id, security.digest(token), user["id"], stamp(), stamp(now() + timedelta(days=days))))
+        return token
+
+    def patient_link(self, person_id: int) -> sqlite3.Row | None:
+        """Đường dẫn còn dùng được của một người, nếu có."""
+        with self.connect() as conn:
+            return conn.execute("SELECT * FROM patient_links WHERE person_id = ? AND revoked_at IS NULL AND expires_at > ?"
+                                " ORDER BY id DESC LIMIT 1", (person_id, stamp())).fetchone()
+
+    def revoke_patient_link(self, person_id: int) -> bool:
+        with self.connect() as conn:
+            return conn.execute("UPDATE patient_links SET revoked_at = ? WHERE person_id = ? AND revoked_at IS NULL",
+                                (stamp(), person_id)).rowcount > 0
+
+    def patient_by_link(self, token: str) -> sqlite3.Row | None:
+        """Người mà đường dẫn này mở ra, hoặc None khi sai, hết hạn hay đã thu hồi. Ghi lại lần mở."""
+        with self.connect() as conn:
+            row = conn.execute("SELECT * FROM patient_links WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?",
+                               (security.digest(token), stamp())).fetchone()
+            if row is not None:
+                conn.execute("UPDATE patient_links SET opened_at = ?, opens = opens + 1 WHERE id = ?", (stamp(), row["id"]))
             return row
 
     # --- Nhật ký truy cập -------------------------------------------------------
