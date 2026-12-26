@@ -749,6 +749,7 @@ def _cmd_app(args: argparse.Namespace) -> int:
             web.create_demo(database)
         print(f"Dữ liệu thử nằm trong {database}, không đụng tới dữ liệu thật.\n"
               f"Tên đăng nhập và mật khẩu thử: {web.demo_credentials(database)}")
+        command += ["--backup-dir", "khong"]          # dữ liệu mẫu thì không cần sao lưu
     if database:
         command += ["--db", str(database)]
     return int(web.main(command) or 0)

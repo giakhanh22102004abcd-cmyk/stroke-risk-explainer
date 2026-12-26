@@ -30,13 +30,13 @@
       {% set in_exam = here == '/kham' or here.startswith('/kham/') or here.endswith('/kham') %}
       <a href="/tong-quan" {% if not in_exam and (here == '/tong-quan' or here.startswith('/dot-kham/') and here != '/dot-kham/moi' or here.startswith('/nguoi/')) %}aria-current="page"{% endif %}>Đợt khám</a>
       <a href="/kham" {% if in_exam %}aria-current="page"{% endif %}>Phòng khám</a>
+      <a href="/hoi-tham" {% if here == '/hoi-tham' %}aria-current="page"{% endif %}>Hỏi thăm{% if asks %} <b class="mainnav__n" title="{{ asks }} việc đang chờ">{{ asks }}</b>{% endif %}</a>
       <a href="/dot-kham/moi" {% if here == '/dot-kham/moi' %}aria-current="page"{% endif %}>Tải danh sách</a>
       <a href="/cham-nhanh" {% if here == '/cham-nhanh' %}aria-current="page"{% endif %}>Nhập bệnh nhân</a>
       <a href="/tieu-chi" {% if here == '/tieu-chi' %}aria-current="page"{% endif %}>Tiêu chí</a>
       <a href="/co-che" {% if here == '/co-che' %}aria-current="page"{% endif %}>Cơ thể 3D</a>
       {% if user['role'] == 'admin' %}
-      <a href="/quan-tri/nguoi-dung" {% if here == '/quan-tri/nguoi-dung' %}aria-current="page"{% endif %}>Người dùng</a>
-      <a href="/quan-tri/nhat-ky" {% if here == '/quan-tri/nhat-ky' %}aria-current="page"{% endif %}>Nhật ký</a>
+      <a href="/quan-tri/nguoi-dung" {% if here.startswith('/quan-tri/') %}aria-current="page"{% endif %}>Quản trị</a>
       {% endif %}
     </nav>
     {% else %}<span class="mainnav"></span>{% endif %}

@@ -68,7 +68,7 @@ def import_demo(client: TestClient, name: str = "Khám thử tháng 12") -> str:
 
 
 def upload(client: TestClient, url: str, data: bytes, filename: str = "danh-sach.csv", **fields: str):
-    return client.post(url, data={"csrf": csrf(client), **fields}, files={"file": (filename, data, "text/csv")},
+    return client.post(url, data={"csrf": csrf(client), "dong_y": "1", **fields}, files={"file": (filename, data, "text/csv")},
                        follow_redirects=False)
 
 
@@ -218,13 +218,13 @@ def test_exports_are_excel_and_csv_with_bom(admin):
 
 def test_upload_csv_and_reject_a_wrong_file(admin):
     frame = batch.template_frame()
-    response = admin.post("/dot-kham/moi", data={"csrf": csrf(admin), "name": "Đợt tải tệp"},
+    response = admin.post("/dot-kham/moi", data={"csrf": csrf(admin), "name": "Đợt tải tệp", "dong_y": "1"},
                           files={"file": ("danh-sach.csv", as_csv(frame), "text/csv")}, follow_redirects=False)
     assert response.status_code == 303
     page = admin.get(response.headers["location"])
     assert len(person_ids(page.text)) == len(frame)
 
-    wrong = admin.post("/dot-kham/moi", data={"csrf": csrf(admin), "name": "Tệp sai"},
+    wrong = admin.post("/dot-kham/moi", data={"csrf": csrf(admin), "name": "Tệp sai", "dong_y": "1"},
                        files={"file": ("sai.csv", b"a,b\n1,2\n", "text/csv")})
     assert wrong.status_code == 400 and "notice--error" in wrong.text
     assert "Tuổi" in wrong.text and "Giới tính" in wrong.text              # nói rõ hai cột bắt buộc còn thiếu
@@ -1542,8 +1542,8 @@ def test_the_app_grades_itself_on_the_lists_it_is_given(admin):
     """Danh sách có ghi ai từng đột quỵ thì trang Phân tích và trang Tiêu chí nói phần mềm gặp được mấy người trong số họ."""
     empty = admin.get("/tieu-chi").text
     assert "chưa danh sách nào ghi ai từng đột quỵ" in empty
-    save_one = admin.post("/cham-nhanh", data={"csrf": csrf(admin), "viec": "save", "label": "Bà Tư", "age": "70", "gender": "Female", "prior_stroke": "1"})
-    assert save_one.status_code in (200, 303) and "chưa danh sách nào" in admin.get("/tieu-chi").text          # nhập tay thì không phải một danh sách
+    save_one = admin.post("/cham-nhanh", data={"csrf": csrf(admin), "action": "save", "dong_y": "1", "label": "Bà Tư", "age": "70", "gender": "Female", "prior_stroke": "1"}, follow_redirects=False)
+    assert save_one.status_code == 303 and "chưa danh sách nào" in admin.get("/tieu-chi").text          # nhập tay thì không phải một danh sách
     rows = [{**PROFILE, "ma_nv": f"NV{i}", "age": 30 + i % 40, "hypertension": int(i % 7 == 0), "Tiền sử đột quỵ": "Có" if i % 20 == 0 else ""} for i in range(100)]
     url = upload(admin, "/dot-kham/moi", as_csv(pd.DataFrame(rows)), name="Đợt có tiền sử").headers["location"].split("?")[0]
     page = admin.get(url + "/phan-tich").text

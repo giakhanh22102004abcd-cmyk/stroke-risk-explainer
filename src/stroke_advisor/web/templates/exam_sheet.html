@@ -38,7 +38,7 @@
 
     <section class="box" aria-labelledby="xu-ly">
       <h2 id="xu-ly">Nên xử lý theo khuyến cáo</h2>
-      {{ chosen_step(person, local_text(person['first_step_at'])) }}
+      {{ chosen_step(person, csrf, 'kham') }}
       {% if actions %}
       <ul class="todo">{% for _, state, advice in actions %}<li><strong>{{ state }}:</strong> {{ advice }}</li>{% endfor %}</ul>
       {% else %}

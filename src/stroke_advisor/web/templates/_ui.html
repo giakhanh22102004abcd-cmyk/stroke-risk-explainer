@@ -85,8 +85,23 @@
 
 {% macro rule() %}<p class="rule"><b>Tiêu chí</b><span>{{ caller() }}</span></p>{% endmacro %}
 
+{# Các trang chỉ quản trị mở được. #}
+{% macro admin_tabs(here) %}
+<nav class="tabs" aria-label="Quản trị">{% for url, label in {'nguoi-dung': 'Người dùng', 'du-lieu': 'Sao lưu', 'nhat-ky': 'Nhật ký'}.items() %}<a href="/quan-tri/{{ url }}"{% if here == url %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+{% endmacro %}
+
+{# Ba nút ghi câu trả lời khi hỏi thăm. back: đang ở trang nào thì bấm xong quay lại trang đó (app.staff_answer). #}
+{% macro asking(person, csrf, back) %}
+<form class="asking" method="post" action="/nguoi/{{ person['id'] }}/tra-loi" aria-label="Hỏi thăm {{ person['label'] }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ve" value="{{ back }}">
+  {% for word, label in answers.items() if word != 'can-giup' or person['asked'] != word %}<button class="btn btn--secondary btn--sm" name="tra_loi" value="{{ word }}">{{ label }}</button>{% endfor %}</form>
+{% endmacro %}
+
 {# Việc chính bệnh nhân đã bấm chọn trên trang của họ: để lần gọi hay lần khám sau hỏi đúng việc đó. #}
-{% macro chosen_step(person, when) %}{% if person['chosen'] %}<div class="notice"><p><strong>Bệnh nhân chọn làm trước: {{ person['chosen'][0] }}</strong> <span class="small">({{ when }})</span></p><p>{{ person['chosen'][1].do }}</p></div>{% endif %}{% endmacro %}
+{% macro chosen_step(person, csrf, back) %}{% if person['chosen'] %}
+<div class="notice{% if person['asked'] == 'can-giup' %} notice--warn{% endif %}"><p><strong>Bệnh nhân chọn làm trước: {{ person['chosen'][0] }}</strong> <span class="small">({{ local_text(person['first_step_at']) }})</span></p><p>{{ person['chosen'][1].do }}</p>
+  {% if person['asked'] %}<p><strong>{{ answers[person['asked']] }}</strong> <span class="small">({{ local_text(person['asked_at']) }})</span></p>{% endif %}
+  {{ asking(person, csrf, back) }}</div>
+{% endif %}{% if person['done'] %}<p class="small"><strong>Bệnh nhân đã làm:</strong> {% for name, at in person['done'] %}{{ name }} ({{ local_text(at, False) }}){% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}{% endmacro %}
 
 {% macro reach_bars(rows) %}
 <div class="versus versus--reach">

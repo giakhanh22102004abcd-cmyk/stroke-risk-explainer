@@ -37,6 +37,7 @@
 
 {{ flow(3, cid=cid, screening=t_screen, high=t_high, slots=campaign['slots'], progress=counts['contacted'] ~ ' / ' ~ counts['planned'] ~ ' đã liên hệ') }}
 
+{% if not single and not campaign['consent_at'] and campaign['source_name'] != demo_file %}<form class="notice notice--warn consent-late" method="post" action="/dot-kham/{{ cid }}/dong-y"><input type="hidden" name="csrf" value="{{ csrf }}"><span>Chưa ghi nhận người trong danh sách có đồng ý hay không. <a href="/dong-y" target="_blank" rel="noopener">Phiếu để đọc và ký</a></span><button class="btn btn--secondary btn--sm">Mọi người đã đồng ý</button></form>{% endif %}
 {% if errors %}<p class="notice notice--warn">{{ errors }} dòng không chấm được vì thiếu hoặc sai thông tin. <a href="{{ link('errors', '', '', 1) }}">Xem các dòng lỗi</a>, sửa trong tệp gốc rồi {% if can_replace %}<a href="/dot-kham/{{ cid }}/thay-tep">thay bằng tệp đã sửa</a>{% else %}tải lên thành một đợt mới (đợt này đã có ghi nhận theo dõi nên không thay tệp){% endif %}.</p>{% endif %}
 {% if duplicates %}<p class="notice notice--warn">{{ duplicates|length }} mã xuất hiện hơn một lần trong tệp ({{ duplicates[:5]|join(', ') }}{% if duplicates|length > 5 %}, ...{% endif %}). Nếu là dán trùng dòng, một người đang bị tính hai lần: tìm mã này ở ô tìm kiếm, xoá dòng thừa trong tệp gốc rồi tải lại.</p>{% endif %}
 
@@ -186,7 +187,7 @@
 {% endcall %}
 
 {% call fold('moi-truong', 'Ghi chú của đợt khám', ('Nhập tay' if single else 'Tệp ' ~ campaign['source_name']) ~ ', tạo lúc ' ~ local_text(campaign['created_at'])) %}
-  <p class="small muted">{% if campaign['exam_date'] %}Ngày khám {{ campaign['exam_date'] }}. {% endif %}Tạo bởi {{ campaign['creator'] or 'không rõ' }}.{% if campaign['replaced_at'] %} Chấm lại bằng tệp mới lúc {{ local_text(campaign['replaced_at']) }}.{% endif %}{% if campaign['note'] %} {{ campaign['note'] }}{% endif %}</p>
+  <p class="small muted">{% if campaign['exam_date'] %}Ngày khám {{ campaign['exam_date'] }}. {% endif %}Tạo bởi {{ campaign['creator'] or 'không rõ' }}.{% if campaign['consent_at'] %} Xác nhận mọi người đã đồng ý: {{ local_text(campaign['consent_at']) }}.{% endif %}{% if campaign['replaced_at'] %} Chấm lại bằng tệp mới lúc {{ local_text(campaign['replaced_at']) }}.{% endif %}{% if campaign['note'] %} {{ campaign['note'] }}{% endif %}</p>
   {% if notices %}
   <h3>Khi đọc tệp</h3>
   <ul class="notices">{% for notice in notices %}<li>{{ notice }}</li>{% endfor %}</ul>

@@ -27,11 +27,13 @@
         {% if single %}<a href="/nguoi/{{ person['id'] }}/sua">Sửa hồ sơ</a>{% endif %}
         <a href="/kham/{{ person['id'] }}">Phiếu khám của bác sĩ</a>
         <a href="/nguoi/{{ person['id'] }}/bao-cao" target="_blank" rel="noopener">Báo cáo in</a>
+        {% if user['role'] == 'admin' %}<a href="/nguoi/{{ person['id'] }}/xoa">Xoá hồ sơ</a>{% endif %}
       </div></details>
   </div>
   {% endif %}
 </div>
 
+{% if wish %}<p class="notice notice--warn"><strong>Bệnh nhân {{ wish['words']|lower }}.</strong> {% if wish['told'] %}Đã trả lời.{% else %}Trả lời họ trước {{ wish['reply_by'] }}.{% endif %} Làm xong trước {{ wish['finish_by'] }}. <a href="/hoi-tham#yeu-cau">Mở yêu cầu</a></p>{% endif %}
 {% if link %}
 <section class="box handout" id="trang-rieng" aria-labelledby="trang-rieng-h">
   {% if link_qr %}<div class="handout__qr" role="img" aria-label="Mã QR mở trang riêng của bệnh nhân">{{ link_qr }}</div>{% endif %}
@@ -71,7 +73,7 @@
   <div class="stack">
     <section class="box" aria-labelledby="xu-ly">
       <h2 id="xu-ly">Nên xử lý theo khuyến cáo</h2>
-      {{ chosen_step(person, local_text(person['first_step_at'])) }}
+      {{ chosen_step(person, csrf, 'nguoi') }}
       {% if person['bp_text'] %}<p class="notice{% if person['bp_high'] %} notice--warn{% endif %}">Huyết áp đo được: <strong>{{ person['bp_text'] }}</strong>.{% if person['bp_unrecorded'] %} Số đo từ 140/90 nhưng tệp ghi không tăng huyết áp: nên đo lại vào một ngày khác, nếu vẫn cao thì đi khám.{% elif person['bp_high'] %} Số đo từ 140/90: nên được bác sĩ xem lại việc điều trị.{% endif %} Trị số này chưa được dùng để xếp thứ tự.</p>{% endif %}
       {% if actions %}<ul class="todo">{% for _, state, advice in actions %}<li><strong>{{ state }}:</strong> {{ advice }}</li>{% endfor %}</ul>
       {% else %}<p class="muted">Không có yếu tố nào cần xử lý thêm.</p>{% endif %}
@@ -189,6 +191,7 @@
         </div>
         <button class="btn btn--primary" type="submit">Lưu trạng thái</button>
       </form>
+      {% if person['consent_at'] or campaign['consent_at'] %}<p class="small muted">Đồng ý cho lưu hồ sơ: {{ local_text(person['consent_at'] or campaign['consent_at'], False) }}.</p>{% endif %}
       {% if person['updated_at'] %}<p class="small muted">Cập nhật lần cuối {{ local_text(person['updated_at']) }}{% if updater %} bởi {{ updater['full_name'] }}{% endif %}.</p>{% endif %}
     </section>
   </aside>

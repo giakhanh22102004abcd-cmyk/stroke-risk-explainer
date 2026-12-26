@@ -160,6 +160,7 @@
   </div>
   {% if a['slots'] %}<p class="small muted">Ai không tham gia thì suất sang người kế tiếp.</p>{% endif %}
   {% else %}<p>Chưa có ai trong diện mời khám của đợt này.</p>{% endif %}
+  {% if a['chose'] %}<p><strong>{{ a['chose']|so }} người đã chọn một việc để bắt đầu</strong>, {{ a['finished']|so }} người đã làm xong ít nhất một việc. <a href="/hoi-tham">Mở danh sách hỏi thăm</a></p>{% endif %}
 {% endcall %}
 
 {% call fold('doi-chieu', ('Đã có ' ~ a['outcomes']['known'] ~ ' kết quả khám') if a['outcomes']['known'] else 'Chưa có kết quả khám nào', 'Nhóm Cao có thật sự nhiều vấn đề hơn nhóm Thấp không') %}

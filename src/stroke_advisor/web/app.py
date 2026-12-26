@@ -13,6 +13,7 @@ import math
 import re
 import threading
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from pydantic import BaseModel, ConfigDict, Field, create_model
+from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
@@ -35,7 +37,7 @@ from ..formatting import pct, share_below, vi_number
 from ..prediction_engine import BAND_LABELS, BAND_LOW, POPULATION_LABELS, PredictionEngine
 from ..schema import ENVIRONMENT_FEATURES, FEATURE_NAMES, FEATURES, GROUPS, SAMPLE_PROFILES, features_in_group
 from . import db as storage
-from . import charts, security, service
+from . import charts, follow, privacy, security, service
 
 HERE = Path(__file__).resolve().parent
 SESSION_COOKIE, CSRF_COOKIE = "sa_session", "sa_csrf"
@@ -124,6 +126,10 @@ NOTICES = {
     "da-dong-trang": "Đã đóng trang riêng của bệnh nhân. Đường dẫn cũ không mở được nữa.",
     "da-sua": "Đã sửa hồ sơ. Trang riêng của bệnh nhân cũng đổi theo.",
     "da-xoa-nguoi": "Đã xoá bệnh nhân. Trang riêng của họ không mở được nữa.",
+    "da-hoi": "Đã ghi câu trả lời.",
+    "da-tra-loi": "Đã ghi là đã trả lời họ.",
+    "da-xu-ly": "Đã xong yêu cầu của bệnh nhân.",
+    "da-dong-y": "Đã ghi nhận sự đồng ý.",
 }
 
 AUDIT_LABELS = {
@@ -137,6 +143,9 @@ AUDIT_LABELS = {
     "nhap_benh_nhan": "Nhập một bệnh nhân", "sua_benh_nhan": "Sửa hồ sơ bệnh nhân", "xoa_benh_nhan": "Xoá hồ sơ bệnh nhân",
     "tao_trang_benh_nhan": "Mở trang riêng cho bệnh nhân",
     "dong_trang_benh_nhan": "Đóng trang riêng của bệnh nhân", "benh_nhan_mo_trang": "Bệnh nhân mở trang của mình", "benh_nhan_chon_viec": "Bệnh nhân chọn việc làm trước",
+    "hoi_tham": "Hỏi thăm bệnh nhân", "xem_hoi_tham": "Xem danh sách hỏi thăm", "benh_nhan_tra_loi": "Bệnh nhân báo về việc đã chọn",
+    "xin_ve_ho_so": "Bệnh nhân xin về hồ sơ của mình", "xu_ly_yeu_cau": "Xử lý yêu cầu về hồ sơ", "ghi_dong_y": "Ghi nhận sự đồng ý",
+    "sao_luu": "Tải bản sao lưu", "phuc_hoi": "Phục hồi từ bản sao lưu",
     "bao_cao": "Mở báo cáo in được", "tao_tai_khoan": "Tạo tài khoản",
     "khoa_tai_khoan": "Khoá tài khoản", "mo_khoa_tai_khoan": "Mở khoá tài khoản",
     "dat_lai_mat_khau": "Đặt lại mật khẩu", "doi_mat_khau": "Đổi mật khẩu", "tao_khoa_api": "Tạo khoá API",
@@ -150,6 +159,7 @@ class Settings:
     database: Path
     secure_cookies: bool = False   # bật khi chạy sau HTTPS
     webfonts: bool = True          # tắt khi máy chủ không ra được Internet: trang dùng phông hệ thống
+    backups: Path | None = None    # nơi để bản sao lưu hằng ngày; None là chưa bật (lệnh serve tự bật)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -158,6 +168,7 @@ class Settings:
             database=Path(config.setting("STROKE_WEB_DB", str(config.PROJECT_ROOT / "instance" / "stroke_web.db"))),
             secure_cookies=flag("STROKE_WEB_SECURE_COOKIES", "0"),
             webfonts=flag("STROKE_WEB_WEBFONTS", "1"),
+            backups=Path(folder) if (folder := config.setting("STROKE_WEB_BACKUPS", "")) else None,
         )
 
 
@@ -338,6 +349,9 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     def render(request: Request, name: str, status_code: int = 200, **context: Any) -> HTMLResponse:
         notice = NOTICES.get(request.query_params.get("tb", ""), "")
         context.setdefault("user", getattr(request.state, "user", None) or current_user(request))
+        if context["user"] is not None:                 # con số cạnh "Hỏi thăm" trên thanh của mọi trang
+            with database.connect() as conn:
+                context["asks"] = follow.waiting(conn) + privacy.count(conn)
         context.update(request=request, csrf=request.state.csrf, notice=notice, settings=settings)
         return templates.TemplateResponse(request, name, context, status_code=status_code)
 
@@ -364,7 +378,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         score_meaning=service.SCORE_MEANING, data_origin=service.DATA_ORIGIN, n_features=len(FEATURE_NAMES),
         required_fields=service.REQUIRED_FIELDS, context_features=guidelines.PROXY_FEATURES,
         ruler=service.ruler_position, ruler_screening=service.RULER_SCREENING, ruler_high=service.RULER_HIGH,
-        invite_note=service.invite_note, demo_slots=service.DEMO_SLOTS,
+        invite_note=service.invite_note, demo_slots=service.DEMO_SLOTS, demo_file=service.DEMO_FILE, answers=follow.ANSWERS, phone_text=follow.phone_text,
     )
     templates.env.filters["input_value"] = service.input_value
     templates.env.filters["so"] = lambda count: vi_number(count, 0)          # 1889 -> 1.889
@@ -552,7 +566,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     async def new_campaign(request: Request, user: Any = Depends(require_user), csrf: str = Form(""),
                            name: str = Form(""), exam_date: str = Form(""), note: str = Form(""),
                            file: UploadFile | None = File(None), demo: str = Form(""),
-                           population: str = Form(""), so_suat: str = Form("")) -> Response:
+                           population: str = Form(""), so_suat: str = Form(""), dong_y: str = Form("")) -> Response:
         check_csrf(request, csrf)
         population = chosen_population(get_engine(), population)
         engine = get_engine().for_population(population)
@@ -564,11 +578,13 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             data = await file.read(MAX_UPLOAD_BYTES + 1) if file is not None else b""
         submitted = await request.form()     # đã được FastAPI đọc sẵn; lấy thêm các ô môi trường theo lược đồ
         environment_raw = {field: str(submitted.get(field) or "") for field in ENVIRONMENT_FEATURES}
-        form = {"name": name, "exam_date": exam_date, "note": note, "population": population, "so_suat": so_suat,
+        form = {"name": name, "exam_date": exam_date, "note": note, "population": population, "so_suat": so_suat, "dong_y": dong_y,
                 **environment_raw}
         try:
             if len(data) > MAX_UPLOAD_BYTES:
                 raise service.ServiceError("Tệp lớn hơn 20 MB. Hãy tách danh sách thành nhiều tệp.")
+            if not demo and dong_y != "1":
+                raise service.ServiceError("Hãy đánh dấu ô xác nhận mọi người trong danh sách đã đồng ý. Chưa hỏi thì hãy hỏi trước khi tải lên.")
             environment = service.parse_environment(environment_raw)
             slots = service.parse_slots(so_suat)
             # Chấm điểm và giải thích cả tệp mất cỡ chục giây đến vài phút: chạy ở luồng riêng để các trang khác
@@ -576,7 +592,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             campaign_id = await run_in_threadpool(
                 lambda: service.import_campaign(database, engine, user=user, name=name, exam_date=exam_date,
                                                 note=note, filename=filename, data=data, allow_same_file=bool(demo),
-                                                environment=environment, slots=slots))
+                                                environment=environment, slots=slots, consent=not demo))
         except service.ServiceError as error:
             return render(request, "campaign_new.html", 400, error=str(error), form=form,
                           existing=getattr(error, "campaign_id", None), **new_campaign_context())
@@ -814,7 +830,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             )
             if item["band"] == BAND_LOW:
                 context["young_note"] = young_note(engine, profile["age"])
-        return render(request, "person.html", person=item, campaign=row, updater=updater, single=service.is_single(row), **context)
+        return render(request, "person.html", person=item, campaign=row, updater=updater, single=service.is_single(row), wish=privacy.request_of(item), **context)
 
     # --- Trang riêng của bệnh nhân -----------------------------------------------------------
     # Nhân viên mở trang cho đúng một người; ai có đường dẫn thì xem được mà không cần tài khoản, nên đường dẫn dài và ngẫu
@@ -840,13 +856,16 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         log(request, user, "tao_trang_benh_nhan", where)
         return person_view(request, person_id, user, link=f"{str(request.base_url).rstrip('/')}/toi/{token}")
 
-    def patient_view(request: Request, item: dict[str, Any], row: Any, choose: str, until: str = "") -> Response:
-        """Trang của một bệnh nhân: có bệnh gì, nằm ở đâu, dẫn tới đột quỵ ra sao, và bắt đầu từ việc gì. ``choose``: nơi nhận lựa
-        chọn của họ. ``until`` rỗng khi nhân viên đang mở tại chỗ cho họ xem."""
+    def patient_view(request: Request, item: dict[str, Any], row: Any, base: str, until: str = "") -> Response:
+        """Trang của một bệnh nhân: có bệnh gì, nằm ở đâu, dẫn tới đột quỵ ra sao, và bắt đầu từ việc gì. ``base``: nơi nhận những
+        gì họ bấm. ``until`` rỗng khi nhân viên đang mở tại chỗ cho họ xem."""
         profile, engine, afib = service.profile_for_model(item["profile"]), campaign_engine(row), item[guidelines.AFIB]
         found = service.illnesses(engine, profile, afib=afib)
         response = render(request, "patient.html", person=item, until=until, count=sum(key != "bleeding" for key, _ in found),
-                          steps=sorted(guidelines.first_steps(service.health(profile, afib)), key=lambda step: step[0] != item["first_step"]), choose=choose, signs=Markup(mechanism.signs_html()), **mechanism_parts(found, profile))
+                          steps=follow.patient_steps(item, service.health(profile, afib)), base=base, help_word=follow.HELP, done_word=follow.DONE,
+                          ask_on=storage.local_text(storage.stamp(due), False) if item["chosen"] and (due := follow.due_at(item)) > storage.now() else "",
+                          wish=privacy.request_of(item), wishes=privacy.ASKS,
+                          signs=Markup(mechanism.signs_html()), **mechanism_parts(found, profile))
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
         return response
@@ -858,7 +877,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             item = load_scored(conn, person_id)
             row = load_campaign(conn, item["campaign_id"])
         log(request, user, "xem_nguoi", f"đợt #{row['id']}, dòng {item['row_no']}, trang cho bệnh nhân")
-        return patient_view(request, item, row, choose=f"/nguoi/{person_id}/viec-dau-tien")
+        return patient_view(request, item, row, base=f"/nguoi/{person_id}")
 
     def by_link(request: Request, token: str, opened: bool = True) -> tuple[Any, Response | None]:
         """Người mà đường dẫn riêng này mở ra; sai, hết hạn hay đã đóng thì trả về trang báo. ``opened``: tính là một lần mở."""
@@ -881,7 +900,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             item = load_scored(conn, found["person_id"])
             row = load_campaign(conn, item["campaign_id"])
         log(request, None, "benh_nhan_mo_trang", f"đợt #{row['id']}, dòng {item['row_no']}")
-        return patient_view(request, item, row, choose=f"/toi/{token}/viec-dau-tien", until=storage.local_text(found["expires_at"], False))
+        return patient_view(request, item, row, base=f"/toi/{token}", until=storage.local_text(found["expires_at"], False))
 
     def keep_first_step(request: Request, person_id: int, name: str, user: Any = None) -> None:
         """Ghi việc bệnh nhân chọn làm trước. Chỉ nhận một việc đang có trên trang của chính người đó; rỗng là bỏ chọn."""
@@ -908,6 +927,98 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         check_csrf(request, csrf)
         keep_first_step(request, person_id, viec, user)
         return redirect(f"/nguoi/{person_id}/trang-benh-nhan#viec")
+
+    # --- Hỏi thăm: việc bệnh nhân đã chọn, bảy ngày sau có người hỏi lại --------------------------------------------
+    def keep_answer(request: Request, person_id: int, word: str, user: Any = None) -> None:
+        with database.connect() as conn:
+            item = load_scored(conn, person_id)
+            try:
+                follow.answer(conn, person_id, word)
+            except service.ServiceError as error:
+                raise HTTPException(400, str(error)) from error
+        log(request, user, "hoi_tham" if user else "benh_nhan_tra_loi", f"đợt #{item['campaign_id']}, dòng {item['row_no']} -> {follow.ANSWERS[word]}")
+
+    @app.get("/hoi-tham", response_class=HTMLResponse)
+    def follow_page(request: Request, user: Any = Depends(require_user)) -> Response:
+        with database.connect() as conn:
+            board, wishes = follow.board(conn), privacy.pending(conn)
+        log(request, user, "xem_hoi_tham", f"{board['due_total']} người tới lượt")
+        return render(request, "follow.html", board=board, wishes=wishes, proof=follow.PROOF, help_word=follow.HELP)
+
+    @app.post("/toi/{token}/tra-loi")
+    def patient_answer(request: Request, token: str, csrf: str = Form(""), tra_loi: str = Form("")) -> Response:
+        """Bệnh nhân tự báo: làm xong rồi, hoặc cần giúp."""
+        check_csrf(request, csrf)
+        found, closed = by_link(request, token, opened=False)
+        if closed is not None:
+            return closed
+        if tra_loi not in follow.FROM_PATIENT:
+            raise HTTPException(400, "Hãy tải lại trang rồi chọn lại.")
+        keep_answer(request, found["person_id"], tra_loi)
+        return redirect(f"/toi/{token}#viec")
+
+    @app.post("/nguoi/{person_id}/tra-loi")
+    def staff_answer(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""), tra_loi: str = Form(""),
+                     ve: str = Form("")) -> Response:
+        """Nhân viên ghi câu trả lời sau khi hỏi. ``ve``: đang ở trang nào thì quay lại trang đó."""
+        check_csrf(request, csrf)
+        keep_answer(request, person_id, tra_loi, user)
+        return redirect({"hoi-tham": "/hoi-tham?tb=da-hoi", "kham": f"/kham/{person_id}?tb=da-hoi", "nguoi": f"/nguoi/{person_id}?tb=da-hoi"}
+                        .get(ve, f"/nguoi/{person_id}/trang-benh-nhan#viec"))
+
+    # --- Hồ sơ là của bệnh nhân: đồng ý trước khi lưu, xin sửa, xin xoá (privacy.py) ----------------------------------
+    def keep_wish(request: Request, person_id: int, kind: str, user: Any = None) -> None:
+        with database.connect() as conn:
+            item = load_scored(conn, person_id)
+            try:
+                privacy.ask(conn, person_id, kind)
+            except service.ServiceError as error:
+                raise HTTPException(400, str(error)) from error
+        log(request, user, "xin_ve_ho_so", f"đợt #{item['campaign_id']}, dòng {item['row_no']} -> {privacy.ASKS.get(kind, 'rút lại yêu cầu').lower()}")
+
+    @app.post("/toi/{token}/ho-so")
+    def patient_wish(request: Request, token: str, csrf: str = Form(""), xin: str = Form("")) -> Response:
+        """Bệnh nhân xin sửa hoặc xin xoá hồ sơ của mình; rỗng là rút lại."""
+        check_csrf(request, csrf)
+        found, closed = by_link(request, token, opened=False)
+        if closed is not None:
+            return closed
+        keep_wish(request, found["person_id"], xin)
+        return redirect(f"/toi/{token}#ho-so")
+
+    @app.post("/nguoi/{person_id}/ho-so")
+    def patient_wish_here(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""), xin: str = Form("")) -> Response:
+        check_csrf(request, csrf)
+        keep_wish(request, person_id, xin, user)
+        return redirect(f"/nguoi/{person_id}/trang-benh-nhan#ho-so")
+
+    @app.post("/nguoi/{person_id}/yeu-cau")
+    def wish_handled(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""), viec: str = Form("")) -> Response:
+        """Nhân viên đã trả lời bệnh nhân (``tra-loi``), hoặc đã làm xong điều họ xin (``xong``)."""
+        check_csrf(request, csrf)
+        with database.connect() as conn:
+            item = load_person(conn, person_id)
+            if viec == "tra-loi":
+                privacy.told(conn, person_id)
+            else:
+                privacy.ask(conn, person_id, "")
+        log(request, user, "xu_ly_yeu_cau", f"đợt #{item['campaign_id']}, dòng {item['row_no']} -> {'đã trả lời' if viec == 'tra-loi' else 'đã xong'}")
+        return redirect(f"/hoi-tham?tb={'da-tra-loi' if viec == 'tra-loi' else 'da-xu-ly'}")
+
+    @app.get("/dong-y", response_class=HTMLResponse)
+    def consent_sheet(request: Request) -> Response:
+        """Phiếu đồng ý để in: không có dữ liệu của ai, nên mở được không cần đăng nhập."""
+        return render(request, "consent.html", laws=privacy.LAWS, finish=privacy.FINISH_DAYS, reply=privacy.REPLY_WORKDAYS)
+
+    @app.post("/dot-kham/{campaign_id}/dong-y")
+    def campaign_consent(request: Request, campaign_id: int, user: Any = Depends(require_user), csrf: str = Form("")) -> Response:
+        """Đợt lập trước khi có ô xác nhận: ghi bù rằng mọi người trong danh sách đã đồng ý."""
+        check_csrf(request, csrf)
+        with database.connect() as conn:
+            load_campaign(conn, campaign_id)
+            conn.execute("UPDATE campaigns SET consent_at = ? WHERE id = ? AND consent_at = ''", (storage.stamp(), campaign_id))
+        log(request, user, "ghi_dong_y", f"đợt #{campaign_id}")
+        return redirect(f"/dot-kham/{campaign_id}?tb=da-dong-y")
 
     @app.post("/nguoi/{person_id}")
     def person_update(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""),
@@ -954,16 +1065,23 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         log(request, user, "sua_benh_nhan", f"người #{person_id}")
         return redirect(f"/nguoi/{person_id}?tb=da-sua")
 
+    @app.get("/nguoi/{person_id}/xoa", response_class=HTMLResponse)
+    def person_remove(request: Request, person_id: int, user: Any = Depends(require_admin)) -> Response:
+        with database.connect() as conn:
+            item = load_person(conn, person_id)
+            row = load_campaign(conn, item["campaign_id"])
+        return render(request, "person_delete.html", person=item, campaign=row, single=service.is_single(row), keep=storage.KEEP_BACKUPS)
+
     @app.post("/nguoi/{person_id}/xoa")
     def person_removed(request: Request, person_id: int, user: Any = Depends(require_admin), csrf: str = Form(""),
                        dong_y: str = Form("")) -> Response:
         check_csrf(request, csrf)
         with database.connect() as conn:
-            item, _ = load_single(conn, person_id)
+            item = load_person(conn, person_id)
             if dong_y != "1":
                 raise HTTPException(400, "Hãy đánh dấu ô xác nhận trước khi xoá. Chưa xoá gì.")
             service.remove_person(conn, item)
-        log(request, user, "xoa_benh_nhan", f"người #{person_id}")
+        log(request, user, "xoa_benh_nhan", f"đợt #{item['campaign_id']}, dòng {item['row_no']}" + (", theo yêu cầu của họ" if item["data_ask"] == privacy.ERASE else ""))
         return redirect("/tong-quan?tb=da-xoa-nguoi")
 
     def report_response(engine: PredictionEngine, profile: dict[str, Any], label: str, afib: Any = False) -> Response:
@@ -1329,6 +1447,24 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         return render(request, "audit.html", rows=rows, page=page,
                       pages=max(1, math.ceil(total / AUDIT_PER_PAGE)), total=total)
 
+    @app.get("/quan-tri/du-lieu", response_class=HTMLResponse)
+    def backups_page(request: Request, user: Any = Depends(require_admin)) -> Response:
+        files = database.backups(settings.backups) if settings.backups else []
+        copies = [{"at": storage.local_text(datetime.fromtimestamp(file.stat().st_mtime, timezone.utc).isoformat()), "mb": file.stat().st_size / 1e6} for file in files]
+        return render(request, "backups.html", copies=copies, folder=settings.backups, keep=storage.KEEP_BACKUPS, stem=database.path.stem)
+
+    @app.post("/quan-tri/du-lieu/tai-ve")
+    def backup_download(request: Request, user: Any = Depends(require_admin), csrf: str = Form("")) -> Response:
+        """Một bản sao mới của cả cơ sở dữ liệu, tải về máy của quản trị; bản tạm trên máy chủ xoá ngay sau khi gửi."""
+        check_csrf(request, csrf)
+        for left in database.path.parent.glob(".tai-ve-*"):          # lần tải trước đứt mạng giữa chừng thì bản tạm còn sót lại
+            if datetime.now().timestamp() - left.stat().st_mtime > 3600:
+                left.unlink(missing_ok=True)
+        name = f"{database.path.stem}-{datetime.now():%Y%m%d-%H%M}.db"
+        log(request, user, "sao_luu", name)
+        copy = database.backup(database.path.with_name(f".tai-ve-{security.new_token()[:12]}.db"))
+        return FileResponse(copy, media_type="application/octet-stream", filename=name, background=BackgroundTask(copy.unlink, missing_ok=True))
+
     # --- API JSON ----------------------------------------------------------------------------------
     @app.get("/api/v1/health", tags=["Hệ thống"], summary="Máy chủ và mô hình đang chạy")
     def health() -> dict[str, Any]:
@@ -1382,9 +1518,9 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         log(request, user, "api_doc", f"đợt #{campaign_id}, trang {chosen.page}")
         keys = ("id", "rank", "row_no", "code", "name", "ok", "risk", "band", "band_label", "flagged", "in_plan",
                 "prior_stroke", guidelines.AFIB, "top_increase", "top_decrease", "status", "status_label", "outcome", "follow_note",
-                "first_step", "row_note")
+                "first_step", "asked", "done_steps", "row_note")
         return {"total": total, "page": chosen.page, "per_page": service.PER_PAGE,
-                "people": [{key: item[key] for key in keys} for item in items]}
+                "people": [{key: json.loads(item[key]) if key == "done_steps" else item[key] for key in keys} for item in items]}
 
     @app.patch("/api/v1/people/{person_id}", tags=["Đợt khám"], summary="Cập nhật trạng thái theo dõi một người")
     def api_update(request: Request, person_id: int, body: StatusUpdate, user: Any = Depends(api_user)) -> dict[str, Any]:

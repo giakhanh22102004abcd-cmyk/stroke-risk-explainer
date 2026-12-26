@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Xoá hồ sơ của {{ person['label'] }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <p class="crumbs"><a href="/dot-kham/{{ campaign['id'] }}">{{ campaign['name'] }}</a> / <a href="/nguoi/{{ person['id'] }}">{{ person['label'] }}</a> / Xoá</p>
+    <h1>Xoá hồ sơ của {{ person['label'] }}</h1>
+  </div>
+</div>
+<section class="box" style="max-width:640px" aria-label="Xác nhận xoá">
+  <p>Xoá hồ sơ, ghi nhận theo dõi và trang riêng của họ. <strong>Không khôi phục được.</strong> Trong các bản sao lưu hằng ngày, hồ sơ này hết sau {{ keep }} ngày.</p>
+  {% if not single %}<p>Nhớ xoá cả dòng của họ trong tệp {{ campaign['source_name'] }}, nếu không lần tải sau họ lại có trong danh sách.</p>{% endif %}
+  <form class="form" method="post" action="/nguoi/{{ person['id'] }}/xoa">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="check"><input type="checkbox" name="dong_y" value="1" required><span>Tôi đã xem đúng người và muốn xoá vĩnh viễn.</span></label>
+    <div class="actions"><button class="btn btn--danger" type="submit">Xoá vĩnh viễn</button><a class="btn btn--secondary" href="/nguoi/{{ person['id'] }}">Huỷ</a></div>
+  </form>
+</section>
+{% endblock %}

@@ -3,6 +3,8 @@
     python -m stroke_advisor.web create-admin --username quantri --full-name "Nguyễn Văn A"
     python -m stroke_advisor.web serve --host 0.0.0.0 --port 8000
     python -m stroke_advisor.web demo            # cơ sở dữ liệu thử với tài khoản và một đợt khám mẫu
+    python -m stroke_advisor.web backup --to D:/sao-luu        # sao lưu ngay, máy chủ vẫn chạy
+    python -m stroke_advisor.web restore sao-luu/stroke_web-20261227.db
 
 Cơ sở dữ liệu mặc định: instance/stroke_web.db (đổi bằng --db hoặc biến môi trường STROKE_WEB_DB).
 """
@@ -14,7 +16,10 @@ import getpass
 import os
 import socket
 import sys
+import threading
+import time
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 
 from .. import config
@@ -95,6 +100,42 @@ def _demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _backup(args: argparse.Namespace) -> int:
+    database = storage.Database(_settings(args.db).database)
+    folder = Path(args.to) if args.to else backup_folder(database)
+    target = database.backup(folder / f"{database.path.stem}-{datetime.now():%Y%m%d-%H%M%S}.db")
+    print(f"Đã sao lưu vào {target}. Tệp này chứa hồ sơ sức khỏe: hãy cất ở nơi khoá được.")
+    return 0
+
+
+def _restore(args: argparse.Namespace) -> int:
+    database = storage.Database(_settings(args.db).database)
+    try:
+        before = database.restore(args.file)
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 1
+    database.log(None, "phuc_hoi", Path(args.file).name)
+    print(f"Đã phục hồi từ {args.file}. Dữ liệu ngay trước đó nằm ở {before}. Mọi người cần đăng nhập lại.")
+    return 0
+
+
+def backup_folder(database: storage.Database) -> Path:
+    """Nơi để bản sao hằng ngày khi không khai nơi khác: thư mục sao-luu cạnh cơ sở dữ liệu."""
+    return database.path.parent / "sao-luu"
+
+
+def keep_backing_up(database: storage.Database, folder: Path, every: float = 3600) -> None:
+    """Chạy nền cùng máy chủ: mỗi giờ xem hôm nay đã có bản sao chưa. Lỗi thì báo ra và giờ sau thử lại, không làm dừng máy chủ."""
+    while True:
+        try:
+            if made := database.daily_backup(folder):
+                print(f"Đã sao lưu vào {made}.")
+        except Exception as error:  # noqa: BLE001 - đĩa đầy, ổ mạng rớt... đều không được làm sập ứng dụng
+            print(f"Chưa sao lưu được vào {folder}: {error}", file=sys.stderr)
+        time.sleep(every)
+
+
 def network_address() -> str:
     """Địa chỉ của máy này trong mạng nội bộ, để điện thoại cùng Wi-Fi mở được trang; rỗng khi không nối mạng."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
@@ -110,7 +151,10 @@ def _serve(args: argparse.Namespace) -> int:
 
     from .app import create_app
 
-    app = create_app(_settings(args.db))
+    settings = _settings(args.db)
+    if args.backup_dir != "khong":
+        settings = replace(settings, backups=Path(args.backup_dir) if args.backup_dir else settings.backups or settings.database.parent / "sao-luu")
+    app = create_app(settings)
     with app.state.db.connect() as conn:
         has_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
     if not has_users:
@@ -121,6 +165,8 @@ def _serve(args: argparse.Namespace) -> int:
     # Chỉ tin tiêu đề X-Forwarded-For từ proxy được khai: nếu không, mọi người dùng sau proxy (hoặc sau cổng Docker)
     # mang chung một địa chỉ IP, và việc khoá tạm theo IP sau nhiều lần đăng nhập sai sẽ chặn tất cả họ cùng lúc.
     trusted = args.forwarded_allow_ips or os.environ.get("STROKE_WEB_FORWARDED_ALLOW_IPS", "") or "127.0.0.1"
+    if settings.backups:
+        threading.Thread(target=keep_backing_up, args=(app.state.db, settings.backups), daemon=True, name="sao-luu").start()
     # access_log=False: đường dẫn mô phỏng "nếu ... thì sao" mang số đo sức khỏe trong chuỗi truy vấn, nhật ký truy
     # cập của uvicorn sẽ ghi nguyên văn chúng. Nhật ký thao tác của ứng dụng (bảng audit) vẫn ghi đủ ai làm gì.
     uvicorn.run(app, host=args.host, port=args.port, proxy_headers=True, forwarded_allow_ips=trusted,
@@ -140,7 +186,19 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--forwarded-allow-ips", default="",
                        help="Địa chỉ của reverse proxy được tin để lấy IP thật của người dùng (mặc định 127.0.0.1; "
                             "hoặc biến môi trường STROKE_WEB_FORWARDED_ALLOW_IPS)")
+    serve.add_argument("--backup-dir", default="", help="Nơi để bản sao lưu mỗi ngày (mặc định: thư mục sao-luu cạnh cơ sở dữ liệu; nên là "
+                                                        "một ổ khác). Ghi 'khong' để tắt")
     serve.set_defaults(handler=_serve)
+
+    backup = sub.add_parser("backup", help="Sao lưu ngay, không cần tắt máy chủ")
+    backup.add_argument("--to", help="Thư mục để bản sao (mặc định: thư mục sao-luu cạnh cơ sở dữ liệu)")
+    backup.add_argument("--db")
+    backup.set_defaults(handler=_backup)
+
+    restore = sub.add_parser("restore", help="Đưa dữ liệu của một bản sao lưu trở lại")
+    restore.add_argument("file", help="Tệp .db đã sao lưu")
+    restore.add_argument("--db")
+    restore.set_defaults(handler=_restore)
 
     admin = sub.add_parser("create-admin", help="Tạo tài khoản quản trị (lần đầu cài đặt)")
     admin.add_argument("--username", required=True)
