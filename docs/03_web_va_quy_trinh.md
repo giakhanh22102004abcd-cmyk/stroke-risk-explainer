@@ -36,6 +36,24 @@ kèm tiêu chí của nó. Bảng tiêu chí đầy đủ nằm ở trang **Tiê
 | 4. Giải thích từng người | Mỗi người có danh sách yếu tố đẩy con số lên, kéo xuống | Một yếu tố chỉ được nêu là lý do khi chiều tác động khớp với khuyến cáo y khoa và giá trị không bị bỏ trống | Yếu tố không khớp vẫn hiện trong bảng thông tin đầu vào nhưng không được nêu là lý do. Ozone và nhiệt độ luôn chỉ là bối cảnh |
 | 5. Theo dõi và báo cáo | Ghi trạng thái từng người, xuất danh sách, xem phân tích | Mọi người được mời đã được liên hệ; người đã khám có kết quả ghi lại | Người không tham gia thì suất sang người kế tiếp. Trang đợt khám và trang Phân tích chỉ ra ai chưa được liên hệ và việc nên làm tiếp |
 
+**Tệp không cần dọn trước.** Phần mềm tự tìm dòng tiêu đề, dù phía trên có tên công ty, quốc hiệu, tên danh sách, hay bảng nằm ở
+trang tính thứ hai (`layout.py`). Tiêu đề hai tầng được ghép lại ("Huyết áp" và "Tâm thu"); năm sinh viết vào cột Nam hay cột Nữ
+thì đọc ra cả tuổi lẫn giới tính. Dòng tên phòng ban, dòng tổng cộng và chữ ký được bỏ qua, và mục "Ghi chú của đợt khám" kể rõ đã
+bỏ dòng nào. Dòng nào có tuổi hoặc giới tính thì không bao giờ bị bỏ. Nhiều trang tính cùng có danh sách thì phần mềm chỉ đọc
+trang đầu và báo ngay ở đầu trang. Số dòng ghi trong ứng dụng là số dòng thật khi mở tệp bằng Excel.
+
+**Bệnh ghi chung một ô cũng đọc được.** Phần lớn danh sách ở Việt Nam chỉ có một cột Tiền sử bệnh, Bệnh nền hay Kết luận: "THA 5 năm,
+ĐTĐ type 2". Bỏ qua ô ấy thì người đang có bệnh bị xếp như người khỏe. Phần mềm nhận tên bệnh và chữ viết tắt quen dùng
+(`history.py`), nhưng thận trọng:
+
+| Trong ô viết | Phần mềm hiểu |
+|---|---|
+| "THA 5 năm, ĐTĐ type 2", "TBMMN cũ 2019" | Có bệnh; ghi chú của người đó trích lại đúng chữ này |
+| "Không THA", "Bố THA, mẹ ĐTĐ", "ĐTĐ: nhịp xoang" (điện tâm đồ) | Không tính |
+| "Theo dõi THA", "Nghi đái tháo đường", "Không THA, ĐTĐ" | Chưa chắc: không tính, và nhờ bác sĩ xem lại |
+
+Cột riêng của một bệnh đã điền thì cột ấy được ưu tiên; hai cột nói ngược nhau thì phần mềm nói ra để người đọc kiểm lại.
+
 Hai quyết định thiết kế trong bảng này đến từ dữ liệu:
 
 - **Chỉ tuổi và giới tính là bắt buộc.** Danh sách khám định kỳ thật hiếm khi đủ cột. Mục không khai được chấm

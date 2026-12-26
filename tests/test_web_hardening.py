@@ -218,9 +218,15 @@ def test_unicode_text_files_from_excel_and_stray_nul_bytes_are_read():
 
 def test_files_over_the_row_limit_are_refused_without_reading_them_whole(monkeypatch):
     monkeypatch.setattr(batch, "MAX_ROWS", 10)
-    rows = "\n".join(f"{40 + index % 20},Nam" for index in range(5000))
-    table = batch.read_table(f"Tuổi,Giới tính\n{rows}\n".encode(), "x.csv")
-    assert len(table) == 11                                                        # đọc tới quá giới hạn một dòng
+    monkeypatch.setattr(batch, "SPARE_ROWS", 5)
+    read, real = [], pd.read_csv
+    monkeypatch.setattr(batch.pd, "read_csv", lambda *args, **how: read.append(real(*args, **how)) or read[-1])
+    people = lambda count: ("Tuổi,Giới tính\n" + "".join(f"{40 + index % 20},Nam\n" for index in range(count))).encode()  # noqa: E731
+    with pytest.raises(batch.BatchError, match="giới hạn"):
+        batch.read_table(people(5000), "x.csv")
+    assert read and all(len(frame) == 15 for frame in read)                        # 5.000 dòng nhưng chỉ đọc quá giới hạn 5 dòng
+    table = batch.read_table(people(12), "x.csv")
+    assert len(table) == 12
     with pytest.raises(batch.BatchError, match="giới hạn"):
         batch.score_frame(None, table)
 
