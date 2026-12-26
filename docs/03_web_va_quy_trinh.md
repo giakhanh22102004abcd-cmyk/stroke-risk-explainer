@@ -138,6 +138,14 @@ Bệnh có trong hồ sơ của một người (`mechanism.present_stories`) th�
 Cùng một khối này dùng ở bốn nơi: trang của từng người, trang riêng của bệnh nhân, mục **Cơ thể 3D** (`/co-che`) và trang
 xem thử.
 
+**Một phim cho cả người.** 71% trong 810.100 hồ sơ của dự án có từ hai điều trở lên. Xem lần lượt từng điều thì từ đoạn "Mạch cổ" trở đi
+gần như lặp lại, nên người có từ hai điều được thêm nút "Xem cả N điều" (`TOGETHER` trong `mechanism.py`, `together` trong
+`mechanism.js`). Máy quay ghé từng cơ quan có bệnh của đúng người đó, mỗi chỗ hơn năm giây. Rồi mọi thứ theo máu về tim và cùng lên động
+mạch cảnh trái (cảnh `hop-luu`), sau đó mới tới cục máu đông, não và cách chặn. Năm điều thì khoảng một phút rưỡi. Trong mọi cảnh, cơ
+thể mang đủ dấu vết của các bệnh: phổi ám khói, thận hỏng, vùng cơ tim đã chết. Phim đi theo đường
+thường gặp nhất, mảng xơ vữa ở cổ. Người từng nhồi máu cơ tim, tăng huyết áp hay uống nhiều rượu bia còn đường khác (cục máu đông từ
+tim, mạch máu trong não bị vỡ), nên hết phim thì nút "Tiếp theo" mời xem đường đó. Vẫn bấm riêng từng điều được.
+
 ![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và cách chặn với 100 chấm, 27 chấm đã tắt](anh/15_yeu_liet_va_cach_chan.jpg)
 
 **Não hỏng thì cơ thể ra sao.** Đoạn "Não" nào cũng có thêm cảnh `yeu-liet`: hai tay giơ ngang, tín hiệu từ vỏ vận động hai bên chạy
@@ -150,7 +158,7 @@ yếu, và dây luôn nằm trong cánh tay ở 12 dáng người, tay buông ha
 **Chặn được bao nhiêu.** Đoạn "Cách chặn" nói một con số, đọc từ đúng một nghiên cứu (`Proof` trong `mechanism.py`). Nghiên cứu đo số
 ca đột quỵ thì hình vẽ 100 chấm, ca tránh được tắt đi còn vòng xanh. Thử nghiệm chia nhóm ngẫu nhiên mới được viết "tránh được";
 nghiên cứu quan sát viết "ít bị hơn"; chưa có bằng chứng, như thuốc hít cho phổi tắc nghẽn mạn hay chữa trầm cảm, thì hình nói
-thẳng là chưa thấy, chưa rõ. Bật "Tên chuyên môn" thì hiện con số gốc kèm khoảng tin cậy. Bảng đủ 15 con số ở
+thẳng là chưa thấy, chưa rõ. Bật "Tên chuyên môn" thì hiện con số gốc kèm khoảng tin cậy. Bảng đủ 16 con số ở
 [tài liệu tham khảo](04_tai_lieu_tham_khao.md#chặn-được-bao-nhiêu-con-số-ở-đoạn-cách-chặn).
 
 **Dáng người của chính họ.** Lưới da gốc là một người nam vóc trung bình. Có giới tính và BMI thì hàm `figure` (`vessel.js`) nắn
@@ -189,8 +197,9 @@ là giải phẫu chung, không phải ảnh chụp của ai.
 Chỗ y văn chưa chắc, như phổi tắc nghẽn mạn và trầm cảm, câu chữ nói "có thể"; một bài kiểm tra giữ điều đó. Cơ chế là kiến
 thức y khoa chung, không phải điều mô hình học được: mô hình chỉ xếp hạng.
 
-**Kỹ thuật.** Khoảng 2,5 MB, phục vụ từ chính máy chủ của ứng dụng, không tải gì từ nơi khác. Máy yếu thì hình tự giảm độ
-nét và chuyển động; trình duyệt không có WebGL thì hiện ảnh tĩnh, vẫn bấm từng bệnh và đọc đủ từng đoạn. Giấy phép của từng
+**Kỹ thuật.** Tải khoảng 1,5 MB (máy chủ nén gzip mã và lưới, `PackedFiles` trong `app.py`), phục vụ từ chính máy chủ của ứng dụng,
+không tải gì từ nơi khác. Máy yếu thì hình tự giảm độ nét và chuyển động; trình duyệt không có WebGL thì hiện ảnh tĩnh, mỗi lần bấm
+nút là sang câu kế tiếp nên vẫn đọc đủ. Giấy phép của từng
 tệp: `src/stroke_advisor/web/static/mechanism/GIAY-PHEP.md`.
 
 ## 5. Nhập một bệnh nhân, và trang riêng của họ
@@ -207,13 +216,13 @@ Không phải lúc nào cũng có cả danh sách. Trang **Nhập bệnh nhân**
    tạo một đường dẫn riêng kèm mã QR. Ứng dụng chỉ chạy riêng trên một máy (`127.0.0.1`) thì đường dẫn không gửi đi được, và
    trang nói thẳng điều đó. Chạy với `--host 0.0.0.0` thì lệnh in ra địa chỉ để điện thoại cùng mạng mở được.
 
-![Trang của bệnh nhân trên điện thoại: năm điều làm họ dễ bị đột quỵ, rồi đái tháo đường đi từ tụy tới mạch cổ và lên não](anh/13_trang_benh_nhan.jpg)
+![Trang của bệnh nhân trên điện thoại: năm điều làm họ dễ bị đột quỵ, phổi ám khói, mọi thứ gặp nhau ở động mạch cổ, và cách chặn lại](anh/13_trang_benh_nhan.jpg)
 
 Trang của bệnh nhân (`/toi/...`) viết cho người không học y, mỗi phần một câu và một hình:
 
 | Phần | Câu | Hình |
 |---|---|---|
-| Đầu trang | "5 điều làm bạn dễ bị đột quỵ." | Cơ thể 3D, chỗ bị ảnh hưởng màu cam, bấm từng bệnh để xem |
+| Đầu trang | "5 điều làm bạn dễ bị đột quỵ." | Cơ thể 3D, chỗ bị ảnh hưởng màu cam; xem cả phim một lượt, hoặc bấm riêng từng điều |
 | Việc nên làm | "Hỏi bác sĩ trước khi bắt đầu, đổi hoặc ngưng thuốc." | Mỗi bệnh một việc, theo khuyến cáo (`guidelines.action_items`) |
 | Khi nào gọi 115 | "Một trong ba dấu hiệu này: gọi 115 ngay." | Méo miệng, yếu tay chân, nói khó |
 
@@ -442,9 +451,9 @@ xuất hiện ở trang Tiêu chí và bằng chứng, nơi dành cho người c
 
 ![Trang xem thử: trong 100 người từng đột quỵ, mỗi cách xếp danh sách tìm ra bao nhiêu người](anh/11_trang_xem_thu.jpg)
 
-`docs/index.html` dành cho người chỉ muốn hiểu dự án làm gì. GitHub Pages phục vụ nó từ thư mục `docs/`
-(Settings → Pages → Deploy from a branch → `main`, `/docs`). Cả mô hình nằm trong trang: trình duyệt tự chấm điểm và tự
-tính lý do, hồ sơ nhập vào không gửi đi đâu.
+`docs/index.html` dành cho người chỉ muốn hiểu dự án làm gì. Tải repo về rồi bấm đúp vào tệp là mở được, không cần mạng. Muốn trang có
+địa chỉ web riêng thì bật GitHub Pages: Settings → Pages → Deploy from a branch → `main`, `/docs`. Cả mô hình nằm trong trang: trình
+duyệt tự chấm điểm và tự tính lý do, hồ sơ nhập vào không gửi đi đâu.
 
 Mỗi phần của trang chỉ nói một ý, bằng một câu chốt và một hình. Màu cam đánh dấu điều cần nhìn của phần đó:
 

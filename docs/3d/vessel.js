@@ -423,6 +423,7 @@
     hormone: {glow: '#e79bff', color: '#d86bff', size: .0060, shape: 'drop'}, blood: {glow: '#e8392c', color: '#d2201c', size: .007, shape: 'drop'},
     clot: {glow: '#ff9b6a', color: '#7d1014', size: .01, shape: 'soot'}, alcohol: {glow: '#d8ecff', color: '#cfe6ff', size: .0060, shape: 'drop'},
   };
+  const own = (seed, kind) => lots(seed + 13 * Object.keys(AGENTS).indexOf(kind));          // mỗi thứ rải một kiểu, nếu không thì hạt thứ này nằm đúng trong hạt thứ kia
   // drop: giọt mỡ, hormone; crystal: tinh thể đường, muối; soot: muội than lởm chởm.
   function speck(T, shape, size) {
     if (shape === 'crystal') return new T.BoxGeometry(size, size * .84, size * .66);
@@ -437,7 +438,7 @@
   // Trôi cùng hồng cầu trong đoạn mạch đang mở; một phần tấp vào chỗ mảng xơ vữa rồi chui vào thành mạch.
   class Agents {
     constructor(T, vessel, kind, count = 170) {
-      const {color, size, shape} = AGENTS[kind], random = lots(41);
+      const {color, size, shape} = AGENTS[kind], random = own(41, kind);
       Object.assign(this, {vessel, count});
       this.mesh = new T.InstancedMesh(speck(T, shape, size), new T.MeshPhysicalMaterial({color, roughness: .3, clearcoat: .6, emissive: color, emissiveIntensity: .22}), count);
       this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); this.mesh.frustumCulled = false;
@@ -497,7 +498,7 @@
   // Đường đi trên cả cơ thể, từ cơ quan bị bệnh theo dòng máu: tới đâu thì hạt trôi theo tới đó. Trong đường thở là khói, đi tới đáy phổi thì loãng dần.
   class Trail {
     constructor(T, points, kind, cloud, {air = false, beds = []} = {}) {
-      const {glow} = AGENTS[kind], random = lots(97), look = air ? 'puff' : kind === 'blood' ? 'cell' : 'drop', count = {puff: 90, cell: 130, drop: 200}[look], radius = air ? .055 : .017;
+      const {glow} = AGENTS[kind], random = own(97, kind), look = air ? 'puff' : kind === 'blood' ? 'cell' : 'drop', count = {puff: 90, cell: 130, drop: 200}[look], radius = air ? .055 : .017;
       Object.assign(this, {front: 0, alpha: 0, air, beds});
       this.curve = new T.CatmullRomCurve3(points.map(p => p.isVector3 ? p : new T.Vector3(...p)), false, 'centripetal');
       this.curve.arcLengthDivisions = 700;

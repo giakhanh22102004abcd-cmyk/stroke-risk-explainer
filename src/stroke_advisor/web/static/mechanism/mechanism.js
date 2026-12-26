@@ -28,6 +28,12 @@
   }
 
   const HAND = [-2.5, -6.5, 0];          // cẳng tay phải, chỗ nhãn chỉ vào
+  // Dấu vết của bệnh trên cơ quan. Người có nhiều bệnh thì mang đủ các dấu vết này trong suốt phim gộp.
+  const MARKS = ['tar', 'swollen', 'fatty', 'worn', 'fat', 'dead', 'coronary', 'aged'];
+  // Vừa hút thuốc vừa viêm phổi mạn: đang nói tới điều nào thì thấy rõ điều đó.
+  const lungs = ({tar = 0, swollen = 0}, key = '') => tar > .5 && swollen ? key === 'copd' ? {tar: .5, swollen: .62} : {swollen: .12} : {};
+  // Thứ trôi trong máu, gọi tên kèm màu của hạt.
+  const NAMED = {fat: 'mỡ (vàng)', sugar: 'đường (trắng)', smoke: 'khói (sẫm)', inflame: 'chất viêm (cam)', salt: 'muối (xanh nhạt)', hormone: 'hormone (tím)', dust: 'bụi mịn (nâu)'};
 
   // Vị trí theo chiều dài trên một đường gấp khúc, kèm bán kính và giá trị "dòng máu" tại đó.
   function track(T, points, radii, flows) {
@@ -448,17 +454,17 @@
 
   Object.assign(Mechanism.prototype, {
     // Các cảnh. pose: góc nhìn; keys: góc nhìn đổi theo giây; look: lớp nào hiện; play: diễn biến theo giây; trails: vệt chạy
-    // theo dòng máu [đường, thứ trôi, giây bắt đầu, giây kết thúc]; labels: [chữ, điểm chỉ, phía, tên chuyên môn, giây hiện];
+    // theo dòng máu [đường, thứ trôi, giây bắt đầu, giây kết thúc]; labels: [chữ, điểm chỉ, phía, tên chuyên môn, giây hiện, giây tắt];
     // seconds: cảnh kéo dài bao lâu khi tự chạy; by: phần riêng của từng bệnh.
     script() {
       const at = (layer, name, dir, near) => this.tip(layer, name, dir, near), V = (...p) => new this.T.Vector3(...p), {anchor: a, apex} = this;
       const line = (track, s) => track.curve.getPointAt(clamp(s / track.curve.getLength()));
       const q = this.carotid.plaque, inside = (s, angle, part) => { this.carotid.grow = 1; const p = this.carotid.inside(V(), s, angle, part); this.carotid.grow = this.grown || 0; return p; };
       const fork = line(this.neck, this.fork + .05), stop = this.stopPoint.clone(), nucleus = this.hematoma.position;
-      const whole = {x: .04, y: -2.3, z: 0, az: 22, el: 4, w: 4.5, h: 8.3}, rise = {x: .05, y: -1.55, z: .1, az: 26, el: 4, w: 3.2, h: 6.2};
+      const whole = {x: .04, y: -2.3, z: 0, az: 22, el: 4, w: 4.5, h: 8.3}, rise = {x: .05, y: -1.55, z: .1, az: 26, el: 4, w: 3.2, h: 6.2}, trunk = {x: .04, y: -3.05, z: .05, az: 22, el: 4, w: 3.8, h: 5.6};
       const NECK = ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery', 4.6], HEART = ['Tim', a.heart, 'r', 'Heart', 4.2];
       const pinch = this.u.uPinch.value.clone(), chest = {x: 0, y: -2.95, z: .1, az: 24, el: 4, w: 3.1, h: 3.5};
-      const organ = (key, focus, near, more) => ({key, seconds: 8.4, keys: [[0, near], [3.4, rise]], ...more, look: body(focus, more.look)});
+      const organ = (key, focus, near, more) => ({key, seconds: 8.4, keys: [[0, near], [3.4, rise]], ...more, origin: focus, own: more.look || {}, look: body(focus, more.look)});
       const NEAR = {lung: 0, airway: 0, skin: .3, liver: 0};          // nhìn sát tim: bỏ những lớp che ngang
       const deep = {x: nucleus.x + .02, y: nucleus.y - .02, z: nucleus.z + .06, az: 34, el: 2, w: .95, h: .95};
       const steps = [
@@ -478,22 +484,26 @@
           labels: [['Đường thở viêm và hẹp', at('airway', 'Phế quản chính trái', [.2, .2, 1]), 'r', 'Bronchi'], ['Phổi viêm lâu ngày', at('lung', 'Thùy trên phổi phải', [-1, 0, .5]), 'l', 'Right lung'], ['Chất gây viêm vào máu', V(.42, -2.82, -.08), 'r', 'Pulmonary veins', 3], NECK]}),
         organ('kidney_disease', ['kidney'], {x: .06, y: -4.85, z: 0, az: 14, el: 5, w: 2.5, h: 2.1}, {keys: [[0, {x: .06, y: -4.85, z: 0, az: 14, el: 5, w: 2.5, h: 2.1}], [3.4, {...rise, y: -1.95, h: 7}]], look: {worn: 1, press: .06}, trails: [['kidney', 'salt', 1.4, 7.4]],
           labels: [['Thận trái', a.kidney, 'r', 'Left kidney'], ['Thận phải', at('kidney', 'Thận phải', [-1, -.2, .2]), 'l', 'Right kidney'], ['Muối và nước ở lại trong máu', V(-.05, -4.3, .2), 'l', 'Inferior vena cava', 2.2], HEART, NECK]}),
-        {key: 'heart_attack', seconds: 6.5, pose: {x: .3, y: -3.1, z: .3, az: 34, el: 0, w: 1.55, h: 1.6}, look: body(['heart'], {...NEAR, dead: 1, heartHot: 0}),
+        {key: 'heart_attack', seconds: 6.5, pose: {x: .3, y: -3.1, z: .3, az: 34, el: 0, w: 1.55, h: 1.6}, origin: ['heart'], own: {dead: 1}, look: body(['heart'], {...NEAR, dead: 1, heartHot: 0}),
           labels: [['Vùng cơ tim đã chết', apex, 'r', 'Old myocardial infarction, LAD territory'], ['Phần còn lại vẫn đập', at('heart', 'Tâm thất phải', [-.4, .1, 1]), 'l', 'Right ventricle'], ['Mạch nuôi tim', pinch, 'l', 'Left anterior descending artery (LAD)']]},
-        {key: 'coronary_disease', seconds: 7, pose: {x: .3, y: -2.95, z: .4, az: 26, el: 8, w: 1.2, h: 1.25}, look: body(['heart'], {...NEAR, coronary: 1, heartHot: 0}),
+        {key: 'coronary_disease', seconds: 7, pose: {x: .3, y: -2.95, z: .4, az: 26, el: 8, w: 1.2, h: 1.25}, origin: ['heart'], own: {coronary: 1}, look: body(['heart'], {...NEAR, coronary: 1, heartHot: 0}),
           labels: [['Chỗ hẹp vì mảng xơ vữa', pinch, 'r', 'Proximal LAD stenosis'], ['Mạch vành: mạch nuôi tim', at('heart', 'Nhánh gian thất trước', [0, -1, .4]), 'r', 'Left anterior descending artery (LAD)'], ['Mạch vành phải', at('heart', 'Động mạch vành phải', [-1, 0, .4]), 'l', 'Right coronary artery (RCA)']]},
         organ('depression', ['brain', 'adrenal'], {x: .08, y: -1.9, z: .05, az: 24, el: 3, w: 3.2, h: 6.6}, {look: {ghost: .9, brainHot: .5}, trails: [['stress', 'hormone', .8, 3], ['adrenal', 'hormone', 3.4, 7.6]],
           labels: [['Não phát tín hiệu căng thẳng', V(.02, .09, .1), 'l', 'Hypothalamus and pituitary gland'], ['Tuyến thượng thận tiết hormone', a.adrenal, 'r', 'Adrenal gland', 2.6], ['Tim', a.heart, 'r', 'Heart', 5]]}),
         organ('bmi', ['liver', 'pancreas'], {x: 0, y: -4.3, z: .1, az: 30, el: 4, w: 3.6, h: 4.2}, {look: {fat: 1, press: .05, liverHot: .5, pancreasHot: .5}, trails: [['belly', 'fat', 1.6, 7.4], ['gut', 'sugar', 2, 7.6]],
           labels: [['Mỡ thừa quanh bụng', a.belly, 'l', 'Abdominal obesity'], ['Gan', at('liver', 'Gan', [-1, 0, .3]), 'l', 'Liver'], ['Tụy', a.pancreas, 'r', 'Pancreas'], NECK]}),
-        {key: 'physical_activity', seconds: 8, pose: whole, look: body([], {force: .7, rate: .95, press: .03}), trails: [['liver', 'fat', 1, 7], ['gut', 'sugar', 1.4, 7.4]],
+        {key: 'physical_activity', seconds: 8, pose: whole, near: trunk, origin: [], own: {force: .7, rate: .95, press: .03}, look: body([], {force: .7, rate: .95, press: .03}), trails: [['liver', 'fat', 1, 7], ['gut', 'sugar', 1.4, 7.4]],
           labels: [['Đường và mỡ ít được dùng tới', V(-.1, -4.2, .3), 'l', 'Glucose, lipids'], ['Tim', a.heart, 'r', 'Heart'], ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery', 3.6]]},
         organ('heavy_drinking', ['liver', 'heart'], {x: 0, y: -3.7, z: .2, az: 18, el: 4, w: 2.8, h: 3.4}, {look: {fatty: .5, press: .08, force: 1.3, rate: 1.2}, trails: [['gut', 'alcohol', 1.2, 7.2]],
           labels: [['Gan: nơi xử lý rượu', a.liver, 'l', 'Liver'], ['Huyết áp tăng', a.heart, 'r', 'Arterial hypertension', 2.6], NECK]}),
-        {key: 'age', seconds: 7.5, pose: {x: .04, y: -1.25, z: .05, az: 24, el: 4, w: 2.9, h: 5.6}, look: body(['heart'], {heartHot: 0, aged: 1, press: .07, vein: 0}),
+        {key: 'age', seconds: 7.5, pose: {x: .04, y: -1.25, z: .05, az: 24, el: 4, w: 2.9, h: 5.6}, origin: ['heart'], own: {aged: 1, press: .07}, look: body(['heart'], {heartHot: 0, aged: 1, press: .07, vein: 0}),
           labels: [['Động mạch chủ cứng lại', at('artery', 'Cung động mạch chủ', [-.2, 1, .4]), 'l', 'Aortic arch'], ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery'], ['Mạch não', at('artery', 'Động mạch não giữa, đoạn M2 trái', [.6, .3, .6]), 'r', 'Middle cerebral artery (MCA)']]},
         organ('air', ['lung', 'airway'], chest, {look: {tar: .35, swollen: .35}, trails: [['air-left', 'dust', .3, 2.4], ['air-right', 'dust', .3, 2.4], ['lung', 'dust', 3, 7.6]],
           labels: [['Bụi mịn vào sâu trong phổi', a.lung, 'r', 'PM2.5'], ['Khí quản', at('airway', 'Khí quản', [-.6, 0, 1], [0, -1.7, 0]), 'l', 'Trachea'], ['Gây viêm, theo máu lan đi', V(.42, -2.82, -.08), 'r', 'Pulmonary veins', 3.4], NECK]}),
+
+        // --- Nhiều bệnh cùng lúc: mọi thứ theo máu về tim rồi cùng lên động mạch cổ (phần riêng của từng người: xem together) ---
+        {key: 'hop-luu', seconds: 8, keys: [[0, trunk], [3, {x: fork.x - .06, y: fork.y - .3, z: fork.z, az: 46, el: 3, w: 1.35, h: 2.1}]], look: body(),
+          play: t => ({quiet: .6 * span(t, 3.4, 5.4), focus: 2}), labels: [['Động mạch cảnh trái, lên não', line(this.neck, this.fork - .12), 'r', 'Left common carotid artery', 5]]},
 
         // --- Trong lòng động mạch cảnh ---
         {key: 'xo-vua', seconds: 8, pose: {x: fork.x, y: fork.y + .02, z: fork.z, az: 68, el: 4, w: .36, h: .56}, look: {skull: .2, window: 1, quiet: 1, twin: 1},
@@ -501,7 +511,8 @@
           labels: [['Mảng xơ vữa trong thành mạch', inside(q.at + .02, q.angle, 1).lerp(line(this.neck, q.at + .02), -.35), 'r', 'Atheroma, outer wall of the carotid sinus'], ['Lòng mạch hẹp dần', inside(q.at - .01, q.angle, -.35), 'l', 'Lumen'],
             ['Động mạch cảnh trong, lên não', line(this.neck, this.fork + .27), 'r', 'Internal carotid artery (ICA)'], ['Động mạch cảnh ngoài, nuôi mặt', this.twinAt, 'l', 'External carotid artery (ECA)'], ['Động mạch cảnh chung', line(this.neck, this.fork - .2), 'r', 'Common carotid artery (CCA)']],
           by: (() => {
-            const seen = (text, pro) => [[text, inside(this.fork - .15, 2.4, .25), 'l', pro]];
+            this.lumen = inside(this.fork - .15, 2.4, .25);
+            const seen = (text, pro) => [[text, this.lumen, 'l', pro]];
             return {
               hypertension: {look: {press: .10, harm: .75, dose: .3, rate: 1.25}, agents: ['fat'], labels: seen('Máu ép mạnh vào thành mạch', 'Arterial hypertension')},
               high_cholesterol: {look: {dose: 1, harm: .2}, agents: ['fat'], labels: seen('Mỡ trong máu (hạt vàng)', 'LDL-cholesterol')},
@@ -573,8 +584,37 @@
       return Object.fromEntries(steps.map(step => [step.key, step]));
     },
 
+    // Dấu vết bệnh trên cơ quan của một người. items: [{key, organ, text}, ...] mạnh trước yếu sau.
+    marks(items) {
+      const all = {};
+      for (const {own = {}} of items.map(({key}) => this.steps[key] || {})) for (const name of MARKS) if (own[name]) all[name] = Math.max(all[name] || 0, own[name]);
+      return all;
+    },
+    // Toàn thân của người đó: cơ quan có bệnh sáng lên và mang dấu vết của bệnh. glow: sáng tới đâu, nhìn càng xa càng phải sáng.
+    whole(items, glow) {
+      const marks = this.marks(items), lit = items.map(({organ}) => organ), look = body(lit.map(organ => organ === 'belly' || organ === 'artery' ? 'none' : organ),
+        {...marks, ...lungs(marks), ...(lit.includes('heart') && lit.includes('lung') ? {lungDim: .5} : {})});          // phổi mờ bớt để thấy tim phía sau
+      for (const name of Object.keys(look)) if (/Hot$/.test(name)) look[name] *= glow;
+      return look;
+    },
+
+    // Phim gộp cho người có nhiều bệnh: đi qua từng cơ quan của họ, rồi thấy mọi thứ gặp nhau ở động mạch cổ. Cảnh nào cơ thể cũng
+    // mang đủ dấu vết của các bệnh đó.
+    together(items) {
+      const {steps} = this, marks = this.marks(items), mine = items.map(({key}) => steps[key]).filter(step => step && step.origin), most = {}, neck = steps['xo-vua'];
+      const inside = items.map(({key}) => neck.by[key]).filter(Boolean), kinds = [...new Set(inside.flatMap(it => it.agents))].slice(0, 4), legend = kinds.map(kind => NAMED[kind]).join(', ');
+      for (const {look} of inside) for (const [name, value] of Object.entries(look)) most[name] = Math.max(most[name] || 0, value);
+      const flows = new Map(mine.flatMap(step => step.trails || [['heart', 'blood']]).filter(([route]) => !/^(air|stress)/.test(route)).map(([route, kind]) => [`${route}:${kind}`, [route, kind, .3, 6]]));
+      this.mix = {
+        ...Object.fromEntries(mine.map(step => [step.key, {...step, seconds: 5.6, keys: undefined, pose: step.near || (step.keys ? step.keys[0][1] : step.pose), look: {...step.look, ...marks, ...lungs(marks, step.key)}, labels: step.labels.filter(([, , , , from = 0]) => from < 3)}])),
+        'hop-luu': {...steps['hop-luu'], look: {...this.whole(items, 1.6), press: .07}, trails: [...flows.values()], labels: [...steps['hop-luu'].labels, ...this.signs(items, .5, 3.2)]},
+        'xo-vua': {...neck, seconds: 7.4, look: {...neck.look, ...most, dose: .95}, agents: kinds.length ? kinds : ['fat'], labels: [...(legend ? [[legend[0].toUpperCase() + legend.slice(1), this.lumen, 'l', '']] : []), ...neck.labels]},
+      };
+    },
+
     // Cảnh của một bệnh: phần chung, cộng phần riêng của bệnh đó.
     stepOf(key, disease) {
+      if (disease === 'together' && this.mix && this.mix[key]) return this.mix[key];
       const step = this.steps[key], own = step.by && step.by[disease];
       return own ? {...step, ...own, look: {...step.look, ...own.look}, labels: [...(own.labels || []), ...step.labels.slice(0, own.keep)]} : step;          // keep: giữ mấy nhãn chung
     },
@@ -598,15 +638,18 @@
       this.dirty = true;
     },
 
-    // Cả cơ thể của một người: cơ quan có bệnh sáng lên, ghi tên bệnh ngay cạnh.
-    overview(items) {
+    // Tên bệnh đặt cạnh cơ quan của nó, gom theo cơ quan. items: [{organ, text}, ...]
+    signs(items, ...when) {
       const place = {brain: 'l', heart: 'r', lung: 'r', liver: 'l', pancreas: 'r', kidney: 'r', adrenal: 'r', belly: 'l', artery: 'l'}, by = new Map();
       for (const {organ, text} of items) by.set(organ, [...(by.get(organ) || []), text]);
-      const focus = [...by.keys()].map(organ => organ === 'belly' || organ === 'artery' ? 'none' : organ);
+      return [...by].map(([organ, texts]) => [texts.join(', '), this.anchor[organ], place[organ], '', ...when]);
+    },
+
+    // Cả cơ thể của một người: cơ quan có bệnh sáng lên, ghi tên bệnh ngay cạnh.
+    overview(items) {
       const step = this.steps['co-the'], known = step.plain || (step.plain = {look: step.look, labels: step.labels});
-      step.look = items.length ? body(focus, {fat: by.has('belly') ? 1 : 0, aged: by.has('artery') ? .8 : 0}) : known.look;
-      if (items.length) for (const key of Object.keys(step.look)) if (/Hot$/.test(key)) step.look[key] *= 2;          // nhìn từ xa nên phải sáng hơn
-      step.labels = items.length ? [...by].map(([organ, texts]) => [texts.join(', '), this.anchor[organ], place[organ], '']) : known.labels;
+      step.look = items.length ? this.whole(items, 2) : known.look;
+      step.labels = items.length ? this.signs(items) : known.labels;
       this.go('co-the');
     },
 
@@ -624,7 +667,7 @@
       this.hand.set(...(bend ? bend(...HAND) : HAND)); this.dirty = true;
     },
 
-    secondsOf(key) { return this.steps[key].seconds; },
+    secondsOf(key, disease) { return this.stepOf(key, disease).seconds; },
     trail(route, kind) {
       const key = `${route}:${kind}`;
       if (!this.trails.has(key)) {
@@ -758,20 +801,20 @@
     setLabels(items) {
       const box = this.host.querySelector('.m3__labels'), svg = this.host.querySelector('.m3__lines');
       box.textContent = ''; svg.textContent = '';
-      this.labels = items.slice(0, this.width < 560 ? 3 : 9).map(([text, at, side, pro = '', from = 1.1]) => {
+      this.labels = items.slice(0, this.width < 560 ? 3 : 9).map(([text, at, side, pro = '', from = 1.1, until = Infinity]) => {
         const el = document.createElement('span'), line = document.createElementNS('http://www.w3.org/2000/svg', 'g'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path'), dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
         el.textContent = text; el.className = side === 'l' ? 'is-left' : 'is-right'; dot.setAttribute('r', 3);
         if (pro) { const small = document.createElement('i'); small.textContent = pro; small.lang = 'en'; el.append(small); }
         line.append(path, dot); box.append(el); svg.append(line);
-        return {el, line, path, dot, at, side, from};
+        return {el, line, path, dot, at, side, seen: t => t >= from && t < until};
       });
     },
 
     placeLabels() {
       const {width, inset} = this, height = this.height - inset, t = this.seconds(), v = this.scratch.v, pad = 12;
       for (const side of ['l', 'r']) {
-        const list = this.labels.filter(label => label.side === side && t >= label.from);
-        for (const label of this.labels) if (label.side === side) for (const part of [label.el, label.line]) part.classList.toggle('is-shown', t >= label.from);
+        const list = this.labels.filter(label => label.side === side && label.seen(t));
+        for (const label of this.labels) if (label.side === side) for (const part of [label.el, label.line]) part.classList.toggle('is-shown', label.seen(t));
         for (const label of list) {
           v.copy(label.at).project(this.camera); label.x = (v.x + 1) / 2 * width; label.y = (1 - v.y) / 2 * this.height; label.w = label.w || label.el.offsetWidth; label.h = label.h || label.el.offsetHeight;
           label.left = side === 'l' ? pad : width - pad - label.w; label.edge = side === 'l' ? label.left + label.w + 6 : label.left - 6;

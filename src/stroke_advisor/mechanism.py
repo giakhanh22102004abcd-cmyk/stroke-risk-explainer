@@ -103,7 +103,7 @@ STORIES: dict[str, Story] = {
         Beat("physical_activity", "Cơ thể", "Ít vận động, cơ thể dùng ít đường và mỡ; huyết áp cũng dễ tăng."),
         "Mỡ và đường thừa trong máu nuôi mảng xơ vữa lớn dần.",
         "Đi bộ nhanh 30 phút mỗi ngày.",
-        Proof("Người vận động vừa phải ít bị đột quỵ hơn khoảng 20%.", "RR 0,80 so với người ít vận động; gộp 23 nghiên cứu theo dõi và bệnh chứng", "lee", 20),
+        Proof("Người vận động vừa phải ít bị đột quỵ hơn khoảng 20%.", "RR 0,80 (KTC 95%: 0,74-0,86) so với người ít vận động; gộp 19 nghiên cứu theo dõi và bệnh chứng", "lee", 20),
         name="Ít vận động", inputs=("physical_activity",), organ="artery"),
     "bmi": _clogged(
         Beat("bmi", "Bụng", "Mỡ thừa kéo huyết áp, đường và mỡ máu cùng tăng."),
@@ -123,7 +123,7 @@ STORIES: dict[str, Story] = {
         "Chất gây viêm theo máu đi khắp nơi, có thể làm hại mạch máu.",
         "Bỏ thuốc lá, dùng thuốc phổi đều, và đo huyết áp thường xuyên.",
         Proof("Thuốc hít giúp phổi, chưa thấy làm giảm đột quỵ; bỏ thuốc lá và hạ huyết áp thì có.",
-              "Biến cố tim mạch gộp, có cả đột quỵ: HR 0,93 (KTC 95%: 0,75-1,14); thử nghiệm SUMMIT, 16.485 người", "summit"),
+              "Biến cố tim mạch gộp: HR 0,93 (KTC 95%: 0,75-1,14); riêng đột quỵ 31 ca so với 33 ca giả dược; thử nghiệm SUMMIT, 16.485 người", "summit"),
         "austin", name="Phổi tắc nghẽn mạn", inputs=("copd",), organ="lung"),
     "coronary_disease": _clogged(
         Beat("coronary_disease", "Tim", "Mạch nuôi tim đã bị mảng xơ vữa làm hẹp."),
@@ -162,7 +162,7 @@ STORIES: dict[str, Story] = {
         "Mảng xơ vữa có nhiều thời gian để lớn lên.",
         "Tuổi không đổi được, nhưng huyết áp, mỡ máu và đường huyết thì được.",
         Proof("Khoảng 90 trong 100 ca đột quỵ gắn với những điều thay đổi được.",
-              "PAR 90,0% ở người trên 55 tuổi, 10 yếu tố; nghiên cứu bệnh chứng INTERSTROKE, 26.919 người ở 32 nước", "interstroke", 90),
+              "PAR 90,0% ở người trên 55 tuổi, 10 yếu tố (riêng Đông Nam Á, mọi tuổi: 97,4%); nghiên cứu bệnh chứng INTERSTROKE, 26.919 người ở 32 nước", "interstroke", 90),
         "lakatta", name="Tuổi từ 55", inputs=("age",), organ="artery"),
     "air": _clogged(
         Beat("air", "Phổi", "Bụi mịn vào sâu trong phổi, gây viêm."),
@@ -181,11 +181,23 @@ STORIES["bleeding"] = Story("Huyết áp cao làm vỡ mạch", (), "brain", (
         "Giảm 50% (KTC 95%: 26-67); thử nghiệm PROGRESS, 6.105 người từng đột quỵ hoặc thiếu máu não thoáng qua, 3,9 năm", "progress", 50)),
 ), ("pantoni", "ich", "progress"))
 
+# Người có từ hai điều trở lên có thêm một phim gộp, thay vì xem từng ấy đoạn gần giống nhau: đoạn đầu đi qua từng điều của họ
+# (player.js lấy câu từ đoạn đầu của mỗi câu chuyện), rồi mọi thứ gặp nhau ở động mạch cổ. {n} là số điều của người đó.
+TOGETHER = Story("cả {n} điều", (), "neck", (
+    Beat("", "Cơ thể", ""),
+    Beat("hop-luu xo-vua", "Mạch cổ", "Cả {n} điều gặp nhau ở động mạch cổ, đường máu lên não.", EARLY, "Ở đó, mảng xơ vữa lớn dần qua nhiều năm."),
+    *STORIES["hypertension"].beats[2:4],
+    Beat("chan-lai", "Cách chặn", "Không cần sửa hết một lúc. Bắt đầu từ một điều.", proof=Proof(
+        "Người giữ tốt huyết áp, mỡ máu, đường huyết và lối sống ít bị đột quỵ hơn khoảng 48%.",
+        "HR 0,52 (KTC 95%: 0,35-0,76), điểm Life's Simple 7 từ 10 trở lên so với 4 trở xuống; theo dõi 22.914 người Mỹ từ 45 tuổi", "kulshreshtha", 48)),
+), ("song", "parish", "kulshreshtha"))
+
 # Mỗi thông tin của mô hình -> câu chuyện của nó, hoặc None khi mối liên quan là gián tiếp và không có chỗ nào để chỉ.
 STORY_OF: dict[str, str | None] = {name: next((key for key, story in STORIES.items() if name in story.inputs), None) for name in FEATURE_NAMES}
 
 START = "Cơ thể đang sống: tim đập, phổi thở, máu chảy lên não không ngừng."
-START_ONE = "Màu cam là chỗ bị ảnh hưởng. Bấm từng điều để xem nó dẫn tới đột quỵ ra sao."
+START_ONE = "Màu cam là chỗ bị ảnh hưởng. Bấm để xem nó dẫn tới đột quỵ ra sao."
+START_MANY = "Màu cam là chỗ bị ảnh hưởng."
 LAYERS = (("skin", "Da", True), ("skull", "Sọ", False), ("cortex", "Não", True), ("artery", "Mạch máu", True), ("heart", "Tim", True),
           ("lung", "Phổi", True), ("belly", "Gan, tụy, thận", True))
 
@@ -226,6 +238,12 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "pantoni": ("Bệnh mạch nhỏ trong não do tuổi và tăng huyết áp, có thể gây chảy máu", "Pantoni, Lancet Neurol 2010;9:689-701", "https://doi.org/10.1016/S1474-4422(10)70104-6"),
     "ich": ("Chảy máu trong não", "Khuyến cáo AHA/ASA 2022", "https://doi.org/10.1161/STR.0000000000000407"),
     "lakatta": ("Động mạch già đi mở đường cho bệnh mạch máu", "Lakatta và Levy, Circulation 2003;107:139-146", "https://doi.org/10.1161/01.cir.0000048892.83521.58"),
+    "song": ("Hút thuốc, tăng huyết áp và đái tháo đường đều gắn với mảng xơ vữa ở động mạch cảnh", "Song và cộng sự, Lancet Glob Health 2020;8:e721-e729",
+             "https://doi.org/10.1016/S2214-109X(20)30117-0"),
+    "parish": ("Mỡ xấu, huyết áp và thuốc lá, mỗi thứ đều gắn với mảng xơ vữa ở cổ dày hơn; mảng càng dày, đột quỵ càng nhiều", "Parish và cộng sự, JAMA Netw Open 2019;2:e194873",
+               "https://doi.org/10.1001/jamanetworkopen.2019.4873"),
+    "kulshreshtha": ("Sức khoẻ tim mạch tốt (Life's Simple 7 từ 10 điểm): nguy cơ đột quỵ bằng 0,52 lần", "Kulshreshtha và cộng sự, Stroke 2013;44:1909-1914",
+                     "https://doi.org/10.1161/STROKEAHA.111.000352"),
     "brook": ("Bụi mịn PM2.5 và bệnh tim mạch", "Hội Tim Hoa Kỳ, Circulation 2010;121:2331-2378", "https://doi.org/10.1161/CIR.0b013e3181dbece1"),
 }
 # Nguồn chung của mọi câu chuyện, và của chính hình vẽ.
@@ -270,11 +288,14 @@ def build_of(profile: Mapping[str, Any]) -> dict[str, Any] | None:
 
 def stories_json() -> str:
     """Dữ liệu cho player.js. Dấu "</" được thoát để không đóng sớm thẻ script."""
-    data = {"start": START, "startOne": START_ONE, "of": {name: key for name, key in STORY_OF.items() if key}, "stories": {key: {
-        "name": story.name, "organ": story.organ,
-        "beats": [{"scenes": beat.scenes.split(), "title": beat.title, "say": beat.say, **{key: text for key, text in (("note", beat.note), ("then", beat.then)) if text}, **({"proof": {
-            "say": beat.proof.say, "exact": beat.proof.exact, "dots": beat.proof.dots}} if beat.proof else {})} for beat in story.beats],
-        "sources": [{"what": SOURCES[s][0], "cite": SOURCES[s][1], "url": SOURCES[s][2]} for s in story.sources]} for key, story in STORIES.items()}}
+    def told(story: Story) -> dict[str, Any]:
+        return {"name": story.name, "organ": story.organ, "beats": [{
+            "scenes": beat.scenes.split(), "title": beat.title, "say": beat.say, **{key: text for key, text in (("note", beat.note), ("then", beat.then)) if text},
+            **({"proof": {"say": beat.proof.say, "exact": beat.proof.exact, "dots": beat.proof.dots}} if beat.proof else {})} for beat in story.beats],
+            "sources": [{"what": SOURCES[s][0], "cite": SOURCES[s][1], "url": SOURCES[s][2]} for s in story.sources]}
+
+    data = {"start": START, "startOne": START_ONE, "startMany": START_MANY, "of": {name: key for name, key in STORY_OF.items() if key},
+            "stories": {key: told(story) for key, story in STORIES.items()}, "together": told(TOGETHER)}
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
@@ -300,17 +321,17 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 <img class="m3__poster" src="{html.escape(assets)}poster.jpg" width="1200" height="900" alt="Hình giải phẫu cơ thể nhìn xuyên qua da: não, tim, phổi, gan, tụy, thận và các động mạch lên não" loading="lazy">
 <canvas tabindex="0" role="img" aria-label="Hình 3D cơ thể người. Dùng phím mũi tên để xoay, dấu cộng và trừ để phóng to, thu nhỏ."></canvas>
 <svg class="m3__lines" aria-hidden="true"></svg><div class="m3__labels" aria-hidden="true"></div>
-<p class="m3__note" role="status">Đang tải hình 3D, khoảng 2,5 MB</p>
+<p class="m3__note" role="status">Đang tải hình 3D, khoảng 1,5 MB</p>
 <div class="m3__view"><label class="m3__pro"><input type="checkbox"><span>Tên chuyên môn</span></label><button type="button" data-m3-view="in" aria-label="Phóng to">+</button><button type="button" data-m3-view="out" aria-label="Thu nhỏ">−</button><button type="button" data-m3-view="home" aria-label="Về góc nhìn ban đầu">{_REPLAY}</button></div>
 <div class="m3__film">
 <div class="m3__line"><p class="m3__say" aria-live="polite">{html.escape(START)}</p><button type="button" class="m3__voice" aria-pressed="false" hidden>{_SPEAKER}<span>Nghe</span></button><p class="m3__tag" hidden></p><div class="m3__proof" hidden><svg viewBox="0 0 250 40" aria-hidden="true"></svg><p></p><small></small></div><button type="button" class="m3__next" hidden></button></div>
 <label class="m3__time" hidden><span class="m3__clock">Vừa tắc mạch.</span><input type="range" min="0" max="600" step="5" value="0" aria-label="Thời gian từ lúc tắc mạch"></label>
-<div class="m3__bar"><button type="button" class="m3__play" aria-label="Xem"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="on" d="M6 3.6v12.8L16.4 10z"/><path class="off" d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"/></svg></button><ol class="m3__beats"></ol></div>
+<div class="m3__bar"><button type="button" class="m3__play" aria-label="Xem"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="on" d="M6 3.6v12.8L16.4 10z"/><path class="off" d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"/></svg></button><button type="button" class="m3__go" hidden></button><ol class="m3__beats"></ol></div>
 </div>
 </div>
 <div class="m3__side">
 <div class="m3__head">{head}</div>
-<div class="m3__mine" hidden><h3>Bấm từng điều để xem</h3><ul class="m3__own"></ul></div>
+<div class="m3__mine" hidden><h3>Bấm để xem</h3><ul class="m3__own"></ul></div>
 <details class="m3__more"{"" if here else " open"}><summary>{"Xem điều khác" if here else "Bấm một điều để xem"}</summary><ul class="m3__all">{every}</ul></details>
 <p class="m3__source" hidden></p>
 <div class="m3__foot">{foot}</div>

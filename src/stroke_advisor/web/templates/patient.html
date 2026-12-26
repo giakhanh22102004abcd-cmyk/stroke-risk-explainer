@@ -27,7 +27,7 @@
   <p class="mine__who">{{ person['label'] }}{% if person['gender_text'] %}, {{ person['gender_text']|lower }}{% endif %}, {{ person['age_text'] }} tuổi</p>
   {% if count %}
   <h1>{{ count }} điều làm bạn dễ bị đột quỵ.</h1>
-  <p class="one">Bấm từng điều để xem nó làm gì trong cơ thể, và cách chặn lại.</p>
+  <p class="one">Xem {{ 'chúng' if count > 1 else 'nó' }} làm gì trong cơ thể bạn, và cách chặn lại.</p>
   {% else %}
   <h1>Chưa thấy điều gì làm bạn dễ bị đột quỵ.</h1>
   <p class="one">Bấm một bệnh để xem vì sao nên phòng từ sớm.</p>

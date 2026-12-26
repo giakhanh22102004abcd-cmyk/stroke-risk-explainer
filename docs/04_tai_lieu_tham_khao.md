@@ -100,6 +100,9 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Khuyến cáo AHA/ASA 2022](https://doi.org/10.1161/STR.0000000000000407) | Chảy máu trong não. | Huyết áp cao làm vỡ mạch |
 | [Lakatta và Levy, Circulation 2003;107:139-146](https://doi.org/10.1161/01.cir.0000048892.83521.58) | Động mạch già đi mở đường cho bệnh mạch máu. | Tuổi từ 55 |
 | [Hội Tim Hoa Kỳ, Circulation 2010;121:2331-2378](https://doi.org/10.1161/CIR.0b013e3181dbece1) | Bụi mịn PM2.5 và bệnh tim mạch. | Không khí ô nhiễm |
+| [Song và cộng sự, Lancet Glob Health 2020;8:e721-e729](https://doi.org/10.1016/S2214-109X(20)30117-0) | Hút thuốc, tăng huyết áp và đái tháo đường đều gắn với mảng xơ vữa ở động mạch cảnh. | Nhiều điều cùng lúc |
+| [Parish và cộng sự, JAMA Netw Open 2019;2:e194873](https://doi.org/10.1001/jamanetworkopen.2019.4873) | Mỡ xấu, huyết áp và thuốc lá, mỗi thứ đều gắn với mảng xơ vữa ở cổ dày hơn; mảng càng dày, đột quỵ càng nhiều. | Nhiều điều cùng lúc |
+| [Kulshreshtha và cộng sự, Stroke 2013;44:1909-1914](https://doi.org/10.1161/STROKEAHA.111.000352) | Sức khoẻ tim mạch tốt (Life's Simple 7 từ 10 điểm): nguy cơ đột quỵ bằng 0,52 lần. | Nhiều điều cùng lúc |
 
 ### Chặn được bao nhiêu: con số ở đoạn "Cách chặn"
 
@@ -108,8 +111,9 @@ Mỗi câu chuyện kết thúc bằng một con số, đọc từ đúng một 
 không đo thẳng số ca đột quỵ thì không vẽ chấm, và chỗ chưa có bằng chứng thì hình nói thẳng là chưa có. Đây là mức trung bình
 của nhóm người trong nghiên cứu, không phải lời hứa cho một người.
 
-Tiêu đề, tóm tắt và DOI đã đối chiếu trên PubMed và Crossref ngày 26/12/2026, không bài nào bị rút. Phần kết quả trong bản đầy đủ đã
-đọc với CTT, ATT, SHARP, Roerecke và Walzer; các bài còn lại đọc tóm tắt. KTC là khoảng tin cậy.
+Tiêu đề, tóm tắt và DOI đã đối chiếu trên PubMed và Crossref ngày 26/12/2026, không bài nào bị rút. Phần phương pháp và kết quả trong
+bản đầy đủ đã đọc với mười nguồn: CTT, ATT, SHARP, Roerecke, Walzer, Emdin, Lee, SUMMIT, Gilsanz và Kulshreshtha. Sáu nguồn mới đọc
+tóm tắt vì chưa mở được bản đầy đủ: Ettehad, Jeong, Neter, Dagenais, INTERSTROKE và PROGRESS. KTC là khoảng tin cậy.
 
 | Câu chuyện | Câu trên hình | Con số gốc | Nguồn |
 |---|---|---|---|
@@ -117,17 +121,30 @@ Tiêu đề, tóm tắt và DOI đã đối chiếu trên PubMed và Crossref ng
 | Mỡ máu cao | Mỡ xấu (LDL) hạ 1 mmol/L: cứ 100 ca đột quỵ tránh được khoảng 16. | Giảm 16% (KTC 95%: 11-21) cho mỗi 1 mmol/L LDL, riêng tắc mạch RR 0,79; gộp 26 thử nghiệm statin | [Cholesterol Treatment Trialists, Lancet 2010;376:1670-1681](https://doi.org/10.1016/S0140-6736(10)61350-5) |
 | Đái tháo đường | Huyết áp hạ 10 mmHg: cứ 100 ca đột quỵ ở người đái tháo đường tránh được khoảng 27. | RR 0,73 (KTC 95%: 0,64-0,83) cho mỗi 10 mmHg tâm thu; 40 thử nghiệm, 100.354 người đái tháo đường típ 2 | [Emdin và cộng sự, JAMA 2015;313:603-615](https://doi.org/10.1001/jama.2014.18574) |
 | Hút thuốc | Người bỏ hẳn ít bị đột quỵ hơn khoảng 23%. Hút bớt thì chưa thấy giảm. | aHR 0,77 (KTC 95%: 0,74-0,81) so với người vẫn hút; hút bớt từ nửa trở lên: 1,02 (0,97-1,08); 897.975 người Hàn Quốc | [Jeong và cộng sự, Eur Heart J 2021;42:4141-4153](https://doi.org/10.1093/eurheartj/ehab578) |
-| Ít vận động | Người vận động vừa phải ít bị đột quỵ hơn khoảng 20%. | RR 0,80 so với người ít vận động; gộp 23 nghiên cứu theo dõi và bệnh chứng | [Lee và cộng sự, Stroke 2003;34:2475-2481](https://doi.org/10.1161/01.STR.0000091843.02517.9D) |
+| Ít vận động | Người vận động vừa phải ít bị đột quỵ hơn khoảng 20%. | RR 0,80 (KTC 95%: 0,74-0,86) so với người ít vận động; gộp 19 nghiên cứu theo dõi và bệnh chứng | [Lee và cộng sự, Stroke 2003;34:2475-2481](https://doi.org/10.1161/01.STR.0000091843.02517.9D) |
 | Béo phì | Giảm 5 kg: huyết áp hạ khoảng 4 mmHg. | -4,44 mmHg tâm thu (KTC 95%: -5,93 đến -2,95) khi giảm 5,1 kg; 25 thử nghiệm, 4.874 người | [Neter và cộng sự, Hypertension 2003;42:878-884](https://doi.org/10.1161/01.HYP.0000094221.86888.AE) |
 | Bệnh thận mạn | Uống thuốc hạ mỡ máu theo đơn: cứ 100 ca tắc mạch não tránh được khoảng 25. | Đột quỵ không do chảy máu: RR 0,75 (KTC 95%: 0,60-0,94); thử nghiệm SHARP, 9.270 người bệnh thận mạn | [Thử nghiệm SHARP, Lancet 2011;377:2181-2192](https://doi.org/10.1016/S0140-6736(11)60739-3) |
-| Phổi tắc nghẽn mạn | Thuốc hít giúp phổi, chưa thấy làm giảm đột quỵ; bỏ thuốc lá và hạ huyết áp thì có. | Biến cố tim mạch gộp, có cả đột quỵ: HR 0,93 (KTC 95%: 0,75-1,14); thử nghiệm SUMMIT, 16.485 người | [Thử nghiệm SUMMIT, Heart 2017;103:1536-1542](https://doi.org/10.1136/heartjnl-2016-310897) |
+| Phổi tắc nghẽn mạn | Thuốc hít giúp phổi, chưa thấy làm giảm đột quỵ; bỏ thuốc lá và hạ huyết áp thì có. | Biến cố tim mạch gộp: HR 0,93 (KTC 95%: 0,75-1,14); riêng đột quỵ 31 ca so với 33 ca giả dược; thử nghiệm SUMMIT, 16.485 người | [Thử nghiệm SUMMIT, Heart 2017;103:1536-1542](https://doi.org/10.1136/heartjnl-2016-310897) |
 | Bệnh mạch vành | Uống đều thuốc ức chế men chuyển theo đơn: cứ 100 ca đột quỵ tránh được khoảng 21. | Đột quỵ 2,2% so với 2,8% (p = 0,0004); gộp HOPE, EUROPA và PEACE, 29.805 người bệnh mạch máu ổn định | [Dagenais và cộng sự, Lancet 2006;368:581-588](https://doi.org/10.1016/S0140-6736(06)69201-5) |
 | Từng nhồi máu cơ tim | Aspirin liều thấp theo đơn: cứ 100 ca đột quỵ tránh được khoảng 19. | RR 0,81 (KTC 95%: 0,71-0,92); 16 thử nghiệm, 17.000 người từng nhồi máu cơ tim, đột quỵ hoặc thiếu máu não thoáng qua | [Antithrombotic Trialists, Lancet 2009;373:1849-1860](https://doi.org/10.1016/S0140-6736(09)60503-1) |
 | Trầm cảm | Chữa trầm cảm giúp bạn khoẻ lên; có giảm đột quỵ hay không thì chưa rõ. | Hết triệu chứng trong 2 năm, nguy cơ vẫn cao: aHR 1,66 (KTC 95%: 1,22-2,26); nghiên cứu theo dõi HRS, 16.178 người | [Gilsanz và cộng sự, J Am Heart Assoc 2015;4:e001923](https://doi.org/10.1161/JAHA.115.001923) |
 | Uống nhiều rượu bia | Người uống nhiều bớt đi một nửa: huyết áp hạ khoảng 5,5 mmHg. | -5,50 mmHg tâm thu (KTC 95%: -6,70 đến -4,30) ở người uống từ 6 ly mỗi ngày, mỗi ly 12 g cồn; gộp 36 thử nghiệm | [Roerecke và cộng sự, Lancet Public Health 2017;2:e108-e120](https://doi.org/10.1016/S2468-2667(17)30003-8) |
-| Tuổi từ 55 | Khoảng 90 trong 100 ca đột quỵ gắn với những điều thay đổi được. | PAR 90,0% ở người trên 55 tuổi, 10 yếu tố; nghiên cứu bệnh chứng INTERSTROKE, 26.919 người ở 32 nước | [Nghiên cứu INTERSTROKE, Lancet 2016;388:761-775](https://doi.org/10.1016/S0140-6736(16)30506-2) |
+| Tuổi từ 55 | Khoảng 90 trong 100 ca đột quỵ gắn với những điều thay đổi được. | PAR 90,0% ở người trên 55 tuổi, 10 yếu tố (riêng Đông Nam Á, mọi tuổi: 97,4%); nghiên cứu bệnh chứng INTERSTROKE, 26.919 người ở 32 nước | [Nghiên cứu INTERSTROKE, Lancet 2016;388:761-775](https://doi.org/10.1016/S0140-6736(16)30506-2) |
 | Không khí ô nhiễm | Dùng máy lọc không khí trong nhà: huyết áp hạ khoảng 4 mmHg. | -3,94 mmHg tâm thu (KTC 95%: -7,00 đến -0,89) sau trung vị 13,5 ngày; 10 thử nghiệm, 604 người không hút thuốc | [Walzer và cộng sự, Hypertension 2020;76:44-50](https://doi.org/10.1161/HYPERTENSIONAHA.119.14456) |
 | Huyết áp cao làm vỡ mạch | Người từng đột quỵ uống thuốc huyết áp: cứ 100 ca chảy máu não tránh được khoảng 50. | Giảm 50% (KTC 95%: 26-67); thử nghiệm PROGRESS, 6.105 người từng đột quỵ hoặc thiếu máu não thoáng qua, 3,9 năm | [Thử nghiệm PROGRESS, Stroke 2004;35:116-121](https://doi.org/10.1161/01.STR.0000106480.76217.6F) |
+| Nhiều điều cùng lúc | Người giữ tốt huyết áp, mỡ máu, đường huyết và lối sống ít bị đột quỵ hơn khoảng 48%. | HR 0,52 (KTC 95%: 0,35-0,76), điểm Life's Simple 7 từ 10 trở lên so với 4 trở xuống; theo dõi 22.914 người Mỹ từ 45 tuổi | [Kulshreshtha và cộng sự, Stroke 2013;44:1909-1914](https://doi.org/10.1161/STROKEAHA.111.000352) |
+
+Đọc bản đầy đủ thì thấy thêm mấy giới hạn, cần nhớ khi giải thích cho người khác:
+
+- **Vận động (Lee).** Nhóm "vừa phải" gộp 19 trong 23 nghiên cứu, và mỗi nghiên cứu định nghĩa "vừa phải" một kiểu, nên con số không
+  nói được phải tập đúng bao nhiêu phút.
+- **Đái tháo đường (Emdin).** Lợi ích với đột quỵ không phụ thuộc huyết áp ban đầu cao hay thấp; các thử nghiệm theo dõi khá ngắn.
+- **Phổi tắc nghẽn mạn (SUMMIT).** Đột quỵ là biến cố đầu tiên ở 31 người dùng thuốc phối hợp và 33 người dùng giả dược, mỗi nhóm hơn 4.100 người.
+- **Trầm cảm (Gilsanz).** Đo bằng bảng hỏi triệu chứng, không phải đo việc điều trị.
+- **Nhiều điều cùng lúc (Kulshreshtha).** Điểm sức khoẻ chỉ đo một lần, nên nghiên cứu cho thấy người điểm cao ít bị đột quỵ hơn, chưa
+  chứng minh được rằng nâng điểm lên thì nguy cơ giảm theo.
+- **Các điều gặp nhau ở động mạch cổ (Parish, Song).** Huyết áp, mỡ xấu và thuốc lá, mỗi thứ đều gắn với mảng xơ vữa ở đó. Nhưng huyết áp
+  còn gây đột quỵ theo đường khác, không chỉ qua mảng xơ vữa: đó là câu chuyện "Huyết áp cao làm vỡ mạch".
 
 ### Nguồn chung
 

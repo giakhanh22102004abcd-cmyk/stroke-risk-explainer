@@ -157,7 +157,7 @@
     const gender = fields.gender.options[profile.gender];
     $('mine-who').textContent = `${name ? `${name}, ${gender.toLowerCase()}` : gender}, ${profile.age} tuổi`;
     $('mine-say').textContent = count ? `${count} điều làm bạn dễ bị đột quỵ.` : 'Chưa thấy điều gì làm bạn dễ bị đột quỵ.';
-    $('mine-one').textContent = count ? 'Bấm từng điều để xem nó làm gì trong cơ thể, và cách chặn lại.' : 'Bấm một bệnh để xem vì sao nên phòng từ sớm.';
+    $('mine-one').textContent = count ? `Xem ${count > 1 ? 'chúng' : 'nó'} làm gì trong cơ thể bạn, và cách chặn lại.` : 'Bấm một bệnh để xem vì sao nên phòng từ sớm.';
     $('mine-tasks').innerHTML = todo.map(([, what, advice]) => `<li><b>${safe(what)}</b><span>${safe(advice)}</span></li>`).join('');
     $('viec').hidden = !todo.length;
     $('mine-body').append(body3d); $('mine-body').after(credit);

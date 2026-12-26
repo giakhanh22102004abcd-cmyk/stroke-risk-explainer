@@ -6,6 +6,7 @@ Chạy:  python -m stroke_advisor.web serve        (xem ``__main__.py``)
 from __future__ import annotations
 
 import asyncio
+import gzip
 import hmac
 import json
 import math
@@ -19,12 +20,13 @@ from urllib.parse import quote, urlsplit
 
 from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from pydantic import BaseModel, ConfigDict, Field, create_model
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from starlette.formparsers import MultiPartParser
 
@@ -46,6 +48,46 @@ API_PROFILES_PER_MINUTE = 5000    # số hồ sơ một khoá API được chấ
 # Tệp tải lên được giữ trong bộ nhớ thay vì ghi tạm ra đĩa (mặc định của Starlette với phần lớn hơn 1 MB): ảnh bệnh
 # án không bao giờ nằm trên đĩa máy chủ, kể cả khi máy tắt đột ngột. Kích thước đã bị chặn trước bởi BodyLimit.
 MultiPartParser.spool_max_size = record_reader.MAX_IMAGE_BYTES + 1024 * 1024
+
+
+class PackedFiles(StaticFiles):
+    """Tệp tĩnh. Mã, kiểu chữ và lưới 3D được nén gzip một lần rồi giữ trong bộ nhớ, nên điện thoại mở hình 3D tải ít hơn khoảng 40%.
+
+    Chỉ nén tệp tĩnh. Trang HTML mang mã bảo vệ biểu mẫu, nén chung với chữ do người khác gõ vào thì mã đó có thể bị dò ra (BREACH).
+    Đường dẫn có ``?v=`` đổi theo phiên bản nên trình duyệt được giữ lâu dài; đường dẫn không có thì phải hỏi lại máy chủ mỗi
+    lần, để lưới 3D của bản cũ không bao giờ ghép với mã của bản mới.
+    """
+
+    KINDS = {".js", ".css", ".svg", ".md"}
+
+    def __init__(self, **options: Any) -> None:
+        super().__init__(**options)
+        self._packed: dict[tuple[str, float, int], bytes] = {}
+
+    def _pack(self, path: str, modified: float, size: int) -> bytes:
+        key = (path, modified, size)
+        if key not in self._packed:
+            self._packed[key] = gzip.compress(Path(path).read_bytes(), 6, mtime=0)
+        return self._packed[key]
+
+    async def get_response(self, path: str, scope: Any) -> Response:
+        response = await super().get_response(path, scope)
+        if response.status_code not in (200, 304):
+            return response
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable" if b"v=" in scope.get("query_string", b"") else "no-cache"
+        if Path(path).suffix not in self.KINDS:
+            return response
+        response.headers["Vary"] = "Accept-Encoding"
+        asked = Headers(scope=scope)
+        if not isinstance(response, FileResponse) or scope["method"] != "GET" or "range" in asked or "gzip" not in asked.get("accept-encoding", ""):
+            return response
+        about = Path(response.path).stat()
+        packed = Response(await run_in_threadpool(self._pack, str(response.path), about.st_mtime, about.st_size), media_type=response.media_type)
+        for name in ("Cache-Control", "Vary", "Last-Modified"):
+            packed.headers[name] = response.headers[name]
+        packed.headers["Content-Encoding"] = "gzip"
+        packed.headers["ETag"] = "W/" + response.headers["ETag"]                   # cùng nội dung, khác cách gửi
+        return packed
 
 
 def body_limit(path: str) -> int:
@@ -221,7 +263,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     app.state.db, app.state.settings = database, settings
     # Đọc ảnh bệnh án gọi một dịch vụ ngoài: để ở app.state cho kiểm thử thay bằng bản giả, không gọi mạng.
     app.state.read_record, app.state.reader_status = record_reader.read_record, record_reader.status
-    app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+    app.mount("/static", PackedFiles(directory=HERE / "static"), name="static")
     templates = Jinja2Templates(directory=HERE / "templates")
 
     # --- Dùng chung ---------------------------------------------------------------
