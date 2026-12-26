@@ -482,7 +482,9 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, error: RequestValidationError) -> Response:
         if request.url.path.startswith("/api/"):
-            return JSONResponse({"detail": "Dữ liệu gửi lên không đúng dạng.", "errors": error.errors()}, 422)
+            # Chỉ nói sai ở đâu, không nhắc lại giá trị: đó có thể là thông tin của bệnh nhân, và số vô cực thì JSON không viết được.
+            wrong = [{key: item[key] for key in ("type", "loc", "msg")} for item in error.errors()]
+            return JSONResponse({"detail": "Dữ liệu gửi lên không đúng dạng.", "errors": wrong}, 422)
         return render(request, "error.html", 400, title="Yêu cầu không hợp lệ",
                       message="Dữ liệu gửi lên không đúng dạng. Hãy quay lại và thử lại.")
 
