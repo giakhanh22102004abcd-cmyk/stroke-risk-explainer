@@ -116,7 +116,7 @@ Mốc của từng tiêu chí và khoảng tin cậy: [báo cáo mục tiêu](re
 2. **Tạo đợt khám.** Tải tệp lên và nhập số suất khám chuyên sâu.
 3. **Chọn người mời.** Phần mềm lấy vừa đủ số suất từ trên xuống. Ai đã từng đột quỵ hoặc có rung nhĩ thì được mời trước, không xét theo con số.
 4. **Giải thích từng người.** Bác sĩ thấy người này có bệnh gì, vì sao được mời và nên xử lý gì.
-5. **Theo dõi.** Ghi ai đã mời, ai đã khám. Người không tham gia thì suất sang người kế tiếp. Dữ liệu tự sao lưu mỗi ngày.
+5. **Theo dõi.** Ghi ai đã mời, ai đã khám. Người không tham gia thì suất sang người kế tiếp. Dữ liệu tự sao lưu mỗi ngày; mỗi đợt chỉ mở cho người được giao, hết hạn giữ hồ sơ thì phần mềm nhắc xoá.
 
 ![Trang của một người: được mời hay chưa, bệnh của họ trên cơ thể 3D, và việc nên xử lý theo khuyến cáo](docs/anh/03_ho_so.jpg)
 
@@ -128,7 +128,7 @@ Mọi màn hình, cách lưu dữ liệu và API: [ứng dụng web và quy trì
 
 ## Xem thử ngay
 
-1. [Tải repo về (17 MB)](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/archive/refs/heads/main.zip) rồi giải nén.
+1. [Tải repo về (21 MB)](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/archive/refs/heads/main.zip) rồi giải nén.
 2. Bấm đúp vào `docs/index.html`.
 
 Không cần cài gì, không cần mạng. Hồ sơ nhập vào không gửi đi đâu.
@@ -252,4 +252,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.10 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.11 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

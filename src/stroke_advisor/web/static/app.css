@@ -47,27 +47,29 @@ code { font-family: var(--mono); font-size: .84375rem; }
 
 /* --- Vỏ: thanh trên ------------------------------------------------------------------- */
 .topbar { position: sticky; top: 0; z-index: 5; background: var(--shell); color: var(--shell-ink); }
-.topbar__in { max-width: 1240px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 24px; }
+.topbar__in { max-width: 1240px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 14px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-weight: 600; text-decoration: none; letter-spacing: -0.01em; white-space: nowrap; }
 .brand:hover { color: #fff; }
 .brand__mark { width: 26px; height: 26px; border-radius: 7px; background: var(--shell-ink); color: var(--shell); display: grid; place-items: center; font-size: var(--t-sm); font-weight: 700; }
 .mainnav { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.mainnav a { padding: 7px 10px; border-radius: var(--r-sm); color: var(--shell-muted); text-decoration: none; font-weight: 500; white-space: nowrap; font-size: var(--t-sm); transition: background-color .15s var(--ease), color .15s var(--ease); }
+.mainnav a { padding: 7px; border-radius: var(--r-sm); color: var(--shell-muted); text-decoration: none; font-weight: 500; white-space: nowrap; font-size: var(--t-sm); transition: background-color .15s var(--ease), color .15s var(--ease); }
 .mainnav a:hover { background: var(--shell-raised); color: #fff; }
 .mainnav a[aria-current="page"] { background: var(--shell-raised); color: #fff; box-shadow: inset 0 -2px 0 #7fd0d6; }
 .mainnav__n { display: inline-block; min-width: 20px; margin-left: 2px; padding: 0 6px; border-radius: 10px; background: #ffb79b; color: #3a1405; font-size: var(--t-xs); font-weight: 600; line-height: 20px; text-align: center; }
 .who { display: flex; align-items: center; gap: 12px; font-size: var(--t-sm); white-space: nowrap; }
 .who form { margin: 0; }
-.who__name { color: var(--shell-ink); }
+.who__name { color: var(--shell-ink); max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; }
 .who__name:hover { color: #fff; }
 .topbar .btn--secondary { background: transparent; color: var(--shell-ink); border-color: #4b8a91; }
 .topbar .btn--secondary:hover { background: var(--shell-raised); color: #fff; border-color: #7fd0d6; }
 .topbar :focus-visible { outline-color: #9fe3e8; }
-/* Màn hình hẹp: thanh trên xuống hai ba dòng, nên cuộn theo trang thay vì che mất một phần màn hình. */
-@media (max-width: 900px) {
+.mainnav__me { display: none; }
+/* Màn hình hẹp: thanh trên xuống hai ba dòng để không mục nào bị khuất, nên cuộn theo trang thay vì che mất một phần màn hình. */
+@media (max-width: 1250px) {
   html { scroll-padding-top: 12px; } .topbar { position: static; }
   .topbar__in { flex-wrap: wrap; height: auto; padding: 10px 16px; gap: 8px 16px; }
   .mainnav { order: 3; flex-basis: 100%; margin: 0 -4px; flex-wrap: wrap; overflow: visible; }
+  .mainnav a { padding-inline: 10px; } .mainnav a.mainnav__me { display: inline-block; }
   .who { margin-left: auto; }
   .who__name { display: none; }
 }
@@ -652,3 +654,8 @@ q { quotes: "\201C" "\201D"; color: var(--text); }
 .consent-late { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; }
 @media (max-width: 640px) { .consent { padding: 22px 18px; } .consent dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .consent dd { margin-bottom: 12px; } .consent__blank { min-width: 100%; } }
 @media print { .consent { max-width: none; padding: 0; border: 0; box-shadow: none; font-size: 11.5pt; } .consent a { color: inherit; text-decoration: none; } }
+
+/* --- Ai xem được một đợt, và hồ sơ hết hạn giữ ------------------------------------------------------------------ */
+.access { max-width: 640px; } .access__picks { display: grid; gap: 10px; margin-top: 14px; } .access:has([name="ai"][value="moi"]:checked) .access__picks { display: none; }
+.late { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px 24px; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+#tuy-chon .form-row + .check, #tuy-chon fieldset { margin-top: 16px; }

@@ -18,8 +18,8 @@ from typing import Any
 
 from .. import guidelines
 from ..schema import fold_text
+from . import access, service
 from . import db as storage
-from . import service
 
 ASK_AFTER = timedelta(days=7)
 DONE, NOT_YET, HELP = "xong", "chua", "can-giup"
@@ -38,9 +38,9 @@ _NO_STEP = "first_step = '', first_step_at = '', asked = '', asked_at = ''"
 _PHONE_HEADERS = {"so dien thoai", "dien thoai", "sdt", "so dt", "dt", "di dong", "so di dong", "phone", "mobile", "tel"}
 
 
-def waiting(conn: sqlite3.Connection, now: datetime | None = None) -> int:
-    """Bao nhiêu người đã tới lượt hỏi thăm."""
-    return int(conn.execute(f"SELECT COUNT(*) FROM people WHERE {_WAITING}", (storage.stamp((now or storage.now()) - ASK_AFTER),)).fetchone()[0])
+def waiting(conn: sqlite3.Connection, viewer: Mapping[str, Any] | None, now: datetime | None = None) -> int:
+    """Bao nhiêu người đã tới lượt hỏi thăm, trong các đợt mà ``viewer`` được mở."""
+    return int(conn.execute(f"SELECT COUNT(*) FROM people WHERE {_WAITING} AND {access.seen(viewer)}", (storage.stamp((now or storage.now()) - ASK_AFTER),)).fetchone()[0])
 
 
 def due_at(row: Mapping[str, Any]) -> datetime:
@@ -64,10 +64,10 @@ def phone_text(number: str) -> str:
     return f"{number[:4]} {number[4:7]} {number[7:]}" if re.fullmatch(r"0\d{9}", number) else number
 
 
-def board(conn: sqlite3.Connection, now: datetime | None = None) -> dict[str, Any]:
+def board(conn: sqlite3.Connection, viewer: Mapping[str, Any] | None, now: datetime | None = None) -> dict[str, Any]:
     """Cả danh sách: ``due`` tới lượt hỏi (cần giúp trước, rồi ai chờ lâu nhất), ``doing`` đang làm, ``done`` việc đã xong mới nhất trước."""
     now = now or storage.now()
-    people = [service.person_view(row) for row in conn.execute("SELECT * FROM people WHERE first_step != '' AND ok = 1")]
+    people = [service.person_view(row) for row in conn.execute(f"SELECT * FROM people WHERE first_step != '' AND ok = 1 AND {access.seen(viewer)}")]
     # Bản mới đổi danh sách việc thì có thể có người giữ một việc không còn trên trang của họ: bỏ chọn, để con số và danh sách luôn khớp.
     conn.executemany(f"UPDATE people SET {_NO_STEP} WHERE id = ?", [(item["id"],) for item in people if item["chosen"] is None])
     people = [item for item in people if item["chosen"] is not None]
@@ -77,7 +77,7 @@ def board(conn: sqlite3.Connection, now: datetime | None = None) -> dict[str, An
     due = [item for item in people if item["due"] <= now]
     doing = [item for item in people if item["due"] > now]
     done = [{"id": row["id"], "label": row["name"] or row["code"] or f"Dòng {row['row_no']}", "what": service.step_name(name), "at": at}
-            for row in conn.execute("SELECT id, name, code, row_no, done_steps FROM people WHERE done_steps != '{}'")
+            for row in conn.execute(f"SELECT id, name, code, row_no, done_steps FROM people WHERE done_steps != '{{}}' AND {access.seen(viewer)}")
             for name, at in json.loads(row["done_steps"]).items()]
     done.sort(key=lambda item: item["at"], reverse=True)
     return {"due": due[:SHOWN], "due_total": len(due), "doing": doing[:SHOWN], "doing_total": len(doing), "done": done[:SHOWN], "done_total": len(done)}

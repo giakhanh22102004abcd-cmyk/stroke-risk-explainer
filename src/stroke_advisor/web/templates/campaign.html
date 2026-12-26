@@ -18,6 +18,7 @@
     <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / {{ campaign['name'] }}</p>
     <h1>{{ campaign['name'] }}</h1>
     <p class="lead-line"><strong>{{ counts['planned']|so }} người được mời</strong>, {{ counts['contacted']|so }} đã liên hệ, {{ counts['examined']|so }} đã khám.</p>
+    <p class="small muted">{{ who }}. {% if single and until %}Giữ mỗi người {{ keep_choices[campaign['keep_months']] }} từ lần ghi nhận cuối.{% elif until %}Giữ tới {{ until.strftime('%d/%m/%Y') }}.{% else %}Chưa đặt hạn giữ hồ sơ.{% endif %}{% if user['role'] == 'admin' %} <a href="/dot-kham/{{ cid }}/quyen">Đổi</a>{% endif %}</p>
   </div>
   <div class="actions">
     <a class="btn btn--primary btn--lg" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=moi-kham">Tải danh sách mời (Excel)</a>

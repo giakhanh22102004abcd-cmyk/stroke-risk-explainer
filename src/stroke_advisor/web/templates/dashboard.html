@@ -5,12 +5,13 @@
 <div class="page-head">
   <div class="page-head__text">
     <h1>Đợt khám</h1>
-    {% if campaigns %}<p class="lead-line"><strong>{{ totals['planned'] }} người được mời</strong>, {{ totals['contacted'] }} đã liên hệ, {{ totals['examined'] }} đã khám.</p>
+    {% if campaigns %}<p class="lead-line"><strong>{{ totals['planned']|so }} người được mời</strong>, {{ totals['contacted']|so }} đã liên hệ, {{ totals['examined']|so }} đã khám.</p>
     {% else %}<p class="lead-line">Suất khám có hạn: mời ai trước, và vì sao.</p>{% endif %}
   </div>
   <div class="actions"><a class="btn btn--primary btn--lg" href="/dot-kham/moi">Tải danh sách mới</a><a class="btn btn--secondary btn--lg" href="/cham-nhanh">Nhập một bệnh nhân</a></div>
 </div>
 
+{% for old in overdue %}<p class="notice notice--warn">{{ old['words'] }} {% if user['role'] == 'admin' %}<a href="{{ old['url'] }}">Xem và xoá</a>, hoặc <a href="/dot-kham/{{ old['id'] }}/quyen">giữ thêm</a>.{% else %}Hãy báo quản trị xoá.{% endif %}</p>{% endfor %}
 {% if not campaigns %}
 {{ flow(1, 2) }}
 <section class="box box--flush" aria-labelledby="bat-dau">

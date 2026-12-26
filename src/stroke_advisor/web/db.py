@@ -71,8 +71,15 @@ CREATE TABLE IF NOT EXISTS campaigns (
     notices TEXT,
     population TEXT NOT NULL DEFAULT 'all',
     slots INTEGER,
-    consent_at TEXT NOT NULL DEFAULT ''
+    consent_at TEXT NOT NULL DEFAULT '',
+    restricted INTEGER NOT NULL DEFAULT 0,
+    keep_months INTEGER
 );
+CREATE TABLE IF NOT EXISTS campaign_staff (
+    campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    PRIMARY KEY (campaign_id, user_id)
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS people (
     id INTEGER PRIMARY KEY,
     campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
@@ -187,7 +194,9 @@ _ADDED_COLUMNS = {
                   # slots: số suất khám chuyên sâu của đợt; NULL là mời mọi người vượt ngưỡng sàng lọc.
                   ("slots", "INTEGER"),
                   # consent_at: lúc người tải tệp xác nhận mọi người trong danh sách đã đồng ý; rỗng là chưa ghi nhận.
-                  ("consent_at", "TEXT NOT NULL DEFAULT ''")],
+                  ("consent_at", "TEXT NOT NULL DEFAULT ''"),
+                  # restricted: 1 là chỉ người trong campaign_staff (và quản trị) mở được đợt; keep_months: giữ hồ sơ bao nhiêu tháng, NULL là chưa đặt.
+                  ("restricted", "INTEGER NOT NULL DEFAULT 0"), ("keep_months", "INTEGER")],
     # prior_stroke: tệp ghi người này đã từng đột quỵ; atrial_fibrillation: ghi rung nhĩ. Mô hình không dùng hai điều này. in_plan: có trong diện mời khám không (service.refresh_plan).
     # first_step: việc chính bệnh nhân chọn làm trước trên trang của họ (khoá của guidelines.FIRST_STEPS), và lúc chọn.
     "people": [("outcome", "TEXT NOT NULL DEFAULT ''"), ("sbp", "REAL"), ("dbp", "REAL"),

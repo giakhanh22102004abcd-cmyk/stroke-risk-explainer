@@ -76,7 +76,7 @@
   {% if until %}<p>Trang riêng của bạn, mở được tới {{ until }}. Ai có đường dẫn đều xem được, nên đừng gửi cho người lạ.</p>{% endif %}
   <form method="post" action="{{ base }}/ho-so" id="ho-so"><input type="hidden" name="csrf" value="{{ csrf }}">
     {% if wish %}<p role="status">Đã gửi: {{ wish['words']|lower }}. Nơi khám phải trả lời bạn trước {{ wish['reply_by'] }}. <button class="link" name="xin" value="">Rút lại</button></p>
-    {% else %}<p>Hồ sơ này là của bạn. Thấy sai, hoặc không muốn lưu nữa: {% for kind, words in wishes.items() %}<button class="link" name="xin" value="{{ kind }}">{{ words }}</button>{% endfor %}</p>{% endif %}</form>
+    {% else %}<p>Hồ sơ này là của bạn{% if kept %}, nơi khám giữ tới {{ kept }}{% endif %}. Thấy sai, hoặc không muốn lưu nữa: {% for kind, words in wishes.items() %}<button class="link" name="xin" value="{{ kind }}">{{ words }}</button>{% endfor %}</p>{% endif %}</form>
   <p><button type="button" class="link" data-print>In trang này</button></p>
 </div></footer>
 </body>

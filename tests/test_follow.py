@@ -105,7 +105,7 @@ def test_a_task_that_no_longer_fits_leaves_the_list(admin, app):
     assert "1 người tới lượt" in admin.get("/hoi-tham").text
     admin.post(f"/nguoi/{person}/sua", data={**BINH, "csrf": csrf(admin), "co": ["diabetes"]})
     with app.state.db.connect() as conn:
-        assert follow.waiting(conn) == 0 == follow.board(conn)["due_total"]
+        assert follow.waiting(conn, None) == 0 == follow.board(conn, None)["due_total"]
 
 
 def test_a_task_dropped_by_a_new_version_does_not_break_the_list(admin, app):

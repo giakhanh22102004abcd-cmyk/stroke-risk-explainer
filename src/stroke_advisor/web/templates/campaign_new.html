@@ -39,8 +39,8 @@
       <p class="small muted" id="so_suat-hint">Chưa biết số suất thì để trống, đổi lại lúc nào cũng được.</p>
       {% set stated = namespace(any=false) %}
       {% for feature in environment_fields %}{% if form.get(feature.name) %}{% set stated.any = true %}{% endif %}{% endfor %}
-      <details class="fold" id="tuy-chon"{% if stated.any or form.get('note') or form.get('exam_date') or (form.get('population') and populations and form.get('population') != populations[0]['key']) %} open{% endif %}>
-        <summary>Tuỳ chọn thêm: ngày khám, ngưỡng, không khí nơi ở</summary>
+      <details class="fold" id="tuy-chon"{% if stated.any or form.get('note') or form.get('exam_date') or form.get('chi_toi') or (form.get('population') and populations and form.get('population') != populations[0]['key']) %} open{% endif %}>
+        <summary>Tuỳ chọn thêm: ngày khám, ai xem được, hạn giữ, ngưỡng, không khí nơi ở</summary>
         <div class="form-row">
           <div class="field">
             <label for="exam_date">Ngày khám</label>
@@ -50,7 +50,15 @@
             <label for="note">Ghi chú</label>
             <input id="note" name="note" type="text" maxlength="300" value="{{ form.get('note', '') }}" placeholder="Đơn vị khám, phạm vi nhân viên">
           </div>
+          <div class="field">
+            <label for="giu">Giữ hồ sơ trong</label>
+            <select id="giu" name="giu">
+              {% for months, words in keep_choices.items() %}<option value="{{ months }}"{% if form.get('giu', keep_default|string) == months|string %} selected{% endif %}>{{ words }}</option>{% endfor %}
+              <option value=""{% if form.get('giu', 'x') == '' %} selected{% endif %}>Chưa đặt hạn</option>
+            </select>
+          </div>
         </div>
+        {% if user['role'] != 'admin' %}<label class="check"><input type="checkbox" name="chi_toi" value="1"{% if form.get('chi_toi') == '1' %} checked{% endif %}><span>Chỉ tôi và quản trị xem được danh sách này</span></label>{% endif %}
         {% if populations %}
         <fieldset id="nguong">
           <legend>Ngưỡng mời khám</legend>

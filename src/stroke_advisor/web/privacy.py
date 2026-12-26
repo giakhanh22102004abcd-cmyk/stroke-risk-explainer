@@ -13,8 +13,8 @@ from collections.abc import Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
+from . import access, follow, service
 from . import db as storage
-from . import follow, service
 
 FIX, ERASE = "sua", "xoa"
 ASKS = {FIX: "Xin sửa thông tin", ERASE: "Xin xoá hồ sơ"}
@@ -47,14 +47,14 @@ def request_of(row: Mapping[str, Any]) -> dict[str, Any] | None:
     return _view(row) if row["data_ask"] in ASKS else None
 
 
-def pending(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """Mọi yêu cầu chưa xong, ai xin trước đứng trước."""
-    people = [service.person_view(row) for row in conn.execute("SELECT * FROM people WHERE data_ask != '' ORDER BY data_ask_at")]
+def pending(conn: sqlite3.Connection, viewer: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """Mọi yêu cầu chưa xong trong các đợt mà ``viewer`` được mở, ai xin trước đứng trước."""
+    people = [service.person_view(row) for row in conn.execute(f"SELECT * FROM people WHERE data_ask != '' AND {access.seen(viewer)} ORDER BY data_ask_at")]
     return [{**request_of(item), "id": item["id"], "label": item["label"], "phone": follow.phone(item["extra"])} for item in people]
 
 
-def count(conn: sqlite3.Connection) -> int:
-    return int(conn.execute("SELECT COUNT(*) FROM people WHERE data_ask != ''").fetchone()[0])
+def count(conn: sqlite3.Connection, viewer: Mapping[str, Any] | None) -> int:
+    return int(conn.execute(f"SELECT COUNT(*) FROM people WHERE data_ask != '' AND {access.seen(viewer)}").fetchone()[0])
 
 
 def ask(conn: sqlite3.Connection, person_id: int, kind: str) -> None:

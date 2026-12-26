@@ -45,6 +45,7 @@ from ..schema import (
     parse_value,
 )
 from ..support import is_rare
+from . import access
 from . import db as storage
 
 # Trạng thái theo dõi của từng người trong một đợt khám.
@@ -208,10 +209,10 @@ def _score_upload(engine: PredictionEngine, filename: str, data: bytes,
         raise ServiceError(str(error)) from error
 
 
-def _same_file(conn: sqlite3.Connection, digest: str, other_than: int = 0) -> sqlite3.Row | None:
+def _same_file(conn: sqlite3.Connection, digest: str, viewer: Any, other_than: int = 0) -> sqlite3.Row | None:
     return conn.execute(
         "SELECT id, name, COALESCE(NULLIF(replaced_at, ''), created_at) AS uploaded_at FROM campaigns"
-        " WHERE source_sha256 = ? AND id != ? ORDER BY id LIMIT 1",
+        f" WHERE source_sha256 = ? AND id != ? AND {access.seen(viewer, 'id')} ORDER BY id LIMIT 1",
         (digest, other_than),
     ).fetchone()
 
@@ -234,7 +235,8 @@ def _duplicate(row: sqlite3.Row) -> DuplicateUpload:
 
 def import_campaign(database: storage.Database, engine: PredictionEngine, *, user: Any, name: str, exam_date: str,
                     note: str, filename: str, data: bytes, allow_same_file: bool = False,
-                    environment: Mapping[str, Any] | None = None, slots: int | None = None, consent: bool = False) -> int:
+                    environment: Mapping[str, Any] | None = None, slots: int | None = None, consent: bool = False,
+                    keep: int | None = access.KEEP_DEFAULT, only_me: bool = False) -> int:
     """Đọc tệp, chấm mọi dòng (dòng lỗi được giữ kèm lý do) rồi lưu thành một đợt khám. Trả về mã đợt.
 
     ``engine`` mang bộ ngưỡng của đợt (``engine.for_population(...)``); đợt ghi lại quần thể đó để mọi trang của
@@ -242,6 +244,7 @@ def import_campaign(database: storage.Database, engine: PredictionEngine, *, use
     ``environment``: số đo môi trường khai chung cho cả đợt (xem :func:`parse_environment`), lưu cùng đợt khám.
     ``slots``: số suất khám chuyên sâu (xem :func:`parse_slots`); ``None`` là mời mọi người vượt ngưỡng.
     ``consent``: người tải tệp xác nhận mọi người trong danh sách đã đồng ý (xem ``privacy``).
+    ``keep``, ``only_me``: giữ hồ sơ mấy tháng, và chỉ người tải tệp cùng quản trị mở được đợt (xem ``access``).
     Một tệp giống hệt tệp của đợt đã có bị từ chối (trừ khi ``allow_same_file``, dùng cho dữ liệu thử).
     """
     name = name.strip()
@@ -252,12 +255,12 @@ def import_campaign(database: storage.Database, engine: PredictionEngine, *, use
     digest = file_digest(data)
     if not allow_same_file:
         with database.connect() as conn:
-            existing = _same_file(conn, digest)
+            existing = _same_file(conn, digest, user)
         if existing is not None:
             raise _duplicate(existing)
     result = _score_upload(engine, filename, data, environment)
     return save_campaign(database, engine, result, user=user, name=name, exam_date=exam_date, note=note,
-                         source_name=filename, source_sha256=digest, environment=environment, slots=slots, consent=consent)
+                         source_name=filename, source_sha256=digest, environment=environment, slots=slots, consent=consent, keep=keep, only_me=only_me)
 
 
 def _people_rows(result: batch.BatchResult) -> list[tuple[Any, ...]]:
@@ -311,21 +314,24 @@ def _notices_json(result: batch.BatchResult) -> str:
 
 def save_campaign(database: storage.Database, engine: PredictionEngine, result: batch.BatchResult, *, user: Any,
                   name: str, exam_date: str, note: str, source_name: str, source_sha256: str = "",
-                  environment: Mapping[str, Any] | None = None, slots: int | None = None, consent: bool = False) -> int:
+                  environment: Mapping[str, Any] | None = None, slots: int | None = None, consent: bool = False,
+                  keep: int | None = access.KEEP_DEFAULT, only_me: bool = False) -> int:
     rows = _people_rows(result)
     meta = engine.metadata
     with database.connect() as conn:
         cursor = conn.execute(
             "INSERT INTO campaigns (name, exam_date, note, source_name, source_sha256, created_by, created_at, n_total,"
             " n_scored, model_label, trained_on, threshold_screening, threshold_high, environment, notices, population,"
-            " slots, consent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " slots, consent_at, keep_months) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (name, exam_date.strip(), note.strip(), source_name, source_sha256,
              user["id"] if user is not None else None, storage.stamp(), result.n_total, result.n_scored,
              str(meta.get("model_label", "")), str(meta.get("trained_on", "")),
              engine.thresholds["screening"], engine.thresholds["high"],
-             _environment_json(environment), _notices_json(result), engine.population, slots, storage.stamp() if consent else ""),
+             _environment_json(environment), _notices_json(result), engine.population, slots, storage.stamp() if consent else "", keep),
         )
         campaign_id = int(cursor.lastrowid)
+        if only_me and user is not None:
+            access.restrict(conn, campaign_id, [user["id"]])
         conn.executemany(_INSERT_PEOPLE, [(campaign_id, *row) for row in rows])
         refresh_plan(conn, campaign_id)
     return campaign_id
@@ -350,7 +356,7 @@ def replace_blocked_reason(conn: sqlite3.Connection, campaign_id: int) -> str:
             "ghi nhận đó). Hãy tạo một đợt khám mới với tệp đã sửa.")
 
 
-def replace_file(database: storage.Database, engine: PredictionEngine, campaign_id: int, *, filename: str,
+def replace_file(database: storage.Database, engine: PredictionEngine, campaign_id: int, *, user: Any, filename: str,
                  data: bytes, environment: Mapping[str, Any] | None = None) -> dict[str, int]:
     """Chấm lại một đợt khám bằng tệp đã sửa, khi chưa ai được ghi nhận theo dõi. Giữ tên, ngày, ghi chú của đợt.
 
@@ -368,7 +374,7 @@ def replace_file(database: storage.Database, engine: PredictionEngine, campaign_
         if current is not None and current["source_sha256"] == digest and unchanged:
             raise ServiceError("Tệp này giống hệt tệp đang dùng cho đợt khám, chưa có gì thay đổi. "
                                "Hãy sửa các dòng lỗi, lưu tệp rồi tải lại.")
-        existing = _same_file(conn, digest, other_than=campaign_id)
+        existing = _same_file(conn, digest, user, other_than=campaign_id)
     if existing is not None:
         raise _duplicate(existing)
     if current is not None:                   # chấm lại bằng đúng bộ ngưỡng của đợt
@@ -476,13 +482,13 @@ def own_outcome(conn: sqlite3.Connection, campaign_id: int) -> local_check.Outco
     return local_check.measure([row["prior_stroke"] for row in rows], local_check.rankings(profiles, [row["risk"] for row in rows]))
 
 
-def own_outcomes(conn: sqlite3.Connection, known: dict[tuple[Any, ...], local_check.Outcome]) -> local_check.Outcome:
-    """Gộp mọi danh sách tải lên có ghi ai từng đột quỵ, mới nhất trước. Danh sách cũ của cùng nhóm người thì bỏ, bệnh nhân nhập
+def own_outcomes(conn: sqlite3.Connection, known: dict[tuple[Any, ...], local_check.Outcome], viewer: Any) -> local_check.Outcome:
+    """Gộp mọi danh sách tải lên có ghi ai từng đột quỵ mà ``viewer`` được mở, mới nhất trước. Danh sách cũ của cùng nhóm người thì bỏ, bệnh nhân nhập
     tay thì không tính vì họ không phải một danh sách. ``known`` giữ kết quả đã tính của từng tệp."""
     counted: list[set[str]] = []
     parts = []
     for row in conn.execute("SELECT id, created_at, replaced_at FROM campaigns WHERE source_name != ? AND EXISTS (SELECT 1 FROM people"
-                            " WHERE campaign_id = campaigns.id AND ok = 1 AND prior_stroke = 1) ORDER BY id DESC", (SINGLES_SOURCE,)).fetchall():
+                            f" WHERE campaign_id = campaigns.id AND ok = 1 AND prior_stroke = 1) AND {access.seen(viewer, 'id')} ORDER BY id DESC", (SINGLES_SOURCE,)).fetchall():
         codes = {found[0] for found in conn.execute("SELECT code FROM people WHERE campaign_id = ? AND code != ''", (row["id"],))}
         if local_check.seen_before(codes, counted):
             continue
@@ -600,10 +606,10 @@ def duplicate_codes(conn: sqlite3.Connection, campaign_id: int) -> list[str]:
         (campaign_id,))]
 
 
-def campaigns_overview(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+def campaigns_overview(conn: sqlite3.Connection, viewer: Any) -> list[dict[str, Any]]:
     rows = conn.execute(
         "SELECT campaigns.*, users.full_name AS creator FROM campaigns"
-        " LEFT JOIN users ON users.id = campaigns.created_by ORDER BY campaigns.id DESC"
+        f" LEFT JOIN users ON users.id = campaigns.created_by WHERE {access.seen(viewer, 'campaigns.id')} ORDER BY campaigns.id DESC"
     ).fetchall()
     return [{**dict(row), **stats(conn, row["id"])} for row in rows]
 
@@ -957,9 +963,9 @@ def exam_position(conn: sqlite3.Connection, campaign_id: int, person_id: int) ->
     }
 
 
-def exam_campaigns(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+def exam_campaigns(conn: sqlite3.Connection, viewer: Any) -> list[dict[str, Any]]:
     """Các đợt khám kèm tiến độ khám, đợt mới nhất trước (trang chọn đợt của Phòng khám)."""
-    rows = conn.execute("SELECT id, name, exam_date, created_at FROM campaigns ORDER BY id DESC").fetchall()
+    rows = conn.execute(f"SELECT id, name, exam_date, created_at FROM campaigns WHERE {access.seen(viewer, 'id')} ORDER BY id DESC").fetchall()
     return [{**dict(row), **exam_progress(conn, row["id"])} for row in rows]
 
 
@@ -1234,7 +1240,7 @@ def info_rows(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngi
 
 
 def export_bytes(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngine, fmt: str,
-                 only_plan: bool = False) -> bytes:
+                 only_plan: bool = False, viewer: Any = None) -> bytes:
     frame = export_frame(conn, campaign_id, only_plan, plain_numbers=fmt == "csv")
     if fmt == "csv":
         return batch.csv_safe(frame).to_csv(index=False).encode("utf-8-sig")
@@ -1249,7 +1255,7 @@ def export_bytes(conn: sqlite3.Connection, campaign_id: int, engine: PredictionE
         if not only_plan:
             from . import analysis
 
-            summary = pd.DataFrame(analysis.sheet_rows(analysis.campaign_analysis(conn, campaign_id, engine)),
+            summary = pd.DataFrame(analysis.sheet_rows(analysis.campaign_analysis(conn, campaign_id, engine, viewer)),
                                    columns=["Phần", "Mục", "Số người", "Tỷ lệ", "Ghi chú và nguồn"])
             summary.to_excel(writer, sheet_name="Phân tích", index=False)
             page = writer.sheets["Phân tích"]
@@ -1443,10 +1449,10 @@ def _score_person(engine: PredictionEngine, form: Mapping[str, Any]) -> tuple[ba
     return result, tuple(values.values())
 
 
-def _check_code(conn: sqlite3.Connection, code: str, person_id: int = 0) -> None:
+def _check_code(conn: sqlite3.Connection, code: str, viewer: Any, person_id: int = 0) -> None:
     """Mỗi mã chỉ thuộc về một bệnh nhân nhập tay: nhập lại người cũ thì sửa hồ sơ của họ, không lập thêm một người nữa."""
     row = conn.execute("SELECT people.id, people.name FROM people JOIN campaigns ON campaigns.id = people.campaign_id WHERE campaigns.source_name = ?"
-                       " AND people.code = ? COLLATE NOCASE AND people.code != '' AND people.id != ?", (SINGLES_SOURCE, code, person_id)).fetchone()
+                       f" AND people.code = ? COLLATE NOCASE AND people.code != '' AND people.id != ? AND {access.seen(viewer)}", (SINGLES_SOURCE, code, person_id)).fetchone()
     if row is not None:
         raise DuplicatePerson(f"Mã {code} đang là của {row['name'] or 'một bệnh nhân khác'}.", int(row["id"]))
 
@@ -1458,8 +1464,8 @@ def add_person(database: storage.Database, engine: PredictionEngine, *, user: An
     if form.get("dong_y") != "1":
         raise ServiceError("Hãy hỏi bệnh nhân có đồng ý lưu hồ sơ không, rồi đánh dấu ô đồng ý. Họ không đồng ý thì chỉ bấm xem thử.")
     with database.connect() as conn:
-        _check_code(conn, values[0])
-        found = conn.execute("SELECT id FROM campaigns WHERE source_name = ? AND trained_on = ? AND population = ? ORDER BY id DESC LIMIT 1",
+        _check_code(conn, values[0], user)
+        found = conn.execute(f"SELECT id FROM campaigns WHERE source_name = ? AND trained_on = ? AND population = ? AND {access.seen(user, 'id')} ORDER BY id DESC LIMIT 1",
                              (SINGLES_SOURCE, str(engine.metadata.get("trained_on", "")), engine.population)).fetchone()
     if found is None:
         campaign_id = save_campaign(database, engine, result, user=user, name=SINGLES_NAME, exam_date="", note="", source_name=SINGLES_SOURCE)
@@ -1481,12 +1487,12 @@ def person_form(item: Mapping[str, Any]) -> dict[str, Any]:
             "label": item["name"], "code": item["code"], **{key: "1" if item[key] else "" for key in ("prior_stroke", guidelines.AFIB)}}
 
 
-def update_person(database: storage.Database, engine: PredictionEngine, item: Mapping[str, Any], form: Mapping[str, Any]) -> None:
+def update_person(database: storage.Database, engine: PredictionEngine, item: Mapping[str, Any], form: Mapping[str, Any], user: Any) -> None:
     """Sửa một bệnh nhân nhập tay rồi chấm lại. Trạng thái theo dõi và đường dẫn trang riêng giữ nguyên."""
     _, values = _score_person(engine, form)
     with database.connect() as conn:
-        _check_code(conn, values[0], item["id"])
-        conn.execute(f"UPDATE people SET {', '.join(f'{name} = ?' for name in _PERSON_COLUMNS)} WHERE id = ?", (*values, item["id"]))
+        _check_code(conn, values[0], user, item["id"])
+        conn.execute(f"UPDATE people SET {', '.join(f'{name} = ?' for name in _PERSON_COLUMNS)}, updated_by = ?, updated_at = ? WHERE id = ?", (*values, user["id"], storage.stamp(), item["id"]))
         if item["first_step"] and person(conn, item["id"])["chosen"] is None:          # hồ sơ sửa lại không còn bệnh đó thì cũng không còn việc đó
             conn.execute("UPDATE people SET first_step = '', first_step_at = '', asked = '', asked_at = '' WHERE id = ?", (item["id"],))
         refresh_plan(conn, item["campaign_id"])

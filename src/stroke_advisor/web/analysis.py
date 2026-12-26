@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Mapping
 from typing import Any, Callable
 
 from .. import batch, config, content, guidelines, local_check
@@ -24,7 +25,7 @@ from ..prediction_engine import (
 )
 from ..report import PLAIN_NOTES
 from ..schema import ENVIRONMENT_FEATURES, FEATURES, fold_text, format_value
-from . import service
+from . import access, service
 
 AGE_GROUPS = (("Dưới 40 tuổi", 0, 40), ("40 đến 49 tuổi", 40, 50), ("50 đến 59 tuổi", 50, 60), ("Từ 60 tuổi", 60, 200))
 # Cột đơn vị trong tệp của doanh nghiệp (nếu có) để phân theo phòng ban.
@@ -583,12 +584,12 @@ def _evidence(engine: PredictionEngine) -> dict[str, Any]:
     }
 
 
-def _previous(conn: sqlite3.Connection, campaign_id: int, current: dict[str, Any]) -> dict[str, Any] | None:
+def _previous(conn: sqlite3.Connection, campaign_id: int, current: dict[str, Any], viewer: Mapping[str, Any] | None) -> dict[str, Any] | None:
     """So với đợt khám liền trước (nếu có): tỷ lệ từng nhóm và từng vấn đề."""
     codes = {r[0] for r in conn.execute("SELECT code FROM people WHERE campaign_id = ? AND code != ''", (campaign_id,))}
     row = None
     for candidate in conn.execute(
-            "SELECT id, name, exam_date FROM campaigns WHERE id < ? AND n_scored > 0 ORDER BY id DESC", (campaign_id,)):
+            f"SELECT id, name, exam_date FROM campaigns WHERE id < ? AND n_scored > 0 AND {access.seen(viewer, 'id')} ORDER BY id DESC", (campaign_id,)):
         if not codes:
             row = candidate        # tệp không có cột mã: chỉ còn cách lấy đợt liền trước
             break
@@ -655,7 +656,8 @@ def _next_steps(data: dict[str, Any]) -> list[str]:
     return steps
 
 
-def campaign_analysis(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngine) -> dict[str, Any]:
+def campaign_analysis(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngine, viewer: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """``viewer``: người đang xem, để phần so với đợt trước không lấy một đợt mà họ không được mở."""
     counts = service.stats(conn, campaign_id)
     row = service.campaign(conn, campaign_id)
     people = _load(conn, campaign_id)
@@ -693,7 +695,7 @@ def campaign_analysis(conn: sqlite3.Connection, campaign_id: int, engine: Predic
         "bp": _blood_pressure(people),
         "own": service.own_outcome(conn, campaign_id), "ahead": service.ahead_words(counts),
     }
-    data["previous"] = _previous(conn, campaign_id, data) if scored else None
+    data["previous"] = _previous(conn, campaign_id, data, viewer) if scored else None
     data["steps"] = _next_steps(data) if scored else []
     return data
 
