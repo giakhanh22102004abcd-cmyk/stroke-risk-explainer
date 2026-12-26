@@ -84,6 +84,9 @@
       source.innerHTML = 'Nguồn: ' + stories[key].sources.map(({cite, url}) => `<a href="${safe(url)}">${safe(cite)}</a>`).join('; ');
       source.hidden = false;
       show(b, 0);
+      // Điện thoại: các bệnh nằm trên một hàng cuộn ngang, đưa bệnh vừa bấm vào giữa để thấy trọn tên.
+      const row = $('.m3__own'), chip = row.querySelector('[aria-pressed="true"]');
+      if (chip && row.scrollWidth > row.clientWidth) row.scrollBy({left: chip.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - chip.offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth'});
     }
 
     function next() {
