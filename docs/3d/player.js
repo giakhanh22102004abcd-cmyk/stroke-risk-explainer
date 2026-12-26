@@ -11,12 +11,32 @@
   const vi = value => Math.round(value).toLocaleString('vi-VN');
   const safe = text => String(text).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
-  // host: khối do mechanism.section_html (Python) dựng. Trả về {person(danh sách bệnh, tự chạy), play(khoá bệnh), overview()}.
+  // host: khối do mechanism.section_html (Python) dựng. Trả về {person(danh sách bệnh, tự chạy, vóc người), play(khoá bệnh), overview()}.
   function mount(host) {
     const $ = selector => host.querySelector(selector), $$ = selector => [...host.querySelectorAll(selector)];
     const data = JSON.parse($('.m3__data').textContent), {stories} = data, base = host.dataset.assets;
     const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), after = $('.m3__next'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), source = $('.m3__source');
-    let scene = null, disease = null, beat = 0, part = 0, running = false, done = false, free = false, own = [], timer = 0, bars = [];
+    let scene = null, disease = null, beat = 0, part = 0, running = false, done = false, free = false, own = [], look = null, timer = 0, bars = [];
+
+    // Nghe: máy đọc lời kể. Chỉ dùng giọng tiếng Việt chạy ngay trên máy (localService), nên lời kể về bệnh của người xem không bị gửi đi đâu.
+    const synth = root.speechSynthesis, listen = $('.m3__voice'), aloud = () => listen.getAttribute('aria-pressed') === 'true';
+    let voice = null, reading = null;
+    function findVoice() { voice = synth.getVoices().find(it => /^vi/i.test(it.lang) && it.localService) || null; listen.hidden = !voice; }
+    function hush() { if (synth && reading) { reading = null; synth.cancel(); } }
+    function speak() {
+      hush();
+      if (!voice || !aloud() || (disease && !running && !still.matches)) return;
+      const words = new root.SpeechSynthesisUtterance([say.textContent, tag.hidden ? '' : tag.textContent].join(' ').trim());
+      Object.assign(words, {voice, lang: voice.lang, rate: .95});
+      words.onend = words.onerror = () => { if (reading === words) reading = null; };
+      reading = words; synth.speak(words);
+    }
+    if (synth) {
+      findVoice();
+      if (synth.addEventListener) synth.addEventListener('voiceschanged', findVoice);
+      listen.addEventListener('click', () => { listen.setAttribute('aria-pressed', !aloud()); speak(); });
+      root.addEventListener('pagehide', hush);
+    }
 
     const beatsOf = () => stories[disease].beats;
     function text(line, note = '') { say.textContent = line; tag.textContent = note; tag.hidden = !note; }
@@ -36,7 +56,7 @@
       clearTimeout(timer);
       disease = null; beat = part = 0; running = done = free = false;
       $('.m3__beats').textContent = ''; bars = []; time.hidden = true; source.hidden = true;
-      text(own.length ? data.startOne : data.start); mark(); fit();
+      text(own.length ? data.startOne : data.start); mark(); fit(); speak();
       if (scene) { scene.paused = false; scene.overview(own.filter(([key]) => key !== 'bleeding').map(([key]) => ({organ: stories[key].organ, text: stories[key].name}))); }
     }
 
@@ -45,7 +65,7 @@
       const it = beatsOf()[b];
       text(it.say, it.note); time.hidden = it.scenes[p] !== 'thieu-mau'; mark();
       if (scene) { scene.paused = false; scene.go(it.scenes[p], disease); }
-      fit();
+      fit(); if (!p) speak();
     }
 
     // Bấm ở đâu thì khung hình cũng phải nằm trọn trong màn hình, để thấy cả hình lẫn lời kể.
@@ -64,6 +84,9 @@
       source.innerHTML = 'Nguồn: ' + stories[key].sources.map(({cite, url}) => `<a href="${safe(url)}">${safe(cite)}</a>`).join('; ');
       source.hidden = false;
       show(b, 0);
+      // Điện thoại: các bệnh nằm trên một hàng cuộn ngang, đưa bệnh vừa bấm vào giữa để thấy trọn tên.
+      const row = $('.m3__own'), chip = row.querySelector('[aria-pressed="true"]');
+      if (chip && row.scrollWidth > row.clientWidth) row.scrollBy({left: chip.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - chip.offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth'});
     }
 
     function next() {
@@ -78,7 +101,7 @@
       if (!disease || done) return;
       const {scenes} = beatsOf()[beat], t = it.seconds(), long = it.secondsOf(scenes[part]), sum = list => list.reduce((all, key) => all + it.secondsOf(key), 0);
       bars[beat].style.setProperty('--p', clamp((sum(scenes.slice(0, part)) + Math.min(t, long)) / sum(scenes)).toFixed(3));
-      if (running && !it.jump && t >= long) next();
+      if (running && !it.jump && t >= long && !(reading && t < long + 15)) next();          // đang đọc dở thì chờ đọc hết câu
     }
 
     function tell(minutes) {
@@ -87,9 +110,10 @@
       slider.setAttribute('aria-valuetext', spoken);
     }
 
-    // Bệnh của người đang xem: [[khoá, phần góp vào con số], ...], mạnh trước yếu sau.
-    function person(list, auto = false) {
-      own = list.filter(([key]) => stories[key]);
+    // Bệnh của người đang xem: [[khoá, phần góp vào con số], ...], mạnh trước yếu sau. who: {female, bmi} để vẽ thân người giống họ.
+    function person(list, auto = false, who = null) {
+      own = list.filter(([key]) => stories[key]); look = who;
+      if (scene) scene.wear(look);
       const top = Math.max(0, ...own.map(([, weight]) => weight));
       $('.m3__own').innerHTML = own.map(([key, weight]) => `<li><button type="button" data-disease="${key}" aria-pressed="false"><span>${safe(stories[key].name)}</span>${weight > 0 ? `<u style="--w:${(weight / top * 100).toFixed(1)}"></u>` : ''}</button></li>`).join('');
       $('.m3__mine').hidden = !own.length;
@@ -108,9 +132,9 @@
     button.addEventListener('click', () => {
       if (!disease) play(own.length ? own[0][0] : 'hypertension');
       else if (done) play(disease);
-      else { running = !running; if (scene) { scene.paused = !running; scene.dirty = true; } mark(); }
+      else { running = !running; if (scene) { scene.paused = !running; scene.dirty = true; } mark(); if (running) speak(); else hush(); }
     });
-    slider.addEventListener('input', () => { running = false; if (scene) { scene.paused = false; scene.minutes = Number(slider.value); scene.dirty = true; } tell(Number(slider.value)); mark(); });
+    slider.addEventListener('input', () => { running = false; hush(); if (scene) { scene.paused = false; scene.minutes = Number(slider.value); scene.dirty = true; } tell(Number(slider.value)); mark(); });
 
     // Tự xem: bật tắt từng lớp, bấm vào một chỗ để xem tên
     const layers = () => {
@@ -132,6 +156,7 @@
         const [head, trunk] = await Promise.all([unpack(root.STROKE_ANATOMY), unpack(root.STROKE_BODY)]);
         scene = new Mechanism(host, root.THREE, {groups: {...head.groups, ...trunk.groups}, lines: {...head.lines, ...trunk.lines}, stop: head.stop}, {onFrame: frame});
         host.scene = scene;
+        if (look) scene.wear(look);
         host.classList.add('is-ready');
         if (disease) show(beat, part); else if (free) { scene.layers = layers(); scene.go('kham-pha'); } else overview();
         scene.run();
@@ -145,7 +170,7 @@
       if (entries.some(entry => entry.isIntersecting)) { watcher.disconnect(); start(); }
     }, {rootMargin: '700px'}).observe(host);
 
-    person(JSON.parse(host.dataset.own || '[]'));
+    person(JSON.parse(host.dataset.own || '[]'), false, JSON.parse(host.dataset.body || 'null'));
     return {person, play, overview, storyOf: name => data.of[name] || null, stories};
   }
 

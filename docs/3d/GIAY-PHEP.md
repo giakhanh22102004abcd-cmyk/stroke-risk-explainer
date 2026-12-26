@@ -21,6 +21,6 @@ công như trên và giữ nguyên giấy phép.
 - dựng lại lớp da thành một mặt liền, bỏ phần dưới hông;
 - tính thêm bóng tiếp xúc, khoảng cách theo dòng máu và vùng não do động mạch não giữa trái nuôi.
 
-Trong lúc chạy, trang còn dựng thêm vài thứ không có trong bản gốc: lòng mạch mở, mảng xơ vữa, hồng cầu và các hạt trong máu (vẽ
+Trong lúc chạy, trang nắn lớp da theo giới tính và BMI của người xem, và dựng thêm vài thứ không có trong bản gốc: lòng mạch mở, mảng xơ vữa, hồng cầu và các hạt trong máu (vẽ
 to hơn thật), cục máu đông, phần ngọn của các động mạch đậu vân, và độ tách của hai nhánh động mạch cảnh cho dễ nhìn. Thời gian
 cũng được rút lại: mảng xơ vữa lớn dần trong hàng chục năm, trên hình chỉ còn vài giây.

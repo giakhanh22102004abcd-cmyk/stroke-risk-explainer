@@ -122,7 +122,7 @@ giữ cho ghim luôn rơi đúng vùng của nhóm.
 
 ### Hình 3D: bệnh này dẫn tới đột quỵ thế nào
 
-![Sáu cảnh của hình 3D: tim đẩy máu với áp lực cao, tụy thiếu insulin, thận giữ muối và nước, mảng xơ vữa ở mạch cổ, cục máu đông trong tim sau nhồi máu, vùng não chết dần](anh/10_co_che_3d.jpg)
+![Sáu cảnh của hình 3D: tim đẩy máu với áp lực cao, tụy thiếu insulin, phổi ám khói thuốc, mảng xơ vữa ở mạch cổ, cục máu đông trong tim sau nhồi máu, vùng não chết dần](anh/10_co_che_3d.jpg)
 
 Con số trả lời "mời ai trước". Hình 3D trả lời nửa sau của câu hỏi, "và vì sao", cho người không học y. Bấm vào một bệnh thì
 hình bay tới đúng cơ quan đó, theo dòng máu tới động mạch cổ rồi lên não, và dừng ở cách chặn lại. Có 15 câu chuyện, mỗi câu
@@ -138,6 +138,13 @@ Bệnh có trong hồ sơ của một người (`mechanism.present_stories`) th�
 Cùng một khối này dùng ở bốn nơi: trang của từng người, trang riêng của bệnh nhân, mục **Cơ thể 3D** (`/co-che`) và trang
 xem thử.
 
+**Dáng người của chính họ.** Lưới da gốc là một người nam vóc trung bình. Có giới tính và BMI thì hàm `figure` (`vessel.js`) nắn
+lại: nữ có vai, eo hẹp hơn, hông rộng hơn và có ngực; càng thừa cân thì bụng, hông, cổ và cánh tay càng đầy. Chỉ lớp da đổi, nội
+tạng là mẫu chung; bộ kiểm thử kiểm 12 dáng người, từ BMI 16 tới 45, để chắc da luôn bao trọn nội tạng.
+
+**Nghe thay vì đọc.** Máy có giọng tiếng Việt thì cạnh lời kể hiện nút Nghe. Lời kể nói rõ bệnh của người xem, nên trang chỉ dùng
+giọng chạy ngay trên máy (`localService`), không dùng giọng phải gửi chữ lên mạng. Đang đọc dở câu thì cảnh chờ đọc xong mới đi tiếp.
+
 **Đúng tới đâu.** Lưới giải phẫu lấy từ [Z-Anatomy](https://www.z-anatomy.com/), dựng trên
 [BodyParts3D](https://lifesciencedb.jp/bp3d/) (CC BY-SA 4.0), rút gọn bằng `scripts/09_anatomy.py`. Kích thước đo lại trên chính
 các tệp trang đang dùng, và `tests/test_mechanism.py` giữ chúng trong khoảng của người lớn khoẻ mạnh:
@@ -151,9 +158,10 @@ các tệp trang đang dùng, và `tests/test_mechanism.py` giữ chúng trong k
 | Hai thận | dài 10,4 và 10,6 cm |
 
 Bài kiểm tra còn giữ: cơ quan nằm đúng bên và đúng tầng (gan bên phải, thận phải thấp hơn thận trái, tĩnh mạch chủ dưới ở
-bên phải động mạch chủ...); đường máu từ động mạch cảnh chung lên động mạch não giữa liền mạch; vùng não chết nằm gọn trong vùng nuôi
-của động mạch não giữa trái, nên người bệnh yếu nửa người **bên phải** và khó nói; vùng Broca và Wernicke chỉ ghi tên ở bán
-cầu trái. Bật "Tên chuyên môn" thì mỗi nhãn kèm tên tiếng Anh theo danh pháp giải phẫu.
+bên phải động mạch chủ...); đường, rượu và mỡ từ bụng đi qua tĩnh mạch mạc treo tràng trên, tĩnh mạch cửa và gan rồi mới về
+tim; đường máu từ động mạch cảnh chung lên động mạch não giữa liền mạch; vùng não chết nằm gọn trong vùng nuôi của động mạch
+não giữa trái, nên người bệnh yếu nửa người **bên phải** và khó nói; vùng Broca và Wernicke chỉ ghi tên ở bán cầu trái. Bật
+"Tên chuyên môn" thì mỗi nhãn kèm tên tiếng Anh theo danh pháp giải phẫu.
 
 **Những chỗ vẽ khác thật**, ghi ngay dưới hình hoặc trong `GIAY-PHEP.md`: hồng cầu và các hạt trong máu vẽ to hơn thật để dễ
 thấy; hai nhánh động mạch cảnh tách xa hơn một chút; thời gian mảng xơ vữa lớn lên bị rút từ hàng chục năm còn vài giây. Hình
