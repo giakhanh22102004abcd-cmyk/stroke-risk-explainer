@@ -38,7 +38,7 @@ from ..formatting import pct, share_below, so, vi_number
 from ..prediction_engine import BAND_LABELS, BAND_LOW, POPULATION_LABELS, PredictionEngine
 from ..schema import ENVIRONMENT_FEATURES, FEATURE_NAMES, FEATURES, GROUPS, SAMPLE_PROFILES, features_in_group
 from . import db as storage
-from . import access, charts, follow, pressure, privacy, security, service, tables
+from . import access, charts, follow, pressure, privacy, real_list, security, service, tables
 
 HERE = Path(__file__).resolve().parent
 SESSION_COOKIE, CSRF_COOKIE = "sa_session", "sa_csrf"
@@ -635,6 +635,12 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     def template_excel(user: Any = Depends(require_user)) -> Response:
         return Response(batch.template_excel_bytes(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                         headers={"Content-Disposition": 'attachment; filename="tep-mau-danh-sach.xlsx"'})
+
+    @app.get("/tep-nhu-that.xlsx")
+    def realistic_list(user: Any = Depends(require_user)) -> Response:
+        """Danh sách như phòng nhân sự vẫn gửi (hai tầng tiêu đề, bệnh viết tắt, chữ ký) để thử tải lên."""
+        return Response(real_list.workbook_bytes(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": 'attachment; filename="danh-sach-nhu-that.xlsx"'})
 
     @app.get("/tep-mau.csv")
     def template_file(user: Any = Depends(require_user)) -> Response:

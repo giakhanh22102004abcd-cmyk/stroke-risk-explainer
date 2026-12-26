@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 735" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="17">
+<title>Bên trái: tệp Excel của phòng nhân sự, có quốc hiệu, tiêu đề hai tầng, dòng phân xưởng, bệnh viết tắt và chữ ký. Bên phải: danh sách mời của phần mềm từ chính tệp ấy.</title>
+<rect width="1290" height="735" fill="#06525c"/>
+<text x="30" y="51" fill="#ffffff" font-size="25" font-weight="600">Tệp phòng nhân sự gửi</text>
+<text x="870" y="51" fill="#a9c6c9" text-anchor="end">Mờ: tự bỏ qua<tspan dx="20" fill="#ffb394">Cam: bệnh đọc ra</tspan><tspan dx="20" fill="#ffe08a">Vàng: chưa chắc</tspan></text>
+<rect x="30" y="78" width="840" height="627" rx="9" fill="#ffffff"/>
+<rect x="62" y="243" width="808" height="66" fill="#dcecec"/>
+<path d="M30 111H870M30 144H870M30 177H870M30 210H870M30 243H870M30 276H870M30 309H870M30 342H870M30 375H870M30 408H870M30 441H870M30 474H870M30 507H870M30 540H870M30 573H870M30 606H870M30 639H870M30 672H870M62 78V705M106 309V639M296 309V639M358 309V639M420 309V639M478 309V639M542 309V639M638 309V639" stroke="#e3ebea" fill="none"/>
+<text x="84" y="100" text-anchor="middle" fill="#8b9fa1" font-size="14">A</text>
+<text x="201" y="100" text-anchor="middle" fill="#8b9fa1" font-size="14">B</text>
+<text x="327" y="100" text-anchor="middle" fill="#8b9fa1" font-size="14">C</text>
+<text x="389" y="100" text-anchor="middle" fill="#8b9fa1" font-size="14">D</text>
+<text x="449" y="100" text-anchor="middle" fill="#8b9fa1" font-size="14">E</text>
+<text x="510" y="100" text-anchor="middle" fill="#8b9fa1" font-size="14">F</text>
+<text x="590" y="100" text-anchor="middle" fill="#8b9fa1" font-size="14">G</text>
+<text x="754" y="100" text-anchor="middle" fill="#8b9fa1" font-size="14">H</text>
+<text x="46" y="133" text-anchor="middle" fill="#8b9fa1" font-size="14">1</text>
+<text x="71" y="133" fill="#8b9fa1">CÔNG TY CỔ PHẦN VÍ DỤ</text>
+<text x="429" y="133" fill="#8b9fa1">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</text>
+<text x="46" y="166" text-anchor="middle" fill="#8b9fa1" font-size="14">2</text>
+<text x="71" y="166" fill="#8b9fa1">Phòng Nhân sự</text>
+<text x="429" y="166" fill="#8b9fa1">Độc lập - Tự do - Hạnh phúc</text>
+<text x="46" y="199" text-anchor="middle" fill="#8b9fa1" font-size="14">3</text>
+<text x="46" y="232" text-anchor="middle" fill="#8b9fa1" font-size="14">4</text>
+<text x="466" y="232" text-anchor="middle" fill="#8b9fa1" font-weight="600">DANH SÁCH KHÁM SỨC KHỎE ĐỊNH KỲ NĂM 2026</text>
+<text x="46" y="265" text-anchor="middle" fill="#8b9fa1" font-size="14">5</text>
+<text x="84" y="265" text-anchor="middle" fill="#0b3b42" font-weight="600">TT</text>
+<text x="201" y="265" text-anchor="middle" fill="#0b3b42" font-weight="600">Họ và tên</text>
+<text x="358" y="265" text-anchor="middle" fill="#0b3b42" font-weight="600">Năm sinh</text>
+<text x="449" y="265" text-anchor="middle" fill="#0b3b42" font-weight="600">Cao</text>
+<text x="510" y="265" text-anchor="middle" fill="#0b3b42" font-weight="600">Nặng</text>
+<text x="590" y="265" text-anchor="middle" fill="#0b3b42" font-weight="600">Huyết áp</text>
+<text x="754" y="265" text-anchor="middle" fill="#0b3b42" font-weight="600">Tiền sử bệnh</text>
+<text x="46" y="298" text-anchor="middle" fill="#8b9fa1" font-size="14">6</text>
+<text x="327" y="298" text-anchor="middle" fill="#0b3b42" font-weight="600">Nam</text>
+<text x="389" y="298" text-anchor="middle" fill="#0b3b42" font-weight="600">Nữ</text>
+<text x="46" y="331" text-anchor="middle" fill="#8b9fa1" font-size="14">7</text>
+<text x="84" y="331" text-anchor="middle" fill="#8b9fa1">(1)</text>
+<text x="201" y="331" text-anchor="middle" fill="#8b9fa1">(2)</text>
+<text x="327" y="331" text-anchor="middle" fill="#8b9fa1">(3)</text>
+<text x="389" y="331" text-anchor="middle" fill="#8b9fa1">(4)</text>
+<text x="449" y="331" text-anchor="middle" fill="#8b9fa1">(5)</text>
+<text x="510" y="331" text-anchor="middle" fill="#8b9fa1">(6)</text>
+<text x="590" y="331" text-anchor="middle" fill="#8b9fa1">(7)</text>
+<text x="754" y="331" text-anchor="middle" fill="#8b9fa1">(8)</text>
+<text x="46" y="364" text-anchor="middle" fill="#8b9fa1" font-size="14">8</text>
+<text x="71" y="364" fill="#8b9fa1">I</text>
+<text x="115" y="364" fill="#8b9fa1">PHÂN XƯỞNG CẮT</text>
+<text x="46" y="397" text-anchor="middle" fill="#8b9fa1" font-size="14">9</text>
+<text x="84" y="397" text-anchor="middle" fill="#0b3b42">1</text>
+<text x="115" y="397" fill="#0b3b42">Nguyễn Thị Lan</text>
+<text x="389" y="397" text-anchor="middle" fill="#0b3b42">1975</text>
+<text x="449" y="397" text-anchor="middle" fill="#0b3b42">158</text>
+<text x="510" y="397" text-anchor="middle" fill="#0b3b42">60</text>
+<text x="590" y="397" text-anchor="middle" fill="#0b3b42">152/95</text>
+<text x="647" y="397" fill="#0b3b42"><tspan fill="#c2410c" font-weight="700">THA 5 năm</tspan>, <tspan fill="#c2410c" font-weight="700">ĐTĐ type 2</tspan></text>
+<text x="46" y="430" text-anchor="middle" fill="#8b9fa1" font-size="14">10</text>
+<text x="84" y="430" text-anchor="middle" fill="#0b3b42">2</text>
+<text x="115" y="430" fill="#0b3b42">Trần Văn Bình</text>
+<text x="327" y="430" text-anchor="middle" fill="#0b3b42">1968</text>
+<text x="449" y="430" text-anchor="middle" fill="#0b3b42">170</text>
+<text x="510" y="430" text-anchor="middle" fill="#0b3b42">72</text>
+<text x="590" y="430" text-anchor="middle" fill="#0b3b42">128/78</text>
+<text x="647" y="430" fill="#0b3b42"><tspan fill="#c2410c" font-weight="700">TBMMN cũ 2019</tspan></text>
+<text x="46" y="463" text-anchor="middle" fill="#8b9fa1" font-size="14">11</text>
+<text x="84" y="463" text-anchor="middle" fill="#0b3b42">3</text>
+<text x="115" y="463" fill="#0b3b42">Phạm Thị Hoa</text>
+<text x="389" y="463" text-anchor="middle" fill="#0b3b42">1980</text>
+<text x="449" y="463" text-anchor="middle" fill="#0b3b42">155</text>
+<text x="510" y="463" text-anchor="middle" fill="#0b3b42">52</text>
+<text x="590" y="463" text-anchor="middle" fill="#0b3b42">118/72</text>
+<text x="647" y="463" fill="#0b3b42">Không</text>
+<text x="46" y="496" text-anchor="middle" fill="#8b9fa1" font-size="14">12</text>
+<text x="84" y="496" text-anchor="middle" fill="#0b3b42">4</text>
+<text x="115" y="496" fill="#0b3b42">Lê Văn Tám</text>
+<text x="327" y="496" text-anchor="middle" fill="#0b3b42">1990</text>
+<text x="449" y="496" text-anchor="middle" fill="#0b3b42">172</text>
+<text x="510" y="496" text-anchor="middle" fill="#0b3b42">74</text>
+<text x="590" y="496" text-anchor="middle" fill="#0b3b42">126/82</text>
+<text x="647" y="496" fill="#0b3b42"><tspan fill="#a16207" font-weight="700">Theo dõi THA</tspan></text>
+<text x="46" y="529" text-anchor="middle" fill="#8b9fa1" font-size="14">13</text>
+<text x="71" y="529" fill="#8b9fa1">II</text>
+<text x="115" y="529" fill="#8b9fa1">PHÂN XƯỞNG MAY</text>
+<text x="46" y="562" text-anchor="middle" fill="#8b9fa1" font-size="14">14</text>
+<text x="84" y="562" text-anchor="middle" fill="#0b3b42">5</text>
+<text x="115" y="562" fill="#0b3b42">Đỗ Thị Mai</text>
+<text x="389" y="562" text-anchor="middle" fill="#0b3b42">1972</text>
+<text x="449" y="562" text-anchor="middle" fill="#0b3b42">160</text>
+<text x="510" y="562" text-anchor="middle" fill="#0b3b42">58</text>
+<text x="590" y="562" text-anchor="middle" fill="#0b3b42">124/80</text>
+<text x="647" y="562" fill="#0b3b42">Bố THA; <tspan fill="#c2410c" font-weight="700">rung nhĩ</tspan></text>
+<text x="46" y="595" text-anchor="middle" fill="#8b9fa1" font-size="14">15</text>
+<text x="84" y="595" text-anchor="middle" fill="#0b3b42">6</text>
+<text x="115" y="595" fill="#0b3b42">Hoàng Văn Phúc</text>
+<text x="327" y="595" text-anchor="middle" fill="#0b3b42">1969</text>
+<text x="449" y="595" text-anchor="middle" fill="#0b3b42">166</text>
+<text x="510" y="595" text-anchor="middle" fill="#0b3b42">74</text>
+<text x="590" y="595" text-anchor="middle" fill="#0b3b42">138/86</text>
+<text x="647" y="595" fill="#0b3b42"><tspan fill="#c2410c" font-weight="700">NMCT 2021</tspan></text>
+<text x="46" y="628" text-anchor="middle" fill="#8b9fa1" font-size="14">16</text>
+<text x="84" y="628" text-anchor="middle" fill="#0b3b42">7</text>
+<text x="115" y="628" fill="#0b3b42">Vũ Văn Nam</text>
+<text x="327" y="628" text-anchor="middle" fill="#0b3b42">1985</text>
+<text x="449" y="628" text-anchor="middle" fill="#0b3b42">168</text>
+<text x="510" y="628" text-anchor="middle" fill="#0b3b42">66</text>
+<text x="590" y="628" text-anchor="middle" fill="#0b3b42">120/80</text>
+<text x="647" y="628" fill="#0b3b42">Không</text>
+<text x="46" y="661" text-anchor="middle" fill="#8b9fa1" font-size="14">17</text>
+<text x="115" y="661" fill="#8b9fa1">Người lập danh sách</text>
+<text x="551" y="661" fill="#8b9fa1">Giám đốc</text>
+<text x="46" y="694" text-anchor="middle" fill="#8b9fa1" font-size="14">18</text>
+<text x="115" y="694" fill="#8b9fa1">(Ký, ghi rõ họ tên)</text>
+<text x="551" y="694" fill="#8b9fa1">(Ký tên, đóng dấu)</text>
+<text x="900" y="51" fill="#ffffff" font-size="25" font-weight="600">Có 4 suất, mời ai trước</text>
+<rect x="900" y="78" width="360" height="627" rx="9" fill="#ffffff"/>
+<text x="920" y="121" fill="#5f777a">1</text>
+<text x="946" y="121" fill="#0b3b42" font-size="20" font-weight="600">Trần Văn Bình</text>
+<text x="946" y="147" fill="#3f5e62" font-size="16">Đã từng đột quỵ</text>
+<rect x="1132" y="99" width="112" height="31" rx="15.5" fill="#06525c"/>
+<text x="1188" y="120" text-anchor="middle" font-size="16" font-weight="600" fill="#ffffff">Mời trước</text>
+<text x="920" y="203" fill="#5f777a">2</text>
+<text x="946" y="203" fill="#0b3b42" font-size="20" font-weight="600">Đỗ Thị Mai</text>
+<text x="946" y="229" fill="#3f5e62" font-size="16">Rung nhĩ</text>
+<rect x="1132" y="181" width="112" height="31" rx="15.5" fill="#06525c"/>
+<text x="1188" y="202" text-anchor="middle" font-size="16" font-weight="600" fill="#ffffff">Mời trước</text>
+<text x="920" y="285" fill="#5f777a">3</text>
+<text x="946" y="285" fill="#0b3b42" font-size="20" font-weight="600">Hoàng Văn Phúc</text>
+<text x="946" y="311" fill="#3f5e62" font-size="16">Từng nhồi máu cơ tim, bệnh mạch vành</text>
+<rect x="1132" y="263" width="112" height="31" rx="15.5" fill="#fde1d8"/>
+<text x="1188" y="284" text-anchor="middle" font-size="16" font-weight="600" fill="#9a2b12">Cao 12,3%</text>
+<text x="920" y="367" fill="#5f777a">4</text>
+<text x="946" y="367" fill="#0b3b42" font-size="20" font-weight="600">Nguyễn Thị Lan</text>
+<text x="946" y="393" fill="#3f5e62" font-size="16">Đái tháo đường, tăng huyết áp</text>
+<rect x="1132" y="345" width="112" height="31" rx="15.5" fill="#fde1d8"/>
+<text x="1188" y="366" text-anchor="middle" font-size="16" font-weight="600" fill="#9a2b12">Cao 4,7%</text>
+<path d="M900 418h360" stroke="#c2410c" stroke-width="3"/>
+<text x="920" y="450" fill="#c2410c" font-weight="600">Hết 4 suất. Bên dưới chưa được mời.</text>
+<text x="920" y="495" fill="#5f777a">5</text>
+<text x="946" y="495" fill="#5f777a" font-size="20" font-weight="600">Phạm Thị Hoa</text>
+<text x="946" y="521" fill="#5f777a" font-size="16">Tệp không ghi bệnh nào</text>
+<text x="1188" y="494" text-anchor="middle" font-size="16" font-weight="600" fill="#5f777a">Thấp 0,7%</text>
+<text x="920" y="568" fill="#5f777a">6</text>
+<text x="946" y="568" fill="#5f777a" font-size="20" font-weight="600">Vũ Văn Nam</text>
+<text x="946" y="594" fill="#5f777a" font-size="16">Tệp không ghi bệnh nào</text>
+<text x="1188" y="567" text-anchor="middle" font-size="16" font-weight="600" fill="#5f777a">Thấp 0,6%</text>
+<text x="920" y="641" fill="#5f777a">7</text>
+<text x="946" y="641" fill="#5f777a" font-size="20" font-weight="600">Lê Văn Tám</text>
+<text x="946" y="667" fill="#5f777a" font-size="16">Chưa chắc, nhờ bác sĩ xem lại</text>
+<text x="1188" y="640" text-anchor="middle" font-size="16" font-weight="600" fill="#5f777a">Thấp 0,5%</text>
+</svg>

@@ -40,7 +40,8 @@ kèm tiêu chí của nó. Bảng tiêu chí đầy đủ nằm ở trang **Tiê
 trang tính thứ hai (`layout.py`). Tiêu đề hai tầng được ghép lại ("Huyết áp" và "Tâm thu"); năm sinh viết vào cột Nam hay cột Nữ
 thì đọc ra cả tuổi lẫn giới tính. Dòng tên phòng ban, dòng tổng cộng và chữ ký được bỏ qua, và mục "Ghi chú của đợt khám" kể rõ đã
 bỏ dòng nào. Dòng nào có tuổi hoặc giới tính thì không bao giờ bị bỏ. Nhiều trang tính cùng có danh sách thì phần mềm chỉ đọc
-trang đầu và báo ngay ở đầu trang. Số dòng ghi trong ứng dụng là số dòng thật khi mở tệp bằng Excel.
+trang đầu và báo ngay ở đầu trang. Số dòng ghi trong ứng dụng là số dòng thật khi mở tệp bằng Excel. Trang Tạo đợt khám có một tệp như
+vậy để tải về thử (`web/real_list.py`); hình trong README vẽ từ chính tệp ấy.
 
 **Bệnh ghi chung một ô cũng đọc được.** Phần lớn danh sách ở Việt Nam chỉ có một cột Tiền sử bệnh, Bệnh nền hay Kết luận: "THA 5 năm,
 ĐTĐ type 2". Bỏ qua ô ấy thì người đang có bệnh bị xếp như người khỏe. Phần mềm nhận tên bệnh và chữ viết tắt quen dùng

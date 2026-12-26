@@ -299,11 +299,12 @@ def read_table(source: str | Path | bytes, name: str | None = None) -> pd.DataFr
     # Chỉ đọc quá giới hạn một ít: một tệp nhỏ mà rất nhiều dòng không bắt máy chủ phân tích hết trước khi bị từ chối.
     # Còn dòng chưa đọc thì ``_people`` từ chối cả tệp; đọc hết mà vẫn quá số người thì score_frame từ chối.
     limit = MAX_ROWS + SPARE_ROWS
-    if suffix in (".xls", ".xlsx", ".xlsm") and data.startswith(_OLE):
-        raise BatchError("Đây là tệp Excel kiểu cũ (.xls). Mở bằng Excel, chọn Lưu thành, kiểu .xlsx, rồi tải lại." if suffix == ".xls" else
-                         "Tệp đang đặt mật khẩu nên không mở được. Mở bằng Excel, bỏ mật khẩu, lưu lại rồi tải lên.")
+    zipped = data.startswith(b"PK")                                     # nội dung mới là Excel thật; đuôi tệp có khi bị đổi tay
+    if suffix in (".xls", ".xlsx", ".xlsm") and not zipped:             # .xls do phần mềm bệnh viện xuất ra thường là trang web hay chữ đổi đuôi
+        raise BatchError("Tệp đang đặt mật khẩu nên không mở được. Mở bằng Excel, bỏ mật khẩu, lưu lại rồi tải lên." if suffix != ".xls" and data.startswith(_OLE) else
+                         "Đây chưa phải tệp Excel kiểu mới. Mở bằng Excel, chọn Lưu thành, kiểu .xlsx, rồi tải lại.")
     try:
-        if suffix in (".xlsx", ".xlsm") or suffix == ".xls" and data.startswith(b"PK"):
+        if zipped and suffix in (".xls", ".xlsx", ".xlsm", "", ".csv", ".txt", ".tsv"):
             _check_unpacked_size(data)
             with pd.ExcelFile(io.BytesIO(data)) as book:
                 top = {sheet: book.parse(sheet, header=None, dtype=str, nrows=layout.SEARCH + 3).to_numpy(dtype=object).tolist() for sheet in book.sheet_names[:12]}
@@ -325,6 +326,7 @@ def read_table(source: str | Path | bytes, name: str | None = None) -> pd.DataFr
             for encoding in encodings:
                 try:
                     content = unicodedata.normalize("NFC", data.decode(encoding))     # cp1258 và máy Mac tách dấu khỏi chữ
+                    content = content.replace("\r\n", "\n").replace("\r", "\n")       # máy Mac đời cũ xuống dòng bằng một mình \r
                 except UnicodeDecodeError:
                     continue
                 found, separator = _find_in_text(content)
@@ -332,8 +334,12 @@ def read_table(source: str | Path | bytes, name: str | None = None) -> pd.DataFr
                 if found:
                     how["skip_blank_lines"] = False                     # dòng trống vẫn được đếm, để số dòng khớp với tệp
                 return _people(_keep_text(pd.read_csv(io.StringIO(content), **how), pd.read_csv(io.StringIO(content), dtype=str, **how)), found)
-    except (pd.errors.ParserError, pd.errors.EmptyDataError, ValueError, OSError, KeyError, zipfile.BadZipFile) as error:
-        raise BatchError(f"Không đọc được tệp {name or ''}: {error}") from error
+            raise ValueError("chữ trong tệp bị hỏng")
+    except BatchError:
+        raise
+    except Exception as error:                                          # tệp hỏng làm pandas và openpyxl ném đủ loại lỗi, kể cả TypeError
+        raise BatchError(f"Không đọc được tệp {name or ''}: tệp hỏng hoặc sai kiểu. Mở bằng Excel, chọn Lưu thành, kiểu .xlsx, rồi tải lại. "
+                         f"Chi tiết: {error}") from error
     raise BatchError(f"Định dạng '{suffix}' chưa được hỗ trợ. Hãy dùng tệp .csv hoặc .xlsx.")
 
 
@@ -352,7 +358,10 @@ def _find_in_text(content: str) -> tuple[layout.Layout | None, str | None]:
     """Dòng tiêu đề và dấu phân cách của một tệp chữ. Không thấy thì để pandas tự đoán dấu phân cách như trước."""
     top = "".join(content.splitlines(keepends=True)[:4 * layout.SEARCH])
     for separator in (",", ";", "\t", "|"):
-        rows = [row for row, _ in zip(csv.reader(io.StringIO(top), delimiter=separator), range(layout.SEARCH + 3))]
+        try:
+            rows = [row for row, _ in zip(csv.reader(io.StringIO(top), delimiter=separator), range(layout.SEARCH + 3))]
+        except csv.Error:
+            continue
         if found := layout.find(rows, _column_kind):
             return found, separator
     return None, None
