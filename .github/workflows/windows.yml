@@ -1,0 +1,50 @@
+# Trên một máy Windows sạch: làm đúng các lệnh README ghi, mở ứng dụng thử, rồi chạy bộ kiểm thử.
+name: Chạy được trên Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows, đúng các lệnh trong README
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: run setup web
+        shell: cmd
+        run: call run.cmd setup web
+      - name: Kiểm tra máy và chấm một hồ sơ mẫu
+        shell: cmd
+        run: call run.cmd check && call run.cmd predict --sample 2
+      - name: run app --demo, rồi mở trang đăng nhập
+        shell: pwsh
+        run: |
+          $app = Start-Process cmd -ArgumentList '/c run.cmd app --demo > app.log 2>&1' -PassThru
+          $page = $null
+          foreach ($i in 1..60) {
+            Start-Sleep -Seconds 2
+            try { $page = Invoke-WebRequest http://127.0.0.1:8000/dang-nhap; break } catch { }
+          }
+          Get-Content app.log -Encoding utf8
+          taskkill /T /F /PID $app.Id | Out-Null
+          if (-not $page -or $page.Content -notmatch 'dang-nhap') { throw 'Ứng dụng thử không mở được' }
+          exit 0
+      - name: Bộ kiểm thử
+        shell: cmd
+        run: .venv\Scripts\python -m pip install -q -e .[dev] && .venv\Scripts\python -m pytest -q
