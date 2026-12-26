@@ -8,7 +8,7 @@
 
 ![Một trăm hình người cho mỗi cách xếp danh sách: mô hình tìm ra nhiều người từng đột quỵ nhất, rồi tới đếm yếu tố nguy cơ, rồi tới xếp theo tuổi](reports/figures/24_hundred_people.png)
 
-**[Xem thử ngay, không cần cài](#xem-thử-ngay)** · [Portfolio](https://giakhanh22102004abcd-cmyk.github.io/) · [Nhật ký dự án](https://app.notion.com/p/Stroke-Risk-Explainer-f539a2d45069836bbbc0014ea7b398a5) · [CV PDF](https://giakhanh22102004abcd-cmyk.github.io/assets/Dang-Gia-Khanh-CV.pdf)
+**[Xem thử ngay, không cần cài](#xem-thử-ngay)** · [English](README.en.md) · [Portfolio](https://giakhanh22102004abcd-cmyk.github.io/) · [Nhật ký dự án](https://app.notion.com/p/Stroke-Risk-Explainer-f539a2d45069836bbbc0014ea7b398a5) · [CV PDF](https://giakhanh22102004abcd-cmyk.github.io/assets/Dang-Gia-Khanh-CV.pdf)
 
 > **Bản nghiên cứu, không thay bác sĩ.** Mô hình học từ người trưởng thành ở Hoa Kỳ và không dự báo ai sẽ đột quỵ. Mọi chẩn đoán phải do nhân viên y tế có chuyên môn thực hiện.
 
@@ -33,7 +33,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 - **Một phim cho cả người.** Có năm điều thì không phải xem năm đoạn gần giống nhau: một phim khoảng một phút rưỡi đi qua từng cơ quan có bệnh của chính người đó.
 - **16 câu chuyện, mỗi câu chuyện năm đoạn.** Từ cơ quan bị bệnh, theo dòng máu tới mạch cổ, cục máu đông, não, rồi cách chặn. Mỗi câu chuyện kèm [nguồn y khoa](docs/04_tai_lieu_tham_khao.md#5-hình-3d-bệnh-này-dẫn-tới-đột-quỵ-thế-nào) của riêng nó.
 - **Rung nhĩ, từ tim lên não.** Hai tâm nhĩ rung loạn, đường điện tim chạy đúng nhịp của quả tim trong hình, máu đọng thành cục trong tiểu nhĩ trái rồi đi qua van hai lá lên não.
-- **Giải phẫu người thật.** Lưới từ [Z-Anatomy](https://www.z-anatomy.com/) (CC BY-SA 4.0), kích thước trong khoảng của người lớn: động mạch chủ 24,9 mm, động mạch cảnh chung 6,8 mm, gan 1,5 lít. Mảng xơ vữa cắt ra có vỏ xơ dày 0,5 mm như [đo trên 526 mảng thật](docs/04_tai_lieu_tham_khao.md#mặt-cắt-của-mảng-xơ-vữa); quả tim có mỡ dọc mạch vành và thớ cơ xoắn về mỏm, [theo y văn](docs/04_tai_lieu_tham_khao.md#quả-tim). Bộ kiểm thử giữ đúng vị trí, bên trái phải, kích thước và vùng não bị ảnh hưởng.
+- **Giải phẫu người thật.** Lưới từ [Z-Anatomy](https://www.z-anatomy.com/) (CC BY-SA 4.0), kích thước trong khoảng của người lớn: động mạch chủ 24,9 mm, động mạch cảnh chung 6,8 mm, gan 1,5 lít. Mảng xơ vữa cắt ra có vỏ xơ dày 0,5 mm như [đo trên 526 mảng thật](docs/04_tai_lieu_tham_khao.md#mặt-cắt-của-mảng-xơ-vữa); quả tim có mỡ dọc mạch vành và thớ cơ xoắn về mỏm, [theo y văn](docs/04_tai_lieu_tham_khao.md#quả-tim); chín mạch nhỏ nuôi sâu trong não, nơi hay vỡ khi huyết áp cao, [đúng số và cỡ đo trên não người](docs/04_tai_lieu_tham_khao.md#mạch-nhỏ-nuôi-sâu-trong-não). Bộ kiểm thử giữ đúng vị trí, bên trái phải, kích thước và vùng não bị ảnh hưởng.
 - **Thấy vì sao tay rơi, miệng méo.** Não trái hỏng thì tín hiệu xuống tay phải tắt dần, theo đúng đường đi của dây thần kinh, bắt chéo ở hành não. Tay trái vẫn giơ được.
 - **Để yên hay chặn lại, thấy ngay.** Đoạn cuối chia đôi khung hình: hai bên bắt đầu giống hệt nhau, rồi khác dần trước mắt.
 - **Chặn được bao nhiêu, có số.** Dưới đó là 100 chấm, tức 100 ca đột quỵ, ca tránh được thì tắt đi. Mỗi con số đọc từ [một nghiên cứu](docs/04_tai_lieu_tham_khao.md#chặn-được-bao-nhiêu-con-số-ở-đoạn-cách-chặn); bệnh nào chưa có bằng chứng thì hình nói là chưa có.
@@ -184,7 +184,7 @@ GitHub tự chạy lại phép kiểm này mỗi lần mã thay đổi: [![Kiể
 
 Nó chấm lại 162.637 hồ sơ, đếm lại mọi mức mời, rồi so với README, báo cáo và trang xem thử. Thêm `--full` (khoảng một phút) thì huấn luyện lại 5 lượt kiểm định chéo và chọn lại cả bốn ngưỡng.
 
-Muốn chạy cả bộ kiểm thử (hơn 500 bài, có cả phép kiểm này): `stroke-advisor test`. Các bảng và câu kết quả ở trên được sinh từ kết quả tính lại; sửa tay một con số là phép kiểm báo lỗi.
+Muốn chạy cả bộ kiểm thử (hơn 600 bài, có cả phép kiểm này): `stroke-advisor test`. Các bảng và câu kết quả ở trên được sinh từ kết quả tính lại; sửa tay một con số là phép kiểm báo lỗi.
 
 </details>
 
@@ -252,4 +252,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.12 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.13 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

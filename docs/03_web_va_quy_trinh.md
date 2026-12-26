@@ -212,11 +212,17 @@ thật. Người bệnh thận mạn và người cao tuổi có thêm từng t�
 
 **Quả tim và mỡ trong bụng.** Lưới gốc cho hình khối của tim; bề mặt thì dựng lúc chạy: mỡ vàng nằm theo mạch vành, bên thất phải nhiều hơn,
 và thớ cơ lớp ngoài xoắn từ đáy tim xuống mỏm. Bệnh mạch vành làm hẹp thân chính của nhánh gian thất trước, ngay dưới tiểu nhĩ trái. Hai động
-mạch phổi được dựng tiếp từ gốc tới rốn phổi. Người béo phì có thêm tấm mỡ rủ trước ruột (mạc nối lớn). `tests/test_heart.py` giữ mỡ
-không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản, và tấm mỡ nằm trong thành bụng.
+mạch phổi được dựng tiếp từ gốc tới rốn phổi. Người béo phì có thêm đại tràng ngang và tấm mỡ bám vào đó, rủ trước ruột (mạc nối lớn).
+`tests/test_heart.py` giữ mỡ không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản,
+và tấm mỡ nằm trong thành bụng.
+
+**Bề mặt tròn trịa.** Lưới gốc đã giảm số tam giác cho nhẹ nên nhìn sát thì lộ góc cạnh. Lúc mở trang, chỗ nào lệch khỏi mặt cong quá mức thì
+được thêm đỉnh; đỉnh cũ giữ nguyên chỗ, màn hình nhỏ thì thêm ít hơn. Mạch máu phồng theo bán kính của chính nó khi máu ép, nên mạch nhỏ trong
+não không phình thành khúc. Các động mạch đậu vân, nơi hay vỡ khi huyết áp cao, được dựng lại cả nhánh theo số đo trên não người.
+`tests/test_shapes.py` giữ lưới không rách, mặt và bàn tay không đổi, và các số đo đó.
 
 **Những chỗ vẽ khác thật**, ghi ngay dưới hình hoặc trong `GIAY-PHEP.md`: hồng cầu, các hạt trong máu, tinh thể cholesterol và tế bào bọt vẽ to hơn thật để dễ
-thấy; mỡ trên mặt tim ít hơn thật để còn thấy thớ cơ; ruột không vẽ; hai nhánh động mạch cảnh tách xa hơn một chút; thời gian mảng xơ vữa lớn lên bị rút từ hàng chục năm còn vài giây. Hình
+thấy; mỡ trên mặt tim ít hơn thật để còn thấy thớ cơ; ruột chỉ vẽ đại tràng ngang, ở người béo phì; hai nhánh động mạch cảnh tách xa hơn một chút; thời gian mảng xơ vữa lớn lên bị rút từ hàng chục năm còn vài giây. Hình
 là giải phẫu chung, không phải ảnh chụp của ai.
 
 **Nguồn.** Mỗi câu chuyện hiện nguồn y khoa của riêng nó (`mechanism.SOURCES`, danh sách ở `04_tai_lieu_tham_khao.md`, mục 5).

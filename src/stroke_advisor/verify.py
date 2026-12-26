@@ -152,10 +152,10 @@ def _demo(report: Report, engine: "PredictionEngine", evidence: dict[str, Any]) 
 
 
 def _documents(report: Report, evidence: dict[str, Any], path: Path) -> None:
-    text = path.read_text(encoding="utf-8")
-    missing = goal.missing_blocks(text)
+    text, blocks = path.read_text(encoding="utf-8"), goal.PAGES.get(path, goal.README_BLOCKS)
+    missing = goal.missing_blocks(text, blocks)
     report.check(not missing, f"{path.name} có đủ các bảng tự sinh" + (f"; thiếu {', '.join(missing)}" if missing else ""))
-    report.check(goal.sync_markdown(text, evidence) == text, f"Các bảng trong {path.name} đúng với kết quả vừa tính lại")
+    report.check(goal.sync_markdown(text, evidence, blocks) == text, f"Các bảng trong {path.name} đúng với kết quả vừa tính lại")
 
 
 def run(full: bool = False, say: Callable[[str], None] = print, readme: Path | str = README_PATH,
@@ -191,7 +191,8 @@ def run(full: bool = False, say: Callable[[str], None] = print, readme: Path | s
         _refit(report, engine, dev)
     if evidence is not None:
         say("Tài liệu")
-        _documents(report, evidence, Path(readme))
+        for page in (Path(readme), goal.ENGLISH_PATH):
+            _documents(report, evidence, page)
         _demo(report, engine, evidence)
     say(f"{report.done - len(report.failed)}/{report.done} phép kiểm khớp, {time.perf_counter() - started:.0f} giây."
         + ("" if full else " Thêm --full để huấn luyện lại."))

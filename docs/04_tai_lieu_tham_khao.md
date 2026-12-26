@@ -228,6 +228,15 @@ Bốn bài này mới đọc phần tóm tắt, tra qua PubMed.
 
 Ba bài này mới đọc phần tóm tắt, tra qua PubMed.
 
+### Mạch nhỏ nuôi sâu trong não
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Marinković và cộng sự, J Neurosurg 1985;63:266-271](https://doi.org/10.3171/jns.1985.63.2.0266) | 50 bán cầu não: động mạch não giữa cho 3 đến 18 nhánh xuyên, trung bình 9, chia nhóm trong, giữa và ngoài. Nhóm trong rời thân M1 gần chỗ chia đôi của động mạch cảnh. Hình vẽ 9 nhánh. |
+| [Marinković và cộng sự, Stroke 1985;16:1022-1029](https://doi.org/10.1161/01.str.16.6.1022) | 14 bộ não: đoạn nằm trong não của các nhánh này có đường kính 0,08 đến 0,84 mm, tận cùng ở nhân nền và bao trong. Đường kính trên hình nằm trong khoảng đó. |
+
+Hai bài này mới đọc phần tóm tắt, tra qua PubMed.
+
 ### Phần "Phần lớn nguy cơ sửa được" của trang giới thiệu
 
 | Nguồn | Nội dung lấy từ nguồn |

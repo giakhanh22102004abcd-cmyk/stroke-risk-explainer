@@ -1,0 +1,54 @@
+[![Stroke Risk Explainer · Đặng Gia Khánh](docs/images/portfolio-cover.jpg)](https://giakhanh22102004abcd-cmyk.github.io/#du-an-health)
+
+[Tiếng Việt](README.md)
+
+# Few screening slots: who should be invited first?
+
+<!-- ket-qua:bat-dau -->
+**With 50 slots for 1,000 people, this software finds 33 of every 100 people who have had a stroke. Inviting the oldest first finds 17.**
+<!-- ket-qua:ket-thuc -->
+
+![A hundred small figures for each way of choosing. Ranking by the software finds the most people who have had a stroke, then counting risk factors, then inviting the oldest first](reports/figures/24_hundred_people_en.svg)
+
+> **Research software, not a doctor.** The model learned from adults in the United States. It does not diagnose, and it does not predict who will have a stroke.
+
+## Patients watch their own illness on a 3D body
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/anh/18_phim_3d.jpg">
+  <img src="docs/anh/18_phim_3d.webp" width="100%" alt="Short film. The heart pumps against high pressure, plaque grows in the neck artery and tears, blood clots, a piece drifts up and blocks a brain artery, and the brain behind it slowly dies. It ends on the same artery years later: left untreated on one side, blood pressure lowered on the other.">
+</picture>
+
+A nurse enters a record and sends a private link. Patients see how their own conditions lead to a stroke, then pick one thing to do this week. The app speaks Vietnamese.
+
+## What is checked, and what is not
+
+<!-- da-kiem:bat-dau -->
+| | |
+| --- | --- |
+| **Checked** | Tested on 83,382 working adults surveyed in 2025, a year the model never saw |
+| **Checked** | Every published number is worked out again on each change to the code |
+| **Checked** | The 3D scenes draw in Chrome, Firefox and Safari's engine |
+| **Not yet** | Nothing has been measured on people in Vietnam |
+| **Not yet** | No doctor has reviewed the medical text |
+<!-- da-kiem:ket-thuc -->
+
+## Try it, nothing to install
+
+1. [Download the project](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/archive/refs/heads/main.zip) (21 MB) and unzip it.
+2. Open `docs/index.html`. The model runs in your browser and sends nothing anywhere.
+
+The full app, for a clinic, needs Python 3.10 to 3.13:
+
+```bash
+pip install -e ".[web]"
+stroke-advisor app --demo
+```
+
+## Read more, in Vietnamese
+
+[Results](reports/goal_report.md) · [Data](docs/01_du_lieu_va_dac_trung.md) · [Training and testing](docs/02_huan_luyen_va_kiem_dinh.md) · [The app](docs/03_web_va_quy_trinh.md) · [Medical sources](docs/04_tai_lieu_tham_khao.md) · [Licences](docs/3d/GIAY-PHEP.md)
+
+---
+
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.13

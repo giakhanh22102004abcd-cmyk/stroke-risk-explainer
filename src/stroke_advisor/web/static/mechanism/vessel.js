@@ -70,8 +70,9 @@
     const random = lots(20261), levels = [4, 8, 16, 32].map(n => ({n, v: Float32Array.from({length: n * n}, random)})), data = new Uint8Array(size * size * 4).fill(255), value = new Float32Array(size * size);
     for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
       let sum = 0, weight = .53;
+      const u = x / size * TAU, w = y / size * TAU, bent = x / size + .055 * Math.sin(w * 2 + 1.3 * Math.sin(u)) + .03 * Math.sin(u + w * 3), slid = y / size + .055 * Math.sin(u * 2 + 1.7 * Math.cos(w)) + .03 * Math.cos(w - u * 3);          // uốn lưới nhiễu, nếu không đốm màu xếp thành ô vuông
       for (const {n, v} of levels) {
-        const a = x / size * n, b = y / size * n, i = Math.floor(a), j = Math.floor(b), p = ease(a - i), q = ease(b - j), at = (m, k) => v[(k % n) * n + m % n];
+        const a = (bent + 1) * n, b = (slid + 1) * n, i = Math.floor(a), j = Math.floor(b), p = ease(a - i), q = ease(b - j), at = (m, k) => v[(k % n) * n + m % n];
         sum += weight * mix(mix(at(i, j), at(i + 1, j), p), mix(at(i, j + 1), at(i + 1, j + 1), p), q); weight *= .5;
       }
       value[y * size + x] = sum;
@@ -123,11 +124,14 @@
   // Mặt gồ ghề: nghiêng pháp tuyến theo độ dốc của HEIGHT, cùng cách three.js làm với ảnh độ cao.
   const RELIEF = `{ float high = HEIGHT; vec3 a = dFdx(-vViewPosition), b = dFdy(-vViewPosition), c = cross(b, normal), d = cross(normal, a); float area = dot(a, c);
     normal = normalize(abs(area) * normal - sign(area) * (dFdx(high) * c + dFdy(high) * d)); }`;
+  // Cũng là mặt gồ ghề, nhưng đo độ dốc bằng cách nhích từng chút trên bề mặt: tốn hơn mà mịn, không lộ ô vuông của điểm ảnh. HEIGHT chỉ được dùng v_at.
+  const BUMPS = `{ vec3 up = normalize(v_out), one = normalize(cross(up, abs(up.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), two = cross(up, one); float here = tall(v_at);
+    normal = normalize(normal - normalMatrix * (one * (tall(v_at + one * .004) - here) + two * (tall(v_at + two * .004) - here)) / .004); }`;
 
   // Chèn thêm biến, một đoạn dời đỉnh (move), một đoạn tô màu và mặt gồ ghề (relief) vào vật liệu chuẩn, để vẫn dùng ánh sáng và phản chiếu của three.js.
   // plain: chỉ cần hình dáng (lượt ghi độ sâu của cơ quan đang mờ), nên bỏ phần tính ánh sáng cho nhẹ.
   function tinted(T, options, attributes, uniforms, paint) {
-    const {after = '', move = '', relief = '', plain = false, ...look} = options, material = plain ? new T.MeshBasicMaterial(look) : new T.MeshPhysicalMaterial({roughness: .5, clearcoat: .35, clearcoatRoughness: .35, ...look});
+    const {after = '', move = '', relief = '', bumps = '', plain = false, ...look} = options, material = plain ? new T.MeshBasicMaterial(look) : new T.MeshPhysicalMaterial({roughness: .5, clearcoat: .35, clearcoatRoughness: .35, ...look});
     material.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, uniforms);
       const sizes = {1: 'float', 3: 'vec3', 4: 'vec4'}, all = Object.entries(attributes), kind = u => typeof u.value === 'number' ? 'float' : u.value.isTexture ? 'sampler2D' : u.value.isColor || u.value.isVector3 ? 'vec3' : 'vec4';
@@ -135,12 +139,12 @@
       const pass = all.map(([n, size]) => `varying ${sizes[size]} v_${n};`).join('\n') + '\nvarying vec3 v_at, v_out;\n' + (uniforms.uNet ? NET + '\n' : '');
       shader.vertexShader = declare + all.map(([n, size]) => `attribute ${sizes[size]} ${n};`).join('\n') + '\n' + pass + shader.vertexShader
         .replace('#include <begin_vertex>', `${plain ? 'vec3 objectNormal = normal;' : ''}\n#include <begin_vertex>\n${all.map(([n]) => `v_${n} = ${n};`).join(' ')} v_at = position; v_out = normal;\n${move}`);
-      shader.fragmentShader = declare + pass + shader.fragmentShader
+      shader.fragmentShader = declare + pass + (bumps && `uniform mat3 normalMatrix; float tall(vec3 v_at) { return ${bumps}; }\n`) + shader.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>\n${paint}`)
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${relief && RELIEF.replace('HEIGHT', relief)}`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${relief && RELIEF.replace('HEIGHT', relief)}${bumps && BUMPS}`)
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${after}`);
     };
-    material.customProgramCacheKey = () => move + paint + relief + after;      // mỗi đoạn tô màu là một chương trình riêng
+    material.customProgramCacheKey = () => move + paint + relief + bumps + after;      // mỗi đoạn tô màu là một chương trình riêng
     return material;
   }
 
@@ -349,6 +353,14 @@
       this.faces = [true, false].map(flip => make(NK, flip, cut, {cut: 4}, own));
       this.group = new T.Group();
       this.group.add(this.shell, this.lining, ...this.faces);
+      // Hai đầu đoạn mở: một đĩa màu máu sẫm, như lòng mạch đi tiếp vào chỗ tối, để không nhìn xuyên ra phía sau
+      const ends = [], disc = [];
+      for (const {p, e1, e2, outer} of [this.rows[0], this.rows[NS]]) {
+        const middle = ends.length / 3; ends.push(...p.toArray());
+        for (let j = 0; j < 32; j += 1) { const a = j / 32 * TAU; ends.push(...p.clone().addScaledVector(e1, Math.cos(a) * outer * .97).addScaledVector(e2, Math.sin(a) * outer * .97).toArray()); disc.push(middle, middle + 1 + j, middle + 1 + (j + 1) % 32); }
+      }
+      const cap = new T.BufferGeometry(); cap.setAttribute('position', new T.BufferAttribute(Float32Array.from(ends), 3)); cap.setIndex(disc);
+      this.shell.add(new T.Mesh(cap, new T.MeshBasicMaterial({color: '#3f0c0d', side: T.DoubleSide})));
       this.grow = -1;
       this.shape(0, 0);
     }
@@ -636,6 +648,90 @@
     return {...rest, position: Float32Array.from(out.position), index: Uint32Array.from(out.index), fields: Object.fromEntries(Object.entries(notes).map(([key, all]) => [key, Float32Array.from(all)])), parts: kept};
   }
 
+  // Pháp tuyến của từng đỉnh, tam giác to thì góp nhiều.
+  function facing(position, index) {
+    const normal = new Float32Array(position.length);
+    for (let i = 0; i < index.length; i += 3) {
+      const a = index[i] * 3, b = index[i + 1] * 3, c = index[i + 2] * 3, ux = position[b] - position[a], uy = position[b + 1] - position[a + 1], uz = position[b + 2] - position[a + 2], vx = position[c] - position[a], vy = position[c + 1] - position[a + 1], vz = position[c + 2] - position[a + 2];
+      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+      for (const v of [a, b, c]) { normal[v] += x; normal[v + 1] += y; normal[v + 2] += z; }
+    }
+    for (let i = 0; i < normal.length; i += 3) { const size = Math.hypot(normal[i], normal[i + 1], normal[i + 2]) || 1; normal[i] /= size; normal[i + 1] /= size; normal[i + 2] /= size; }
+    return normal;
+  }
+
+  // Là phẳng những chỗ gồ ghề của lưới gốc (đỉnh đầu, vai, eo) mà cả hình không co lại (phép Taubin). keep(x, y, z): 1 là giữ nguyên.
+  function settle({position, index, ...rest}, keep, rounds) {
+    const n = position.length / 3, held = Float32Array.from({length: n}, (_, i) => 1 - keep(position[i * 3], position[i * 3 + 1], position[i * 3 + 2], i)), sum = new Float32Array(n * 3), near = new Float32Array(n);
+    position = position.slice();
+    for (let turn = 0; turn < rounds * 2; turn += 1) {
+      sum.fill(0); near.fill(0);
+      for (let i = 0; i < index.length; i += 1) { const a = index[i], b = index[i % 3 === 2 ? i - 2 : i + 1]; for (let k = 0; k < 3; k += 1) { sum[a * 3 + k] += position[b * 3 + k]; sum[b * 3 + k] += position[a * 3 + k]; } near[a] += 1; near[b] += 1; }
+      for (let i = 0; i < n; i += 1) for (let k = 0; k < 3; k += 1) position[i * 3 + k] += (turn % 2 ? -.53 : .5) * held[i] * (sum[i * 3 + k] / (near[i] || 1) - position[i * 3 + k]);
+    }
+    return {position, index, ...rest};
+  }
+
+  // Bán kính của mạch tại từng đỉnh, suy ra từ độ cong của lưới: máu ép thì mạch phồng theo bề to của chính nó, mạch nhỏ không phình như mạch lớn.
+  function girth({position, index}, most = .12) {
+    const n = position.length / 3, normal = facing(position, index), bend = new Float32Array(n).fill(1 / most);
+    for (let i = 0; i < index.length; i += 1) for (const [a, b] of [[index[i], index[i % 3 === 2 ? i - 2 : i + 1]], [index[i % 3 === 2 ? i - 2 : i + 1], index[i]]]) {
+      const x = position[b * 3] - position[a * 3], y = position[b * 3 + 1] - position[a * 3 + 1], z = position[b * 3 + 2] - position[a * 3 + 2], long = x * x + y * y + z * z;
+      if (long > 0) bend[a] = Math.max(bend[a], Math.abs(2 * (x * normal[a * 3] + y * normal[a * 3 + 1] + z * normal[a * 3 + 2])) / long);
+    }
+    let wide = bend.map(v => 1 / v);
+    for (let turn = 0; turn < 3; turn += 1) {
+      const sum = wide.slice(), many = new Float32Array(n).fill(1);
+      for (let i = 0; i < index.length; i += 1) { const a = index[i], b = index[i % 3 === 2 ? i - 2 : i + 1]; sum[a] += wide[b]; sum[b] += wide[a]; many[a] += 1; many[b] += 1; }
+      wide = sum.map((v, i) => v / many[i]);
+    }
+    return wide;
+  }
+
+  // Bẻ cong một lưới thô mà không dời đỉnh nào: từ pháp tuyến hai đầu tính xem giữa cạnh phải phồng ra bao nhiêu (tam giác PN), chỗ nào lệch
+  // quá gap thì thêm một đỉnh đúng trên mặt cong. Hai tam giác chung cạnh luôn thêm chung một đỉnh, mép hở giữ nguyên, nên lưới không rách.
+  function curve({position, index, fields = {}, parts, ...rest}, gap, rounds = 1) {
+    for (; rounds > 0; rounds -= 1) {
+      const n = position.length / 3, m = index.length, normal = facing(position, index), head = new Int32Array(n).fill(-1), next = new Int32Array(m), end = new Int32Array(m), uses = new Uint8Array(m), own = new Int32Array(m), added = new Int32Array(m).fill(-1);
+      let edges = 0, more = 0, top = 0;
+      for (let i = 0; i < m; i += 1) {          // mỗi cạnh một số, và có mấy tam giác dùng nó
+        const a = index[i], b = index[i % 3 === 2 ? i - 2 : i + 1], low = a < b ? a : b, high = a < b ? b : a;
+        let e = head[low];
+        while (e >= 0 && end[e] !== high) e = next[e];
+        if (e < 0) { e = edges; edges += 1; end[e] = high; next[e] = head[low]; head[low] = e; }
+        uses[e] += 1; own[i] = e;
+      }
+      const spots = new Float32Array(edges * 3), pairs = new Uint32Array(edges * 2);
+      for (let low = 0; low < n; low += 1) for (let e = head[low]; e >= 0; e = next[e]) {
+        if (uses[e] < 2) continue;
+        const a = low * 3, b = end[e] * 3, dx = position[b] - position[a], dy = position[b + 1] - position[a + 1], dz = position[b + 2] - position[a + 2];
+        const p = (dx * normal[a] + dy * normal[a + 1] + dz * normal[a + 2]) / 8, q = (dx * normal[b] + dy * normal[b + 1] + dz * normal[b + 2]) / 8;
+        const x = q * normal[b] - p * normal[a], y = q * normal[b + 1] - p * normal[a + 1], z = q * normal[b + 2] - p * normal[a + 2], off = Math.sqrt(x * x + y * y + z * z);
+        if (off < gap) continue;
+        const k = Math.min(1, .2 * Math.sqrt(dx * dx + dy * dy + dz * dz) / off);          // nếp gấp gắt thì chỉ phồng vừa phải
+        spots[more * 3] = (position[a] + position[b]) / 2 + x * k; spots[more * 3 + 1] = (position[a + 1] + position[b + 1]) / 2 + y * k; spots[more * 3 + 2] = (position[a + 2] + position[b + 2]) / 2 + z * k;
+        pairs[more * 2] = low; pairs[more * 2 + 1] = end[e]; added[e] = n + more; more += 1;
+      }
+      const all = new Float32Array((n + more) * 3), faces = new Uint32Array(m * 4), from = new Uint32Array(m / 3 + 1);
+      all.set(position); all.set(spots.subarray(0, more * 3), n * 3);
+      const apart = (a, b) => (all[a * 3] - all[b * 3]) ** 2 + (all[a * 3 + 1] - all[b * 3 + 1]) ** 2 + (all[a * 3 + 2] - all[b * 3 + 2]) ** 2, face = (a, b, c) => { faces[top] = a; faces[top + 1] = b; faces[top + 2] = c; top += 3; };
+      const one = (a, b, c, p) => { face(a, p, c); face(p, b, c); }, two = (a, b, c, p, q) => { face(p, b, q); if (apart(a, q) < apart(p, c)) { face(a, p, q); face(a, q, c); } else { face(a, p, c); face(p, q, c); } };
+      for (let i = 0; i < m; i += 3) {          // p, q, r: đỉnh mới giữa cạnh ab, bc, ca
+        const a = index[i], b = index[i + 1], c = index[i + 2], p = added[own[i]], q = added[own[i + 1]], r = added[own[i + 2]];
+        if (p >= 0) { if (q >= 0) { if (r >= 0) { face(a, p, r); face(p, b, q); face(r, q, c); face(p, q, r); } else two(a, b, c, p, q); } else if (r >= 0) two(c, a, b, r, p); else one(a, b, c, p); }
+        else if (q >= 0) { if (r >= 0) two(b, c, a, q, r); else one(b, c, a, q); }
+        else if (r >= 0) one(c, a, b, r);
+        else face(a, b, c);
+        from[i / 3 + 1] = top / 3;
+      }
+      fields = Object.fromEntries(Object.entries(fields).map(([key, old]) => { const wide = new Float32Array(n + more); wide.set(old); for (let i = 0; i < more; i += 1) wide[n + i] = (old[pairs[i * 2]] + old[pairs[i * 2 + 1]]) / 2; return [key, wide]; }));
+      let at = 0;
+      parts = parts && parts.map(([name, count, ...more]) => { const first = from[at]; at += count; return [name, from[at] - first, ...more]; });
+      position = all; index = faces.slice(0, top);
+    }
+    return {...rest, position, index, fields, parts};
+  }
+
   // Một ống theo đường tâm points, bán kính radii đổi dần: dựng thêm đoạn mạch mà lưới gốc thiếu. Trả {position, index}.
   function pipe(T, points, radii, sides = 16) {
     const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), false, 'centripetal'), steps = points.length * 5, {normals, binormals} = curve.computeFrenetFrames(steps), position = [], index = [], v = new T.Vector3();
@@ -768,5 +864,5 @@
     return new T.Mesh(g, new T.MeshPhysicalMaterial({vertexColors: true, roughness: .45, clearcoat: .55, clearcoatRoughness: .35, transparent: true}));
   }
 
-  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, pipe, rims, sac, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
+  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, sac, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
 })(window);

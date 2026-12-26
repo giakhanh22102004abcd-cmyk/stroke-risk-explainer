@@ -22,6 +22,6 @@ công như trên và giữ nguyên giấy phép.
 - lấy đường tâm của đường vận động, dây mặt, dây giữa, dây trụ, dây quay và tuỷ sống;
 - tính thêm bóng tiếp xúc, khoảng cách theo dòng máu và vùng não do động mạch não giữa trái nuôi.
 
-Trong lúc chạy, trang làm mịn quả tim, các đốt sống cổ và xương móng, nắn lớp da theo giới tính và BMI của người xem, giơ hai tay, kéo trễ khoé miệng ở cảnh yếu liệt, và dựng thêm vài thứ không có trong bản gốc: lòng mạch mở, mảng xơ vữa cùng tinh thể cholesterol và tế bào bọt, hồng cầu và các hạt trong máu (vẽ
-to hơn thật), cục máu đông, hai lá của van hai lá, mỡ trên mặt tim, hai động mạch phổi từ gốc tới rốn phổi, chỗ hẹp ở mạch vành, tấm mỡ trong bụng, phần ngọn của các động mạch đậu vân, và độ tách của hai nhánh động mạch cảnh cho dễ nhìn. Thời gian
+Trong lúc chạy, trang thêm đỉnh để mọi bề mặt tròn trịa, làm mịn quả tim, các đốt sống cổ, xương móng và lớp da ở đỉnh đầu, cổ, thân, nắn lớp da theo giới tính và BMI của người xem, giơ hai tay, kéo trễ khoé miệng ở cảnh yếu liệt, và dựng thêm vài thứ không có trong bản gốc: lòng mạch mở, mảng xơ vữa cùng tinh thể cholesterol và tế bào bọt, hồng cầu và các hạt trong máu (vẽ
+to hơn thật), cục máu đông, hai lá của van hai lá, mỡ trên mặt tim, hai động mạch phổi từ gốc tới rốn phổi, chỗ hẹp ở mạch vành, đại tràng ngang và tấm mỡ trong bụng, các động mạch đậu vân bên trái (thay cho mẩu gốc trong lưới), và độ tách của hai nhánh động mạch cảnh cho dễ nhìn. Thời gian
 cũng được rút lại: mảng xơ vữa lớn dần trong hàng chục năm, trên hình chỉ còn vài giây.
