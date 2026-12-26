@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_ui.html" import admin_tabs %}
+{% block title %}Sao lưu{% endblock %}
+{% block content %}
+{{ admin_tabs('du-lieu') }}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Sao lưu</h1>
+    <p class="lead-line">{% if copies %}<strong>Bản gần nhất: {{ copies[0]['at'] }}.</strong> Mỗi ngày một bản, giữ {{ keep }} bản mới nhất.{% elif folder %}<strong>Chưa có bản nào.</strong> Bản đầu tiên có ngay khi máy chủ khởi động lại.{% else %}<strong>Chưa bật sao lưu hằng ngày.</strong>{% endif %}</p>
+  </div>
+  <div class="actions"><form method="post" action="/quan-tri/du-lieu/tai-ve"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn--primary btn--lg">Tải một bản về máy này</button></form></div>
+</div>
+<div class="cols cols--aside">
+  <section class="box" aria-labelledby="ban-sao">
+    <h2 id="ban-sao">Các bản hằng ngày</h2>
+    {% if copies %}<ul class="asked">{% for item in copies %}<li><span>{{ item['at'] }}</span><span class="muted">{{ vi_number(item['mb'], 1) }} MB</span></li>{% endfor %}</ul>
+    <p class="small muted">Nằm ở <code>{{ folder }}</code>. Ổ đĩa đó hỏng thì mất cả bản sao, nên thỉnh thoảng tải một bản về máy khác.</p>
+    {% else %}<p class="muted">Chưa có.</p>{% endif %}
+  </section>
+  <aside class="stack">
+    <section class="box" aria-labelledby="cat-dau"><h2 id="cat-dau">Cất như hồ sơ bệnh án</h2><p>Bản sao có hồ sơ sức khỏe của mọi người. Đừng gửi qua email hay Zalo.</p></section>
+    <section class="box" aria-labelledby="phuc-hoi"><h2 id="phuc-hoi">Phục hồi</h2><p class="small">Chạy trên máy chủ. Dữ liệu đang có được sao lưu trước khi thay.</p><p class="small"><code>python -m stroke_advisor.web restore {{ stem }}-20261227.db</code></p></section>
+  </aside>
+</div>
+{% endblock %}

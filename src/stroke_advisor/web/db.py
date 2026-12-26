@@ -1,13 +1,14 @@
-"""Lưu trữ SQLite một tệp: đủ cho một công ty vài nghìn nhân viên, sao lưu bằng cách chép tệp.
+"""Lưu trữ SQLite một tệp: đủ cho một công ty vài nghìn nhân viên. Sao lưu bằng :meth:`Database.backup`, đừng chép tệp bằng tay.
 
 Mỗi yêu cầu mở một kết nối riêng (SQLite chế độ WAL cho phép đọc song song với một luồng ghi).
 """
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ from . import security
 
 SESSION_HOURS = 10    # một ca làm việc; hết hạn thì đăng nhập lại
 PATIENT_LINK_DAYS = 30        # trang riêng của bệnh nhân mở được trong bao lâu
+KEEP_BACKUPS = 14             # mỗi ngày một bản sao, giữ hai tuần: hồ sơ đã xoá cũng hết trong mọi bản sao trước hạn 20 ngày của luật
 
 ROLE_ADMIN, ROLE_STAFF = "admin", "staff"
 ROLE_LABELS = {ROLE_ADMIN: "Quản trị", ROLE_STAFF: "Nhân viên y tế, nhân sự"}
@@ -68,7 +70,8 @@ CREATE TABLE IF NOT EXISTS campaigns (
     environment TEXT,
     notices TEXT,
     population TEXT NOT NULL DEFAULT 'all',
-    slots INTEGER
+    slots INTEGER,
+    consent_at TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS people (
     id INTEGER PRIMARY KEY,
@@ -96,6 +99,13 @@ CREATE TABLE IF NOT EXISTS people (
     in_plan INTEGER,
     first_step TEXT NOT NULL DEFAULT '',
     first_step_at TEXT NOT NULL DEFAULT '',
+    asked TEXT NOT NULL DEFAULT '',
+    asked_at TEXT NOT NULL DEFAULT '',
+    done_steps TEXT NOT NULL DEFAULT '{}',
+    consent_at TEXT NOT NULL DEFAULT '',
+    data_ask TEXT NOT NULL DEFAULT '',
+    data_ask_at TEXT NOT NULL DEFAULT '',
+    data_told_at TEXT NOT NULL DEFAULT '',
     updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
     updated_at TEXT
 );
@@ -156,15 +166,27 @@ _ADDED_COLUMNS = {
                   # trước khi có lựa chọn này được chấm bằng bộ gốc, nên mặc định 'all'.
                   ("population", "TEXT NOT NULL DEFAULT 'all'"),
                   # slots: số suất khám chuyên sâu của đợt; NULL là mời mọi người vượt ngưỡng sàng lọc.
-                  ("slots", "INTEGER")],
+                  ("slots", "INTEGER"),
+                  # consent_at: lúc người tải tệp xác nhận mọi người trong danh sách đã đồng ý; rỗng là chưa ghi nhận.
+                  ("consent_at", "TEXT NOT NULL DEFAULT ''")],
     # prior_stroke: tệp ghi người này đã từng đột quỵ; atrial_fibrillation: ghi rung nhĩ. Mô hình không dùng hai điều này. in_plan: có trong diện mời khám không (service.refresh_plan).
     # first_step: việc chính bệnh nhân chọn làm trước trên trang của họ (khoá của guidelines.FIRST_STEPS), và lúc chọn.
     "people": [("outcome", "TEXT NOT NULL DEFAULT ''"), ("sbp", "REAL"), ("dbp", "REAL"),
                ("prior_stroke", "INTEGER NOT NULL DEFAULT 0"), ("atrial_fibrillation", "INTEGER NOT NULL DEFAULT 0"), ("in_plan", "INTEGER"),
-               ("first_step", "TEXT NOT NULL DEFAULT ''"), ("first_step_at", "TEXT NOT NULL DEFAULT ''")],
+               ("first_step", "TEXT NOT NULL DEFAULT ''"), ("first_step_at", "TEXT NOT NULL DEFAULT ''"),
+               # asked, asked_at: câu trả lời của lần hỏi thăm gần nhất (follow.ANSWERS) khi việc chưa xong; done_steps: JSON {việc đã làm: lúc xong}.
+               ("asked", "TEXT NOT NULL DEFAULT ''"), ("asked_at", "TEXT NOT NULL DEFAULT ''"), ("done_steps", "TEXT NOT NULL DEFAULT '{}'"),
+               # consent_at: lúc bệnh nhân nhập tay đồng ý cho lưu. data_ask: họ xin sửa hay xoá hồ sơ (privacy.ASKS), data_told_at: đã trả lời họ lúc nào.
+               ("consent_at", "TEXT NOT NULL DEFAULT ''"), ("data_ask", "TEXT NOT NULL DEFAULT ''"), ("data_ask_at", "TEXT NOT NULL DEFAULT ''"),
+               ("data_told_at", "TEXT NOT NULL DEFAULT ''")],
 }
 # Giá trị của cột mới trên dữ liệu đã có: đợt cũ mời theo ngưỡng, nên diện mời khám là người vượt ngưỡng.
 _BACKFILL = {("people", "in_plan"): "UPDATE people SET in_plan = flagged"}
+
+
+# Thanh trên của mọi trang đếm người cần hỏi thăm, nên chỉ đọc đúng những người đó. Lập sau khi các cột đã có đủ.
+_LATE_INDEXES = ("CREATE INDEX IF NOT EXISTS people_by_step ON people(first_step_at) WHERE first_step != ''",
+                 "CREATE INDEX IF NOT EXISTS people_by_ask ON people(data_ask_at) WHERE data_ask != ''")
 
 
 def _add_missing_columns(conn: sqlite3.Connection) -> None:
@@ -177,14 +199,31 @@ def _add_missing_columns(conn: sqlite3.Connection) -> None:
                     conn.execute(_BACKFILL[table, name])
 
 
+def check_copy(conn: sqlite3.Connection) -> None:
+    """Báo lỗi khi tệp hỏng, hoặc không phải dữ liệu của ứng dụng này."""
+    try:
+        sound = conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    except sqlite3.DatabaseError as error:
+        raise ValueError("Tệp này không phải bản sao lưu, hoặc đã hỏng.") from error
+    if not sound or not {"users", "campaigns", "people", "audit"} <= tables:
+        raise ValueError("Tệp này không phải bản sao lưu, hoặc đã hỏng.")
+
+
 class Database:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._prepare()
+
+    def _prepare(self) -> None:
+        """Lập bảng còn thiếu và bổ sung cột mới, nên cơ sở dữ liệu của phiên bản cũ mở được ngay."""
         with self.connect() as conn:
             conn.execute("PRAGMA journal_mode = WAL")
             conn.executescript(SCHEMA)
             _add_missing_columns(conn)
+            for statement in _LATE_INDEXES:
+                conn.execute(statement)
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
@@ -202,6 +241,53 @@ class Database:
             raise
         finally:
             conn.close()
+
+    # --- Sao lưu và phục hồi ------------------------------------------------------
+    def backup(self, target: str | Path) -> Path:
+        """Chép cả cơ sở dữ liệu ra một tệp, kể cả khi máy chủ đang chạy.
+
+        Chép tệp ``.db`` bằng tay thì có thể thiếu những gì vừa ghi: SQLite để chúng trong tệp ``-wal`` bên cạnh. Bản sao được kiểm rồi mới
+        mang tên thật, nên một tệp có tên đúng là một bản dùng được. Chỉ tài khoản đang chạy lệnh đọc được nó.
+        """
+        target = Path(target)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        part = target.with_name(target.name + ".dang-ghi")
+        part.unlink(missing_ok=True)
+        part.touch(mode=0o600)
+        with self.connect() as conn, closing(sqlite3.connect(part)) as copy:
+            conn.backup(copy)
+            copy.execute("PRAGMA journal_mode = DELETE")      # bản sao là đúng một tệp
+            check_copy(copy)
+        os.replace(part, target)
+        return target
+
+    def backups(self, folder: str | Path) -> list[Path]:
+        """Các bản sao hằng ngày trong thư mục, mới nhất trước."""
+        return sorted(Path(folder).glob(f"{self.path.stem}-{'[0-9]' * 8}.db"), reverse=True)
+
+    def daily_backup(self, folder: str | Path, keep: int = KEEP_BACKUPS) -> Path | None:
+        """Mỗi ngày một bản, giữ ``keep`` bản mới nhất. Hôm nay có rồi thì thôi."""
+        target = Path(folder) / f"{self.path.stem}-{datetime.now():%Y%m%d}.db"
+        made = None if target.exists() else self.backup(target)
+        for old in self.backups(folder)[keep:]:
+            old.unlink()
+        return made
+
+    def restore(self, source: str | Path) -> Path:
+        """Đưa dữ liệu của một bản sao trở lại, kể cả bản của phiên bản cũ. Dữ liệu đang có được sao lưu trước; trả về bản đó, để làm
+        nhầm vẫn quay lại được. Mọi người phải đăng nhập lại."""
+        source = Path(source).resolve()
+        if not source.is_file() or source == self.path.resolve():
+            raise ValueError(f"Không thấy bản sao lưu {source}.")
+        with closing(sqlite3.connect(f"{source.as_uri()}?mode=ro", uri=True)) as saved:
+            check_copy(saved)
+            before = self.backup(self.path.with_name(f"{self.path.stem}-truoc-phuc-hoi-{datetime.now():%Y%m%d-%H%M%S}.db"))
+            with self.connect() as conn:
+                saved.backup(conn)
+        self._prepare()
+        with self.connect() as conn:
+            conn.execute("DELETE FROM sessions")
+        return before
 
     # --- Tài khoản --------------------------------------------------------------
     def create_user(self, username: str, full_name: str, role: str, password: str,
@@ -333,9 +419,10 @@ class Database:
             return row
 
     def choose_first_step(self, person_id: int, name: str) -> None:
-        """Việc bệnh nhân chọn làm trước; rỗng là bỏ chọn."""
+        """Việc bệnh nhân chọn làm trước; rỗng là bỏ chọn. Chọn lại một việc đã làm thì việc đó thôi nằm trong phần đã làm."""
         with self.connect() as conn:
-            conn.execute("UPDATE people SET first_step = ?, first_step_at = ? WHERE id = ?", (name, stamp() if name else "", person_id))
+            conn.execute("UPDATE people SET first_step = ?, first_step_at = ?, asked = '', asked_at = '', done_steps = json_remove(done_steps, ?) WHERE id = ?",
+                         (name, stamp() if name else "", f'$."{name}"', person_id))
 
     # --- Nhật ký truy cập -------------------------------------------------------
     def log(self, user: Any, action: str, detail: str = "", ip: str = "") -> None:

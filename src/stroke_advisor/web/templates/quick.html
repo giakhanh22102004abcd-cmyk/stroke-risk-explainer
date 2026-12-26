@@ -19,6 +19,7 @@
   <div class="entry__who">
     <div class="field entry__name"><label for="label">Họ tên</label><input id="label" name="label" type="text" maxlength="80" value="{{ form.get('label') or '' }}"></div>
     <div class="field"><label for="code">Mã, nếu có</label><input id="code" name="code" type="text" maxlength="80" value="{{ form.get('code') or '' }}"></div>
+    <div class="field entry__phone"><label for="phone">Điện thoại, để hỏi thăm</label><input id="phone" name="phone" type="tel" inputmode="tel" maxlength="20" value="{{ form.get('phone') or '' }}"></div>
   </div>
   <div class="entry__who entry__body">
     <div class="field"><label for="f-age">Tuổi</label><input id="f-age" name="age" type="text" inputmode="numeric" value="{{ form.get('age')|input_value }}" required></div>
@@ -47,6 +48,7 @@
     </div>
     {{ environment_inputs(environment, form) }}
   </details>
+  {% if not editing %}<label class="check"><input type="checkbox" name="dong_y" value="1"{% if form.get('dong_y') == '1' %} checked{% endif %}><span>Người này đồng ý cho lưu thông tin sức khỏe để xếp lịch khám và hỏi thăm. <a href="/dong-y" target="_blank" rel="noopener">Phiếu để đọc và ký</a></span></label>{% endif %}
   {% if error %}<p class="notice notice--error" role="alert">{{ error }}{% if existing %} <a href="/nguoi/{{ existing }}/sua">Sửa hồ sơ đó</a>{% endif %}</p>{% endif %}
   <div class="actions">
     {% if editing %}
@@ -135,14 +137,7 @@
   <section class="box entry-box">{{ entry_form() }}</section>
   <aside class="stack">
     <img class="entry-body" src="/static/mechanism/poster.jpg" width="1200" height="900" alt="Cơ thể 3D: não, tim, phổi, gan, tụy, thận và các động mạch lên não">
-    {% if user['role'] == 'admin' %}
-    <details class="box box--details"><summary>Xoá bệnh nhân này</summary>
-      <form class="form" method="post" action="/nguoi/{{ editing['id'] }}/xoa">
-        <input type="hidden" name="csrf" value="{{ csrf }}">
-        <label class="check"><input type="checkbox" name="dong_y" value="1" required><span>Xoá vĩnh viễn hồ sơ, ghi nhận theo dõi và trang riêng của {{ editing['label'] }}. Không khôi phục được.</span></label>
-        <div class="actions"><button class="btn btn--danger" type="submit">Xoá vĩnh viễn</button></div>
-      </form></details>
-    {% endif %}
+    {% if user['role'] == 'admin' %}<p><a href="/nguoi/{{ editing['id'] }}/xoa">Xoá bệnh nhân này</a></p>{% endif %}
   </aside>
 </div>
 {% elif not result %}

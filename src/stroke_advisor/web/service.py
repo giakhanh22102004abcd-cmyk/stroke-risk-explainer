@@ -234,13 +234,14 @@ def _duplicate(row: sqlite3.Row) -> DuplicateUpload:
 
 def import_campaign(database: storage.Database, engine: PredictionEngine, *, user: Any, name: str, exam_date: str,
                     note: str, filename: str, data: bytes, allow_same_file: bool = False,
-                    environment: Mapping[str, Any] | None = None, slots: int | None = None) -> int:
+                    environment: Mapping[str, Any] | None = None, slots: int | None = None, consent: bool = False) -> int:
     """Đọc tệp, chấm mọi dòng (dòng lỗi được giữ kèm lý do) rồi lưu thành một đợt khám. Trả về mã đợt.
 
     ``engine`` mang bộ ngưỡng của đợt (``engine.for_population(...)``); đợt ghi lại quần thể đó để mọi trang của
     đợt, kể cả lần thay tệp, dùng cùng bộ ngưỡng.
     ``environment``: số đo môi trường khai chung cho cả đợt (xem :func:`parse_environment`), lưu cùng đợt khám.
     ``slots``: số suất khám chuyên sâu (xem :func:`parse_slots`); ``None`` là mời mọi người vượt ngưỡng.
+    ``consent``: người tải tệp xác nhận mọi người trong danh sách đã đồng ý (xem ``privacy``).
     Một tệp giống hệt tệp của đợt đã có bị từ chối (trừ khi ``allow_same_file``, dùng cho dữ liệu thử).
     """
     name = name.strip()
@@ -256,7 +257,7 @@ def import_campaign(database: storage.Database, engine: PredictionEngine, *, use
             raise _duplicate(existing)
     result = _score_upload(engine, filename, data, environment)
     return save_campaign(database, engine, result, user=user, name=name, exam_date=exam_date, note=note,
-                         source_name=filename, source_sha256=digest, environment=environment, slots=slots)
+                         source_name=filename, source_sha256=digest, environment=environment, slots=slots, consent=consent)
 
 
 def _people_rows(result: batch.BatchResult) -> list[tuple[Any, ...]]:
@@ -310,19 +311,19 @@ def _notices_json(result: batch.BatchResult) -> str:
 
 def save_campaign(database: storage.Database, engine: PredictionEngine, result: batch.BatchResult, *, user: Any,
                   name: str, exam_date: str, note: str, source_name: str, source_sha256: str = "",
-                  environment: Mapping[str, Any] | None = None, slots: int | None = None) -> int:
+                  environment: Mapping[str, Any] | None = None, slots: int | None = None, consent: bool = False) -> int:
     rows = _people_rows(result)
     meta = engine.metadata
     with database.connect() as conn:
         cursor = conn.execute(
             "INSERT INTO campaigns (name, exam_date, note, source_name, source_sha256, created_by, created_at, n_total,"
             " n_scored, model_label, trained_on, threshold_screening, threshold_high, environment, notices, population,"
-            " slots) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " slots, consent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (name, exam_date.strip(), note.strip(), source_name, source_sha256,
              user["id"] if user is not None else None, storage.stamp(), result.n_total, result.n_scored,
              str(meta.get("model_label", "")), str(meta.get("trained_on", "")),
              engine.thresholds["screening"], engine.thresholds["high"],
-             _environment_json(environment), _notices_json(result), engine.population, slots),
+             _environment_json(environment), _notices_json(result), engine.population, slots, storage.stamp() if consent else ""),
         )
         campaign_id = int(cursor.lastrowid)
         conn.executemany(_INSERT_PEOPLE, [(campaign_id, *row) for row in rows])
@@ -340,7 +341,7 @@ def replace_blocked_reason(conn: sqlite3.Connection, campaign_id: int) -> str:
     row = campaign(conn, campaign_id)
     if row is not None and is_single(row):
         return "Danh sách này gồm bệnh nhân nhập từng người, không có tệp để thay. Muốn sửa ai thì mở trang của người đó."
-    followed = conn.execute("SELECT COUNT(*) FROM people WHERE campaign_id = ? AND (status != ? OR follow_note != '' OR first_step != '')",
+    followed = conn.execute("SELECT COUNT(*) FROM people WHERE campaign_id = ? AND (status != ? OR follow_note != '' OR first_step != '' OR done_steps != '{}')",
                             (campaign_id, STATUS_NEW)).fetchone()[0]
     if not followed:
         return ""
@@ -741,6 +742,11 @@ def chosen_step(known: Mapping[str, Any], name: str) -> tuple[str, guidelines.Fi
     return next(((state, step) for key, state, step in guidelines.first_steps(known) if key == name), None)
 
 
+def step_name(name: str) -> str:
+    """Tên ngắn của một việc trong tuần, theo điều nó chữa: 'Huyết áp', 'Hút thuốc'."""
+    return _sentence(ACTION_SHORT.get(name, name))
+
+
 def actions_text(known: Mapping[str, Any]) -> str:
     """Các yếu tố cần xử lý theo khuyến cáo, một dòng (cột của tệp xuất)."""
     return "; ".join(state for _, state, _ in guidelines.action_items(known))
@@ -803,6 +809,7 @@ def person_view(row: sqlite3.Row, rank: int | None = None) -> dict[str, Any]:
         action_states=", ".join(ACTION_SHORT.get(feature, state) for feature, state, _ in actions),
         actions=actions,
         chosen=chosen_step(known, row["first_step"]) if ok else None,
+        done=[(step_name(name), at) for name, at in json.loads(row["done_steps"]).items()],
     )
     return item
 
@@ -1165,6 +1172,7 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_plan: bool = F
             "Yếu tố làm giảm nguy cơ": factor_names(visible_factors(row["top_decrease"], profile)) if row["ok"] else "",
             "Nên xử lý theo khuyến cáo": actions_text(known) if row["ok"] else "",
             "Bệnh nhân chọn làm trước": (chosen_step(known, row["first_step"]) or ("",))[0] if row["ok"] else "",
+            "Việc bệnh nhân đã làm": "; ".join(step_name(name) for name in json.loads(row["done_steps"])),
             "Trạng thái theo dõi": STATUS_LABELS.get(row["status"], row["status"]) if row["ok"] else "",
             "Kết quả khám chuyên sâu": OUTCOME_LABELS.get(row["outcome"], ""),
             "Ghi chú theo dõi": row["follow_note"],
@@ -1404,8 +1412,8 @@ def fill_bmi(values: dict[str, Any]) -> None:
     values["bmi"] = round(weight / (height / 100) ** 2, 1)
 
 
-# Chiều cao, cân nặng của bệnh nhân nhập tay được giữ lại như hai cột của một tệp, để lần sửa sau còn thấy số đã đo.
-_MEASURED = {key: batch.VI_TEMPLATE_HEADERS[key] for key in ("height", "weight")}
+# Chiều cao, cân nặng, số điện thoại của bệnh nhân nhập tay được giữ như các cột của một tệp, để lần sửa sau còn thấy.
+_MEASURED = {**{key: batch.VI_TEMPLATE_HEADERS[key] for key in ("height", "weight")}, "phone": "Số điện thoại"}
 
 
 def _score_person(engine: PredictionEngine, form: Mapping[str, Any]) -> tuple[batch.BatchResult, tuple[Any, ...]]:
@@ -1415,6 +1423,8 @@ def _score_person(engine: PredictionEngine, form: Mapping[str, Any]) -> tuple[ba
     name, code = (str(form.get(key) or "").strip()[:80] for key in ("label", "code"))
     if not name and not code:
         raise ServiceError("Hãy ghi tên hoặc mã, để tìm lại được bệnh nhân này.")
+    if not is_blank(form.get("phone")) and not re.fullmatch(r"\+?\d{8,15}", re.sub(r"[\s.()-]", "", str(form["phone"]))):
+        raise ServiceError("Số điện thoại chỉ gồm chữ số, ví dụ 0912 345 678.")
     history = {"Đã từng đột quỵ": form.get("prior_stroke"), "Có rung nhĩ": form.get(guidelines.AFIB)}
     measured = {header: str(form[key]).strip()[:20] for key, header in _MEASURED.items() if not is_blank(form.get(key))}
     frame = pd.DataFrame([{"Mã": code, "Họ tên": name, **measured, **raw, **{header: "Có" if str(value or "") == "1" else "Không" for header, value in history.items()}}])
@@ -1439,8 +1449,10 @@ def _check_code(conn: sqlite3.Connection, code: str, person_id: int = 0) -> None
 
 def add_person(database: storage.Database, engine: PredictionEngine, *, user: Any, form: Mapping[str, Any]) -> int:
     """Lưu một bệnh nhân nhập tay; trả về mã người. Mọi bệnh nhân nhập tay nằm chung một đợt khám, lập khi chưa có, nên
-    cũng được xếp thứ tự và có số suất như một danh sách tải lên."""
+    cũng được xếp thứ tự và có số suất như một danh sách tải lên. Phải có sự đồng ý của họ (``dong_y``) mới lưu."""
     result, values = _score_person(engine, form)
+    if form.get("dong_y") != "1":
+        raise ServiceError("Hãy hỏi bệnh nhân có đồng ý lưu hồ sơ không, rồi đánh dấu ô đồng ý. Họ không đồng ý thì chỉ bấm xem thử.")
     with database.connect() as conn:
         _check_code(conn, values[0])
         found = conn.execute("SELECT id FROM campaigns WHERE source_name = ? AND trained_on = ? AND population = ? ORDER BY id DESC LIMIT 1",
@@ -1455,7 +1467,7 @@ def add_person(database: storage.Database, engine: PredictionEngine, *, user: An
             conn.execute("UPDATE campaigns SET n_total = n_total + 1, n_scored = n_scored + 1 WHERE id = ?", (campaign_id,))
             refresh_plan(conn, campaign_id)
         person_id = int(conn.execute("SELECT MAX(id) FROM people WHERE campaign_id = ?", (campaign_id,)).fetchone()[0])
-        conn.execute("UPDATE people SET row_note = ? WHERE id = ?", (values[_PERSON_COLUMNS.index("row_note")], person_id))
+        conn.execute("UPDATE people SET row_note = ?, consent_at = ? WHERE id = ?", (values[_PERSON_COLUMNS.index("row_note")], storage.stamp(), person_id))
     return person_id
 
 
@@ -1471,16 +1483,18 @@ def update_person(database: storage.Database, engine: PredictionEngine, item: Ma
     with database.connect() as conn:
         _check_code(conn, values[0], item["id"])
         conn.execute(f"UPDATE people SET {', '.join(f'{name} = ?' for name in _PERSON_COLUMNS)} WHERE id = ?", (*values, item["id"]))
+        if item["first_step"] and person(conn, item["id"])["chosen"] is None:          # hồ sơ sửa lại không còn bệnh đó thì cũng không còn việc đó
+            conn.execute("UPDATE people SET first_step = '', first_step_at = '', asked = '', asked_at = '' WHERE id = ?", (item["id"],))
         refresh_plan(conn, item["campaign_id"])
 
 
 def remove_person(conn: sqlite3.Connection, item: Mapping[str, Any]) -> None:
-    """Xoá một bệnh nhân nhập tay cùng trang riêng của họ. Xoá người cuối cùng thì xoá luôn đợt chung đang trống."""
+    """Xoá một người cùng mọi ghi nhận và trang riêng của họ. Xoá người cuối cùng thì xoá luôn đợt khám đang trống."""
     conn.execute("DELETE FROM people WHERE id = ?", (item["id"],))
     left = conn.execute("SELECT COUNT(*) FROM people WHERE campaign_id = ?", (item["campaign_id"],)).fetchone()[0]
     if not left:
         return delete_campaign(conn, item["campaign_id"])
-    conn.execute("UPDATE campaigns SET n_total = n_total - 1, n_scored = n_scored - 1 WHERE id = ?", (item["campaign_id"],))
+    conn.execute("UPDATE campaigns SET n_total = n_total - 1, n_scored = n_scored - ? WHERE id = ?", (int(bool(item["ok"])), item["campaign_id"]))
     refresh_plan(conn, item["campaign_id"])
 
 
@@ -1546,6 +1560,7 @@ def band_summary(counts: dict[str, int]) -> list[tuple[str, str, int]]:
     return [(band, BAND_LABELS[band], counts[band]) for band in (BAND_HIGH, BAND_MODERATE, BAND_LOW)]
 
 
+DEMO_FILE = "danh-sach-thu-50-nguoi.csv"
 DEMO_SLOTS = 10            # đợt thử 50 người chỉ có 10 suất: thấy ngay vạch "hết suất" và người chưa có suất
 
 
@@ -1553,4 +1568,4 @@ def demo_upload(engine: PredictionEngine, rows: int = 50) -> tuple[str, bytes]:
     """Tệp thử: 50 hồ sơ mẫu đi kèm phần mềm, kèm cột mã nhân viên và họ tên giả định."""
     frame = batch.demo_frame(engine, rows, working_age=True).rename(columns={batch.ID_TEMPLATE_COLUMN: "Mã nhân viên"})
     frame.insert(1, "Họ tên", [f"Nhân viên thử {index:02d}" for index in range(1, len(frame) + 1)])
-    return "danh-sach-thu-50-nguoi.csv", frame.to_csv(index=False).encode("utf-8-sig")
+    return DEMO_FILE, frame.to_csv(index=False).encode("utf-8-sig")

@@ -573,7 +573,7 @@ def test_cli_app_serves_the_web_app_and_pipeline_runs_the_steps_in_order(tmp_pat
     for _ in range(2):
         served.clear()
         assert cli.main(["app", "--demo", "--db", str(trial)]) == 0
-        assert served == [["serve", "--db", str(trial)]] and "thu-tai-khoan.txt" in capsys.readouterr().out
+        assert served == [["serve", "--backup-dir", "khong", "--db", str(trial)]] and "thu-tai-khoan.txt" in capsys.readouterr().out
     assert made == [trial]
 
     # Mỗi bước được nạp ngay trước khi chạy và nhận fast nếu hàm run của nó có tham số đó.

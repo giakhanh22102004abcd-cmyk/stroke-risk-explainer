@@ -178,6 +178,11 @@ liều thuốc hay bảo đổi thuốc. Các trang nguồn đọc ngày 26/12/2
 | Thừa cân, béo phì | Cân mỗi tuần một lần, cùng giờ, ghi lại. Giảm khoảng 0,5 tới 1 kg một tuần là vừa sức. | | [CDC Hoa Kỳ](https://www.cdc.gov/healthy-weight-growth/losing-weight) |
 | Bụi mịn vượt chuẩn | Mỗi sáng xem chỉ số không khí (AQI). Trên 100 thì bớt ra ngoài; phải ra thì đeo khẩu trang lọc bụi mịn. | | [Khuyến cáo của Bộ Y tế](https://daibieunhandan.vn/ha-noi-o-nhiem-khong-khi-nghiem-trong-bo-y-te-dua-ra-khuyen-cao-10398175.html) |
 
+**Vì sao bảy ngày sau có người hỏi lại.** [Tucker và cs. (2017), PLoS Medicine](https://doi.org/10.1371/journal.pmed.1002389) gộp dữ liệu từng người của
+25 thử nghiệm tự đo huyết áp (đọc bản đầy đủ). Sau 12 tháng, tự đo mà không kèm hỗ trợ gì: huyết áp tâm thu −1,0 mmHg (khoảng tin cậy 95% từ −3,3
+đến 1,2); có người theo sát suốt thử nghiệm: −6,1 mmHg (−9,0 đến −3,2). Khi tính tới việc đổi thuốc thì phần chênh nhỏ lại, nên một phần tác dụng đến
+từ bác sĩ chỉnh thuốc theo số đo. Con số này hiện ở trang Hỏi thăm của ứng dụng (`web/follow.py`).
+
 ### Nguồn chung
 
 | Nguồn | Nội dung lấy từ nguồn |

@@ -71,6 +71,7 @@
           {{ environment_inputs(environment_fields, form) }}
         </fieldset>
       </details>
+      <label class="check"><input type="checkbox" name="dong_y" value="1" required{% if form.get('dong_y') == '1' %} checked{% endif %}><span>Mọi người trong danh sách đã đồng ý cho dùng thông tin sức khỏe để xếp lịch khám. <a href="/dong-y" target="_blank" rel="noopener">Phiếu để đọc và ký</a></span></label>
       <div class="actions">
         <button class="btn btn--primary btn--lg" type="submit" data-busy-text="Đang đọc tệp và chấm">Xếp danh sách mời</button>
       </div>

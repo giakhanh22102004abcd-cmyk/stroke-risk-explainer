@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_ui.html" import asking, fold %}
+{% block title %}Hỏi thăm{% endblock %}
+{% block content %}
+{% set nobody = not (board['due_total'] or board['doing_total'] or board['done_total']) %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Hỏi thăm</h1>
+    <p class="lead-line">{% if nobody %}Bệnh nhân chọn một việc, bảy ngày sau có người hỏi lại.{% else %}<strong>{{ board['due_total']|so }} người tới lượt</strong>, {{ board['doing_total']|so }} người đang làm, {{ board['done_total']|so }} việc đã xong.{% endif %}</p>
+  </div>
+</div>
+
+{% if wishes %}
+<section class="box box--flush" id="yeu-cau" aria-labelledby="yeu-cau-h">
+  <div class="box__head"><h2 id="yeu-cau-h">{{ wishes|length }} yêu cầu về hồ sơ</h2></div>
+  <ul class="asks">
+    {% for item in wishes %}
+    <li>
+      <div class="asks__who"><a class="rowlink" href="/nguoi/{{ item['id'] }}">{{ item['label'] }}</a>{% if item['phone'] %}<a class="asks__call" href="tel:{{ item['phone'] }}">Gọi {{ phone_text(item['phone']) }}</a>{% endif %}</div>
+      <div class="asks__what"><p><strong>{{ item['words'] }}</strong></p><span class="small muted">{% if item['told'] %}Đã trả lời họ. {% else %}Trả lời trước {{ item['reply_by'] }}. {% endif %}{{ 'Xoá' if item['kind'] == 'xoa' else 'Sửa' }} xong trước {{ item['finish_by'] }}.</span></div>
+      <form class="asking" method="post" action="/nguoi/{{ item['id'] }}/yeu-cau"><input type="hidden" name="csrf" value="{{ csrf }}">
+        {% if not item['told'] %}<button class="btn btn--secondary btn--sm" name="viec" value="tra-loi">Đã trả lời họ</button>{% endif %}
+        {% if item['kind'] == 'xoa' %}{% if user['role'] == 'admin' %}<a class="btn btn--secondary btn--sm" href="/nguoi/{{ item['id'] }}/xoa">Xoá hồ sơ</a>{% endif %}
+        {% else %}<button class="btn btn--secondary btn--sm" name="viec" value="xong">Đã sửa xong</button>{% endif %}</form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="box box--flush" aria-labelledby="toi-luot">
+  <h2 class="sr-only" id="toi-luot">Tới lượt hỏi</h2>
+  {% if board['due'] %}
+  <ul class="asks">
+    {% for person in board['due'] %}
+    <li{% if person['asked'] == help_word %} class="is-help"{% endif %}>
+      <div class="asks__who"><a class="rowlink" href="/nguoi/{{ person['id'] }}">{{ person['label'] }}</a><span class="small muted">{{ person['gender_text'] }}, {{ person['age_text'] }} tuổi</span>
+        {% if person['phone'] %}<a class="asks__call" href="tel:{{ person['phone'] }}">Gọi {{ phone_text(person['phone']) }}</a>{% endif %}</div>
+      <div class="asks__what">{% if person['asked'] == help_word %}<strong class="asks__help">Cần giúp</strong>{% endif %}<p>{{ person['chosen'][1].do }}</p><span class="small muted">Chọn {{ person['days'] }} ngày trước{% if person['asked'] == 'chua' %}, lần trước chưa làm{% endif %}</span></div>
+      {{ asking(person, csrf, 'hoi-tham') }}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if board['due_total'] > board['due']|length %}<p class="box__body small muted">Đang hiện {{ board['due']|length }} người đầu.</p>{% endif %}
+  {% else %}
+  <div class="empty"><p>{% if nobody %}Chưa ai chọn việc. Hãy đưa bệnh nhân xem trang của họ: họ chọn việc ở ngay dưới hình 3D.{% else %}Hôm nay không còn ai cần hỏi.{% endif %}</p>{% if nobody %}<a class="btn btn--secondary btn--sm" href="/tong-quan">Mở danh sách bệnh nhân</a>{% endif %}</div>
+  {% endif %}
+</section>
+
+{% if board['doing'] %}{% call fold('dang-lam', board['doing_total']|so ~ ' người đang làm', 'Chưa tới ngày hỏi') %}
+  <ul class="asked">{% for person in board['doing'] %}<li><a href="/nguoi/{{ person['id'] }}">{{ person['label'] }}</a><span>{{ person['chosen'][0] }}</span><span class="muted">hỏi {{ local_text(person['due'].isoformat(), False) }}</span></li>{% endfor %}</ul>
+{% endcall %}{% endif %}
+{% if board['done'] %}{% call fold('da-xong', board['done_total']|so ~ ' việc đã xong', 'Mới nhất ở trên') %}
+  <ul class="asked">{% for item in board['done'] %}<li><a href="/nguoi/{{ item['id'] }}">{{ item['label'] }}</a><span>{{ item['what'] }}</span><span class="muted">{{ local_text(item['at'], False) }}</span></li>{% endfor %}</ul>
+{% endcall %}{% endif %}
+
+<section class="box" aria-labelledby="vi-sao-hoi">
+  <h2 id="vi-sao-hoi">Có người hỏi thì mới thay đổi</h2>
+  <div class="versus versus--reach versus--unit">
+    <div class="versus__row"><span>Tự đo huyết áp một mình</span><span class="versus__bar" aria-hidden="true"><span style="width: {{ (proof['alone'] / proof['helped'] * 100)|round(1) }}%"></span></span><span class="num">{{ vi_number(proof['alone'], 0) }} mmHg</span></div>
+    <div class="versus__row is-model"><span>Có người theo sát</span><span class="versus__bar" aria-hidden="true"><span style="width: 100%"></span></span><span class="num">{{ vi_number(proof['helped'], 0) }} mmHg</span></div>
+  </div>
+  <p class="small muted">Huyết áp tâm thu thấp hơn bao nhiêu sau 12 tháng, so với người không tự đo. Tự đo một mình: {{ proof['alone_range'] }}, nên coi như không đổi. Có người theo sát: {{ proof['helped_range'] }}, một phần nhờ bác sĩ chỉnh thuốc theo số đo. <a href="{{ proof['url'] }}" target="_blank" rel="noopener noreferrer">{{ proof['source'] }}</a></p>
+</section>
+{% endblock %}

@@ -1,6 +1,8 @@
 {% extends "base.html" %}
+{% from "_ui.html" import admin_tabs %}
 {% block title %}Người dùng{% endblock %}
 {% block content %}
+{{ admin_tabs('nguoi-dung') }}
 <div class="page-head">
   <div class="page-head__text">
     <h1>Người dùng</h1>
@@ -22,7 +24,7 @@
 <div class="cols">
   <section class="box box--flush" aria-labelledby="ds">
     <div class="box" style="border:0;padding-bottom:0"><h2 id="ds">Tài khoản</h2></div>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng tài khoản, cuộn ngang được">
       <table class="table">
         <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Đăng nhập lần cuối</th><th><span class="sr-only">Việc làm</span></th></tr></thead>
         <tbody>

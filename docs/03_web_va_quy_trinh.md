@@ -17,7 +17,8 @@ Người dùng thứ hai là bác sĩ khám chuyên sâu. Họ không cần bi�
 theo đúng thứ tự mời, lý do của từng người, và một chỗ ghi kết quả thật nhanh. Phần đó là **Phòng khám** (mục 7).
 
 Người thứ ba là chính **bệnh nhân**. Họ mở trang riêng của mình trên điện thoại, thấy mình có những bệnh gì, bệnh nằm ở
-đâu trong cơ thể, dẫn tới đột quỵ ra sao, chặn lại thế nào, rồi chọn một việc để bắt đầu (mục 5).
+đâu trong cơ thể, dẫn tới đột quỵ ra sao, chặn lại thế nào, rồi chọn một việc để bắt đầu (mục 5). Bảy ngày sau có người hỏi lại
+đúng việc đó (mục 6).
 
 Ứng dụng không chẩn đoán. Con số của mỗi người là xác suất ước tính rằng một người có hồ sơ như vậy đã từng được
 chẩn đoán đột quỵ; nó chỉ dùng để xếp thứ tự.
@@ -226,7 +227,8 @@ Không phải lúc nào cũng có cả danh sách. Trang **Nhập bệnh nhân**
 
 1. **Nhập.** Tên hoặc mã, tuổi, giới tính, chiều cao, cân nặng, rồi bấm vào những bệnh người đó có. Chỉ tuổi và giới tính là
    bắt buộc để chấm. Bệnh không bấm được coi là không có; mỡ máu, hút thuốc, rượu bia và vận động không bấm thì là "chưa rõ".
-2. **Lưu.** Trang của người đó mở ra với bệnh của họ trên cơ thể 3D. Bệnh nhân nhập tay nằm chung trong đợt "Bệnh nhân nhập
+2. **Lưu, sau khi họ đồng ý.** Ô đồng ý không được đánh dấu sẵn, và chưa đánh dấu thì phần mềm không lưu; phiếu để đọc và ký nằm ở
+   `/dong-y`. Họ không đồng ý thì bấm "Chỉ xem thử". Lưu xong, trang của người đó mở ra với bệnh của họ trên cơ thể 3D. Bệnh nhân nhập tay nằm chung trong đợt "Bệnh nhân nhập
    từng người", nên cũng được xếp thứ tự, có số suất và phiếu khám như một danh sách tải lên.
 3. **Cho bệnh nhân xem.** Có hai cách: **Đưa bệnh nhân xem** mở trang của họ ngay trên màn hình này; **Lấy đường dẫn để gửi**
    tạo một đường dẫn riêng kèm mã QR. Ứng dụng chỉ chạy riêng trên một máy (`127.0.0.1`) thì đường dẫn không gửi đi được, và
@@ -246,16 +248,17 @@ Vài quyết định có chủ ý:
 
 - **Một việc, không phải mười việc.** Hết phim, nút "Chọn một việc để bắt đầu" đưa xuống danh sách. Mỗi việc làm được ngay trong tuần, như
   "Đo huyết áp 7 ngày liền", chứ không chung chung kiểu "theo dõi huyết áp định kỳ". Không việc nào nêu liều thuốc hay bảo đổi thuốc. Bệnh
-  nhân bấm chọn một việc thì việc đó lên đầu trang của họ; nhân viên thấy nó ở trang của người đó, ở phiếu khám và trong tệp tải về, để
-  lần gọi sau hỏi đúng việc đó. Lời khuyên đầy đủ theo khuyến cáo (`guidelines.action_items`) vẫn nằm ở trang của nhân viên.
+  nhân bấm chọn một việc thì việc đó lên đầu trang của họ, và nhân viên hỏi lại đúng việc đó sau bảy ngày ([mục 6](#6-theo-dõi)). Họ
+  cũng tự bấm được "Tôi làm xong rồi" hoặc "Tôi cần giúp". Việc đã làm xuống cuối trang, và trang mời chọn việc tiếp theo. Lời khuyên đầy đủ theo khuyến cáo (`guidelines.action_items`) vẫn nằm ở trang của nhân viên.
 - **Nói rõ khi chưa có bác sĩ duyệt.** Lúc lấy đường dẫn để gửi, trang nhắc nhân viên rằng chữ và hình chưa có bác sĩ duyệt. Có người
   duyệt thì ghi tên họ vào `mechanism.REVIEWS`: lời nhắc tự mất, và trang của bệnh nhân hiện tên người đó (mục 12).
 - **Không nêu con số.** Con số chỉ để xếp thứ tự; bệnh nhân rất dễ đọc nó thành xác suất bị đột quỵ.
 - **Không cần tài khoản, nhưng kín.** Đường dẫn dài 43 ký tự ngẫu nhiên, hết hạn sau 30 ngày, đóng lại được bất cứ lúc nào, và
   chỉ hiện đúng một lần cho nhân viên. Cách giữ kín: mục 10.
 - **Sửa được.** Nhập nhầm thì mở "Thêm", "Sửa hồ sơ": bệnh nhân mở lại đường dẫn cũ là thấy bản đã sửa, ghi nhận theo dõi giữ
-  nguyên. Mỗi mã chỉ thuộc về một bệnh nhân: nhập lại mã cũ thì trang dẫn tới hồ sơ đang có. Quản trị xoá được một bệnh nhân;
-  trang riêng của họ đóng theo.
+  nguyên. Mỗi mã chỉ thuộc về một bệnh nhân: nhập lại mã cũ thì trang dẫn tới hồ sơ đang có.
+- **Hồ sơ là của họ.** Cuối trang có hai nút "Xin sửa thông tin" và "Xin xoá hồ sơ". Bấm xong họ thấy ngay hạn mà nơi khám phải trả lời
+  (mục 10). Quản trị xoá được từng người, kể cả người nằm trong một danh sách tải lên; trang riêng của họ đóng theo.
 - **Người trong danh sách tải lên cũng có trang riêng.** Muốn sửa thông tin của họ thì sửa trong tệp rồi thay tệp.
 
 ## 6. Theo dõi
@@ -266,6 +269,16 @@ liên hệ trong diện mời, yếu tố cần xử lý phổ biến nhất, so
 xuất được ra Excel.
 
 ![Trang Phân tích của một đợt khám: việc nên làm tiếp và vấn đề sức khỏe thường gặp](anh/04_phan_tich.png)
+
+**Hỏi thăm (`/hoi-tham`).** Bệnh nhân chọn một việc thì bảy ngày sau tên họ hiện ở đây, kèm đúng việc cần hỏi và số điện thoại để bấm
+gọi. Nhân viên ghi một trong ba câu: Đã làm, Chưa làm, Cần giúp. Chưa làm thì bảy ngày nữa hỏi lại; ai cần giúp đứng đầu danh sách, kể cả
+khi họ tự bấm trên trang của mình và chưa đủ bảy ngày. Con số cạnh chữ "Hỏi thăm" trên thanh của mọi trang là số người đang chờ, nên không ai
+bị quên (`web/follow.py`). Số điện thoại lấy từ ô Điện thoại khi nhập tay, hoặc từ cột Số điện thoại, SĐT, Di động của tệp.
+
+Vì sao phải hỏi: gộp dữ liệu 25 thử nghiệm tự đo huyết áp, tự đo một mình thì sau 12 tháng huyết áp tâm thu coi như không đổi (−1,0 mmHg,
+khoảng tin cậy 95% từ −3,3 đến 1,2), có người theo sát suốt thì −6,1 mmHg (−9,0 đến −3,2), một phần nhờ bác sĩ chỉnh thuốc theo số đo
+([Tucker 2017](https://doi.org/10.1371/journal.pmed.1002389)). Một cuộc gọi sau bảy ngày nhẹ hơn mức theo sát trong các thử nghiệm đó, nên đây
+là lý do để hỏi, không phải lời hứa về kết quả.
 
 **Phần mềm tự chấm mình.** Danh sách nào ghi ai từng đột quỵ thì trang Phân tích nói phần mềm gặp được mấy người trong số họ khi mời
 10% danh sách, làm như không biết điều đó, so với xếp theo tuổi. Trang Tiêu chí gộp mọi danh sách và chỉ kết luận từ 100 ca, theo
@@ -391,16 +404,19 @@ nếu có sẽ đưa con số lên 10,6%. Đây là phép thử từng mục, kh
 | `/dot-kham/{id}` | Bước 3: số suất và diện mời, bảng theo thứ tự mời, bộ lọc, cập nhật trạng thái hàng loạt | Đăng nhập |
 | `/nguoi/{id}` | Bước 4: bệnh trên cơ thể 3D, việc nên xử lý, giải thích, mô phỏng, ghi theo dõi, báo cáo in được | Đăng nhập |
 | `/nguoi/{id}/trang-benh-nhan` | Trang của bệnh nhân, mở tại chỗ cho họ xem | Đăng nhập |
-| `/nguoi/{id}/sua` | Sửa một bệnh nhân nhập tay | Đăng nhập (xoá: Quản trị) |
+| `/nguoi/{id}/sua` | Sửa một bệnh nhân nhập tay | Đăng nhập |
+| `/nguoi/{id}/xoa` | Xoá một người, cùng ghi nhận và trang riêng của họ | Quản trị |
 | `/dot-kham/{id}/phan-tich` | Bước 5: phân tích đợt khám | Đăng nhập |
+| `/hoi-tham` | Việc bệnh nhân đã chọn mà tới lượt hỏi, và yêu cầu của họ về hồ sơ | Đăng nhập |
+| `/dong-y` | Phiếu đồng ý để in | Công khai (không có dữ liệu của ai) |
 | `/tieu-chi` | Bảy tiêu chí của mục tiêu, phần mềm tự chấm mình trên danh sách ở đây, và toàn bộ bằng chứng kiểm định | Đăng nhập |
 | `/kham`, `/dot-kham/{id}/kham`, `/kham/{id}` | Phòng khám: chọn đợt, danh sách khám, phiếu khám | Đăng nhập |
 | `/cham-nhanh` | Nhập một bệnh nhân rồi lưu, hoặc chỉ xem thử: bệnh trên cơ thể 3D, mục còn thiếu, bốn biểu đồ | Đăng nhập |
 | `/cham-nhanh/anh` | Nhận ảnh bệnh án, đọc thành hồ sơ rồi phân tích ngay | Đăng nhập |
 | `/tai-khoan`, `/tai-lieu-api` | Đổi mật khẩu, khoá API, tài liệu API | Đăng nhập |
-| `/quan-tri/nguoi-dung`, `/quan-tri/nhat-ky` | Tài khoản và nhật ký thao tác | Quản trị |
+| `/quan-tri/nguoi-dung`, `/quan-tri/du-lieu`, `/quan-tri/nhat-ky` | Tài khoản, bản sao lưu và nhật ký thao tác | Quản trị |
 
-Hai vai trò: **Quản trị** (thêm, khoá, đặt lại tài khoản; xoá đợt khám, xoá bệnh nhân nhập tay; xem nhật ký) và **Nhân viên y tế, nhân
+Hai vai trò: **Quản trị** (thêm, khoá, đặt lại tài khoản; xoá đợt khám, xoá một người; tải bản sao lưu; xem nhật ký) và **Nhân viên y tế, nhân
 sự** (mọi việc còn lại).
 
 ## 9. API
@@ -412,7 +428,7 @@ Năm điểm cuối, xác thực bằng tiêu đề `Authorization: Bearer <kho�
 | `GET /api/v1/health` | Máy chủ và mô hình đang chạy |
 | `POST /api/v1/score` | Chấm một hoặc nhiều hồ sơ, không lưu. Trường `population` chọn bộ ngưỡng (`all` mặc định, `employed` cho người đang đi làm); kết quả trả lại bộ đã dùng và hai ngưỡng (`thresholds_percent`). Hồ sơ có `prior_stroke` hay `atrial_fibrillation` bằng 1 thì con số không đổi, nhưng `invite_first` nói vì sao người đó được mời trước |
 | `GET /api/v1/campaigns` | Danh sách đợt khám và số liệu tổng hợp, kèm bộ ngưỡng (`population`), số suất (`slots`) và số người trong diện mời (`planned`) của từng đợt |
-| `GET /api/v1/campaigns/{id}/people` | Từng người trong một đợt khám, theo thứ tự mời. `planned_only=true` chỉ lấy diện mời; mỗi người kèm `in_plan`, `prior_stroke` và `atrial_fibrillation` |
+| `GET /api/v1/campaigns/{id}/people` | Từng người trong một đợt khám, theo thứ tự mời. `planned_only=true` chỉ lấy diện mời; mỗi người kèm `in_plan`, `prior_stroke`, `atrial_fibrillation`, việc họ chọn (`first_step`, `asked`) và việc đã làm (`done_steps`) |
 | `PATCH /api/v1/people/{id}` | Cập nhật trạng thái theo dõi của một người |
 
 ## 10. Dữ liệu và bảo mật
@@ -420,6 +436,11 @@ Năm điểm cuối, xác thực bằng tiêu đề `Authorization: Bearer <kho�
 - **Lưu trữ:** một tệp SQLite với các bảng tài khoản, phiên, khoá API, đợt khám, người, đường dẫn của bệnh nhân và nhật ký. Mỗi
   đợt khám ghi lại tên mô hình, ngày huấn luyện, bộ ngưỡng và hai ngưỡng tại thời điểm chấm, nên kết quả cũ vẫn đọc đúng
   khi mô hình được thay.
+- **Sao lưu:** máy chủ tự chép mỗi ngày một bản vào thư mục `sao-luu` cạnh cơ sở dữ liệu và giữ 14 bản (`--backup-dir` đổi nơi để, nên là
+  một ổ khác; `--backup-dir khong` để tắt). Lấy ngay một bản: trang Quản trị, Sao lưu, hoặc `python -m stroke_advisor.web backup`. Phục hồi:
+  `python -m stroke_advisor.web restore <tệp>`; dữ liệu đang có được sao lưu trước, bản của phiên bản cũ vẫn dùng được, và mọi người phải đăng
+  nhập lại. Đừng chép thẳng tệp `.db` khi máy chủ đang chạy: phần vừa ghi còn nằm trong tệp `-wal` bên cạnh, bản chép sẽ thiếu
+  (`tests/test_privacy.py` dựng lại đúng lỗi này). Bản sao có hồ sơ sức khỏe của mọi người, nên cất như hồ sơ bệnh án.
 - **Định danh là tuỳ chọn:** cột mã nhân viên và họ tên có thể bỏ trống; phần mềm chấm theo số thứ tự dòng.
 - **Mật khẩu:** băm bằng scrypt với muối riêng; tối thiểu 10 ký tự, có cả chữ và số. Tài khoản mới nhận mật khẩu
   tạm và phải đổi ở lần đăng nhập đầu.
@@ -461,6 +482,20 @@ Năm điểm cuối, xác thực bằng tiêu đề `Authorization: Bearer <kho�
 - **Còn để ngỏ:** mọi tài khoản nhân viên làm việc được với mọi đợt khám (chưa phân quyền theo đợt); cookie chỉ
   đặt `Secure` khi bật `STROKE_WEB_SECURE_COOKIES=1`, cần bật khi chạy sau HTTPS; tài liệu API
   (`/api/v1/openapi.json`) mở công khai để bên tích hợp đọc.
+
+### Theo Luật Bảo vệ dữ liệu cá nhân
+
+Hồ sơ ở đây là dữ liệu sức khỏe, loại dữ liệu nhạy cảm theo [Luật 91/2025/QH15](https://thuvienphapluat.vn/van-ban/Bo-may-hanh-chinh/Luat-Bao-ve-du-lieu-ca-nhan-2025-so-91-2025-QH15-625628.aspx)
+và [Nghị định 356/2025/NĐ-CP](https://vbpl.moj.gov.vn/TW/Lists/vbpq/Attachments/187276/ND.356.2025.doc), có hiệu lực từ 1/1/2026. Phần mềm lo được
+một phần; phần còn lại là việc của nơi khám. Bảng này do người làm phần mềm đọc luật mà soạn (27/12/2026), không thay tư vấn pháp lý.
+
+| Luật yêu cầu | Phần mềm làm gì | Nơi khám phải làm |
+|---|---|---|
+| Phải có sự đồng ý trước, chứng minh được ai đồng ý, lúc nào; không mặc định đồng ý; nói rõ đây là dữ liệu nhạy cảm (Luật, Điều 9 và 26; Nghị định, Điều 6) | Ô đồng ý không đánh dấu sẵn, thiếu thì không lưu; ghi ngày giờ và người ghi nhận; có phiếu in, mỗi mục đích một ô riêng | Hỏi thật, giữ phiếu đã ký |
+| Họ được xem, sửa, xoá, rút lại đồng ý. Trả lời trong 2 ngày làm việc; sửa trong 10 ngày, xoá trong 20 ngày (Luật, Điều 4 và 10; Nghị định, Điều 5) | Hai nút trên trang của họ; trang Hỏi thăm nhắc từng yêu cầu kèm hai hạn; xoá được từng người, bản sao lưu cũng hết sau 14 ngày | Gọi trả lời, xoá cả trong tệp gốc |
+| Phân quyền, quy trình, biện pháp bảo mật cho dữ liệu nhạy cảm (Nghị định, Điều 4) | Hai vai trò, mật khẩu băm, nhật ký ai xem gì, chặn đoán mật khẩu | Chạy sau HTTPS, cấp tài khoản cho từng người |
+| Xong mục đích hoặc hết hạn thì xoá (Luật, Điều 14) | Xoá cả đợt khám hoặc từng người | Định trước giữ bao lâu |
+| Đánh giá tác động gửi cơ quan chuyên trách trong 60 ngày, có người phụ trách dữ liệu, báo vi phạm trong 72 giờ (Luật, Điều 21, 23, 33) | Nhật ký giúp tra lại chuyện đã xảy ra | Tự làm |
 
 ## 11. Giao diện
 

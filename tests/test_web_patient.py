@@ -24,7 +24,7 @@ BINH = {"label": "Nguyễn Văn Bình", "code": "BN-0142", "age": "58", "gender"
 
 
 def save(client: TestClient, **changes):
-    return client.post("/cham-nhanh", data={"csrf": csrf(client), "action": "save", **BINH, **changes}, follow_redirects=False)
+    return client.post("/cham-nhanh", data={"csrf": csrf(client), "action": "save", "dong_y": "1", **BINH, **changes}, follow_redirects=False)
 
 
 def person_of(response) -> int:
@@ -146,7 +146,6 @@ def test_people_from_a_file_are_corrected_in_the_file(admin):
     url = import_demo(admin)
     person = person_ids(admin.get(url).text)[0]
     assert admin.get(f"/nguoi/{person}/sua").status_code == 400 and f"/nguoi/{person}/sua" not in admin.get(f"/nguoi/{person}").text
-    assert admin.post(f"/nguoi/{person}/xoa", data={"csrf": csrf(admin), "dong_y": "1"}).status_code == 400
     single = person_of(save(admin))                                              # ngược lại, danh sách nhập tay không có tệp để thay
     campaign = stored(admin, single)["campaign_id"]
     assert "thay-tep" not in admin.get(f"/dot-kham/{campaign}").text

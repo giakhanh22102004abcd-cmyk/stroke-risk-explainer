@@ -170,24 +170,32 @@
     if (wanted) mechanism.play(wanted);
     wanted = ''; film = null;
   }
-  // Mỗi điều có một việc cụ thể cho tuần này; bệnh nhân chọn một việc làm trước, và nhân viên thấy lựa chọn đó cạnh kết quả.
+  // Mỗi điều có một việc cụ thể cho tuần này. Bệnh nhân chọn một việc, bảy ngày sau có người hỏi lại; họ cũng tự báo được đã xong
+  // hay cần giúp (trong ứng dụng: web/follow.py). state.done: việc đã làm, state.help: đang cần giúp việc đã chọn.
+  const day = (ahead = 0) => new Date(Date.now() + ahead * 864e5).toLocaleDateString('vi-VN', {day: '2-digit', month: '2-digit', year: 'numeric'});
   function showTasks() {
-    const todo = actions(data.actions, state.profile).sort((a, b) => (b[0] === state.first) - (a[0] === state.first));     // việc đã chọn lên đầu
+    const place = ([name]) => name === state.first ? 0 : state.done[name] ? 2 : 1;                    // việc đang chọn lên đầu, việc đã làm xuống cuối
+    const todo = actions(data.actions, state.profile).sort((a, b) => place(a) - place(b)), finished = todo.filter(([name]) => state.done[name]).length;
+    $('viec').querySelector('h2').textContent = finished ? `Bạn đã làm được ${finished} việc.` : 'Bắt đầu từ một điều.';
+    $('viec').querySelector('.one').textContent = `${finished === todo.length ? 'Giữ tiếp những việc này.' : 'Chọn một việc để làm trong tuần này.'} Đừng tự thêm, đổi hay ngưng thuốc.`;
     $('mine-tasks').innerHTML = todo.map(([name, what]) => {
-      const {do: first, careful, source, url} = data.steps[name], mine = state.first === name;
-      return `<li${mine ? ' class="is-mine"' : ''}><b>${safe(what)}</b><span>${safe(first)}</span>${careful ? `<em>${safe(careful)}</em>` : ''}
-        <p><button type="button" class="pick" data-pick="${name}" aria-pressed="${mine}">${mine ? 'Bạn chọn việc này' : 'Chọn việc này'}</button><a href="${safe(url)}" target="_blank" rel="noopener noreferrer" title="${safe(source)}">Nguồn</a></p>${mine ? '<p class="tasks__told" role="status">Nhân viên y tế sẽ hỏi thăm bạn về việc này. Bấm lại để đổi.</p>' : ''}</li>`;
+      const {do: first, careful, source, url} = data.steps[name], mine = state.first === name, done = state.done[name];
+      return `<li${mine ? ' class="is-mine"' : done ? ' class="is-done"' : ''}><b>${safe(what)}</b><span>${safe(first)}</span>${careful ? `<em>${safe(careful)}</em>` : ''}
+        <p>${done ? `<strong class="tasks__done">Đã làm, ${done}</strong><button type="button" class="link" data-pick="${name}">Làm lại</button>` : `<button type="button" class="pick" data-pick="${name}" aria-pressed="${mine}">${mine ? 'Bạn chọn việc này' : 'Chọn việc này'}</button>`}<a href="${safe(url)}" target="_blank" rel="noopener noreferrer" title="${safe(source)}">Nguồn</a></p>${mine ? `<p class="tasks__told" role="status">${state.help ? 'Đã báo nhân viên y tế: bạn cần giúp việc này.' : `Nhân viên y tế sẽ hỏi thăm bạn về việc này, khoảng ${day(7)}.`}</p>
+        <p><button type="button" class="pick" data-say="xong">Tôi làm xong rồi</button>${state.help ? '' : '<button type="button" class="pick" data-say="can-giup">Tôi cần giúp</button>'}</p>` : ''}</li>`;
     }).join('');
     $('viec').hidden = !todo.length;
   }
   $('mine-tasks').addEventListener('click', event => {
-    const pick = event.target.closest('[data-pick]');
-    if (!pick) return;
-    const {pick: name} = pick.dataset;
-    state.first = state.first === name ? '' : name;
+    const pick = event.target.closest('[data-pick]'), say = event.target.closest('[data-say]');
+    if (!pick && !say) return;
+    const name = pick ? pick.dataset.pick : state.first;
+    if (pick) { state.first = state.first === name ? '' : name; delete state.done[name]; }
+    else if (say.dataset.say === 'xong') { state.done[name] = day(); state.first = ''; }
+    state.help = !!say && say.dataset.say !== 'xong';
     showTasks(); showResult();
-    if (state.first) $('viec').scrollIntoView();
-    document.querySelector(`[data-pick="${name}"]`).focus({preventScroll: !!state.first});
+    if (state.first || say) $('viec').scrollIntoView();
+    document.querySelector(`[data-pick="${name}"]`).focus({preventScroll: true});
   });
   // --- Phiếu duyệt cho bác sĩ: dựng một lần, lần sau mở lại đúng chỗ đang xem ----------------------------------------------------
   let sheet = null, left = 0;
@@ -229,7 +237,7 @@
     ['Nam 58, hút thuốc', {age: 58, gender: 'Male', hypertension: 1, diabetes: 'yes', high_cholesterol: 'yes', smoking_status: 'smokes'}, {height: 168, weight: 82}],
   ];
   const bmi = ({height, weight}) => Math.round(weight / (height / 100) ** 2 * 10) / 10;
-  const preset = i => ({preset: i, name: '', first: '', body: {...PRESETS[i][2]}, profile: {...PLAIN, ...PRESETS[i][1], bmi: bmi(PRESETS[i][2])}});
+  const preset = i => ({preset: i, name: '', first: '', done: {}, help: false, body: {...PRESETS[i][2]}, profile: {...PLAIN, ...PRESETS[i][1], bmi: bmi(PRESETS[i][2])}});
 
   $('presets').innerHTML = PRESETS.map(([label], i) => `<button type="button" data-preset="${i}">${label}</button>`).join('');
 

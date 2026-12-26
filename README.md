@@ -32,10 +32,11 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 - **Thấy vì sao tay rơi, miệng méo.** Não trái hỏng thì tín hiệu xuống tay phải tắt dần, theo đúng đường đi của dây thần kinh, bắt chéo ở hành não. Tay trái vẫn giơ được.
 - **Để yên hay chặn lại, thấy ngay.** Đoạn cuối chia đôi khung hình: hai bên bắt đầu giống hệt nhau, rồi khác dần trước mắt.
 - **Chặn được bao nhiêu, có số.** Dưới đó là 100 chấm, tức 100 ca đột quỵ, ca tránh được thì tắt đi. Mỗi con số đọc từ [một nghiên cứu](docs/04_tai_lieu_tham_khao.md#chặn-được-bao-nhiêu-con-số-ở-đoạn-cách-chặn); bệnh nào chưa có bằng chứng thì hình nói là chưa có.
-- **Một việc cho tuần này.** Mỗi bệnh có một việc cụ thể, có [nguồn](docs/04_tai_lieu_tham_khao.md#việc-cho-tuần-này), như đo huyết áp 7 ngày liền. Bệnh nhân chọn việc nào thì nhân viên thấy việc đó, để lần sau hỏi thăm đúng chỗ.
+- **Một việc cho tuần này.** Mỗi bệnh có một việc cụ thể, có [nguồn](docs/04_tai_lieu_tham_khao.md#việc-cho-tuần-này), như đo huyết áp 7 ngày liền. Bảy ngày sau, tên họ hiện trong danh sách Hỏi thăm của nhân viên, kèm đúng việc cần hỏi.
+- **Cần giúp thì bấm một nút.** "Tôi cần giúp" trên trang của bệnh nhân đưa họ lên đầu danh sách đó ngay.
 - **Dáng người của chính họ.** Thân người vẽ theo giới tính và BMI trong hồ sơ, nội tạng luôn nằm gọn bên trong.
 - **Mắt kém thì nghe.** Bấm Nghe, máy đọc lời kể bằng giọng tiếng Việt có sẵn trên máy, không gửi chữ đi đâu.
-- **Trang riêng nhưng kín.** Không cần tài khoản; đường dẫn ngẫu nhiên, hết hạn sau 30 ngày, đóng lại được. Trang không nêu con số nguy cơ, vì con số chỉ để xếp thứ tự.
+- **Trang riêng nhưng kín.** Không cần tài khoản; đường dẫn ngẫu nhiên, hết hạn sau 30 ngày, đóng lại được. Bệnh nhân [đồng ý thì hồ sơ mới được lưu](docs/03_web_va_quy_trinh.md#theo-luật-bảo-vệ-dữ-liệu-cá-nhân), và xin xoá được ngay trên trang. Trang không nêu con số nguy cơ, vì con số chỉ để xếp thứ tự.
 
 Chi tiết: [nhập một bệnh nhân, và trang riêng của họ](docs/03_web_va_quy_trinh.md#5-nhập-một-bệnh-nhân-và-trang-riêng-của-họ).
 
@@ -109,7 +110,7 @@ Mốc của từng tiêu chí và khoảng tin cậy: [báo cáo mục tiêu](re
 2. **Tạo đợt khám.** Tải tệp lên và nhập số suất khám chuyên sâu.
 3. **Chọn người mời.** Phần mềm lấy vừa đủ số suất từ trên xuống. Ai đã từng đột quỵ hoặc có rung nhĩ thì được mời trước, không xét theo con số.
 4. **Giải thích từng người.** Bác sĩ thấy người này có bệnh gì, vì sao được mời và nên xử lý gì.
-5. **Theo dõi.** Ghi ai đã mời, ai đã khám. Người không tham gia thì suất sang người kế tiếp.
+5. **Theo dõi.** Ghi ai đã mời, ai đã khám. Người không tham gia thì suất sang người kế tiếp. Dữ liệu tự sao lưu mỗi ngày.
 
 ![Trang của một người: được mời hay chưa, bệnh của họ trên cơ thể 3D, và việc nên xử lý theo khuyến cáo](docs/anh/03_ho_so.jpg)
 
@@ -245,4 +246,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.7 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.8 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

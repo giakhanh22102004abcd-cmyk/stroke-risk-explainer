@@ -4,8 +4,9 @@
 #   docker compose run --rm web python -m stroke_advisor.web create-admin --username quantri --full-name "Quản trị"
 #   docker compose logs -f web                        # xem nhật ký máy chủ
 #
-# Sao lưu: dữ liệu nằm trong volume stroke-data (một tệp SQLite, stroke_web.db).
-#   docker compose run --rm -v "${PWD}:/sao-luu" web cp /app/instance/stroke_web.db /sao-luu/
+# Sao lưu: máy chủ tự chép mỗi ngày một bản vào /app/instance/sao-luu, giữ 14 bản. Lấy các bản đó ra máy này:
+#   docker compose cp web:/app/instance/sao-luu ./sao-luu
+# Đừng chép thẳng tệp stroke_web.db khi máy chủ đang chạy: có thể thiếu những gì vừa ghi.
 services:
   web:
     build: .

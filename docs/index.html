@@ -372,6 +372,8 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
 .pick { min-height: 48px; padding: 0 20px; border: 1.5px solid var(--head); border-radius: 10px; background: none; color: var(--head); font-weight: 600; cursor: pointer; } .pick:hover { background: color-mix(in srgb, var(--head) 9%, transparent); }
 .pick[aria-pressed="true"] { background: var(--head); color: var(--paper); } .pick[aria-pressed="true"]::before { content: "✓"; margin-right: 8px; }
 .tasks .is-mine { margin-inline: -18px; padding-inline: 18px; border-top-color: transparent; border-radius: 14px; background: var(--wash); }
+.tasks .is-mine em { color: light-dark(#b8390a, #ff9b76); }          /* nền ngả xanh: cam đậm hơn một chút cho dễ đọc */
+.tasks .is-done > :is(span, em) { display: none; } .tasks__done { color: var(--head); font-weight: 600; } .tasks__done::before { content: "✓"; margin-right: 8px; } .tasks .link { font-size: 1rem; cursor: pointer; }
 .tasks li > .tasks__told { margin-top: 8px; color: var(--head); font-weight: 500; font-size: 1rem; }
 .signs { display: grid; gap: 28px 40px; margin-top: 32px; }
 @media (min-width: 720px) { .signs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -381,7 +383,7 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
 .signs b { color: var(--head); font-size: 1.5rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.2; } .signs span { color: var(--soft); }
 @media (max-width: 719px) { .signs li { grid-template-columns: 88px minmax(0, 1fr); gap: 0 18px; align-items: center; } .signs svg { grid-row: span 2; width: 88px; height: 88px; margin: 0; } .signs b { align-self: end; } .signs span { align-self: start; } }
 .signs__go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 36px; font-size: 1.1875rem; } .signs__go .btn { font-size: 1.25rem; min-height: 58px; padding: 0 34px; }
-.mine__foot { padding-block: 34px 40px; } .mine__foot .wrap { display: grid; gap: 10px; color: var(--on-soft); font-size: 1rem; }
+.mine__foot { padding-block: 34px 40px; } .mine__foot .wrap { display: grid; gap: 10px; color: var(--on-soft); font-size: 1rem; } .mine__foot form { margin: 0; } .mine__foot form p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
 .link { min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
 /* In ra một tờ: tên các bệnh thay cho hình 3D, việc nên làm, và ba dấu hiệu gọi 115. */
 @media print {
@@ -391,7 +393,7 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
   .mine .living { margin-top: 10px; } .mine .m3 { display: block; border: 0; } .mine .m3__side { display: block; max-height: none; padding: 0; border: 0; }
   .mine .m3__own { display: flex; flex-wrap: wrap; margin: 0 !important; padding: 0 !important; } .mine .m3__whole, .mine .m3__own li:has([data-disease="bleeding"]) { display: none; } .mine .m3__own button { min-height: 0; padding: 4px 12px; border: 1px solid #888; background: none; font-size: 1em; } .mine .m3__own u { display: none; }
   .invited { background: none; color: #000; font-size: 13pt; } .invited .wrap { padding-block: 6px; }          /* giấy trắng thì chữ trắng trên nền cam sẽ mờ đi */
-  .mine section:not(.mine__top) { padding-block: 14px; } .tasks, .signs { margin-top: 10px; } .tasks { grid-template-columns: 1fr 1fr; column-gap: 22px; } .tasks li { padding: 7px 0 8px; } .tasks li > p { margin-top: 3px; } .tasks li .tasks__told { display: none; } .tasks .is-mine { margin: 0; padding-inline: 0; border-radius: 0; background: none; border-top-color: var(--line); } .pick[aria-pressed="true"] { min-height: 0; padding: 0; border: 0; background: none; color: #000; } .tasks em { color: #000; }
+  .mine section:not(.mine__top) { padding-block: 14px; } .tasks, .signs { margin-top: 10px; } .tasks { grid-template-columns: 1fr 1fr; column-gap: 22px; } .tasks li { padding: 7px 0 8px; } .tasks li > p { margin-top: 3px; } .tasks li .tasks__told, .tasks .pick:not([aria-pressed]) { display: none; } .tasks .is-mine { margin: 0; padding-inline: 0; border-radius: 0; background: none; border-top-color: var(--line); } .pick[aria-pressed="true"] { min-height: 0; padding: 0; border: 0; background: none; color: #000; } .tasks em { color: #000; }
   .signs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .signs li { display: grid; grid-template-columns: none; } .signs svg { width: 64px; height: 64px; } .signs__go { margin-top: 10px; } .mine__foot { padding-block: 12px; }
   .tasks li, .mine .wash, .mine__foot { break-inside: avoid; }
 }
@@ -558,7 +560,7 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
 </div>
 
 <!-- Phiếu duyệt cho bác sĩ, mở bằng #duyet: mechanism/review.js dựng câu và hình từ chính dữ liệu của phần 3D. -->
-<div class="rv" role="main" id="duyet" data-version="2.7.0" hidden></div>
+<div class="rv" role="main" id="duyet" data-version="2.8.0" hidden></div>
 
 <noscript><p class="noscript">Hãy bật JavaScript để dùng thử, hoặc xem kết quả trong <a href="https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer">mã nguồn</a>.</p></noscript>
 
@@ -943,24 +945,32 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
     if (wanted) mechanism.play(wanted);
     wanted = ''; film = null;
   }
-  // Mỗi điều có một việc cụ thể cho tuần này; bệnh nhân chọn một việc làm trước, và nhân viên thấy lựa chọn đó cạnh kết quả.
+  // Mỗi điều có một việc cụ thể cho tuần này. Bệnh nhân chọn một việc, bảy ngày sau có người hỏi lại; họ cũng tự báo được đã xong
+  // hay cần giúp (trong ứng dụng: web/follow.py). state.done: việc đã làm, state.help: đang cần giúp việc đã chọn.
+  const day = (ahead = 0) => new Date(Date.now() + ahead * 864e5).toLocaleDateString('vi-VN', {day: '2-digit', month: '2-digit', year: 'numeric'});
   function showTasks() {
-    const todo = actions(data.actions, state.profile).sort((a, b) => (b[0] === state.first) - (a[0] === state.first));     // việc đã chọn lên đầu
+    const place = ([name]) => name === state.first ? 0 : state.done[name] ? 2 : 1;                    // việc đang chọn lên đầu, việc đã làm xuống cuối
+    const todo = actions(data.actions, state.profile).sort((a, b) => place(a) - place(b)), finished = todo.filter(([name]) => state.done[name]).length;
+    $('viec').querySelector('h2').textContent = finished ? `Bạn đã làm được ${finished} việc.` : 'Bắt đầu từ một điều.';
+    $('viec').querySelector('.one').textContent = `${finished === todo.length ? 'Giữ tiếp những việc này.' : 'Chọn một việc để làm trong tuần này.'} Đừng tự thêm, đổi hay ngưng thuốc.`;
     $('mine-tasks').innerHTML = todo.map(([name, what]) => {
-      const {do: first, careful, source, url} = data.steps[name], mine = state.first === name;
-      return `<li${mine ? ' class="is-mine"' : ''}><b>${safe(what)}</b><span>${safe(first)}</span>${careful ? `<em>${safe(careful)}</em>` : ''}
-        <p><button type="button" class="pick" data-pick="${name}" aria-pressed="${mine}">${mine ? 'Bạn chọn việc này' : 'Chọn việc này'}</button><a href="${safe(url)}" target="_blank" rel="noopener noreferrer" title="${safe(source)}">Nguồn</a></p>${mine ? '<p class="tasks__told" role="status">Nhân viên y tế sẽ hỏi thăm bạn về việc này. Bấm lại để đổi.</p>' : ''}</li>`;
+      const {do: first, careful, source, url} = data.steps[name], mine = state.first === name, done = state.done[name];
+      return `<li${mine ? ' class="is-mine"' : done ? ' class="is-done"' : ''}><b>${safe(what)}</b><span>${safe(first)}</span>${careful ? `<em>${safe(careful)}</em>` : ''}
+        <p>${done ? `<strong class="tasks__done">Đã làm, ${done}</strong><button type="button" class="link" data-pick="${name}">Làm lại</button>` : `<button type="button" class="pick" data-pick="${name}" aria-pressed="${mine}">${mine ? 'Bạn chọn việc này' : 'Chọn việc này'}</button>`}<a href="${safe(url)}" target="_blank" rel="noopener noreferrer" title="${safe(source)}">Nguồn</a></p>${mine ? `<p class="tasks__told" role="status">${state.help ? 'Đã báo nhân viên y tế: bạn cần giúp việc này.' : `Nhân viên y tế sẽ hỏi thăm bạn về việc này, khoảng ${day(7)}.`}</p>
+        <p><button type="button" class="pick" data-say="xong">Tôi làm xong rồi</button>${state.help ? '' : '<button type="button" class="pick" data-say="can-giup">Tôi cần giúp</button>'}</p>` : ''}</li>`;
     }).join('');
     $('viec').hidden = !todo.length;
   }
   $('mine-tasks').addEventListener('click', event => {
-    const pick = event.target.closest('[data-pick]');
-    if (!pick) return;
-    const {pick: name} = pick.dataset;
-    state.first = state.first === name ? '' : name;
+    const pick = event.target.closest('[data-pick]'), say = event.target.closest('[data-say]');
+    if (!pick && !say) return;
+    const name = pick ? pick.dataset.pick : state.first;
+    if (pick) { state.first = state.first === name ? '' : name; delete state.done[name]; }
+    else if (say.dataset.say === 'xong') { state.done[name] = day(); state.first = ''; }
+    state.help = !!say && say.dataset.say !== 'xong';
     showTasks(); showResult();
-    if (state.first) $('viec').scrollIntoView();
-    document.querySelector(`[data-pick="${name}"]`).focus({preventScroll: !!state.first});
+    if (state.first || say) $('viec').scrollIntoView();
+    document.querySelector(`[data-pick="${name}"]`).focus({preventScroll: true});
   });
   // --- Phiếu duyệt cho bác sĩ: dựng một lần, lần sau mở lại đúng chỗ đang xem ----------------------------------------------------
   let sheet = null, left = 0;
@@ -1002,7 +1012,7 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
     ['Nam 58, hút thuốc', {age: 58, gender: 'Male', hypertension: 1, diabetes: 'yes', high_cholesterol: 'yes', smoking_status: 'smokes'}, {height: 168, weight: 82}],
   ];
   const bmi = ({height, weight}) => Math.round(weight / (height / 100) ** 2 * 10) / 10;
-  const preset = i => ({preset: i, name: '', first: '', body: {...PRESETS[i][2]}, profile: {...PLAIN, ...PRESETS[i][1], bmi: bmi(PRESETS[i][2])}});
+  const preset = i => ({preset: i, name: '', first: '', done: {}, help: false, body: {...PRESETS[i][2]}, profile: {...PLAIN, ...PRESETS[i][1], bmi: bmi(PRESETS[i][2])}});
 
   $('presets').innerHTML = PRESETS.map(([label], i) => `<button type="button" data-preset="${i}">${label}</button>`).join('');
 

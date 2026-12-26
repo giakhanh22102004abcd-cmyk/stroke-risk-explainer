@@ -97,7 +97,7 @@ def _share(part: int, whole: int) -> float:
 
 def _load(conn: sqlite3.Connection, campaign_id: int) -> list[dict[str, Any]]:
     rows = conn.execute(
-        "SELECT profile, extra, band, flagged, in_plan, status, outcome, sbp, dbp, atrial_fibrillation FROM people"
+        "SELECT profile, extra, band, flagged, in_plan, status, outcome, sbp, dbp, atrial_fibrillation, first_step, done_steps FROM people"
         " WHERE campaign_id = ? AND ok = 1", (campaign_id,)
     ).fetchall()
     people = []
@@ -106,7 +106,7 @@ def _load(conn: sqlite3.Connection, campaign_id: int) -> list[dict[str, Any]]:
         people.append({
             "profile": profile, "extra": json.loads(row["extra"]), "band": row["band"],
             "flagged": bool(row["flagged"]), "in_plan": bool(row["in_plan"]), "status": row["status"],
-            "outcome": row["outcome"],
+            "outcome": row["outcome"], "done": row["done_steps"] != "{}", "chose": bool(row["first_step"]) or row["done_steps"] != "{}",
             "bp_known": row["sbp"] is not None or row["dbp"] is not None,
             "bp_high": batch.bp_is_high(row["sbp"], row["dbp"]),
             "actions": len(guidelines.personal_action_items(service.health(profile, row[guidelines.AFIB]))),
@@ -686,6 +686,7 @@ def campaign_analysis(conn: sqlite3.Connection, campaign_id: int, engine: Predic
             {"key": key, "label": label, "n": sum(person["status"] == key for person in followed),
              "share": _share(sum(person["status"] == key for person in followed), len(followed))}
             for key, label in service.STATUS_LABELS.items()],
+        "chose": sum(person["chose"] for person in people), "finished": sum(person["done"] for person in people),
         "environment": _environment(people, row, service.stored_notices(row) if row is not None else []),
         "evidence": _evidence(engine),
         "outcomes": _outcomes(people),
@@ -724,6 +725,9 @@ def sheet_rows(data: dict[str, Any]) -> list[tuple[str, str, Any, str, str]]:
                          + ("; nhóm dưới 10 người, tỷ lệ dễ dao động" if row["small"] else "")))
     for item in data["follow"]:
         rows.append(("Tiến độ mời khám", item["label"], item["n"], pct(item["share"], 0), ""))
+    if data["chose"]:
+        rows.append(("Việc bệnh nhân tự chọn", "Đã chọn một việc để bắt đầu", data["chose"], pct(_share(data["chose"], scored), 0), ""))
+        rows.append(("Việc bệnh nhân tự chọn", "Đã làm xong ít nhất một việc", data["finished"], pct(_share(data["finished"], data["chose"]), 0), "Trên số người đã chọn"))
     if data["bp"]:
         rows.append(("Huyết áp đo được", "Có số đo trong tệp", data["bp"]["known"], "", ""))
         rows.append(("Huyết áp đo được", "Số đo từ 140/90 mmHg", data["bp"]["high"], pct(data["bp"]["share"], 0), ""))

@@ -1,6 +1,8 @@
 {% extends "base.html" %}
+{% from "_ui.html" import admin_tabs %}
 {% block title %}Nhật ký truy cập{% endblock %}
 {% block content %}
+{{ admin_tabs('nhat-ky') }}
 <div class="page-head">
   <div class="page-head__text">
     <h1>Nhật ký truy cập</h1>

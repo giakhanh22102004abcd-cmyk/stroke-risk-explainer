@@ -39,12 +39,14 @@
 <main>
 {% if person['in_plan'] or person['ahead'] %}<p class="invited"><span class="wrap">Bạn được mời khám chuyên sâu. Hãy hỏi nơi khám để đặt lịch.</span></p>{% endif %}
 {% if steps %}
+{% set finished = steps|selectattr('done')|list|length %}
 <section class="wrap" aria-labelledby="viec" data-then>
-  <h2 id="viec">Bắt đầu từ một điều.</h2>
-  <p class="one">Chọn một việc để làm trong tuần này. Đừng tự thêm, đổi hay ngưng thuốc.</p>
-  <form method="post" action="{{ choose }}"><input type="hidden" name="csrf" value="{{ csrf }}">
-  <ul class="tasks">{% for name, state, step in steps %}{% set mine = name == person['first_step'] %}<li{% if mine %} class="is-mine"{% endif %}><b>{{ state }}</b><span>{{ step.do }}</span>{% if step.careful %}<em>{{ step.careful }}</em>{% endif %}
-    <p><button class="pick" name="viec" value="{{ '' if mine else name }}" aria-pressed="{{ 'true' if mine else 'false' }}">{{ 'Bạn chọn việc này' if mine else 'Chọn việc này' }}</button><a href="{{ step.url }}" target="_blank" rel="noopener noreferrer" title="{{ step.source }}">Nguồn</a></p>{% if mine %}<p class="tasks__told" role="status">Nhân viên y tế sẽ hỏi thăm bạn về việc này. Bấm lại để đổi.</p>{% endif %}</li>{% endfor %}</ul>
+  <h2 id="viec">{% if finished %}Bạn đã làm được {{ finished }} việc.{% else %}Bắt đầu từ một điều.{% endif %}</h2>
+  <p class="one">{% if finished == steps|length %}Giữ tiếp những việc này.{% else %}Chọn một việc để làm trong tuần này.{% endif %} Đừng tự thêm, đổi hay ngưng thuốc.</p>
+  <form method="post" action="{{ base }}/viec-dau-tien"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <ul class="tasks">{% for item in steps %}{% set step = item['step'] %}<li{% if item['mine'] %} class="is-mine"{% elif item['done'] %} class="is-done"{% endif %}><b>{{ item['state'] }}</b><span>{{ step.do }}</span>{% if step.careful %}<em>{{ step.careful }}</em>{% endif %}
+    <p>{% if item['done'] %}<strong class="tasks__done">Đã làm, {{ item['done'] }}</strong><button class="link" name="viec" value="{{ item['name'] }}">Làm lại</button>{% else %}<button class="pick" name="viec" value="{{ '' if item['mine'] else item['name'] }}" aria-pressed="{{ 'true' if item['mine'] else 'false' }}">{{ 'Bạn chọn việc này' if item['mine'] else 'Chọn việc này' }}</button>{% endif %}<a href="{{ step.url }}" target="_blank" rel="noopener noreferrer" title="{{ step.source }}">Nguồn</a></p>{% if item['mine'] %}{% set helping = person['asked'] == help_word %}<p class="tasks__told" role="status">{% if helping %}Đã báo nhân viên y tế: bạn cần giúp việc này.{% else %}{% if ask_on %}Nhân viên y tế sẽ hỏi thăm bạn về việc này, khoảng {{ ask_on }}.{% else %}Nhân viên y tế sắp hỏi thăm bạn về việc này.{% endif %}{% endif %}</p>
+    <p><button class="pick" formaction="{{ base }}/tra-loi" name="tra_loi" value="{{ done_word }}">Tôi làm xong rồi</button>{% if not helping %}<button class="pick" formaction="{{ base }}/tra-loi" name="tra_loi" value="{{ help_word }}">Tôi cần giúp</button>{% endif %}</p>{% endif %}</li>{% endfor %}</ul>
   </form>
 </section>
 {% endif %}
@@ -58,6 +60,9 @@
   <p>Trang này giúp bạn hiểu bệnh của mình. Nó không phải chẩn đoán, và hình 3D không phải ảnh chụp cơ thể bạn.</p>
   {% if reviewed %}<p>{{ reviewed }}</p>{% endif %}
   {% if until %}<p>Trang riêng của bạn, mở được tới {{ until }}. Ai có đường dẫn đều xem được, nên đừng gửi cho người lạ.</p>{% endif %}
+  <form method="post" action="{{ base }}/ho-so" id="ho-so"><input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if wish %}<p role="status">Đã gửi: {{ wish['words']|lower }}. Nơi khám phải trả lời bạn trước {{ wish['reply_by'] }}. <button class="link" name="xin" value="">Rút lại</button></p>
+    {% else %}<p>Hồ sơ này là của bạn. Thấy sai, hoặc không muốn lưu nữa: {% for kind, words in wishes.items() %}<button class="link" name="xin" value="{{ kind }}">{{ words }}</button>{% endfor %}</p>{% endif %}</form>
   <p><button type="button" class="link" data-print>In trang này</button></p>
 </div></footer>
 </body>

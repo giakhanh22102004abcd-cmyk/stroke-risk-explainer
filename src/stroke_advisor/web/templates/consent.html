@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Phiếu đồng ý{% endblock %}
+{% block content %}
+<article class="box consent">
+  <h1>Phiếu đồng ý cho dùng thông tin sức khỏe</h1>
+  <p>Nơi khám: <span class="consent__blank"></span></p>
+  <dl>
+    <dt>Dùng thông tin gì</dt><dd>Tuổi, giới tính, chiều cao, cân nặng, huyết áp, bệnh đang có, việc hút thuốc, uống rượu bia và vận động; số điện thoại nếu bạn cho. Đây là dữ liệu cá nhân nhạy cảm.</dd>
+    <dt>Để làm gì</dt><dd>Bạn đồng ý việc nào thì đánh dấu việc đó.
+      <ul class="consent__ticks"><li>Xếp thứ tự mời khám chuyên sâu để phòng đột quỵ</li><li>Lập trang riêng để bạn xem bệnh của mình trên hình 3D</li><li>Gọi hỏi thăm việc bạn chọn làm</li></ul></dd>
+    <dt>Ai được xem</dt><dd>Chỉ nhân viên được nơi khám giao việc này. Không bán, không đưa cho bên bảo hiểm.</dd>
+    <dt>Giữ bao lâu</dt><dd>Tới khi xong các việc trên, hoặc tới ngày <span class="consent__blank consent__blank--short"></span></dd>
+    <dt>Quyền của bạn</dt><dd>Xem, sửa, xoá, hoặc rút lại sự đồng ý bất cứ lúc nào. Nơi khám phải trả lời trong {{ reply }} ngày làm việc, sửa trong {{ finish['sua'] }} ngày, xoá trong {{ finish['xoa'] }} ngày.</dd>
+  </dl>
+  <p><strong>Không đồng ý cũng được.</strong> Việc khám định kỳ của bạn không bị ảnh hưởng.</p>
+  <div class="consent__sign"><p>Họ tên <span class="consent__blank"></span></p><p>Ngày <span class="consent__blank consent__blank--short"></span></p><p>Chữ ký</p></div>
+  <p class="small muted">Mẫu soạn theo {% for name, url in laws %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ name }}</a>{% if not loop.last %} và {% endif %}{% endfor %}. Nơi khám nên nhờ người phụ trách pháp lý xem lại trước khi dùng.</p>
+  <p class="actions"><button type="button" class="btn btn--primary" data-print>In phiếu</button></p>
+</article>
+{% endblock %}
