@@ -22,6 +22,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from .. import config
+from ..formatting import utf8_console
 from . import db as storage
 from . import security
 
@@ -174,6 +175,7 @@ def _serve(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    utf8_console()
     parser = argparse.ArgumentParser(prog="python -m stroke_advisor.web",
                                      description="Web sàng lọc nguy cơ đột quỵ cho doanh nghiệp.")
     sub = parser.add_subparsers(dest="command", required=True)

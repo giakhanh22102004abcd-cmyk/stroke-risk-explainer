@@ -11,11 +11,11 @@
       {% for row in rows %}
       <tr>
         <td>{{ row['label'] }}{% if row['small'] %}<div class="small muted">Dưới 10 người: tỷ lệ dễ dao động</div>{% endif %}</td>
-        <td class="col-num">{{ row['n'] }}</td>
-        <td class="col-num">{{ row['flagged'] }}</td>
-        <td class="col-num">{{ row['high'] }}</td>
+        <td class="col-num">{{ row['n']|so }}</td>
+        <td class="col-num">{{ row['flagged']|so }}</td>
+        <td class="col-num">{{ row['high']|so }}</td>
         <td>{{ meter(row['share']) }}</td>
-        <td class="col-num">{{ row['with_actions'] }}</td>
+        <td class="col-num">{{ row['with_actions']|so }}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -36,7 +36,7 @@
   </div>
 </div>
 
-{{ flow(5, cid=cid, screening=campaign['threshold_screening'], high=campaign['threshold_high'], slots=campaign['slots'], progress=(a['contacted'] ~ ' / ' ~ a['planned'] ~ ' đã liên hệ') if a['scored'] else '') }}
+{{ flow(5, cid=cid, screening=campaign['threshold_screening'], high=campaign['threshold_high'], slots=campaign['slots'], progress=(a['contacted']|so ~ ' / ' ~ a['planned']|so ~ ' đã liên hệ') if a['scored'] else '') }}
 
 {% if not a['scored'] %}
 <section class="box"><p>Đợt khám này chưa có người nào chấm được nên chưa có gì để phân tích. Sửa các dòng lỗi trong tệp rồi tải lại.</p></section>
@@ -61,7 +61,7 @@
 
 {% if a['own'].cases %}
 <section class="box" aria-labelledby="tu-cham">
-  <h2 id="tu-cham">Mời {{ pct(check.SHARE, 0) }} danh sách này, phần mềm gặp {{ a['own'].found() }} trong {{ a['own'].cases }} người từng đột quỵ</h2>
+  <h2 id="tu-cham">Mời {{ pct(check.SHARE, 0) }} danh sách này, phần mềm gặp {{ a['own'].found()|so }} trong {{ a['own'].cases|so }} người từng đột quỵ</h2>
   {{ reach_bars(check.bars(a['own'])) }}
   <p class="small muted">Làm như phần mềm không biết ai từng đột quỵ. {{ check.note(a['own']) }} <a href="/tieu-chi#o-day">Gộp mọi danh sách</a></p>
 </section>
@@ -76,9 +76,9 @@
         {% for item in a['issues'] %}
         <tr>
           <td><strong>{{ item['label'] }}</strong></td>
-          <td class="col-num">{{ item['n'] }}</td>
+          <td class="col-num">{{ item['n']|so }}</td>
           <td>{{ meter(item['share']) }}</td>
-          <td class="col-num">{{ item['flagged'] }}</td>
+          <td class="col-num">{{ item['flagged']|so }}</td>
           <td class="why">{{ item['advice'] }}</td>
           <td class="small">{% if item['url'] %}<a href="{{ item['url'] }}" target="_blank" rel="noopener noreferrer">{{ item['source'] }}</a>{% else %}{{ item['source'] }}{% endif %}</td>
         </tr>
@@ -90,10 +90,10 @@
 {% endcall %}
 {% endif %}
 
-{% call fold('huyet-ap', (a['bp']['unrecorded'] ~ ' người cần đo lại huyết áp') if a['bp'] else 'Chưa có số đo huyết áp', 'Huyết áp đo được', open=a['bp'] and a['bp']['unrecorded']) %}
+{% call fold('huyet-ap', (a['bp']['unrecorded']|so ~ ' người cần đo lại huyết áp') if a['bp'] else 'Chưa có số đo huyết áp', 'Huyết áp đo được', open=a['bp'] and a['bp']['unrecorded']) %}
   {% if a['bp'] %}
-  <p><strong>{{ a['bp']['high'] }}</strong> trong {{ a['bp']['known'] }} người có số đo từ 140/90 mmHg trở lên ({{ pct(a['bp']['share'], 0) }}). Trong đó <strong>{{ a['bp']['unrecorded'] }} người tệp ghi là không tăng huyết áp</strong>: đây là những người có thể chưa được chẩn đoán. Một lần đo cao chưa đủ để kết luận; hãy đo lại vào một ngày khác, nếu vẫn cao thì mời đi khám.</p>
-  {% if a['bp']['unrecorded'] %}<p class="actions"><a class="btn btn--secondary btn--sm" href="/dot-kham/{{ cid }}?nhom=bp">Xem {{ a['bp']['unrecorded'] }} người cần đo lại huyết áp</a></p>{% endif %}
+  <p><strong>{{ a['bp']['high']|so }}</strong> trong {{ a['bp']['known']|so }} người có số đo từ 140/90 mmHg trở lên ({{ pct(a['bp']['share'], 0) }}). Trong đó <strong>{{ a['bp']['unrecorded']|so }} người tệp ghi là không tăng huyết áp</strong>: đây là những người có thể chưa được chẩn đoán. Một lần đo cao chưa đủ để kết luận; hãy đo lại vào một ngày khác, nếu vẫn cao thì mời đi khám.</p>
+  {% if a['bp']['unrecorded'] %}<p class="actions"><a class="btn btn--secondary btn--sm" href="/dot-kham/{{ cid }}?nhom=bp">Xem {{ a['bp']['unrecorded']|so }} người cần đo lại huyết áp</a></p>{% endif %}
   <p class="small muted">Trị số huyết áp chưa được dùng để xếp thứ tự mời khám; phần mềm chỉ dùng mục có hay không tăng huyết áp. Mốc 140/90 mmHg là mốc tăng huyết áp dùng trong <a href="{{ a['bp']['url'] }}" target="_blank" rel="noopener noreferrer">{{ a['bp']['source'] }}</a>.</p>
   {% else %}
   <p>Thêm hai cột <strong>Huyết áp tâm thu</strong> và <strong>Huyết áp tâm trương</strong> (mmHg) để phần mềm chỉ ra người có số đo từ 140/90 nhưng chưa được ghi là tăng huyết áp. Hai cột này không bắt buộc và không làm thay đổi thứ tự mời khám.</p>
@@ -115,9 +115,9 @@
         {% for row in env['rows'] %}
         <tr{% if row['context'] %} class="is-context"{% endif %}>
           <td>{{ row['label'] }}{% if row['context'] %} <span class="small muted">(bối cảnh)</span>{% endif %}</td>
-          <td class="col-num">{{ row['known'] }}</td>
-          <td class="col-num">{{ row['blank'] }}</td>
-          <td class="col-num">{{ row['outside'] }}</td>
+          <td class="col-num">{{ row['known']|so }}</td>
+          <td class="col-num">{{ row['blank']|so }}</td>
+          <td class="col-num">{{ row['outside']|so }}</td>
           <td>{{ row['range_text'] }}</td>
         </tr>
         {% endfor %}
@@ -146,14 +146,14 @@
   {% endif %}
 {% endcall %}
 
-{% call fold('tien-do', a['contacted'] ~ ' trên ' ~ a['planned'] ~ ' người được mời đã liên hệ', 'Tiến độ mời khám') %}
+{% call fold('tien-do', a['contacted']|so ~ ' trên ' ~ a['planned']|so ~ ' người được mời đã liên hệ', 'Tiến độ mời khám') %}
   {% if a['planned'] %}
   <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Trạng thái</th><th class="col-num">Số người</th><th>Tỷ lệ</th></tr></thead>
       <tbody>
         {% for item in a['follow'] %}
-        <tr><td>{{ item['label'] }}</td><td class="col-num">{{ item['n'] }}</td><td>{{ meter(item['share']) }}</td></tr>
+        <tr><td>{{ item['label'] }}</td><td class="col-num">{{ item['n']|so }}</td><td>{{ meter(item['share']) }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -163,7 +163,7 @@
   {% if a['chose'] %}<p><strong>{{ a['chose']|so }} người đã chọn một việc để bắt đầu</strong>, {{ a['finished']|so }} người đã làm xong ít nhất một việc. <a href="/hoi-tham">Mở danh sách hỏi thăm</a></p>{% endif %}
 {% endcall %}
 
-{% call fold('doi-chieu', ('Đã có ' ~ a['outcomes']['known'] ~ ' kết quả khám') if a['outcomes']['known'] else 'Chưa có kết quả khám nào', 'Nhóm Cao có thật sự nhiều vấn đề hơn nhóm Thấp không') %}
+{% call fold('doi-chieu', ('Đã có ' ~ a['outcomes']['known']|so ~ ' kết quả khám') if a['outcomes']['known'] else 'Chưa có kết quả khám nào', 'Nhóm Cao có thật sự nhiều vấn đề hơn nhóm Thấp không') %}
   {% if a['outcomes']['known'] %}
   <div class="table-wrap">
     <table class="table">
@@ -171,9 +171,9 @@
       <tbody>
         {% for row in a['outcomes']['rows'] %}
         <tr><td><span class="chip chip--{{ row['key'] }}">{{ row['label'] }}</span>{% if row['small'] %}<div class="small muted">Dưới 10 người có kết quả: tỷ lệ dễ dao động</div>{% endif %}</td>
-          <td class="col-num">{{ row['n'] }}</td><td class="col-num">{{ row['known'] }}</td><td class="col-num">{{ row['found'] }}</td>
+          <td class="col-num">{{ row['n']|so }}</td><td class="col-num">{{ row['known']|so }}</td><td class="col-num">{{ row['found']|so }}</td>
           <td>{% if row['known'] %}{{ meter(row['share']) }}{% else %}<span class="muted">chưa có</span>{% endif %}</td>
-          <td class="col-num">{{ row['disease'] }}</td></tr>
+          <td class="col-num">{{ row['disease']|so }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -188,7 +188,7 @@
 {% call fold('so-sanh', 'So với đợt trước', a['previous']['name']) %}
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Chỉ số</th><th class="col-num">Đợt trước ({{ a['previous']['scored'] }} người)</th><th class="col-num">Đợt này ({{ a['scored'] }} người)</th><th class="col-num">Thay đổi (điểm phần trăm)</th></tr></thead>
+      <thead><tr><th>Chỉ số</th><th class="col-num">Đợt trước ({{ a['previous']['scored']|so }} người)</th><th class="col-num">Đợt này ({{ a['scored']|so }} người)</th><th class="col-num">Thay đổi (điểm phần trăm)</th></tr></thead>
       <tbody>
         {% for line in a['previous']['lines'] %}
         <tr><td>{{ line['label'] }}</td><td class="col-num">{{ pct(line['before'], 0) }}</td><td class="col-num">{{ pct(line['now'], 0) }}</td>

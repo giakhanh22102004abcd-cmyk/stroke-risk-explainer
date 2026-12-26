@@ -36,10 +36,10 @@
   </div>
 </div>
 
-{{ flow(3, cid=cid, screening=t_screen, high=t_high, slots=campaign['slots'], progress=counts['contacted'] ~ ' / ' ~ counts['planned'] ~ ' đã liên hệ') }}
+{{ flow(3, cid=cid, screening=t_screen, high=t_high, slots=campaign['slots'], progress=counts['contacted']|so ~ ' / ' ~ counts['planned']|so ~ ' đã liên hệ') }}
 
 {% if not single and not campaign['consent_at'] and campaign['source_name'] != demo_file %}<form class="notice notice--warn consent-late" method="post" action="/dot-kham/{{ cid }}/dong-y"><input type="hidden" name="csrf" value="{{ csrf }}"><span>Chưa ghi nhận người trong danh sách có đồng ý hay không. <a href="/dong-y" target="_blank" rel="noopener">Phiếu để đọc và ký</a></span><button class="btn btn--secondary btn--sm">Mọi người đã đồng ý</button></form>{% endif %}
-{% if errors %}<p class="notice notice--warn">{{ errors }} dòng không chấm được vì thiếu hoặc sai thông tin. <a href="{{ link('errors', '', '', 1) }}">Xem các dòng lỗi</a>, sửa trong tệp gốc rồi {% if can_replace %}<a href="/dot-kham/{{ cid }}/thay-tep">thay bằng tệp đã sửa</a>{% else %}tải lên thành một đợt mới (đợt này đã có ghi nhận theo dõi nên không thay tệp){% endif %}.</p>{% endif %}
+{% if errors %}<p class="notice notice--warn">{{ errors|so }} dòng không chấm được vì thiếu hoặc sai thông tin. <a href="{{ link('errors', '', '', 1) }}">Xem các dòng lỗi</a>, sửa trong tệp gốc rồi {% if can_replace %}<a href="/dot-kham/{{ cid }}/thay-tep">thay bằng tệp đã sửa</a>{% else %}tải lên thành một đợt mới (đợt này đã có ghi nhận theo dõi nên không thay tệp){% endif %}.</p>{% endif %}
 {% if duplicates %}<p class="notice notice--warn">{{ duplicates|length }} mã xuất hiện hơn một lần trong tệp ({{ duplicates[:5]|join(', ') }}{% if duplicates|length > 5 %}, ...{% endif %}). Nếu là dán trùng dòng, một người đang bị tính hai lần: tìm mã này ở ô tìm kiếm, xoá dòng thừa trong tệp gốc rồi tải lại.</p>{% endif %}
 
 {% if plan['scored'] %}
@@ -55,14 +55,14 @@
       </div>
       <input type="range" min="1" max="{{ plan['scored'] }}" step="1" value="{{ plan['planned'] or 1 }}" aria-label="Kéo để đổi số suất khám" data-slots-range hidden>
     </form>
-    <p class="planner__now"><strong data-plan-text>{{ plan['planned'] }} trong {{ plan['scored'] }} người được mời ({{ pct(plan['planned'] / plan['scored'], 0) }})</strong>{% if not plan['slots'] %}: mọi người vượt ngưỡng {{ pct(t_screen) }}{% if plan['ahead'] %} và người {{ plan['ahead'] }}{% endif %}.{% endif %}</p>
+    <p class="planner__now"><strong data-plan-text>{{ plan['planned']|so }} trong {{ plan['scored']|so }} người được mời ({{ pct(plan['planned'] / plan['scored'], 0) }})</strong>{% if not plan['slots'] %}: mọi người vượt ngưỡng {{ pct(t_screen) }}{% if plan['ahead'] %} và người {{ plan['ahead'] }}{% endif %}.{% endif %}</p>
     <ul class="planner__notes">
-      {% if plan['known'] %}<li>{{ plan['known'] }} người {{ plan['ahead'] }}: mời trước.</li>{% endif %}
-      {% if plan['left_out'] %}<li><a href="{{ link('left_out', '', '', 1) }}">{{ plan['left_out'] }} người vượt ngưỡng chưa có suất</a>. Chưa có suất không có nghĩa là an toàn.</li>{% endif %}
-      {% if plan['slots'] and plan['declined'] %}<li>{{ plan['declined'] }} người không tham gia, suất đã sang người kế tiếp.</li>{% endif %}
+      {% if plan['known'] %}<li>{{ plan['known']|so }} người {{ plan['ahead'] }}: mời trước.</li>{% endif %}
+      {% if plan['left_out'] %}<li><a href="{{ link('left_out', '', '', 1) }}">{{ plan['left_out']|so }} người vượt ngưỡng chưa có suất</a>. Chưa có suất không có nghĩa là an toàn.</li>{% endif %}
+      {% if plan['slots'] and plan['declined'] %}<li>{{ plan['declined']|so }} người không tham gia, suất đã sang người kế tiếp.</li>{% endif %}
     </ul>
     <div class="actions">
-      {% if plan['waiting'] %}<form method="post" action="/dot-kham/{{ cid }}/ghi-da-moi"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn--secondary btn--sm" type="submit">Ghi {{ plan['waiting'] }} người là đã mời</button></form>{% endif %}
+      {% if plan['waiting'] %}<form method="post" action="/dot-kham/{{ cid }}/ghi-da-moi"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn--secondary btn--sm" type="submit">Ghi {{ plan['waiting']|so }} người là đã mời</button></form>{% endif %}
       {% if plan['slots'] %}<form method="post" action="/dot-kham/{{ cid }}/suat-kham"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="so_suat" value=""><button class="btn btn--quiet btn--sm" type="submit">Bỏ số suất, mời theo ngưỡng</button></form>{% endif %}
     </div>
   </div>
@@ -121,11 +121,11 @@
       <button class="btn btn--primary btn--sm" type="submit" data-bulk-submit>Cập nhật</button>
     </div>
     {% if people %}
-    {% if shorten_from < people|length %}<input class="sr-only show-all" type="checkbox" id="xem-het"><label class="show-all__label" for="xem-het">Xem thêm {{ people|length - shorten_from }} người chưa được mời</label>{% endif %}
+    {% if shorten_from < people|length %}<input class="sr-only show-all" type="checkbox" id="xem-het"><label class="show-all__label" for="xem-het">Xem thêm {{ (people|length - shorten_from)|so }} người chưa được mời</label>{% endif %}
     <div class="table-wrap">
       <table class="table table--people">
         <thead><tr>
-          <th class="col-check"><input type="checkbox" data-check-all aria-label="Chọn tất cả người đang hiện"></th>
+          <th class="col-check"><label><input type="checkbox" data-check-all aria-label="Chọn tất cả người đang hiện"><span aria-hidden="true">Chọn tất cả</span></label></th>
           <th class="col-num">Thứ tự</th><th>Người</th><th>Vì sao</th><th>Mức ưu tiên</th><th>Trạng thái</th>
         </tr></thead>
         <tbody>
@@ -133,14 +133,14 @@
           {% if item['ok'] %}
           <tr{% if loop.index0 >= shorten_from %} class="is-later"{% endif %}>
             <td class="col-check"><input type="checkbox" name="ids" value="{{ item['id'] }}" aria-label="Chọn {{ item['label'] }}"></td>
-            <td class="col-num">{{ item['rank'] }}</td>
+            <td class="col-num">{{ item['rank']|so }}</td>
             <td><a class="rowlink" href="/nguoi/{{ item['id'] }}">{{ item['label'] }}</a><div class="small muted">{{ item['gender_text'] }}, {{ item['age_text'] }} tuổi{% if item['code'] and item['name'] %}, {{ item['code'] }}{% endif %}</div></td>
             <td class="why">{{ item['ahead'] or item['short_reasons'] }}</td>
             <td class="nowrap">{% if item['ahead'] %}<span class="chip chip--prior">Mời trước</span>{% else %}<span class="chip chip--{{ item['band'] }}">{{ item['band_label'] }}</span> <span class="small muted num">{{ item['risk_text'] }}</span>{% endif %}</td>
             <td><span class="status status--{{ item['status'] }}">{{ item['status_label'] }}</span>{% if item['follow_note'] %}<div class="small muted">{{ item['follow_note'][:60] }}</div>{% endif %}</td>
           </tr>
           {% if item['id'] == cut_after and filter.group != 'plan' and counts['planned'] < counts['scored'] %}
-          <tr class="cutline"><td colspan="6"><span>{% if campaign['slots'] %}Hết {{ campaign['slots'] }} suất. Người bên dưới chưa được mời.{% else %}Hết người vượt ngưỡng {{ pct(t_screen) }}. Người bên dưới chưa cần mời trước.{% endif %}</span></td></tr>
+          <tr class="cutline"><td colspan="6"><span>{% if campaign['slots'] %}Hết {{ campaign['slots']|so }} suất. Người bên dưới chưa được mời.{% else %}Hết người vượt ngưỡng {{ pct(t_screen) }}. Người bên dưới chưa cần mời trước.{% endif %}</span></td></tr>
           {% endif %}
           {% else %}
           <tr class="is-error{% if loop.index0 >= shorten_from %} is-later{% endif %}">
@@ -161,7 +161,7 @@
   </form>
 
   <div class="pager">
-    <span>{{ total }} người khớp bộ lọc · trang {{ filter.page }} / {{ pages }}</span>
+    <span>{{ total|so }} người khớp bộ lọc · trang {{ filter.page }} / {{ pages }}</span>
     <span class="actions">
       {% if filter.page > 1 %}<a class="btn btn--secondary btn--sm" href="{{ link(filter.group, filter.status, filter.query, filter.page - 1) }}">Trang trước</a>{% endif %}
       {% if filter.page < pages %}<a class="btn btn--secondary btn--sm" href="{{ link(filter.group, filter.status, filter.query, filter.page + 1) }}">Trang sau</a>{% endif %}
@@ -174,10 +174,10 @@
   <div>
     {% if histogram %}
     <div class="dist" aria-hidden="true">
-      {% for bar in histogram %}{% if bar['n'] %}<span class="dist__bar b-{{ bar['band'] }}" style="left: calc({{ bar['left'] }}% + 1px); width: calc({{ bar['width'] }}% - 2px); height: max(3px, {{ bar['height'] * 0.78 }}%)"><span>{{ bar['n'] }}</span></span>{% endif %}{% endfor %}
+      {% for bar in histogram %}{% if bar['n'] %}<span class="dist__bar b-{{ bar['band'] }}" style="left: calc({{ bar['left'] }}% + 1px); width: calc({{ bar['width'] }}% - 2px); height: max(3px, {{ bar['height'] * 0.78 }}%)"><span>{{ bar['n']|so }}</span></span>{% endif %}{% endfor %}
     </div>
     {% endif %}
-    {{ threshold_ruler(t_screen, t_high, counts=counts, label='Phân bố của đợt khám trên thước ngưỡng: ' ~ counts['low'] ~ ' người nhóm Thấp, ' ~ counts['moderate'] ~ ' người nhóm Cần lưu ý, ' ~ counts['high'] ~ ' người nhóm Cao') }}
+    {{ threshold_ruler(t_screen, t_high, counts=counts, label='Phân bố của đợt khám trên thước ngưỡng: ' ~ counts['low']|so ~ ' người nhóm Thấp, ' ~ counts['moderate']|so ~ ' người nhóm Cần lưu ý, ' ~ counts['high']|so ~ ' người nhóm Cao') }}
   </div>
   <p class="small muted">Mỗi cột là số người có con số rơi vào khoảng đó của thước. Hai vạch đứng là hai ngưỡng đặt trước; thước chia ba đoạn rộng cố định, không phải trục tỉ lệ đều.</p>
   {% endif %}

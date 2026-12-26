@@ -533,7 +533,9 @@ một phần; phần còn lại là việc của nơi khám. Bảng này do ngư
 
 Mọi màn hình theo cùng một luật: dòng đầu nói ngay kết luận ("10 người được mời, 6 đã liên hệ, 2 đã khám"), tiếp theo là một
 việc chính hoặc một hình, còn số liệu và cách tính gập lại trong những mục mà tiêu đề của chúng cũng là một kết luận. Màu cam
-chỉ dành cho điều cần nhìn. Trên điện thoại, danh sách người thành từng thẻ, không phải vuốt ngang.
+chỉ dành cho điều cần nhìn. Trên điện thoại, mỗi dòng của bảng từ bốn cột trở lên thành một thẻ và tên cột đi theo từng ô
+(`web/tables.py`), nên không phải vuốt ngang. Đầu trang chỉ giữ ba mục dùng hằng ngày, phần còn lại sau nút "Mục khác"; tắt
+JavaScript thì mọi mục vẫn hiện đủ. Năm bước nằm trên một hàng, chỉ bước đang làm hiện tên.
 
 Không có dòng nào trong giao diện dùng tên thuật toán: người dùng thấy "phần mềm", "con số", "ngưỡng", "nhóm".
 Phần của bác sĩ thêm "mức nền", "điểm phần trăm" và "trung vị", là những từ người làm lâm sàng vẫn dùng. Tên phương pháp chỉ

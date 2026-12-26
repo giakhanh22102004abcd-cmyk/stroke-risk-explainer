@@ -40,7 +40,7 @@ import pandas as pd
 from pandas.api.types import is_datetime64_any_dtype, is_numeric_dtype
 
 from . import __version__, config, guidelines
-from .formatting import pct, signed_pp, vi_number
+from .formatting import pct, signed_pp, so, vi_number
 from .prediction_engine import BAND_LABELS, BAND_ORDER, PredictionEngine, out_of_training_range, shown_percent
 from .schema import (
     BINARY_FEATURES,
@@ -247,22 +247,22 @@ class BatchResult:
 
     def headline_lines(self) -> list[str]:
         """Số hồ sơ đã chấm, số hồ sơ theo nhóm, nguy cơ trung bình, số dòng lỗi."""
-        lines = [f"Đã chấm {self.n_scored} trên {self.n_total} hồ sơ."]
+        lines = [f"Đã chấm {so(self.n_scored)} trên {so(self.n_total)} hồ sơ."]
         if self.n_scored:
             counts = self.band_counts
             lines.append(
                 "Theo nhóm nguy cơ: "
-                + ", ".join(f"{BAND_LABELS[band]} {counts[band]}" for band in reversed(BAND_ORDER))
-                + f". Vượt ngưỡng sàng lọc: {self.n_flagged} hồ sơ."
+                + ", ".join(f"{BAND_LABELS[band]} {so(counts[band])}" for band in reversed(BAND_ORDER))
+                + f". Vượt ngưỡng sàng lọc: {so(self.n_flagged)} hồ sơ."
             )
             lines.append(f"Nguy cơ ước tính trung bình: {pct(self.mean_risk)}.")
         if "in_plan" in self.table.columns:
             planned = self.table["in_plan"].eq(True)
             waiting = int((self.table["flagged"].eq(True) & ~planned).sum())
-            lines.append(f"{int(planned.sum())} người được mời khám chuyên sâu, từ trên xuống theo thứ tự ưu tiên."
-                         + (f" Còn {waiting} người vượt ngưỡng chưa có suất." if waiting else ""))
+            lines.append(f"{so(planned.sum())} người được mời khám chuyên sâu, từ trên xuống theo thứ tự ưu tiên."
+                         + (f" Còn {so(waiting)} người vượt ngưỡng chưa có suất." if waiting else ""))
         if self.n_errors:
-            lines.append(f"{self.n_errors} dòng không chấm được - xem cột \"{VI_HEADERS['note']}\".")
+            lines.append(f"{so(self.n_errors)} dòng không chấm được - xem cột \"{VI_HEADERS['note']}\".")
         return lines
 
     def summary_lines(self) -> list[str]:
@@ -323,7 +323,7 @@ def _check_unpacked_size(data: bytes) -> None:
         return                                   # để pandas báo lỗi "không đọc được tệp" như cũ
     if unpacked > MAX_UNPACKED_BYTES:
         raise BatchError("Tệp Excel quá lớn khi mở ra. Hãy tách danh sách thành nhiều tệp, mỗi tệp tối đa "
-                         f"{MAX_ROWS:,} dòng.".replace(",", "."))
+                         f"{so(MAX_ROWS)} dòng.")
 
 
 def _keep_text(frame: pd.DataFrame, as_text: pd.DataFrame) -> pd.DataFrame:
@@ -867,7 +867,7 @@ def _count(origins: list[dict[str, str]], names: Iterable[str], kind: str) -> di
 
 
 def _listed(counts: Mapping[str, int]) -> str:
-    return ", ".join(f"{FEATURES[name].label} ({count} hồ sơ)" for name, count in counts.items())
+    return ", ".join(f"{FEATURES[name].label} ({so(count)} hồ sơ)" for name, count in counts.items())
 
 
 def _missing_effect_text(absent: Iterable[str], effect: Mapping[str, Any] | None) -> str:
@@ -896,15 +896,15 @@ def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]],
         return ()
     notices: list[str] = []
     if prior:
-        notices.append(f"{prior} hồ sơ được tệp ghi là đã từng đột quỵ: những người này đứng đầu danh sách mời, không "
+        notices.append(f"{so(prior)} hồ sơ được tệp ghi là đã từng đột quỵ: những người này đứng đầu danh sách mời, không "
                        "xét theo con số. Con số chỉ đo mức giống người từng đột quỵ nên không nói thêm gì cho họ; họ "
                        "cần được bác sĩ theo dõi để phòng tái phát.")
     if afib:
-        notices.append(f"{afib} hồ sơ được tệp ghi có rung nhĩ: những người này được mời ngay sau người đã từng đột quỵ. "
+        notices.append(f"{so(afib)} hồ sơ được tệp ghi có rung nhĩ: những người này được mời ngay sau người đã từng đột quỵ. "
                        "Mô hình không biết bệnh này nên con số của họ thấp hơn thực tế; họ cần được khám tim mạch để xét "
                        "thuốc chống đông.")
     if doubt:
-        notices.append(f"{doubt} hồ sơ có điện tim ghi nghi rung nhĩ. Phần mềm chưa coi là rung nhĩ; nhờ bác sĩ xem lại những người này trước.")
+        notices.append(f"{so(doubt)} hồ sơ có điện tim ghi nghi rung nhĩ. Phần mềm chưa coi là rung nhĩ; nhờ bác sĩ xem lại những người này trước.")
 
     assumed = _count(origins, ASSUMED_NO_FEATURES, _ASSUMED)
     absent = {name: count for name, count in assumed.items() if name not in mapping}
@@ -920,18 +920,18 @@ def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]],
     derived = []
     rows = [profile for profile, origin in zip(profiles, origins) if origin["hypertension"] == _DERIVED]
     if rows:
-        derived.append(f"Tăng huyết áp: {len(rows)} hồ sơ được xét theo số đo huyết áp, trong đó "
-                       f"{sum(row['hypertension'] == 1 for row in rows)} hồ sơ từ {BP_HIGH[0]}/{BP_HIGH[1]} mmHg trở "
+        derived.append(f"Tăng huyết áp: {so(len(rows))} hồ sơ được xét theo số đo huyết áp, trong đó "
+                       f"{so(sum(row['hypertension'] == 1 for row in rows))} hồ sơ từ {BP_HIGH[0]}/{BP_HIGH[1]} mmHg trở "
                        "lên được ghi là Có")
     rows = [profile for profile, origin in zip(profiles, origins) if origin["diabetes"] == _DERIVED]
     if rows:
-        derived.append(f"Đái tháo đường: {len(rows)} hồ sơ được xét theo đường huyết lúc đói hoặc HbA1c, trong đó "
-                       f"{sum(row['diabetes'] == 'yes' for row in rows)} hồ sơ được ghi là Có và "
-                       f"{sum(row['diabetes'] == 'prediabetes' for row in rows)} hồ sơ là Tiền đái tháo đường")
+        derived.append(f"Đái tháo đường: {so(len(rows))} hồ sơ được xét theo đường huyết lúc đói hoặc HbA1c, trong đó "
+                       f"{so(sum(row['diabetes'] == 'yes' for row in rows))} hồ sơ được ghi là Có và "
+                       f"{so(sum(row['diabetes'] == 'prediabetes' for row in rows))} hồ sơ là Tiền đái tháo đường")
     rows = [profile for profile, origin in zip(profiles, origins) if origin["high_cholesterol"] == _DERIVED]
     if rows:
-        derived.append(f"Mỡ máu cao: {len(rows)} hồ sơ được xét theo cholesterol toàn phần, trong đó "
-                       f"{sum(row['high_cholesterol'] == 'yes' for row in rows)} hồ sơ từ "
+        derived.append(f"Mỡ máu cao: {so(len(rows))} hồ sơ được xét theo cholesterol toàn phần, trong đó "
+                       f"{so(sum(row['high_cholesterol'] == 'yes' for row in rows))} hồ sơ từ "
                        f"{_short(CHOLESTEROL.cuts_mg[0])} mg/dL ({_short(CHOLESTEROL.cuts_mmol[0])} mmol/L) trở lên "
                        "được ghi là Có")
     if derived:
@@ -943,7 +943,7 @@ def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]],
                          "nên bổ sung vào tệp.")
     inferred = sum(origin["coronary_disease"] == _INFERRED for origin in origins)
     if inferred:
-        notices.append(f"{inferred} hồ sơ có tiền sử nhồi máu cơ tim mà không có thông tin về Bệnh mạch vành: phần "
+        notices.append(f"{so(inferred)} hồ sơ có tiền sử nhồi máu cơ tim mà không có thông tin về Bệnh mạch vành: phần "
                        "mềm ghi Bệnh mạch vành là Có, vì nhồi máu cơ tim là một thể của bệnh mạch vành.")
 
     unknown = _count(origins, INDIVIDUAL_FEATURES, _UNKNOWN)
@@ -955,7 +955,7 @@ def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]],
     if used:
         notices.append(
             "Số đo môi trường khai chung cho cả đợt được dùng cho các hồ sơ không có số riêng trong tệp: "
-            + "; ".join(f"{FEATURES[name].label} {format_value(name, campaign[name])} ({count} hồ sơ)"
+            + "; ".join(f"{FEATURES[name].label} {format_value(name, campaign[name])} ({so(count)} hồ sơ)"
                         for name, count in used.items()) + ".")
     missing = _count(origins, ENVIRONMENT_FEATURES, _MISSING)
     if missing:
@@ -971,7 +971,7 @@ def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]],
         low, high = min(values), max(values)
         shown = (format_value(name, low) if low == high
                  else f"từ {vi_number(low, feature.decimals)} đến {format_value(name, high)}")
-        beyond.append(f"{feature.label} {shown} ({len(values)} hồ sơ; khoảng đã học "
+        beyond.append(f"{feature.label} {shown} ({so(len(values))} hồ sơ; khoảng đã học "
                       f"{vi_number(feature.train_min, feature.decimals)}–"
                       f"{vi_number(feature.train_max, feature.decimals)} {feature.unit})")
     if beyond:
@@ -1050,7 +1050,7 @@ def score_frame(
         raise BatchError("Tệp không có dòng dữ liệu nào.")
     if len(frame) > MAX_ROWS:
         raise BatchError(
-            f"Tệp có hơn {MAX_ROWS} dòng, vượt giới hạn mỗi lần. Hãy tách thành nhiều tệp."
+            f"Tệp có hơn {so(MAX_ROWS)} dòng, vượt giới hạn mỗi lần. Hãy tách thành nhiều tệp."
         )
     campaign = _campaign_environment(environment)
     frame = fill_bmi(fill_age(split_bp_column(frame.reset_index(drop=True))))

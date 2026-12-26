@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import math
+import sys
 
 
 def vi_number(value: float, digits: int = 1) -> str:
     """1234.5 -> '1.234,5'."""
     text = f"{value:,.{digits}f}"
     return text.replace(",", " ").replace(".", ",").replace(" ", ".")
+
+
+def so(count: float) -> str:
+    """Số đếm, có dấu chấm hàng nghìn: 1889 -> "1.889"."""
+    return vi_number(count, 0)
 
 
 def pct(probability: float, digits: int = 1) -> str:
@@ -48,3 +54,12 @@ def relative_to_average(ratio: float) -> str:
     if ratio <= 0.95:
         return f"Thấp hơn {round((1 - ratio) * 100)}%"
     return "Tương đương"
+
+
+def utf8_console() -> None:
+    """In được tiếng Việt cả khi đầu ra bị chuyển hướng sang tệp trên Windows, nơi bảng mã mặc định thiếu chữ Việt."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass

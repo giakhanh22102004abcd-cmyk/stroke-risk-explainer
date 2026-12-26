@@ -45,7 +45,7 @@
     {% for title, criterion, href in steps %}
     {% set n = loop.index %}
     {% set here = current <= n <= last %}
-    <li class="{{ 'is-current' if here else 'is-done' if n < current else '' }}"{% if here %} aria-current="step"{% endif %}>
+    <li class="{{ ('is-current is-last' if n == last else 'is-current') if here else 'is-done' if n < current else '' }}"{% if here %} aria-current="step"{% endif %}>
       {% if href and not here %}<a class="flow__step" href="{{ href }}">{% else %}<span class="flow__step">{% endif %}
         <span class="flow__n">{{ n }}</span>
         <span class="flow__t">{{ title }}{% if n < current %}<span class="sr-only"> (đã xong)</span>{% endif %}</span>
@@ -60,9 +60,9 @@
 {% macro threshold_ruler(screening, high, risk=none, band='', before=none, counts=none, label='') %}
 <div class="ruler" role="img" aria-label="{{ label or 'Thước ngưỡng: ngưỡng sàng lọc ' ~ pct(screening) ~ ', ngưỡng nhóm Cao ' ~ pct(high) }}">
   <div class="ruler__zones" aria-hidden="true">
-    <span class="z-low">Thấp{% if counts %} <b>{{ counts['low'] }}</b>{% endif %}</span>
-    <span class="z-moderate">Cần lưu ý{% if counts %} <b>{{ counts['moderate'] }}</b>{% endif %}</span>
-    <span class="z-high">Cao{% if counts %} <b>{{ counts['high'] }}</b>{% endif %}</span>
+    <span class="z-low">Thấp{% if counts %} <b>{{ counts['low']|so }}</b>{% endif %}</span>
+    <span class="z-moderate">Cần lưu ý{% if counts %} <b>{{ counts['moderate']|so }}</b>{% endif %}</span>
+    <span class="z-high">Cao{% if counts %} <b>{{ counts['high']|so }}</b>{% endif %}</span>
   </div>
   <div class="ruler__track">
     <span class="ruler__tick" style="left: {{ ruler_screening }}%"></span>

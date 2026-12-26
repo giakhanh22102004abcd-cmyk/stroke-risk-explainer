@@ -32,7 +32,7 @@ import numpy as np
 import pandas as pd
 
 from . import __version__, batch, config, guidelines
-from .formatting import in_100, pct, relative_to_average, share_below, signed_pp, vi_number
+from .formatting import in_100, pct, relative_to_average, share_below, signed_pp, utf8_console, vi_number
 from .prediction_engine import (
     BAND_GUIDANCE,
     BAND_LABELS,
@@ -97,15 +97,6 @@ class CliError(Exception):
 
 
 # --- Tiện ích ----------------------------------------------------------------
-def _utf8_console() -> None:
-    """In được tiếng Việt cả khi đầu ra bị chuyển hướng sang tệp trên Windows."""
-    for stream in (sys.stdout, sys.stderr):
-        try:
-            stream.reconfigure(encoding="utf-8", errors="replace")
-        except (AttributeError, ValueError, OSError):
-            pass
-
-
 def _load_engine(args: argparse.Namespace) -> PredictionEngine:
     return PredictionEngine.load(args.model) if args.model else PredictionEngine.load()
 
@@ -914,7 +905,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    _utf8_console()
+    utf8_console()
     args = build_parser().parse_args(argv)
     try:
         return int(args.handler(args) or 0)

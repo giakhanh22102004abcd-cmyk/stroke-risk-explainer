@@ -25,23 +25,23 @@
 <section class="box" aria-labelledby="score">
   <h2 id="score"><code>POST /api/v1/score</code>: chấm hồ sơ, không lưu</h2>
   <h3>Hồ sơ đầy đủ</h3>
-  <pre class="code">curl -X POST {{ base_url }}/api/v1/score \
+  <pre class="code" tabindex="0">curl -X POST {{ base_url }}/api/v1/score \
   -H "Authorization: Bearer sa_..." \
   -H "Content-Type: application/json" \
   -d '{"profiles": [{{ example|json_vi }}], "explain": true}'</pre>
   <p class="small muted">Trả về (kết quả thật của hồ sơ trên, tính lúc mở trang này):</p>
-  <pre class="code">{"results": [{{ sample|json_vi(2) }}],
+  <pre class="code" tabindex="0">{"results": [{{ sample|json_vi(2) }}],
  "notices": [],
  "score_meaning": "...", "data_origin": "...", "time_frame_note": "...", "disclaimer": "..."}</pre>
 
   <h3>Hồ sơ tối thiểu: chỉ tuổi và giới tính</h3>
-  <pre class="code">{"profiles": [{{ minimal_example|json_vi }}]}</pre>
+  <pre class="code" tabindex="0">{"profiles": [{{ minimal_example|json_vi }}]}</pre>
   <p class="small muted">Trả về:</p>
-  <pre class="code">{{ minimal_sample|json_vi(2) }}</pre>
+  <pre class="code" tabindex="0">{{ minimal_sample|json_vi(2) }}</pre>
   <p class="small muted">Trường không gửi được xử lý như ô bỏ trống: số đo (BMI, môi trường) để phần mềm dùng mức ở giữa của dữ liệu đã học; mỡ máu, hút thuốc, rượu bia, vận động thành "Không rõ"; bệnh nền và đái tháo đường được coi là "Không". <code>assumed</code> liệt kê các trường được coi là "Không", và <code>note</code> nhắc lại điều đó bằng lời.</p>
 
   <h3>Môi trường dùng chung cho cả lần gọi</h3>
-  <pre class="code">{"profiles": [...],
+  <pre class="code" tabindex="0">{"profiles": [...],
  "environment": {{ '{' }}{% for name in environment_names %}"{{ name }}": ...{{ ', ' if not loop.last }}{% endfor %}{{ '}' }}}</pre>
   <p class="small muted"><code>environment</code> không bắt buộc, mọi trường trong đó đều tuỳ chọn. Số ở đây dùng cho những hồ sơ không có số đo riêng. <code>notices</code> trong kết quả là các ghi chú chung của lần chấm (ví dụ số đo môi trường nằm ngoài khoảng phần mềm đã học).</p>
 
@@ -83,7 +83,7 @@
   </dl>
   <p class="small">Trạng thái hợp lệ:
     {% for key, label in statuses.items() %}<code>{{ key }}</code> ({{ label }}){{ ', ' if not loop.last else '.' }}{% endfor %}</p>
-  <pre class="code">curl {{ base_url }}/api/v1/campaigns/1/people?planned_only=true \
+  <pre class="code" tabindex="0">curl {{ base_url }}/api/v1/campaigns/1/people?planned_only=true \
   -H "Authorization: Bearer sa_..."</pre>
 </section>
 

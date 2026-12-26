@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import subprocess
+import sys
 from datetime import datetime, timedelta, timezone
 
 import pandas as pd
@@ -121,8 +123,18 @@ def test_a_backup_taken_while_running_has_everything(admin, app, tmp_path):
     copy = database.backup(tmp_path / "kho" / "ban-sao.db")
     name = lambda path: sqlite3.connect(path).execute("SELECT name FROM people WHERE id = ?", (person,)).fetchone()[0]  # noqa: E731
     assert name(copy) == "Vừa mới ghi" != name(by_hand)
-    assert [file.name for file in copy.parent.iterdir()] == ["ban-sao.db"] and copy.stat().st_mode & 0o077 == 0
+    assert [file.name for file in copy.parent.iterdir()] == ["ban-sao.db"]
+    assert os.name == "nt" or copy.stat().st_mode & 0o077 == 0
     open_reader.close()
+
+
+def test_the_command_can_write_vietnamese_to_a_log_file(tmp_path):
+    """Trên Windows, đầu ra chuyển vào tệp dùng bảng mã thiếu chữ Việt: máy chủ chạy nền từng dừng ngay ở dòng báo đầu tiên."""
+    storage.Database(tmp_path / "web.db")
+    done = subprocess.run([sys.executable, "-m", "stroke_advisor.web", "backup", "--db", str(tmp_path / "web.db"), "--to", str(tmp_path / "kho")],
+                          env={**os.environ, "PYTHONIOENCODING": "cp1252"}, capture_output=True)
+    assert done.returncode == 0, done.stderr.decode("utf-8", "replace")[-400:]
+    assert "Đã sao lưu vào" in done.stdout.decode("utf-8") and len(list((tmp_path / "kho").glob("*.db"))) == 1
 
 
 def test_restore_brings_the_old_data_back_and_keeps_the_new(admin, app, tmp_path):

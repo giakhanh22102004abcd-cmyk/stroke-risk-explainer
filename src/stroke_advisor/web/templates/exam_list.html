@@ -16,7 +16,7 @@
   <div class="page-head__text">
     <p class="crumbs"><a href="/kham">Phòng khám</a> / {{ campaign['name'] }}</p>
     <h1>Danh sách khám</h1>
-    <p class="lead-line"><strong>{{ progress['waiting']|so }} người chờ khám</strong>, {{ progress['examined']|so }} đã khám{% if progress['declined'] %}, {{ progress['declined'] }} không tham gia{% endif %}.</p>
+    <p class="lead-line"><strong>{{ progress['waiting']|so }} người chờ khám</strong>, {{ progress['examined']|so }} đã khám{% if progress['declined'] %}, {{ progress['declined']|so }} không tham gia{% endif %}.</p>
   </div>
   <div class="actions">
     {% if first_waiting %}<a class="btn btn--primary btn--lg" href="/kham/{{ first_waiting }}">Khám người tiếp theo</a>{% endif %}
@@ -24,7 +24,7 @@
   </div>
 </div>
 
-<div class="progress progress--big" role="img" aria-label="Đã xong {{ done }} trên {{ progress['total'] }} người"><span style="width: {{ (done / progress['total'] * 100)|round(1) if progress['total'] else 0 }}%"></span></div>
+<div class="progress progress--big" role="img" aria-label="Đã xong {{ done|so }} trên {{ progress['total']|so }} người"><span style="width: {{ (done / progress['total'] * 100)|round(1) if progress['total'] else 0 }}%"></span></div>
 
 <section class="box box--flush" aria-labelledby="ds-kham">
   <h2 class="sr-only" id="ds-kham">Người cần khám</h2>
@@ -32,7 +32,7 @@
     <nav class="tabs" aria-label="Lọc danh sách khám">
       {% set numbers = {'cho': progress['waiting'], 'da-kham': progress['examined'], 'tat-ca': progress['total']} %}
       {% for key, label in views.items() %}
-      <a href="{{ link(key, '', 1) }}" {% if view == key and not query %}aria-current="true"{% endif %}>{{ label }} {{ numbers[key] }}</a>
+      <a href="{{ link(key, '', 1) }}" {% if view == key and not query %}aria-current="true"{% endif %}>{{ label }} {{ numbers[key]|so }}</a>
       {% endfor %}
     </nav>
     <div class="filters__right">
@@ -63,7 +63,7 @@
   {% elif query %}
   <div class="empty"><p>Không tìm thấy ai có mã hoặc họ tên chứa "{{ query }}" trong đợt khám này.</p><a class="btn btn--secondary btn--sm" href="{{ link(view, '', 1) }}">Bỏ tìm</a></div>
   {% elif view == 'cho' and progress['total'] %}
-  <div class="empty"><p>Không còn ai chờ khám. {{ progress['examined'] }} người đã khám, {{ progress['declined'] }} người không tham gia.</p><a class="btn btn--secondary btn--sm" href="/dot-kham/{{ cid }}/phan-tich">Xem phân tích đợt khám</a></div>
+  <div class="empty"><p>Không còn ai chờ khám. {{ progress['examined']|so }} người đã khám, {{ progress['declined']|so }} người không tham gia.</p><a class="btn btn--secondary btn--sm" href="/dot-kham/{{ cid }}/phan-tich">Xem phân tích đợt khám</a></div>
   {% elif view == 'da-kham' %}
   <div class="empty"><p>Chưa có ai được ghi kết quả khám trong đợt này.</p>{% if first_waiting %}<a class="btn btn--primary btn--sm" href="/kham/{{ first_waiting }}">Khám người tiếp theo</a>{% endif %}</div>
   {% else %}
@@ -71,12 +71,12 @@
   {% endif %}
 
   <div class="pager">
-    <span>{{ total }} người · trang {{ page }} / {{ pages }}</span>
+    <span>{{ total|so }} người · trang {{ page }} / {{ pages }}</span>
     <span class="actions">
       {% if page > 1 %}<a class="btn btn--secondary btn--sm" href="{{ link(view, query, page - 1) }}">Trang trước</a>{% endif %}
       {% if page < pages %}<a class="btn btn--secondary btn--sm" href="{{ link(view, query, page + 1) }}">Trang sau</a>{% endif %}
     </span>
   </div>
 </section>
-<p class="small muted">{% if campaign['slots'] %}{{ progress['total'] }} người đứng đầu danh sách, đủ số suất của đợt.{% else %}Những người có con số từ ngưỡng sàng lọc {{ pct(t_screen) }}.{% endif %} Người không được mời vẫn tìm được bằng ô tìm kiếm.</p>
+<p class="small muted">{% if campaign['slots'] %}{{ progress['total']|so }} người đứng đầu danh sách, đủ số suất của đợt.{% else %}Những người có con số từ ngưỡng sàng lọc {{ pct(t_screen) }}.{% endif %} Người không được mời vẫn tìm được bằng ô tìm kiếm.</p>
 {% endblock %}
