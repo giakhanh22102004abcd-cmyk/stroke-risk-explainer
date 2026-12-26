@@ -146,6 +146,26 @@ tóm tắt vì chưa mở được bản đầy đủ: Ettehad, Jeong, Neter, Da
 - **Các điều gặp nhau ở động mạch cổ (Parish, Song).** Huyết áp, mỡ xấu và thuốc lá, mỗi thứ đều gắn với mảng xơ vữa ở đó. Nhưng huyết áp
   còn gây đột quỵ theo đường khác, không chỉ qua mảng xơ vữa: đó là câu chuyện "Huyết áp cao làm vỡ mạch".
 
+### Việc cho tuần này
+
+Mỗi việc nên làm trên trang của bệnh nhân bắt đầu bằng một việc nhỏ, làm được ngay trong tuần (`guidelines.FIRST_STEPS`). Không việc nào nêu
+liều thuốc hay bảo đổi thuốc. Các trang nguồn đọc ngày 26/12/2026; số điện thoại và giờ trực có thể đổi, nên kiểm lại trước khi dùng thật.
+
+| Điều cần xử lý | Việc cho tuần này | Khi nào phải cẩn thận | Nguồn |
+|---|---|---|---|
+| Tăng huyết áp | Đo huyết áp 7 ngày liền: sáng 2 lần trước khi uống thuốc, tối 2 lần trước khi ngủ. Ghi lại, đưa bác sĩ xem. | Cao hơn 180/120 mà đau ngực, khó thở, nhìn mờ, nói khó hay yếu tay chân: gọi 115. | [Hiệp hội Tim mạch Hoa Kỳ, bảng theo dõi huyết áp tiếng Việt](https://www.goredforwomen.org/-/media/Files/Health-Topics/High-Blood-Pressure/My-BP-Log-Vietnamese.pdf?sc_lang=en) |
+| Từng nhồi máu cơ tim, bệnh mạch vành | Đếm lại thuốc tim: còn đủ tới ngày tái khám không? Thiếu thì xin thêm trước khi hết. | Đừng tự ngưng viên nào, kể cả aspirin. | [Hiệp hội Tim mạch Hoa Kỳ](https://www.heart.org/en/around-the-aha/how-to-help-reduce-your-risk-of-another-heart-attack) |
+| Đái tháo đường, tiền đái tháo đường | Hỏi bác sĩ hai số: HbA1c của bạn là bao nhiêu, và cần giữ dưới mức nào. | | [Cẩm nang đái tháo đường, Trung tâm Kiểm soát bệnh tật TP.HCM](https://hcdc.vn/public/img/02bf8460bf0d6384849ca010eda38cf8e9dbc4c7/images/mod1/images/cam-nang-huong-dan-kiem-soat-tot-benh-dai-thao-duong-tai-nha/files/Cam%20nang%20dai%20thao%20duong%2014-11.pdf) |
+| Mỡ máu cao | Hỏi bác sĩ hai số: mỡ xấu (LDL) của bạn là bao nhiêu, và cần hạ xuống mức nào. | | [Hiệp hội Tim mạch Hoa Kỳ](https://www.heart.org/LDL) |
+| Bệnh thận mạn | Nấu bớt muối, chấm nhẹ tay, giảm đồ mặn. Cả ngày dưới 5 g muối, khoảng một thìa cà phê. | Đừng dùng muối ít natri có kali khi chưa hỏi bác sĩ thận. | [Tổ chức Y tế Thế giới, 2025](https://www.ncbi.nlm.nih.gov/books/NBK612035/) |
+| Phổi tắc nghẽn mạn | Mang ống hít tới phòng khám hoặc nhà thuốc, nhờ xem bạn hít đúng cách chưa. | | [Viện NICE, Anh](https://www.nice.org.uk/guidance/qs10/chapter/quality-statement-2-inhaler-technique) |
+| Trầm cảm | Hẹn gặp bác sĩ trong tuần này. Cần người lắng nghe: gọi Ngày Mai 096 306 1414, từ 13 giờ tới 20 giờ 30, thứ Tư tới Chủ nhật. | Có ý nghĩ làm hại bản thân: gọi 115 hoặc tới bệnh viện ngay. | [Befrienders Worldwide](https://befrienders.org/find-support-now/hotlinen-gaymai/?country=nz) |
+| Hút thuốc | Gọi 1800 6606, tổng đài cai thuốc miễn phí của Bệnh viện Bạch Mai, rồi chọn một ngày bỏ hẳn. | | [Báo Đại biểu Nhân dân, 3/9/2025](https://daibieunhandan.vn/tu-tong-dai-tu-van-den-hanh-trinh-ho-tro-nguoi-nghien-thuoc-la-10385560.html) |
+| Uống nhiều rượu bia | Ghi lại từng ly trong tuần này, và chọn trước hai ngày không uống. | Không uống mà run tay, vã mồ hôi: đừng tự ngưng, hãy đi khám trước. | [Dịch vụ Y tế Quốc gia Anh (NHS)](https://www.nhs.uk/conditions/alcohol-misuse/) |
+| Ít vận động | Đi bộ nhanh 10 phút sau mỗi bữa ăn. Đủ ba bữa là 30 phút một ngày. | Đang có bệnh tim thì hỏi bác sĩ trước. Đi mà đau ngực, khó thở: dừng lại, đi khám ngay. | [Tổ chức Y tế Thế giới, 2020](https://www.ncbi.nlm.nih.gov/books/NBK566048/) |
+| Thừa cân, béo phì | Cân mỗi tuần một lần, cùng giờ, ghi lại. Giảm khoảng 0,5 tới 1 kg một tuần là vừa sức. | | [CDC Hoa Kỳ](https://www.cdc.gov/healthy-weight-growth/losing-weight) |
+| Bụi mịn vượt chuẩn | Mỗi sáng xem chỉ số không khí (AQI). Trên 100 thì bớt ra ngoài; phải ra thì đeo khẩu trang lọc bụi mịn. | | [Khuyến cáo của Bộ Y tế](https://daibieunhandan.vn/ha-noi-o-nhiem-khong-khi-nghiem-trong-bo-y-te-dua-ra-khuyen-cao-10398175.html) |
+
 ### Nguồn chung
 
 | Nguồn | Nội dung lấy từ nguồn |

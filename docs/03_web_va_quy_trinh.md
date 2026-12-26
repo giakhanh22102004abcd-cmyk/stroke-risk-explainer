@@ -17,7 +17,7 @@ Người dùng thứ hai là bác sĩ khám chuyên sâu. Họ không cần bi�
 theo đúng thứ tự mời, lý do của từng người, và một chỗ ghi kết quả thật nhanh. Phần đó là **Phòng khám** (mục 7).
 
 Người thứ ba là chính **bệnh nhân**. Họ mở trang riêng của mình trên điện thoại, thấy mình có những bệnh gì, bệnh nằm ở
-đâu trong cơ thể, dẫn tới đột quỵ ra sao và chặn lại thế nào (mục 5).
+đâu trong cơ thể, dẫn tới đột quỵ ra sao, chặn lại thế nào, rồi chọn một việc để bắt đầu (mục 5).
 
 Ứng dụng không chẩn đoán. Con số của mỗi người là xác suất ước tính rằng một người có hồ sơ như vậy đã từng được
 chẩn đoán đột quỵ; nó chỉ dùng để xếp thứ tự.
@@ -146,7 +146,7 @@ thể mang đủ dấu vết của các bệnh: phổi ám khói, thận hỏng,
 thường gặp nhất, mảng xơ vữa ở cổ. Người từng nhồi máu cơ tim, tăng huyết áp hay uống nhiều rượu bia còn đường khác (cục máu đông từ
 tim, mạch máu trong não bị vỡ), nên hết phim thì nút "Tiếp theo" mời xem đường đó. Vẫn bấm riêng từng điều được.
 
-![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và cách chặn với 100 chấm, 27 chấm đã tắt](anh/15_yeu_liet_va_cach_chan.jpg)
+![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và khung hình chia đôi, bên trái để yên, bên phải đã hạ huyết áp](anh/15_yeu_liet_va_cach_chan.jpg)
 
 **Não hỏng thì cơ thể ra sao.** Đoạn "Não" nào cũng có thêm cảnh `yeu-liet`: hai tay giơ ngang, tín hiệu từ vỏ vận động hai bên chạy
 xuống, bắt chéo ở phần thấp của hành não, qua tuỷ cổ và đám rối cánh tay tới ngón tay. Vỏ vận động trái đã hỏng nên tín hiệu bên
@@ -155,7 +155,12 @@ chuyện vỡ mạch, tín hiệu tắt từ chỗ khối máu ép vào bao tron
 Z-Anatomy; khúc trong não nối qua các mốc đo trên lưới (bao trong, cuống não, tháp hành não). Bộ kiểm thử giữ chỗ bắt chéo, bên bị
 yếu, và dây luôn nằm trong cánh tay ở 12 dáng người, tay buông hay tay giơ.
 
-**Chặn được bao nhiêu.** Đoạn "Cách chặn" nói một con số, đọc từ đúng một nghiên cứu (`Proof` trong `mechanism.py`). Nghiên cứu đo số
+**Để yên hay chặn lại.** Đoạn "Cách chặn" chia đôi khung hình: cùng một chỗ trong cơ thể, bên trái để yên, bên phải đã làm theo lời khuyên.
+Hai bên bắt đầu giống hệt nhau, rồi khác dần: mảng xơ vữa lớn lên và nứt, hoặc chậm lại; máu trong tim đông thành cục, hoặc không; mạch
+nhỏ trong não căng rồi vỡ, hoặc được nghỉ (`pair` trong `mechanism.py` và `mechanism.js`). Xoay hay phóng to thì cả hai bên cùng xoay, để
+luôn so cùng một góc. Đây là hình minh hoạ hướng thay đổi; mức thay đổi trung bình là con số nằm ngay bên dưới.
+
+**Chặn được bao nhiêu.** Dưới hình là một con số, đọc từ đúng một nghiên cứu (`Proof` trong `mechanism.py`). Nghiên cứu đo số
 ca đột quỵ thì hình vẽ 100 chấm, ca tránh được tắt đi còn vòng xanh. Thử nghiệm chia nhóm ngẫu nhiên mới được viết "tránh được";
 nghiên cứu quan sát viết "ít bị hơn"; chưa có bằng chứng, như thuốc hít cho phổi tắc nghẽn mạn hay chữa trầm cảm, thì hình nói
 thẳng là chưa thấy, chưa rõ. Bật "Tên chuyên môn" thì hiện con số gốc kèm khoảng tin cậy. Bảng đủ 16 con số ở
@@ -216,18 +221,24 @@ Không phải lúc nào cũng có cả danh sách. Trang **Nhập bệnh nhân**
    tạo một đường dẫn riêng kèm mã QR. Ứng dụng chỉ chạy riêng trên một máy (`127.0.0.1`) thì đường dẫn không gửi đi được, và
    trang nói thẳng điều đó. Chạy với `--host 0.0.0.0` thì lệnh in ra địa chỉ để điện thoại cùng mạng mở được.
 
-![Trang của bệnh nhân trên điện thoại: năm điều làm họ dễ bị đột quỵ, phổi ám khói, mọi thứ gặp nhau ở động mạch cổ, và cách chặn lại](anh/13_trang_benh_nhan.jpg)
+![Trang của bệnh nhân trên điện thoại: năm điều làm họ dễ bị đột quỵ, phổi ám khói, để yên hay sửa dần đặt cạnh nhau, và một việc được chọn để làm trong tuần này](anh/13_trang_benh_nhan.jpg)
 
 Trang của bệnh nhân (`/toi/...`) viết cho người không học y, mỗi phần một câu và một hình:
 
 | Phần | Câu | Hình |
 |---|---|---|
 | Đầu trang | "5 điều làm bạn dễ bị đột quỵ." | Cơ thể 3D, chỗ bị ảnh hưởng màu cam; xem cả phim một lượt, hoặc bấm riêng từng điều |
-| Việc nên làm | "Hỏi bác sĩ trước khi bắt đầu, đổi hoặc ngưng thuốc." | Mỗi bệnh một việc, theo khuyến cáo (`guidelines.action_items`) |
+| Bắt đầu từ một điều | "Chọn một việc để làm trong tuần này. Đừng tự thêm, đổi hay ngưng thuốc." | Mỗi bệnh một việc cụ thể, có nguồn (`guidelines.FIRST_STEPS`) |
 | Khi nào gọi 115 | "Một trong ba dấu hiệu này: gọi 115 ngay." | Méo miệng, yếu tay chân, nói khó |
 
 Vài quyết định có chủ ý:
 
+- **Một việc, không phải mười việc.** Hết phim, nút "Chọn một việc để bắt đầu" đưa xuống danh sách. Mỗi việc làm được ngay trong tuần, như
+  "Đo huyết áp 7 ngày liền", chứ không chung chung kiểu "theo dõi huyết áp định kỳ". Không việc nào nêu liều thuốc hay bảo đổi thuốc. Bệnh
+  nhân bấm chọn một việc thì việc đó lên đầu trang của họ; nhân viên thấy nó ở trang của người đó, ở phiếu khám và trong tệp tải về, để
+  lần gọi sau hỏi đúng việc đó. Lời khuyên đầy đủ theo khuyến cáo (`guidelines.action_items`) vẫn nằm ở trang của nhân viên.
+- **Nói rõ khi chưa có bác sĩ duyệt.** Lúc lấy đường dẫn để gửi, trang nhắc nhân viên rằng chữ và hình chưa có bác sĩ duyệt. Có người
+  duyệt thì ghi tên họ vào `mechanism.REVIEWS`: lời nhắc tự mất, và trang của bệnh nhân hiện tên người đó (mục 12).
 - **Không nêu con số.** Con số chỉ để xếp thứ tự; bệnh nhân rất dễ đọc nó thành xác suất bị đột quỵ.
 - **Không cần tài khoản, nhưng kín.** Đường dẫn dài 43 ký tự ngẫu nhiên, hết hạn sau 30 ngày, đóng lại được bất cứ lúc nào, và
   chỉ hiện đúng một lần cho nhân viên. Cách giữ kín: mục 10.
@@ -469,6 +480,21 @@ Mỗi phần của trang chỉ nói một ý, bằng một câu chốt và một
 
 Nút "Mở trang của bệnh nhân" đổi cả trang thành đúng trang mà bệnh nhân sẽ thấy, với bệnh của hồ sơ vừa nhập. Ở đây chỉ để xem
 thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để gửi. Ứng dụng mới lưu hồ sơ và tạo đường dẫn thật (mục 5).
+
+### Phiếu duyệt cho bác sĩ
+
+![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
+
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 85 câu, 53 hình, chia
+17 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
+"Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
+vào Zalo hay email, hoặc "In phiếu" ra 10 trang A4 ngang rồi đánh dấu bằng bút.
+
+Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
+nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.
+`tests/test_review.py` kiểm rằng không sót câu nào.
+
+### Cách trang được giữ gọn và đúng
 
 Số liệu, cách tính và nguồn nằm trong các mục gập lại. `tests/test_demo_page.py` đặt trần số chữ cho từng phần, nên trang
 không dài dần lên theo thời gian; `tests/test_goal.py` làm điều tương tự với README.

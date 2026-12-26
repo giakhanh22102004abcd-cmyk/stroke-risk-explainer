@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_fields.html" import profile_fields %}
-{% from "_ui.html" import threshold_ruler %}
+{% from "_ui.html" import chosen_step, threshold_ruler %}
 {% block title %}{{ person['label'] }}{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="/static/mechanism/mechanism.css?v={{ version }}">
@@ -41,6 +41,7 @@
     {% else %}<p>{% if link_qr %}Cho bệnh nhân quét mã, hoặc gửi đường dẫn này:{% else %}Gửi đường dẫn này cho bệnh nhân:{% endif %}</p>{% endif %}
     <p class="handout__link"><code id="duong-dan">{{ link }}</code> <button class="btn btn--secondary btn--sm" type="button" data-copy="duong-dan">Sao chép</button></p>
     <p class="small muted">Chỉ hiện một lần. Mở được tới {{ local_text(patient_link['expires_at'], False) }}; ai có đường dẫn đều xem được. Lấy đường dẫn mới thì đường dẫn cũ đóng lại.</p>
+    {% if not reviewed %}<p class="small muted">Chữ và hình trên trang này chưa có bác sĩ duyệt. <a href="/#duyet">Mở phiếu duyệt</a></p>{% endif %}
   </div>
 </section>
 {% elif patient_link %}
@@ -70,6 +71,7 @@
   <div class="stack">
     <section class="box" aria-labelledby="xu-ly">
       <h2 id="xu-ly">Nên xử lý theo khuyến cáo</h2>
+      {{ chosen_step(person, local_text(person['first_step_at'])) }}
       {% if person['bp_text'] %}<p class="notice{% if person['bp_high'] %} notice--warn{% endif %}">Huyết áp đo được: <strong>{{ person['bp_text'] }}</strong>.{% if person['bp_unrecorded'] %} Số đo từ 140/90 nhưng tệp ghi không tăng huyết áp: nên đo lại vào một ngày khác, nếu vẫn cao thì đi khám.{% elif person['bp_high'] %} Số đo từ 140/90: nên được bác sĩ xem lại việc điều trị.{% endif %} Trị số này chưa được dùng để xếp thứ tự.</p>{% endif %}
       {% if actions %}<ul class="todo">{% for _, state, advice in actions %}<li><strong>{{ state }}:</strong> {{ advice }}</li>{% endfor %}</ul>
       {% else %}<p class="muted">Không có yếu tố nào cần xử lý thêm.</p>{% endif %}

@@ -4,12 +4,23 @@
   'use strict';
   const {unpack, clamp} = root.StrokeMechanismParts, {Mechanism, still} = root.StrokeMechanism;
   const load = src => new Promise((done, fail) => {
-    const el = document.createElement('script');
-    el.src = src; el.onload = done; el.onerror = () => fail(new Error(src));
+    const css = src.endsWith('.css'), el = document.createElement(css ? 'link' : 'script');
+    if (css) { el.rel = 'stylesheet'; el.href = src; } else el.src = src;
+    el.onload = done; el.onerror = () => fail(new Error(src));
     document.head.append(el);
   });
   const vi = value => Math.round(value).toLocaleString('vi-VN');
   const safe = text => String(text).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+  // Nạp thư viện và lưới giải phẫu (một lần), rồi mở nén; mỗi khung hình 3D cần một bản lưới riêng vì khi dựng nó nắn lại lưới.
+  async function anatomy(base) {
+    await Promise.all([['THREE', 'three.slim.min.js'], ['STROKE_ANATOMY', 'anatomy.js'], ['STROKE_BODY', 'body.js']].map(([name, file]) => root[name] || load(base + file)));
+    const [head, trunk] = await Promise.all([unpack(root.STROKE_ANATOMY), unpack(root.STROKE_BODY)]);
+    return {groups: {...head.groups, ...trunk.groups}, lines: {...head.lines, ...trunk.lines}, stop: head.stop};
+  }
+
+  const span = minutes => { const h = Math.floor(minutes / 60), m = Math.round(minutes % 60 / 5) * 5; return `${h ? `${h} giờ ` : ''}${m || !h ? `${m} phút` : ''}`.trim(); };
+  const clockText = minutes => minutes < 1 ? 'Vừa tắc mạch.' : `Sau ${span(minutes)}: mất khoảng ${vi(Math.round(minutes * 1.9 / 10) * 10)} triệu tế bào não${minutes > 270 ? '. Quá 4,5 giờ, thuốc tan máu đông thường không còn dùng được.' : '.'}`;
 
   // Phim gộp của người có từ hai điều trở lên: đoạn đầu đi qua từng điều của họ, các đoạn sau dùng chung. mine: [{key, organ, text}, ...]
   // mạnh trước yếu sau; {n} trong câu chữ là số điều.
@@ -24,7 +35,7 @@
   function mount(host) {
     const $ = selector => host.querySelector(selector), $$ = selector => [...host.querySelectorAll(selector)];
     const data = JSON.parse($('.m3__data').textContent), {stories} = data, base = host.dataset.assets;
-    const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), proof = $('.m3__proof'), after = $('.m3__next'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), go = $('.m3__go'), source = $('.m3__source');
+    const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), proof = $('.m3__proof'), after = $('.m3__next'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), go = $('.m3__go'), source = $('.m3__source'), pair = $('.m3__pair'), todo = $('.m3__todo');
     let scene = null, disease = null, beat = 0, part = 0, running = false, done = false, free = false, own = [], look = null, timer = 0, bars = [], spoken = '', whole = null;
 
     // Máy yếu, máy không có 3D, hoặc người xem đã tắt chuyển động: không chạy phim, mỗi lần bấm nút là sang hình (hay câu) kế tiếp.
@@ -72,6 +83,7 @@
       go.hidden = !!disease || free;
       // Phim gộp đi đường mảng xơ vữa ở cổ. Người đó còn đường khác (cục máu đông từ tim, mạch máu trong não bị vỡ) thì mời xem tiếp.
       const at = own.findIndex(([key]) => key === disease), rest = disease === 'together' ? own.filter(([key]) => stories[key].beats[1].title !== 'Mạch cổ') : at < 0 ? [] : own.slice(at + 1), next = done && rest.length ? rest[0][0] : null;
+      todo.hidden = !done || !duty(); todo.textContent = data.choose;
       after.hidden = !next; if (next) { after.dataset.disease = next; after.textContent = `Tiếp theo: ${stories[next].name}`; }
     }
 
@@ -79,7 +91,7 @@
     function overview() {
       clearTimeout(timer);
       disease = null; beat = part = 0; running = done = free = false;
-      $('.m3__beats').textContent = ''; bars = []; time.hidden = true; source.hidden = true;
+      $('.m3__beats').textContent = ''; bars = []; time.hidden = true; source.hidden = pair.hidden = true;
       const lead = first(), many = each().length;
       go.innerHTML = `${safe(whole ? `Xem ${whole.name}` : stories[lead].name)} <small>${!whole ? 'khoảng 1 phút' : many < 4 ? 'hơn 1 phút' : many < 9 ? 'khoảng 1 phút rưỡi' : 'gần 2 phút'}</small>`;
       text(whole ? data.startMany : own.length ? data.startOne : data.start); mark(); fit(); speak();
@@ -92,6 +104,7 @@
       done = stepwise() && b + 1 === beatsOf().length && p + 1 === it.scenes.length;
       text(lineOf(it, p), it.note, it.proof, it.names && it.names[p]); time.hidden = it.scenes[p] !== 'thieu-mau'; mark();
       if (done) bars[b].style.setProperty('--p', 1);
+      pair.hidden = !it.pair; pair.firstChild.textContent = data.leave; pair.lastChild.textContent = it.pair || '';
       if (scene) { scene.paused = false; scene.go(it.scenes[p], disease); }
       centre(); fit(); if (!p || it.then || it.says) speak();
     }
@@ -135,11 +148,7 @@
       if (running && !it.jump && t >= long && !(reading && t < long + 15)) next();          // đang đọc dở thì chờ đọc hết câu
     }
 
-    function tell(minutes) {
-      const h = Math.floor(minutes / 60), m = Math.round(minutes % 60 / 5) * 5, spoken = `${h ? `${h} giờ ` : ''}${m || !h ? `${m} phút` : ''}`.trim();
-      clock.textContent = minutes < 1 ? 'Vừa tắc mạch.' : `Sau ${spoken}: mất khoảng ${vi(Math.round(minutes * 1.9 / 10) * 10)} triệu tế bào não${minutes > 270 ? '. Quá 4,5 giờ, thuốc tan máu đông thường không còn dùng được.' : '.'}`;
-      slider.setAttribute('aria-valuetext', spoken);
-    }
+    function tell(minutes) { clock.textContent = clockText(minutes); slider.setAttribute('aria-valuetext', span(minutes)); }
 
     const each = () => own.filter(([key]) => key !== 'bleeding').map(([key]) => ({key, organ: stories[key].organ, text: stories[key].name}));
 
@@ -157,6 +166,8 @@
       if (auto && own.length && !still.matches) timer = setTimeout(() => play(first()), 3200);
     }
 
+    // Phần "Bắt đầu từ một điều" của trang bệnh nhân, nếu trang này có và đang hiện: hết phim thì mời xuống chọn.
+    const duty = () => [...document.querySelectorAll('[data-then]')].find(el => el.offsetParent);
     const first = () => whole ? 'together' : own.length ? own[0][0] : 'hypertension';
     host.addEventListener('click', event => {
       const pick = event.target.closest('[data-disease]'), step = event.target.closest('[data-beat]');
@@ -164,6 +175,7 @@
       else if (step) { done = false; running = !stepwise(); show(Number(step.dataset.beat), 0); }
     });
     go.addEventListener('click', () => { play(first()); reveal(); });
+    todo.addEventListener('click', () => duty().scrollIntoView({behavior: still.matches ? 'auto' : 'smooth'}));
     button.addEventListener('click', () => {
       if (!disease) play(first());
       else if (done) play(disease);
@@ -188,9 +200,8 @@
     async function start() {
       try {
         if (!root.WebGLRenderingContext || !root.DecompressionStream) throw new Error('thiếu WebGL');
-        await Promise.all([['THREE', 'three.slim.min.js'], ['STROKE_ANATOMY', 'anatomy.js'], ['STROKE_BODY', 'body.js']].map(([name, file]) => root[name] || load(base + file)));
-        const [head, trunk] = await Promise.all([unpack(root.STROKE_ANATOMY), unpack(root.STROKE_BODY)]);
-        scene = new Mechanism(host, root.THREE, {groups: {...head.groups, ...trunk.groups}, lines: {...head.lines, ...trunk.lines}, stop: head.stop}, {onFrame: frame});
+        const parts = await anatomy(base);
+        scene = new Mechanism(host, root.THREE, parts, {onFrame: frame});
         host.scene = scene;
         if (look) scene.wear(look);
         if (whole) scene.together(each());
@@ -208,7 +219,9 @@
     }, {rootMargin: '700px'}).observe(host);
 
     person(JSON.parse(host.dataset.own || '[]'), false, JSON.parse(host.dataset.body || 'null'));
-    return {person, play, overview, storyOf: name => data.of[name] || null, stories};
+    // review: mở phiếu duyệt trong một chỗ trống của trang; mã và kiểu dáng của phiếu chỉ nạp khi cần.
+    const review = async (box, steps) => { if (!root.StrokeReview) await Promise.all(['review.js', 'review.css'].map(name => load(base + name))); return root.StrokeReview.mount(box, {data, base, anatomy, clock: clockText, Mechanism, THREE: () => root.THREE}, steps); };
+    return {person, play, overview, review, storyOf: name => data.of[name] || null, stories};
   }
 
   Object.assign(root.StrokeMechanism, {mount, compose});

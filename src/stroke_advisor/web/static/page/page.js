@@ -87,13 +87,14 @@
 
   // Lý do của hồ sơ vừa nhập: mỗi dòng bấm được, mở trang của bệnh nhân ở đúng câu chuyện của bệnh đó.
   function why(profile) {
-    const top = reasons(profile).up.slice(0, 3), todo = toDo(profile);
+    const top = reasons(profile).up.slice(0, 3), todo = toDo(profile), first = actions(data.actions, profile).find(([name]) => name === state.first);
     const line = ([name, part]) => {
       const key = mechanism.storyOf(name), inner = `<span>${safe(reasonName(name, profile[name]))}</span><u style="--w:${(part / top[0][1] * 100).toFixed(1)}"></u>`;
       return `<li>${key ? `<button type="button" data-show="${key}">${inner}</button>` : inner}</li>`;
     };
     return (top.length ? `<div><h3>Vì sao</h3><ul class="why">${top.map(line).join('')}</ul></div>` : '<p>Không có yếu tố nguy cơ nào nổi bật.</p>')
       + '<button type="button" class="btn btn--hot" data-show>Mở trang của bệnh nhân</button>'
+      + (first ? `<div class="todo"><h3>Bệnh nhân chọn làm trước</h3><p>${safe(first[1])}. ${safe(data.steps[first[0]].do)}</p></div>` : '')
       + (todo.length ? `<div class="todo"><h3>Cần xử lý</h3><p>${upper(safe(todo.join(', ')))}.</p></div>` : '') + calculation(profile);
   }
 
@@ -153,35 +154,65 @@
   const body3d = document.querySelector('.m3'), credit = document.querySelector('.m3-credit'), OWN = '#benh-nhan';
   let wanted = '';
   function openOwn() {
-    const {profile, name} = state, found = illnesses(profile), count = found.filter(([key]) => key !== 'bleeding').length, todo = actions(data.actions, profile);
+    const {profile, name} = state, found = illnesses(profile), count = found.filter(([key]) => key !== 'bleeding').length;
     const gender = fields.gender.options[profile.gender];
     $('mine-who').textContent = `${name ? `${name}, ${gender.toLowerCase()}` : gender}, ${profile.age} tuổi`;
     $('mine-say').textContent = count ? `${count} điều làm bạn dễ bị đột quỵ.` : 'Chưa thấy điều gì làm bạn dễ bị đột quỵ.';
     $('mine-one').textContent = count ? `Xem ${count > 1 ? 'chúng' : 'nó'} làm gì trong cơ thể bạn, và cách chặn lại.` : 'Bấm một bệnh để xem vì sao nên phòng từ sớm.';
-    $('mine-tasks').innerHTML = todo.map(([, what, advice]) => `<li><b>${safe(what)}</b><span>${safe(advice)}</span></li>`).join('');
-    $('viec').hidden = !todo.length;
+    showTasks();
     $('mine-body').append(body3d); $('mine-body').after(credit);
-    turnPage(true);
     mechanism.person(found, false, build(profile));
     window.scrollTo({top: 0, behavior: 'instant'});
     $('mine-say').focus({preventScroll: true});
     if (wanted) mechanism.play(wanted);
     wanted = '';
   }
-  function closeOwn() {
-    $('co-che').append(body3d); $('co-che').after(credit);
-    turnPage(false); showWho();
-    ($(location.hash.slice(1)) || $('ho-so')).scrollIntoView({behavior: 'instant'});
+  // Mỗi điều có một việc cụ thể cho tuần này; bệnh nhân chọn một việc làm trước, và nhân viên thấy lựa chọn đó cạnh kết quả.
+  function showTasks() {
+    const todo = actions(data.actions, state.profile).sort((a, b) => (b[0] === state.first) - (a[0] === state.first));     // việc đã chọn lên đầu
+    $('mine-tasks').innerHTML = todo.map(([name, what]) => {
+      const {do: first, careful, source, url} = data.steps[name], mine = state.first === name;
+      return `<li${mine ? ' class="is-mine"' : ''}><b>${safe(what)}</b><span>${safe(first)}</span>${careful ? `<em>${safe(careful)}</em>` : ''}
+        <p><button type="button" class="pick" data-pick="${name}" aria-pressed="${mine}">${mine ? 'Bạn chọn việc này' : 'Chọn việc này'}</button><a href="${safe(url)}" target="_blank" rel="noopener noreferrer" title="${safe(source)}">Nguồn</a></p>${mine ? '<p class="tasks__told" role="status">Nhân viên y tế sẽ hỏi thăm bạn về việc này. Bấm lại để đổi.</p>' : ''}</li>`;
+    }).join('');
+    $('viec').hidden = !todo.length;
   }
-  const turnPage = own => { $('mine').hidden = !own; for (const part of ['dau-trang', 'chay']) $(part).hidden = own; document.querySelector('main').hidden = own; };
-  const route = () => { if ((location.hash === OWN) === $('mine').hidden) (location.hash === OWN ? openOwn : closeOwn)(); };
+  $('mine-tasks').addEventListener('click', event => {
+    const pick = event.target.closest('[data-pick]');
+    if (!pick) return;
+    const {pick: name} = pick.dataset;
+    state.first = state.first === name ? '' : name;
+    showTasks(); showResult();
+    if (state.first) $('viec').scrollIntoView();
+    document.querySelector(`[data-pick="${name}"]`).focus({preventScroll: !!state.first});
+  });
+  // --- Phiếu duyệt cho bác sĩ: dựng một lần, lần sau mở lại đúng chỗ đang xem ----------------------------------------------------
+  let sheet = null, left = 0;
+  function openSheet() {
+    document.title = 'Phiếu duyệt nội dung y khoa';                      // cũng là tên tệp khi in ra PDF
+    window.scrollTo({top: left, behavior: 'instant'});
+    if (!sheet) sheet = mechanism.review($('duyet'), data.steps).then(() => $('duyet').querySelector('h1').focus({preventScroll: true}));
+  }
+  // Trang của bệnh nhân và phiếu duyệt mở ra thì che cả trang này. to: chỗ cần mở, để trống là trở về.
+  const PAGES = {[OWN]: ['mine', openOwn], '#duyet': ['duyet', openSheet]}, title = document.title;
+  let opened = '';
+  function turnPage(to) {
+    if (opened === 'duyet') { left = window.scrollY; document.title = title; }
+    if (opened === 'mine') { $('co-che').append(body3d); $('co-che').after(credit); }
+    opened = to ? PAGES[to][0] : '';
+    for (const part of ['mine', 'duyet']) $(part).hidden = part !== opened;
+    for (const part of [$('dau-trang'), $('chay'), document.querySelector('main')]) part.hidden = !!opened;
+    if (to) PAGES[to][1](); else { showWho(); ($(location.hash.slice(1)) || $('ho-so')).scrollIntoView({behavior: 'instant'}); }
+  }
+  const route = () => { const to = PAGES[location.hash] ? location.hash : ''; if ((to ? PAGES[to][0] : '') !== opened) turnPage(to); };
   window.addEventListener('hashchange', route);
   document.addEventListener('click', event => {
-    const link = event.target.closest('[data-show]');
+    const link = event.target.closest('[data-show], a[href="#duyet"]');
     if (!link) return;
-    wanted = link.dataset.show; location.hash = OWN;
-    route();                                       // địa chỉ không đổi được (trang nhúng) hay đã đúng sẵn thì vẫn mở
-    if ($('mine').hidden) openOwn();
+    const to = link.dataset.show === undefined ? '#duyet' : OWN;
+    if (to === OWN) wanted = link.dataset.show;
+    location.hash = to; route();                   // địa chỉ không đổi được (trang nhúng) hay đã đúng sẵn thì vẫn mở
+    if (opened !== PAGES[to][0]) turnPage(to);
   });
 
   // --- 4. Đặt một hồ sơ vào danh sách 1.000 người đi làm ------------------------------------------------------------------
@@ -193,7 +224,7 @@
     ['Nam 58, hút thuốc', {age: 58, gender: 'Male', hypertension: 1, diabetes: 'yes', high_cholesterol: 'yes', smoking_status: 'smokes'}, {height: 168, weight: 82}],
   ];
   const bmi = ({height, weight}) => Math.round(weight / (height / 100) ** 2 * 10) / 10;
-  const preset = i => ({preset: i, name: '', body: {...PRESETS[i][2]}, profile: {...PLAIN, ...PRESETS[i][1], bmi: bmi(PRESETS[i][2])}});
+  const preset = i => ({preset: i, name: '', first: '', body: {...PRESETS[i][2]}, profile: {...PLAIN, ...PRESETS[i][1], bmi: bmi(PRESETS[i][2])}});
 
   $('presets').innerHTML = PRESETS.map(([label], i) => `<button type="button" data-preset="${i}">${label}</button>`).join('');
 

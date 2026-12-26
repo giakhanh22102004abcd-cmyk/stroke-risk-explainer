@@ -94,6 +94,7 @@
   <h2>Đạt %%met%% trên %%total%%. Chưa thử ở Việt Nam.</h2>
   <ul class="score">%%score%%</ul>
   <div class="never"><h3>Không dùng để</h3><ul>%%not_for%%</ul></div>
+  <p class="checked">%%reviewed%% <a class="btn btn--line" href="#duyet">Mở phiếu duyệt</a></p>
   <details class="more"><summary>Xem số liệu từng tiêu chí</summary>
     <ul class="criteria">
 %%criteria%%
@@ -125,9 +126,9 @@
   <p class="one" id="mine-one">Xem chúng làm gì trong cơ thể bạn, và cách chặn lại.</p>
   <div class="living living--one" id="mine-body"></div>
 </div></section>
-<section id="viec" class="wrap">
-  <h2>Việc nên làm.</h2>
-  <p class="one">Hỏi bác sĩ trước khi bắt đầu, đổi hoặc ngưng thuốc.</p>
+<section id="viec" class="wrap" data-then>
+  <h2>Bắt đầu từ một điều.</h2>
+  <p class="one">Chọn một việc để làm trong tuần này. Đừng tự thêm, đổi hay ngưng thuốc.</p>
   <ul class="tasks" id="mine-tasks"></ul>
 </section>
 <section id="dau-hieu" class="wash"><div class="wrap">
@@ -136,6 +137,9 @@
 </div></section>
 <div class="teal mine__foot"><div class="wrap"><p>Trang này giúp bạn hiểu bệnh của mình. Nó không phải chẩn đoán, và hình 3D không phải ảnh chụp cơ thể bạn.</p></div></div>
 </div>
+
+<!-- Phiếu duyệt cho bác sĩ, mở bằng #duyet: mechanism/review.js dựng câu và hình từ chính dữ liệu của phần 3D. -->
+<div class="rv" id="duyet" data-version="%%version%%" hidden></div>
 
 <noscript><p class="noscript">Hãy bật JavaScript để dùng thử, hoặc xem kết quả trong <a href="%%repo%%">mã nguồn</a>.</p></noscript>
 

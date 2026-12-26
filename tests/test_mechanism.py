@@ -142,6 +142,21 @@ def test_every_story_shows_what_the_dead_area_did():
     assert "uLift.value.set(s.liftR, s.liftL)" in SCENE and re.search(r"liftR: 1 - ease\(span\(t, 7, 8\.5\)\)", scene)
 
 
+def test_the_last_scene_puts_both_futures_side_by_side():
+    """Đoạn "Cách chặn" chia đôi khung hình. Hai bên phải bắt đầu giống hệt nhau, và chỉ bên để yên mới xấu đi."""
+    for key, story in ALL.items():
+        assert [bool(beat.pair) for beat in story.beats] == [False] * (len(story.beats) - 1) + [True] and words(story.beats[-1].pair) <= 4, key
+        assert f"{{key: '{story.beats[-1].scenes}'" in SCENE and "tránh được" not in story.beats[-1].pair, key
+    split = {key: SCENE[SCENE.index(f"{{key: '{key}'"):SCENE.index(f"{{key: '{after}'")] for key, after in (("chan-lai", "tim-khoe"), ("tim-khoe", "mach-yen"), ("mach-yen", "kham-pha"))}
+    assert {story.beats[-1].scenes for story in ALL.values()} == set(split) and all("pair: {w:" in text for text in split.values())
+    assert "play: t => ({grow: mix(.4, .45," in split["chan-lai"] and "look: t => ({grow: mix(.4, 1," in split["chan-lai"]
+    for text in split.values():                                                                                  # mỗi thứ xấu đi đều bắt đầu sau khi khung đã chia xong (3 giây)
+        assert all(float(start) >= 3 for start in re.findall(r"(?:grow: mix\(.4, 1, |crack: |thrombus: |pool: |bleed: .62 \* )span\(t, ([\d.]+)", text)), text
+    data = json.loads(mechanism.stories_json().replace("<\\/", "</"))
+    assert data["leave"] == mechanism.LEFT_ALONE and all(story["beats"][-1]["pair"] for story in data["stories"].values())
+    assert "this.split = left ? span(t, 1.8, 3) : 0" in SCENE and "for (const side of split ? [0, 1] : [1])" in SCENE
+
+
 def test_every_model_input_has_a_story_or_an_honest_none():
     assert set(mechanism.STORY_OF) == set(FEATURE_NAMES)
     assert {name for name, key in mechanism.STORY_OF.items() if key is None} == {"gender", "ozone", "temperature"}

@@ -136,7 +136,7 @@ AUDIT_LABELS = {
     "cham_mot_nguoi": "Phân tích một hồ sơ", "doc_anh_benh_an": "Đọc ảnh bệnh án",
     "nhap_benh_nhan": "Nhập một bệnh nhân", "sua_benh_nhan": "Sửa hồ sơ bệnh nhân", "xoa_benh_nhan": "Xoá hồ sơ bệnh nhân",
     "tao_trang_benh_nhan": "Mở trang riêng cho bệnh nhân",
-    "dong_trang_benh_nhan": "Đóng trang riêng của bệnh nhân", "benh_nhan_mo_trang": "Bệnh nhân mở trang của mình",
+    "dong_trang_benh_nhan": "Đóng trang riêng của bệnh nhân", "benh_nhan_mo_trang": "Bệnh nhân mở trang của mình", "benh_nhan_chon_viec": "Bệnh nhân chọn việc làm trước",
     "bao_cao": "Mở báo cáo in được", "tao_tai_khoan": "Tạo tài khoản",
     "khoa_tai_khoan": "Khoá tài khoản", "mo_khoa_tai_khoan": "Mở khoá tài khoản",
     "dat_lai_mat_khau": "Đặt lại mật khẩu", "doi_mat_khau": "Đổi mật khẩu", "tao_khoa_api": "Tạo khoá API",
@@ -358,7 +358,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     templates.env.globals.update(
         version=__version__, band_labels=BAND_LABELS, status_labels=service.STATUS_LABELS, outcome_labels=service.OUTCOME_LABELS,
         role_labels=storage.ROLE_LABELS, audit_labels=AUDIT_LABELS, pct=pct, vi_number=vi_number,
-        local_text=storage.local_text, time_frame_note=report.PLAIN_NOTES[0], sources=content.SOURCES,
+        local_text=storage.local_text, reviewed=mechanism.reviewed_text(), time_frame_note=report.PLAIN_NOTES[0], sources=content.SOURCES,
         score_meaning=service.SCORE_MEANING, data_origin=service.DATA_ORIGIN, n_features=len(FEATURE_NAMES),
         required_fields=service.REQUIRED_FIELDS, context_features=guidelines.PROXY_FEATURES,
         ruler=service.ruler_position, ruler_screening=service.RULER_SCREENING, ruler_high=service.RULER_HIGH,
@@ -835,13 +835,13 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         log(request, user, "tao_trang_benh_nhan", where)
         return person_view(request, person_id, user, link=f"{str(request.base_url).rstrip('/')}/toi/{token}")
 
-    def patient_view(request: Request, item: dict[str, Any], row: Any, until: str = "") -> Response:
-        """Trang của một bệnh nhân: có bệnh gì, nằm ở đâu, dẫn tới đột quỵ ra sao, và chặn lại thế nào. ``until`` rỗng khi
-        nhân viên đang mở tại chỗ cho họ xem."""
+    def patient_view(request: Request, item: dict[str, Any], row: Any, choose: str, until: str = "") -> Response:
+        """Trang của một bệnh nhân: có bệnh gì, nằm ở đâu, dẫn tới đột quỵ ra sao, và bắt đầu từ việc gì. ``choose``: nơi nhận lựa
+        chọn của họ. ``until`` rỗng khi nhân viên đang mở tại chỗ cho họ xem."""
         profile, engine = service.profile_for_model(item["profile"]), campaign_engine(row)
         found = service.illnesses(engine, profile)
         response = render(request, "patient.html", person=item, until=until, count=sum(key != "bleeding" for key, _ in found),
-                          actions=guidelines.action_items(profile), signs=Markup(mechanism.signs_html()), **mechanism_parts(found, profile))
+                          steps=sorted(guidelines.first_steps(profile), key=lambda step: step[0] != item["first_step"]), choose=choose, signs=Markup(mechanism.signs_html()), **mechanism_parts(found, profile))
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
         return response
@@ -853,23 +853,56 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             item = load_scored(conn, person_id)
             row = load_campaign(conn, item["campaign_id"])
         log(request, user, "xem_nguoi", f"đợt #{row['id']}, dòng {item['row_no']}, trang cho bệnh nhân")
-        return patient_view(request, item, row)
+        return patient_view(request, item, row, choose=f"/nguoi/{person_id}/viec-dau-tien")
+
+    def by_link(request: Request, token: str, opened: bool = True) -> tuple[Any, Response | None]:
+        """Người mà đường dẫn riêng này mở ra; sai, hết hạn hay đã đóng thì trả về trang báo. ``opened``: tính là một lần mở."""
+        door = f"toi:{client_ip(request)}"
+        if ip_throttle.blocked(door):
+            return None, render(request, "patient_closed.html", 429, message="Có quá nhiều lần mở sai. Hãy đợi 5 phút rồi thử lại.")
+        found = database.patient_by_link(token, opened) if len(token) <= 100 else None
+        if found is None:
+            ip_throttle.fail(door)
+            return None, render(request, "patient_closed.html", 404, message="Đường dẫn này đã hết hạn hoặc đã được đóng. Hãy hỏi nơi khám để lấy đường dẫn mới.")
+        return found, None
 
     @app.get("/toi/{token}", response_class=HTMLResponse)
     def patient_page(request: Request, token: str) -> Response:
         """Bệnh nhân mở trang của mình bằng đường dẫn riêng, không cần tài khoản."""
-        door = f"toi:{client_ip(request)}"
-        if ip_throttle.blocked(door):
-            return render(request, "patient_closed.html", 429, message="Có quá nhiều lần mở sai. Hãy đợi 5 phút rồi thử lại.")
-        found = database.patient_by_link(token) if len(token) <= 100 else None
-        if found is None:
-            ip_throttle.fail(door)
-            return render(request, "patient_closed.html", 404, message="Đường dẫn này đã hết hạn hoặc đã được đóng. Hãy hỏi nơi khám để lấy đường dẫn mới.")
+        found, closed = by_link(request, token)
+        if closed is not None:
+            return closed
         with database.connect() as conn:
             item = load_scored(conn, found["person_id"])
             row = load_campaign(conn, item["campaign_id"])
         log(request, None, "benh_nhan_mo_trang", f"đợt #{row['id']}, dòng {item['row_no']}")
-        return patient_view(request, item, row, until=storage.local_text(found["expires_at"], False))
+        return patient_view(request, item, row, choose=f"/toi/{token}/viec-dau-tien", until=storage.local_text(found["expires_at"], False))
+
+    def keep_first_step(request: Request, person_id: int, name: str, user: Any = None) -> None:
+        """Ghi việc bệnh nhân chọn làm trước. Chỉ nhận một việc đang có trên trang của chính người đó; rỗng là bỏ chọn."""
+        with database.connect() as conn:
+            item = load_scored(conn, person_id)
+        if name and name not in [key for key, _, _ in guidelines.first_steps(service.profile_for_model(item["profile"]))]:
+            raise HTTPException(400, "Việc này không có trên trang. Hãy tải lại trang rồi chọn lại.")
+        database.choose_first_step(person_id, name)
+        log(request, user, "benh_nhan_chon_viec", f"đợt #{item['campaign_id']}, dòng {item['row_no']}")
+
+    @app.post("/toi/{token}/viec-dau-tien")
+    def patient_choice(request: Request, token: str, csrf: str = Form(""), viec: str = Form("")) -> Response:
+        """Bệnh nhân bấm chọn trên trang của mình."""
+        check_csrf(request, csrf)
+        found, closed = by_link(request, token, opened=False)
+        if closed is not None:
+            return closed
+        keep_first_step(request, found["person_id"], viec)
+        return redirect(f"/toi/{token}#viec")
+
+    @app.post("/nguoi/{person_id}/viec-dau-tien")
+    def patient_choice_here(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""), viec: str = Form("")) -> Response:
+        """Bệnh nhân chọn ngay trên màn hình của nhân viên."""
+        check_csrf(request, csrf)
+        keep_first_step(request, person_id, viec, user)
+        return redirect(f"/nguoi/{person_id}/trang-benh-nhan#viec")
 
     @app.post("/nguoi/{person_id}")
     def person_update(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""),
@@ -1343,7 +1376,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         log(request, user, "api_doc", f"đợt #{campaign_id}, trang {chosen.page}")
         keys = ("id", "rank", "row_no", "code", "name", "ok", "risk", "band", "band_label", "flagged", "in_plan",
                 "prior_stroke", "top_increase", "top_decrease", "status", "status_label", "outcome", "follow_note",
-                "row_note")
+                "first_step", "row_note")
         return {"total": total, "page": chosen.page, "per_page": service.PER_PAGE,
                 "people": [{key: item[key] for key in keys} for item in items]}
 

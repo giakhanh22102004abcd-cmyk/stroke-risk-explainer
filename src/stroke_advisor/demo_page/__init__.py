@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, Any, Mapping
 
 import numpy as np
 
-from .. import batch, config, content, goal, guidelines, mechanism, support
+from .. import __version__, batch, config, content, goal, guidelines, mechanism, support
 from ..formatting import pct, vi_number
 from ..preprocessing import encoded_feature_groups
 from ..schema import (
@@ -213,6 +213,7 @@ def payload(engine: "PredictionEngine", evidence: Mapping[str, Any]) -> dict[str
                   [*(((name, on), text) for name, (text, on, _) in CHIPS.items()), *OTHER_NAMES.items()]},
         "todo": TO_DO,
         "actions": export_actions(),
+        "steps": {name: {"do": step.do, "careful": step.careful, "source": step.source, "url": step.url} for name, step in guidelines.FIRST_STEPS.items()},
         "rules": export_rules(),
         "support": _support(engine.support_table),
         "model": export_model(engine),
@@ -413,6 +414,8 @@ def _parts(engine: "PredictionEngine", evidence: Mapping[str, Any]) -> dict[str,
         "chips": _chips(),
         "people": vi_number(PEOPLE, 0),
         "people_slots": vi_number(PEOPLE_SLOTS, 0),
+        "version": __version__,
+        "reviewed": _e(mechanism.reviewed_text() or "Chưa bác sĩ nào duyệt."),
     }
 
 
@@ -424,7 +427,7 @@ _FONTS = """<link rel="preconnect" href="https://fonts.googleapis.com">
 _SEARCH = ("Trang tiếng Việt của Stroke Risk Explainer: suất khám đột quỵ có hạn thì nên mời ai trước. Mỗi phần một câu chốt và một hình: "
            "một trăm hình người so ba cách xếp danh sách; cơ thể 3D trên nền tối (tim đập, phổi thở, máu chảy), bấm một người rồi một bệnh "
            "để theo dòng máu từ cơ quan bị bệnh lên não; ô nhập thử một hồ sơ, rồi mở trang riêng mà bệnh nhân sẽ thấy (bệnh của họ trên "
-           "cơ thể 3D, việc nên làm, ba dấu hiệu gọi 115); biểu đồ chấm theo tuổi; mười yếu tố nguy cơ sửa được; "
+           "cơ thể 3D, một việc để bắt đầu trong tuần, ba dấu hiệu gọi 115); phiếu để bác sĩ duyệt từng câu, từng hình; biểu đồ chấm theo tuổi; mười yếu tố nguy cơ sửa được; "
            "bảy tiêu chí; ba bước dùng. Nền xanh teal và trắng, điểm nhấn màu cam.")
 _ICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' "
          "fill='%2306525c'/%3E%3Cpath d='M8 9h16M8 16h11M8 23h6' stroke='%23f7f9f8' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")

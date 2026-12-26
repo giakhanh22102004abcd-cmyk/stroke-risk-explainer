@@ -38,11 +38,14 @@
 
 <main>
 {% if person['in_plan'] or person['prior_stroke'] %}<p class="invited"><span class="wrap">Bạn được mời khám chuyên sâu. Hãy hỏi nơi khám để đặt lịch.</span></p>{% endif %}
-{% if actions %}
-<section class="wrap" aria-labelledby="viec">
-  <h2 id="viec">Việc nên làm.</h2>
-  <p class="one">Hỏi bác sĩ trước khi bắt đầu, đổi hoặc ngưng thuốc.</p>
-  <ul class="tasks">{% for _, state, advice in actions %}<li><b>{{ state }}</b><span>{{ advice }}</span></li>{% endfor %}</ul>
+{% if steps %}
+<section class="wrap" aria-labelledby="viec" data-then>
+  <h2 id="viec">Bắt đầu từ một điều.</h2>
+  <p class="one">Chọn một việc để làm trong tuần này. Đừng tự thêm, đổi hay ngưng thuốc.</p>
+  <form method="post" action="{{ choose }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <ul class="tasks">{% for name, state, step in steps %}{% set mine = name == person['first_step'] %}<li{% if mine %} class="is-mine"{% endif %}><b>{{ state }}</b><span>{{ step.do }}</span>{% if step.careful %}<em>{{ step.careful }}</em>{% endif %}
+    <p><button class="pick" name="viec" value="{{ '' if mine else name }}" aria-pressed="{{ 'true' if mine else 'false' }}">{{ 'Bạn chọn việc này' if mine else 'Chọn việc này' }}</button><a href="{{ step.url }}" target="_blank" rel="noopener noreferrer" title="{{ step.source }}">Nguồn</a></p>{% if mine %}<p class="tasks__told" role="status">Nhân viên y tế sẽ hỏi thăm bạn về việc này. Bấm lại để đổi.</p>{% endif %}</li>{% endfor %}</ul>
+  </form>
 </section>
 {% endif %}
 <section class="wash" aria-labelledby="dau-hieu"><div class="wrap">
@@ -53,6 +56,7 @@
 
 <footer class="teal mine__foot"><div class="wrap">
   <p>Trang này giúp bạn hiểu bệnh của mình. Nó không phải chẩn đoán, và hình 3D không phải ảnh chụp cơ thể bạn.</p>
+  {% if reviewed %}<p>{{ reviewed }}</p>{% endif %}
   {% if until %}<p>Trang riêng của bạn, mở được tới {{ until }}. Ai có đường dẫn đều xem được, nên đừng gửi cho người lạ.</p>{% endif %}
   <p><button type="button" class="link" data-print>In trang này</button></p>
 </div></footer>

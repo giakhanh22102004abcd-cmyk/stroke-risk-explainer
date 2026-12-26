@@ -12,7 +12,7 @@ pytest.importorskip("fastapi")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from stroke_advisor import content, mechanism  # noqa: E402
+from stroke_advisor import content, guidelines, mechanism  # noqa: E402
 from stroke_advisor.schema import FEATURES  # noqa: E402
 from stroke_advisor.web import db as storage  # noqa: E402
 from stroke_advisor.web import service  # noqa: E402
@@ -179,7 +179,7 @@ def test_patient_opens_their_own_page_without_an_account(admin, app):
     html = page.text
     assert "Nguyễn Văn Bình, nam, 58 tuổi" in html and "4 điều làm bạn dễ bị đột quỵ" in html
     assert own_illnesses(html) == own_illnesses(admin.get(f"/nguoi/{person}").text)
-    for words in ("Việc nên làm.", "Bỏ thuốc lá", "Méo miệng", "Yếu tay chân", "Nói khó", 'href="tel:115"', "không phải chẩn đoán",
+    for words in ("Bắt đầu từ một điều.", "Gọi 1800 6606", "Đo huyết áp 7 ngày liền", "Méo miệng", "Yếu tay chân", "Nói khó", 'href="tel:115"', "không phải chẩn đoán",
                   "không phải ảnh chụp cơ thể bạn", "Nguồn y khoa"):
         assert words in html, words
     assert all(url in html for _, _, url in mechanism.SOURCES.values())                                     # mỗi cơ chế có nguồn y khoa
@@ -190,6 +190,91 @@ def test_patient_opens_their_own_page_without_an_account(admin, app):
     log_page = admin.get("/quan-tri/nhat-ky").text
     assert "Bệnh nhân mở trang của mình" in log_page and "Mở trang riêng cho bệnh nhân" in log_page
     assert "đã xem 1 lần" in admin.get(f"/nguoi/{person}").text
+
+
+# --- Chọn một việc để bắt đầu -----------------------------------------------------------------------------------------------------
+def choose(client: TestClient, page: str, name: str):
+    """Bấm một nút "Chọn việc này" trên trang đang mở: gửi đúng biểu mẫu của trang đó."""
+    html = client.get(page).text
+    where, token = re.search(r'<form method="post" action="([^"]+/viec-dau-tien)"><input type="hidden" name="csrf" value="([^"]+)"', html).groups()
+    assert f'name="viec" value="{name}"' in html, name
+    return client.post(where, data={"csrf": token, "viec": name}, follow_redirects=False)
+
+
+def test_every_task_starts_with_one_small_step():
+    """Có việc nên làm thì phải có việc đầu tiên: một câu làm được trong tuần, có nguồn, không nêu liều và không bảo đổi thuốc."""
+    worst = {"hypertension": 1, "heart_attack": 1, "coronary_disease": 1, "diabetes": "yes", "high_cholesterol": "yes", "kidney_disease": 1, "copd": 1, "depression": 1,
+             "smoking_status": "smokes", "heavy_drinking": "yes", "physical_activity": "no", "bmi": 34.0, "pm25": 40.0}
+    found = guidelines.first_steps(worst)
+    assert [name for name, _, _ in found] == [name for name, _, _ in guidelines.action_items(worst)]
+    assert {name for name, _, _ in found} | {"coronary_disease"} == set(guidelines.FIRST_STEPS)              # nhồi máu cơ tim đã gồm bệnh mạch vành
+    for name, step in guidelines.FIRST_STEPS.items():
+        assert len(step.do.split()) <= 32 and len(step.careful.split()) <= 20 and step.source and step.url.startswith("https://"), name
+        assert not re.search(r"\d\s*mg\b|tăng liều|giảm liều|ngưng thuốc|bỏ thuốc huyết áp", step.do), name
+    assert "gọi 115" in guidelines.FIRST_STEPS["hypertension"].careful and "gọi 115" in guidelines.FIRST_STEPS["depression"].careful
+
+
+def test_the_patient_picks_one_thing_and_staff_see_it(admin, app):
+    person, guest = person_of(save(admin)), TestClient(app)
+    link = give_link(admin, person)
+    assert "Bệnh nhân chọn làm trước" not in admin.get(f"/nguoi/{person}").text
+    done = choose(guest, link, "smoking_status")
+    assert done.status_code == 303 and done.headers["location"] == f"{link}#viec"
+    page = guest.get(link).text
+    tasks = re.search(r'<ul class="tasks">(.*?)</ul>', page, re.S).group(1)
+    assert tasks.startswith('<li class="is-mine"><b>Đang hút thuốc</b>') and tasks.count("is-mine") == tasks.count('aria-pressed="true"') == 1       # việc đã chọn lên đầu
+    assert "Nhân viên y tế sẽ hỏi thăm bạn về việc này" in tasks
+    for staff_page in (f"/nguoi/{person}", f"/kham/{person}"):
+        assert "Bệnh nhân chọn làm trước: Đang hút thuốc" in admin.get(staff_page).text, staff_page
+    assert "Bệnh nhân chọn việc làm trước" in admin.get("/quan-tri/nhat-ky").text and stored(admin, person)["first_step_at"]
+    campaign = stored(admin, person)["campaign_id"]
+    with app.state.db.connect() as conn:
+        assert list(service.export_frame(conn, campaign)["Bệnh nhân chọn làm trước"]) == ["Đang hút thuốc"]
+        assert conn.execute("SELECT opens FROM patient_links WHERE revoked_at IS NULL").fetchone()["opens"] == 2                                    # bấm chọn không tính là một lần mở
+
+    assert choose(guest, link, "").status_code == 303 and stored(admin, person)["first_step"] == ""                                                   # bấm lại nút đó là bỏ chọn
+    assert choose(admin, f"/nguoi/{person}/trang-benh-nhan", "hypertension").headers["location"] == f"/nguoi/{person}/trang-benh-nhan#viec"           # chọn ngay trên màn hình của nhân viên
+    assert "Bệnh nhân chọn làm trước: Tăng huyết áp" in admin.get(f"/nguoi/{person}").text
+    admin.post(f"/nguoi/{person}/sua", data={**BINH, "csrf": csrf(admin), "co": ["diabetes"]})                                                        # hồ sơ sửa lại không còn bệnh đó
+    assert "Bệnh nhân chọn làm trước" not in admin.get(f"/nguoi/{person}").text
+
+
+def test_a_choice_must_come_from_the_patients_own_page(admin, app):
+    person, guest = person_of(save(admin)), TestClient(app)
+    link = give_link(admin, person)
+    token = csrf(guest)
+    assert guest.post(f"{link}/viec-dau-tien", data={"csrf": "sai", "viec": "smoking_status"}).status_code == 400
+    for wrong in ("copd", "khong_co", "<script>"):                                                                 # việc không nằm trên trang của người này
+        assert guest.post(f"{link}/viec-dau-tien", data={"csrf": token, "viec": wrong}).status_code == 400, wrong
+    assert guest.post("/toi/khong-dung/viec-dau-tien", data={"csrf": token, "viec": "smoking_status"}).status_code == 404
+    outside = guest.post(f"/nguoi/{person}/viec-dau-tien", data={"csrf": token, "viec": "smoking_status"}, follow_redirects=False)
+    assert outside.status_code == 303 and outside.headers["location"].startswith("/dang-nhap")
+    admin.post(f"/nguoi/{person}/trang-rieng", data={"csrf": csrf(admin), "viec": "dong"})                         # trang đã đóng thì không ghi được nữa
+    assert guest.post(f"{link}/viec-dau-tien", data={"csrf": token, "viec": "smoking_status"}).status_code == 404
+    assert stored(admin, person)["first_step"] == ""
+
+
+def test_a_choice_keeps_the_file_from_being_replaced(admin):
+    """Thay tệp xoá mọi ghi nhận của đợt khám, nên lựa chọn của bệnh nhân cũng phải chặn được việc đó."""
+    from test_web import import_demo
+
+    url = import_demo(admin)
+    campaign, person = int(url.rsplit("/", 1)[1]), int(person_ids(admin.get(url).text)[0])
+    with admin.app.state.db.connect() as conn:
+        assert service.replace_blocked_reason(conn, campaign) == ""
+        first = guidelines.first_steps(service.profile_for_model(service.person(conn, person)["profile"]))[0][0]
+    admin.app.state.db.choose_first_step(person, first)
+    with admin.app.state.db.connect() as conn:
+        assert "cho 1 người" in service.replace_blocked_reason(conn, campaign)
+
+
+def test_staff_are_told_until_a_doctor_has_read_the_words(admin, monkeypatch):
+    person = person_of(save(admin))
+    given = admin.post(f"/nguoi/{person}/trang-rieng", data={"csrf": csrf(admin), "viec": "gui"}).text
+    assert mechanism.REVIEWS == () and "chưa có bác sĩ duyệt" in given and 'href="/#duyet"' in given
+    assert "đọc duyệt" not in admin.get(f"/nguoi/{person}/trang-benh-nhan").text
+    monkeypatch.setattr(mechanism, "REVIEWS", (mechanism.Review("BS. Trần Thị Mai", "Thần kinh, Bệnh viện A", "3/1/2027", "2.5.0"),))
+    assert mechanism.reviewed_text() == "Chữ và hình của trang này đã được BS. Trần Thị Mai (Thần kinh, Bệnh viện A, 3/1/2027) đọc duyệt."
 
 
 def test_a_healthy_patient_is_not_given_illnesses(admin, app):

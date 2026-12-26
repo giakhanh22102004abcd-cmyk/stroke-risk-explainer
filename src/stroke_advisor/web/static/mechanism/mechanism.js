@@ -245,8 +245,9 @@
       const near = eca.p.map(p => new T.Vector3(...p));
       this.markRoot(neck, outer, fork);
       const live = pick('uTime', 'uBeat', 'uPress', 'uHarm', 'uHard');
-      this.carotid = new OpenVessel(T, {curve: neck.curve, from: fork - .28, to: fork + .36, outer, wall: () => .0105, view: [1, .05, .42], half: 88 * RAD, flow: neck.flow, live,
-        plaque: {at: fork + .085, length: .105, narrow: .7, angle: 100 * RAD, crack: fork + .055, branch: null}});
+      this.neckLike = {curve: neck.curve, from: fork - .28, to: fork + .36, outer, wall: () => .0105, view: [1, .05, .42], half: 88 * RAD, flow: neck.flow, live,
+        plaque: {at: fork + .085, length: .105, narrow: .7, angle: 100 * RAD, crack: fork + .055, branch: null}};
+      this.carotid = new OpenVessel(T, this.neckLike);
       this.neckFlow = neck.flow(fork);
       const rowAt = s => this.carotid.rows[Math.round((s - this.carotid.from) / (this.carotid.to - this.carotid.from) * this.carotid.NS)];
       for (const p of near) {
@@ -455,7 +456,7 @@
   Object.assign(Mechanism.prototype, {
     // Các cảnh. pose: góc nhìn; keys: góc nhìn đổi theo giây; look: lớp nào hiện; play: diễn biến theo giây; trails: vệt chạy
     // theo dòng máu [đường, thứ trôi, giây bắt đầu, giây kết thúc]; labels: [chữ, điểm chỉ, phía, tên chuyên môn, giây hiện, giây tắt];
-    // seconds: cảnh kéo dài bao lâu khi tự chạy; by: phần riêng của từng bệnh.
+    // seconds: cảnh kéo dài bao lâu khi tự chạy; by: phần riêng của từng bệnh; pair: cảnh chia đôi (xem "Chặn lại").
     script() {
       const at = (layer, name, dir, near) => this.tip(layer, name, dir, near), V = (...p) => new this.T.Vector3(...p), {anchor: a, apex} = this;
       const line = (track, s) => track.curve.getPointAt(clamp(s / track.curve.getLength()));
@@ -525,7 +526,7 @@
               bmi: {look: {dose: .75, press: .06, harm: .4}, agents: ['fat', 'sugar'], labels: seen('Mỡ (vàng) và đường (trắng)', 'LDL, glucose')},
               physical_activity: {look: {dose: .55, press: .03}, agents: ['fat', 'sugar'], labels: seen('Mỡ (vàng) và đường (trắng)', 'LDL, glucose')},
               age: {look: {dose: .35, press: .06, hard: .7}, agents: ['fat'], labels: seen('Thành mạch cứng dần', 'Arteriosclerosis')},
-              air: {look: {dose: .85, harm: .6}, agents: ['dust'], labels: seen('Bụi mịn và chất gây viêm', 'PM2.5')},
+              air: {look: {dose: .85, harm: .6}, agents: ['dust'], labels: seen('Bụi siêu mịn và chất gây viêm', 'Ultrafine particles, cytokines')},
             };
           })()},
         {key: 'cuc-mau', seconds: 7.4, pose: {x: fork.x, y: fork.y + .05, z: fork.z, az: 62, el: 2, w: .32, h: .5}, look: {skull: .2, window: 1, grow: 1, quiet: 1, twin: 1},
@@ -537,7 +538,7 @@
         {key: 'buong-tim', seconds: 7.5, pose: {x: apex.x - .16, y: apex.y + .2, z: .3, az: 30, el: 2, w: 1.15, h: 1.15}, look: {skin: .3, trunk: 1, heart: 1, heartGhost: .74, dead: 1, artery: 1, quiet: 1, focus: 1},
           play: t => ({pool: span(t, 1.6, 6)}), trails: [['swirl', 'blood', .2, 1.4]],
           labels: [['Máu xoáy chậm trong tâm thất trái', this.heartClot.position.clone().add(V(-.06, .2, 0)), 'l', 'Left ventricle'], ['Cục máu đông', this.heartClot.position.clone(), 'r', 'Left ventricular thrombus', 2.6]]},
-        {key: 'tu-tim', seconds: 7.6, pose: {x: fork.x, y: fork.y + .1, z: fork.z, az: 46, el: 3, w: 1, h: 1.5}, look: {skin: .6, trunk: 1, cortex: 1, ghost: .9, stem: 1, heart: 1, heartGhost: .82, dead: 1, quiet: .55, focus: 2, emboluslit: 1},
+        {key: 'tu-tim', seconds: 7.6, rest: 5.9, pose: {x: fork.x, y: fork.y + .1, z: fork.z, az: 46, el: 3, w: 1, h: 1.5}, look: {skin: .6, trunk: 1, cortex: 1, ghost: .9, stem: 1, heart: 1, heartGhost: .82, dead: 1, quiet: .55, focus: 2, emboluslit: 1},
           play: t => ({ride: ease(clamp((t - .6) / 6.6)), pool: 1 - .45 * span(t, .4, 1)}), follow: t => { const w = this.state.ride < 0 ? 0 : this.state.ride; return {at: this.rideWay.getPointAt(clamp(w)), h: mix(2.1, 1.15, w), az: mix(28, 50, w)}; },
           labels: []},
         {key: 'tac-mach', seconds: 8, pose: {x: .165, y: .075, z: .17, az: 18, el: -10, w: .74, h: .66}, look: {ghost: 1, cortex: .34, grow: 1, crack: 1, thrombus: 1},
@@ -572,13 +573,18 @@
           by: Object.fromEntries(['bleeding', 'heavy_drinking'].map(key => [key, {look: {pen: 0, core: 0, front: 0, embolus: -1, bleed: 1.5, cortex: .62, ghost: .9, deep: .5, block: .5}, keep: 3,
             labels: [['Khối máu chặn đường thần kinh', nucleus.clone().add(V(.06, .04, .06)), 'r', 'Haematoma compressing the left internal capsule', 1]]}]))},
 
-        // --- Chặn lại, và tự xem ---
-        {key: 'chan-lai', seconds: 12, pose: {x: fork.x, y: fork.y + .02, z: fork.z, az: 68, el: 4, w: .36, h: .56}, look: {skull: .2, window: 1, quiet: 1, twin: 1, grow: .4, press: .02},
-          labels: [['Máu chảy thông lên não', line(this.neck, this.fork + .27), 'r', 'Internal carotid artery (ICA)'], ['Mảng xơ vữa chậm lớn lại', inside(q.at + .02, q.angle, 1).lerp(line(this.neck, q.at + .02), -.35), 'r', 'Atheroma']]},
-        {key: 'tim-khoe', seconds: 12, pose: {x: .25, y: -2.7, z: .2, az: 24, el: 4, w: 2.4, h: 3}, look: body(['heart'], {heartHot: 0, dead: .5}), trails: [['heart', 'blood', .4, 4]],
-          labels: [['Máu không đọng lại trong tim', a.heart, 'r', 'Left ventricle'], ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery']]},
-        {key: 'mach-yen', seconds: 12, pose: deep, look: {skin: .4, cortex: .42, ghost: 1, stem: .8, deep: .5, quiet: .85, focus: 2, press: .015},
-          labels: [['Áp lực giảm, mạch nhỏ được nghỉ', this.leak.clone(), 'l', 'Lenticulostriate arteries']]},
+        // --- Chặn lại: khung hình chia đôi, cùng một chỗ. Trái là khi để yên, phải là khi đã chặn; hai bên bắt đầu giống nhau rồi khác
+        // dần. pair.look: diễn biến của nửa trái; like: nửa trái mang thêm dấu vết bệnh của người đó như ở cảnh nào; w: bề ngang nhìn thấy ---
+        {key: 'chan-lai', seconds: 12.5, pose: {x: fork.x, y: fork.y + .02, z: fork.z, az: 68, el: 4, w: .36, h: .56}, look: {skull: .2, window: 1, quiet: 1, twin: 1, press: .02}, play: t => ({grow: mix(.4, .45, span(t, 3, 9))}),
+          pair: {w: .25, like: 'xo-vua', look: t => ({grow: mix(.4, 1, span(t, 3, 8.6)), crack: span(t, 8.7, 9.5), thrombus: span(t, 9.3, 11.6)})},
+          labels: [['Mảng xơ vữa lớn dần', inside(q.at + .02, q.angle, .98), 'l', 'Atheroma, luminal stenosis', 4.6], ['Dễ sinh cục máu đông', this.thrombus.children[1].position.clone(), 'l', 'Thrombus', 9.6],
+            ['Mảng xơ vữa chậm lớn', inside(q.at + .02, q.angle, 1).lerp(line(this.neck, q.at + .02), -.35), 'r', 'Atheroma', 4.6]]},
+        {key: 'tim-khoe', seconds: 12.5, pose: {x: apex.x - .16, y: apex.y + .2, z: .3, az: 30, el: 2, w: 1.15, h: 1.15}, look: {skin: .3, trunk: 1, heart: 1, heartGhost: .74, dead: 1, artery: 1, quiet: 1, focus: 1}, trails: [['heart', 'blood', 2.6, 5]],
+          pair: {w: .72, look: t => ({pool: span(t, 3.4, 9)}), trails: [['swirl', 'blood', .2, 1.4]]},
+          labels: [['Máu dễ đông thành cục', this.heartClot.position.clone(), 'l', 'Left ventricular thrombus', 5.6], ['Máu không đông lại', this.heartClot.position.clone().add(V(0, .24, 0)), 'r', 'Left ventricle', 3.4]]},
+        {key: 'mach-yen', seconds: 12.5, pose: deep, look: {skin: .4, cortex: .42, ghost: 1, stem: .8, deep: .5, quiet: .85, focus: 2, press: .015},
+          pair: {w: .56, look: t => ({strain: span(t, 1.6, 3.6), press: .10, bleed: .62 * span(t, 8, 11.4)})},
+          labels: [['Áp lực cao, dễ vỡ', this.leak.clone(), 'l', 'Lenticulostriate arteries', 3.4], ['Áp lực giảm, được nghỉ', this.leak.clone(), 'r', 'Lenticulostriate arteries', 3.4]]},
         {key: 'kham-pha', seconds: 1e9, pose: {...whole}, look: body(), labels: [], free: true},
       ];
       return Object.fromEntries(steps.map(step => [step.key, step]));
@@ -632,7 +638,10 @@
       this.entered = this.time; this.minutes = null; this.touched = false;
       this.jump = now || still.matches || this.calm;
       for (const kind of this.step.agents || []) this.agent(kind);
-      for (const [route, kind] of this.step.trails || []) this.trail(route, kind);
+      const {pair} = this.step, like = pair && pair.like ? this.stepOf(pair.like, disease) : null;
+      this.left = pair ? {trails: [], ...pair, base: {...this.step.look, ...(like ? like.look : {})}, agents: like && like.agents || [], state: {...REST}} : null;
+      if (like) { this.mirror(); for (const kind of this.left.agents) this.agent(kind, this.second); }
+      for (const [route, kind] of [...this.step.trails || [], ...pair && pair.trails || []]) this.trail(route, kind);
       this.setLabels(this.step.labels);
       this.host.dataset.step = key;
       this.dirty = true;
@@ -676,9 +685,15 @@
       }
       return this.trails.get(key);
     },
-    agent(kind) {
-      if (!this.agents.has(kind)) { const made = new Agents(this.T, this.carotid, kind); this.agents.set(kind, made); this.scene.add(made.mesh); }
-      return this.agents.get(kind);
+    agent(kind, {vessel, agents} = {vessel: this.carotid, agents: this.agents}) {
+      if (!agents.has(kind)) { const made = new Agents(this.T, vessel, kind); agents.set(kind, made); this.scene.add(made.mesh); }
+    },
+    // Mạch cổ thứ hai, y hệt mạch thứ nhất, cho nửa bên trái: mỗi mạch giữ mảng xơ vữa của mình, khỏi phải nặn lại lưới hai lần mỗi khung.
+    mirror() {
+      if (this.second) return;
+      const vessel = new OpenVessel(this.T, {...this.neckLike, plaque: {...this.carotid.plaque}}), cells = new Cells(this.T, vessel, 210, .0062, 7);
+      this.scene.add(vessel.group, cells.mesh);
+      this.second = {vessel, cells, agents: new Map()};
     },
 
     // Góc nhìn của cảnh sau t giây: đứng yên ở mỗi khung rồi lướt sang khung kế tiếp trong 2,6 giây.
@@ -695,26 +710,35 @@
       return {...REST, ...this.step.look, ...(this.layers && this.step.free ? this.layers : {}), ...(this.step.play ? this.step.play(t) : {})};
     },
 
-    seconds() { return this.jump ? 1e3 : this.time - this.entered; },
+    // rest: cảnh nào kết thúc khi vật chính đã đi khuất thì khung đứng yên dừng ở giây này.
+    seconds() { return this.jump ? this.step.rest || 1e3 : this.time - this.entered; },
 
     advance(dt) {
       if (this.paused) dt = 0;
       this.time += dt;
       const t = this.seconds(), k = this.jump ? 1 : ease(t / 1.7), want = this.wanted(t), {state, from} = this;
       for (const key of Object.keys(REST)) state[key] = EXACT.has(key) || k >= 1 ? want[key] : mix(from[key], want[key], k);
-      const to = this.poseAt(t);
+      const to = this.poseAt(t), {left} = this;
+      this.split = left ? span(t, 1.8, 3) : 0;
+      if (left) {
+        const bad = {...REST, ...left.base, ...left.look(t)};
+        for (const key of Object.keys(REST)) left.state[key] = EXACT.has(key) || k >= 1 ? bad[key] : mix(from[key], bad[key], k);
+        to.w = mix(to.w, left.w, this.split);
+      }
       if (this.step.follow && !this.jump) {          // máy quay bám theo mẩu máu đông
         const {at, h, az, part = 1} = this.step.follow(t);
         to.x = mix(to.x, at.x, part); to.y = mix(to.y, at.y, part); to.z = mix(to.z, at.z, part); to.w = mix(to.w, h * .9, part); to.h = mix(to.h, h, part); to.az = mix(to.az, az, part);
       }
       for (const key of Object.keys(to)) this.pose[key] = key === 'w' || key === 'h' ? Math.exp(mix(Math.log(this.fromPose[key]), Math.log(to[key]), k)) : mix(this.fromPose[key], to[key], k);
       this.swayed = this.jump || this.touched ? this.swayed || 0 : 4 * Math.sin(t * .45) * ease(t / 3);      // đung đưa rất nhẹ để thấy chiều sâu
-      this.apply(dt);
+      if (left) this.apply(dt, 0);
+      this.apply(dt, 1);
     },
 
-    apply(dt) {
-      const {state: s, u, T} = this, flowing = !still.matches && !this.calm && !this.paused;
-      if (flowing) { u.uTime.value += dt; this.beat += dt * s.rate; this.air += dt * (s.swollen > .8 ? .36 : .24); }
+    // side: 0 là nửa trái của khung chia đôi, 1 là nửa phải hoặc cả khung.
+    apply(dt, side) {
+      const {u, T, left} = this, s = side ? this.state : left.state, flowing = dt > 0 && !still.matches && !this.calm && !this.paused;
+      if (flowing && side) { u.uTime.value += dt; this.beat += dt * s.rate; this.air += dt * (s.swollen > .8 ? .36 : .24); }
       const breath = (.5 - .5 * Math.cos(this.air * Math.PI * 2)) * s.breath, whole = clamp(s.trunk);
       u.uBeat.value = this.beat; u.uBreath.value = breath; u.uPress.value = s.press; u.uHarm.value = s.harm; u.uHard.value = s.hard; u.uAged.value = s.aged; u.uWhole.value = whole; u.uStrain.value = s.strain;
       u.uArtery.value = s.artery; u.uFront.value = s.front; u.uPen.value = s.pen; u.uCore.value = s.core; u.uGhost.value = s.ghost; u.uCortex.value = s.cortex; u.uBrainHot.value = s.brainHot;
@@ -741,28 +765,32 @@
 
       // Lòng mạch mở ra khi máy quay đã tới gần; máu chạy nhanh lên ở mỗi nhịp tim
       const neckOpen = s.window > .5, midOpen = s.m1 > .5, wave = this.beat - this.neckFlow * .3, surge = .55 + 1.1 * Math.exp(-(wave - Math.floor(wave)) * 3.4);
-      this.carotid.group.visible = this.cells.mesh.visible = neckOpen;
+      const mine = {vessel: this.carotid, cells: this.cells, agents: this.agents, used: this.step.agents || []}, other = this.second && {...this.second, used: left ? left.agents : []}, two = left && left.like;
+      for (const [one, on] of [[mine, side || !two], [other, !side && two]]) {
+        if (!one) continue;
+        const open = neckOpen && !!on, {vessel, cells, agents, used} = one;
+        vessel.group.visible = cells.mesh.visible = open;
+        if (open) {
+          const grow = Math.round(s.grow * 80) / 80;
+          vessel.shape(grow, Math.round(s.crack * 12) / 12); if (one === mine) this.grown = grow;
+          if (flowing || !cells.placed) { cells.step(flowing ? dt : 0, .2 * surge * s.rate); cells.placed = true; }
+        }
+        for (const [kind, it] of agents) {
+          it.mesh.visible = open && used.includes(kind) && s.dose > .01;
+          if (it.mesh.visible && (flowing || !it.placed)) { it.step(flowing ? dt : 0, .17 * surge, s.dose / used.length ** .5); it.placed = true; }
+        }
+      }
       this.middle.group.visible = this.queue.mesh.visible = midOpen;
       u.uOpen.value.set(neckOpen ? this.uOpenNeck[0] : 99, neckOpen ? this.uOpenNeck[1] : 99, midOpen ? this.uOpenM1[0] : 99, midOpen ? this.uOpenM1[1] : 99);
-      if (neckOpen) {
-        const grow = Math.round(s.grow * 80) / 80;
-        this.carotid.shape(grow, Math.round(s.crack * 12) / 12); this.grown = grow;
-        if (flowing || !this.cellsPlaced) { this.cells.step(flowing ? dt : 0, .2 * surge * s.rate); this.cellsPlaced = true; }
-      }
-      const used = this.step.agents || [];
-      for (const [kind, agents] of this.agents) {
-        agents.mesh.visible = neckOpen && used.includes(kind) && s.dose > .01;
-        if (agents.mesh.visible && (flowing || !agents.placed)) { agents.step(flowing ? dt : 0, .17 * surge, s.dose / used.length ** .5); agents.placed = true; }
-      }
       if (midOpen && (flowing || !this.queuePlaced)) { this.queue.step(flowing ? dt : 0, .1, this.stopAt - .02); this.queuePlaced = true; }
 
       // Vệt chạy theo dòng máu
-      const t = this.seconds(), live = new Map((this.step.trails || []).map(([route, kind, from, to]) => [`${route}:${kind}`, span(t, from, to)]));
+      const t = this.seconds(), here = side ? this.step.trails : left.trails, live = new Map((here || []).map(([route, kind, from, to]) => [`${route}:${kind}`, span(t, from, to)]));
       for (const [key, trail] of this.trails) {
-        const on = live.has(key) ? 1 : 0;
-        trail.alpha = this.jump ? on : clamp(trail.alpha + (on ? 1 : -1) * dt * 2.4);
+        const on = live.has(key) ? 1 : 0, away = left && !on && (side ? left.trails : this.step.trails || []).some(([route, kind]) => key === `${route}:${kind}`);
+        if (!away) trail.alpha = this.jump ? on : clamp(trail.alpha + (on ? 1 : -1) * dt * 2.4);          // away: vệt của nửa bên kia
         if (on) trail.front = live.get(key);
-        trail.step(u.uTime.value, trail.front || 0, trail.alpha);
+        trail.step(u.uTime.value, trail.front || 0, away ? 0 : trail.alpha);
       }
 
       this.thrombus.visible = neckOpen && s.thrombus > .02;
@@ -783,7 +811,16 @@
       this.hematoma.scale.setScalar(Math.max(.001, s.bleed));
       this.heartClot.visible = s.pool > .02;
       this.heartClot.scale.setScalar(Math.max(.001, s.pool));
+      this.lens(side);
+    },
+
+    // Ống kính của cả khung, hay của một nửa khi khung chia đôi. Trả về [mép trái, bề ngang] của nửa đó. Đường chia trượt từ mép phải
+    // vào giữa: nửa trái hẹp dần, nửa phải giữ nguyên bề ngang và trượt vào.
+    lens(side = 1) {
+      const {width, height, inset, camera, split = 0} = this, half = width / 2, across = !split ? width : side ? half : mix(width, half, split), free = Math.max(120, height - inset);
+      camera.aspect = across / free; camera.setViewOffset(across, free, 0, 0, across, height);
       this.look();
+      return [split && side ? mix(width, half, split) : 0, across];
     },
 
     look() {
@@ -795,13 +832,24 @@
       camera.updateProjectionMatrix();
     },
 
-    render() { this.renderer.render(this.scene, this.camera); this.placeLabels(); },
+    render() {
+      const {renderer, scene, camera, split, height} = this;
+      renderer.setScissorTest(!!split);
+      for (const side of split ? [0, 1] : [1]) {
+        if (split) this.apply(0, side);
+        const [x, across] = this.lens(side);
+        renderer.setViewport(x, 0, across, height); renderer.setScissor(x, 0, across, height);
+        renderer.render(scene, camera);
+      }
+      if (split !== this.shownSplit) { this.shownSplit = split; this.host.style.setProperty('--split', split.toFixed(3)); this.host.classList.toggle('is-split', split > .02); }
+      this.placeLabels();
+    },
 
     // --- Nhãn kiểu tập bản đồ giải phẫu: chữ ở hai bên, đường dẫn tới đúng chỗ; tên chuyên môn nằm dưới, bật khi cần ------
     setLabels(items) {
       const box = this.host.querySelector('.m3__labels'), svg = this.host.querySelector('.m3__lines');
       box.textContent = ''; svg.textContent = '';
-      this.labels = items.slice(0, this.width < 560 ? 3 : 9).map(([text, at, side, pro = '', from = 1.1, until = Infinity]) => {
+      this.labels = items.slice(0, this.width < 560 ? this.left ? 0 : 3 : 9).map(([text, at, side, pro = '', from = 1.1, until = Infinity]) => {
         const el = document.createElement('span'), line = document.createElementNS('http://www.w3.org/2000/svg', 'g'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path'), dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
         el.textContent = text; el.className = side === 'l' ? 'is-left' : 'is-right'; dot.setAttribute('r', 3);
         if (pro) { const small = document.createElement('i'); small.textContent = pro; small.lang = 'en'; el.append(small); }
@@ -815,13 +863,14 @@
       for (const side of ['l', 'r']) {
         const list = this.labels.filter(label => label.side === side && label.seen(t));
         for (const label of this.labels) if (label.side === side) for (const part of [label.el, label.line]) part.classList.toggle('is-shown', label.seen(t));
+        const [edge, across] = this.lens(this.split && side === 'l' ? 0 : 1);
         for (const label of list) {
-          v.copy(label.at).project(this.camera); label.x = (v.x + 1) / 2 * width; label.y = (1 - v.y) / 2 * this.height; label.w = label.w || label.el.offsetWidth; label.h = label.h || label.el.offsetHeight;
+          v.copy(label.at).project(this.camera); label.x = edge + (v.x + 1) / 2 * across; label.y = (1 - v.y) / 2 * this.height; label.w = label.w || label.el.offsetWidth; label.h = label.h || label.el.offsetHeight;
           label.left = side === 'l' ? pad : width - pad - label.w; label.edge = side === 'l' ? label.left + label.w + 6 : label.left - 6;
           label.over = side === 'l' ? label.x < label.edge + 6 : label.x > label.edge - 6;
         }
         list.sort((a, b) => a.y - b.y);
-        this.stack(list, side === 'r' || width < 560 ? 64 : 12, height);        // 64: chừa chỗ cho hàng nút ở góc trên bên phải
+        this.stack(list, this.split ? 112 : side === 'r' || width < 560 ? 64 : 12, height);        // chừa chỗ cho hàng nút ở góc trên bên phải, và cho tên hai nửa khung
         for (const label of list) {
           const y = label.top + label.h / 2, bend = mix(label.edge, label.x, .35), below = label.y > label.top + label.h, hidden = label.over && !below && label.y > label.top;
           label.el.style.transform = `translate(${label.left.toFixed(1)}px, ${label.top.toFixed(1)}px)`;
@@ -854,8 +903,8 @@
 
     // Bấm vào một phần để xem tên
     name(x, y) {
-      const ray = this.ray || (this.ray = new this.T.Raycaster()), s = this.state;
-      ray.setFromCamera(new this.T.Vector2(x / this.width * 2 - 1, 1 - y / this.height * 2), this.camera);
+      const ray = this.ray || (this.ray = new this.T.Raycaster()), s = this.state, [edge, across] = this.lens(this.split && x < this.width / 2 ? 0 : 1);
+      ray.setFromCamera(new this.T.Vector2((x - edge) / across * 2 - 1, 1 - y / this.height * 2), this.camera);
       const seen = [[this.artery, 1], [this.cortex, s.cortex * (s.ghost < .5)], [this.stem, s.cortex * s.stem * (s.ghost < .5)], [this.heart, s.heart * (s.heartGhost < .5)], [this.deep, s.deep], [this.skull, s.skull > .8 ? 1 : 0],
         ...ORGANS.map(name => [this[name], s[name] * (s[name + 'Dim'] < .5)])].filter(([, on]) => on > .3).map(([mesh]) => mesh);
       const hit = ray.intersectObjects(seen, false)[0];
@@ -907,11 +956,8 @@
       const box = this.canvas.parentElement.getBoundingClientRect(), width = Math.max(1, Math.round(box.width)), height = Math.max(1, Math.round(box.height));
       if (width === this.width && height === this.height && inset === this.inset) return;
       Object.assign(this, {width, height, inset});
-      const free = Math.max(120, height - inset);
-      this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, this.sharp || 2));
+      this.renderer.setPixelRatio(this.options.ratio || Math.min(devicePixelRatio || 1, 2, this.sharp || 2));
       this.renderer.setSize(width, height, false);
-      this.camera.aspect = width / free;
-      this.camera.setViewOffset(width, free, 0, 0, width, height);
       this.measure();
     },
 

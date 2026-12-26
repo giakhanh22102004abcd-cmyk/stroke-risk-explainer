@@ -85,6 +85,9 @@
 
 {% macro rule() %}<p class="rule"><b>Tiêu chí</b><span>{{ caller() }}</span></p>{% endmacro %}
 
+{# Việc chính bệnh nhân đã bấm chọn trên trang của họ: để lần gọi hay lần khám sau hỏi đúng việc đó. #}
+{% macro chosen_step(person, when) %}{% if person['chosen'] %}<div class="notice"><p><strong>Bệnh nhân chọn làm trước: {{ person['chosen'][0] }}</strong> <span class="small">({{ when }})</span></p><p>{{ person['chosen'][1].do }}</p></div>{% endif %}{% endmacro %}
+
 {% macro reach_bars(rows) %}
 <div class="versus versus--reach">
   {% for row in rows %}

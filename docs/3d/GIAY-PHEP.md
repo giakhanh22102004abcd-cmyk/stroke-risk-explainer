@@ -4,7 +4,7 @@
 |---|---|---|
 | `anatomy.js`, `body.js`, `poster.jpg` | Lưới giải phẫu từ [Z-Anatomy](https://www.z-anatomy.com/), bản FBX trong kho [LluisV/Z-Anatomy](https://github.com/LluisV/Z-Anatomy). Z-Anatomy dựng trên [BodyParts3D](https://lifesciencedb.jp/bp3d/) của The Database Center for Life Science | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.vi) |
 | `three.slim.min.js` | [three.js](https://github.com/mrdoob/three.js) r187, chỉ gồm các lớp được dùng | MIT |
-| `vessel.js`, `mechanism.js`, `player.js`, `mechanism.css` | Viết cho dự án này | Giấy phép của dự án |
+| `vessel.js`, `mechanism.js`, `player.js`, `review.js`, `mechanism.css`, `review.css` | Viết cho dự án này | Giấy phép của dự án |
 
 Ghi công theo yêu cầu của tác giả:
 
