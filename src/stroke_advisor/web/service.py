@@ -339,7 +339,7 @@ def replace_blocked_reason(conn: sqlite3.Connection, campaign_id: int) -> str:
     row = campaign(conn, campaign_id)
     if row is not None and is_single(row):
         return "Danh sách này gồm bệnh nhân nhập từng người, không có tệp để thay. Muốn sửa ai thì mở trang của người đó."
-    followed = conn.execute("SELECT COUNT(*) FROM people WHERE campaign_id = ? AND (status != ? OR follow_note != '')",
+    followed = conn.execute("SELECT COUNT(*) FROM people WHERE campaign_id = ? AND (status != ? OR follow_note != '' OR first_step != '')",
                             (campaign_id, STATUS_NEW)).fetchone()[0]
     if not followed:
         return ""
@@ -689,6 +689,13 @@ def short_reasons(text: str, profile: Mapping[str, Any], limit: int = 3) -> str:
     return _sentence(", ".join(reason_name(name, profile.get(name), label) for name, label in names))
 
 
+def chosen_step(profile: Mapping[str, Any], name: str) -> tuple[str, guidelines.FirstStep] | None:
+    """(tình trạng, việc) mà bệnh nhân chọn làm trước; None khi chưa chọn, hoặc hồ sơ đã sửa và không còn việc đó."""
+    if not name:
+        return None
+    return next(((state, step) for key, state, step in guidelines.first_steps(profile_for_model(dict(profile))) if key == name), None)
+
+
 def actions_text(profile: dict[str, Any]) -> str:
     """Các yếu tố cần xử lý theo khuyến cáo, một dòng (cột của tệp xuất)."""
     return "; ".join(state for _, state, _ in guidelines.action_items(profile_for_model(profile)))
@@ -747,6 +754,7 @@ def person_view(row: sqlite3.Row, rank: int | None = None) -> dict[str, Any]:
         short_reasons=short_reasons(item["top_increase"], profile) if ok else "",
         action_states=", ".join(ACTION_SHORT.get(feature, state) for feature, state, _ in actions),
         actions=actions,
+        chosen=chosen_step(profile, row["first_step"]) if ok else None,
     )
     return item
 
@@ -1106,6 +1114,7 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_plan: bool = F
             "Yếu tố làm tăng nguy cơ": factor_names(visible_factors(row["top_increase"], profile)) if row["ok"] else "",
             "Yếu tố làm giảm nguy cơ": factor_names(visible_factors(row["top_decrease"], profile)) if row["ok"] else "",
             "Nên xử lý theo khuyến cáo": actions_text(profile) if row["ok"] else "",
+            "Bệnh nhân chọn làm trước": (chosen_step(profile, row["first_step"]) or ("",))[0] if row["ok"] else "",
             "Trạng thái theo dõi": STATUS_LABELS.get(row["status"], row["status"]) if row["ok"] else "",
             "Kết quả khám chuyên sâu": OUTCOME_LABELS.get(row["outcome"], ""),
             "Ghi chú theo dõi": row["follow_note"],

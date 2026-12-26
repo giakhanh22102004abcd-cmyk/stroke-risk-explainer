@@ -93,6 +93,8 @@ CREATE TABLE IF NOT EXISTS people (
     dbp REAL,
     prior_stroke INTEGER NOT NULL DEFAULT 0,
     in_plan INTEGER,
+    first_step TEXT NOT NULL DEFAULT '',
+    first_step_at TEXT NOT NULL DEFAULT '',
     updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
     updated_at TEXT
 );
@@ -155,8 +157,10 @@ _ADDED_COLUMNS = {
                   # slots: số suất khám chuyên sâu của đợt; NULL là mời mọi người vượt ngưỡng sàng lọc.
                   ("slots", "INTEGER")],
     # prior_stroke: tệp ghi người này đã từng đột quỵ. in_plan: có trong diện mời khám không (service.refresh_plan).
+    # first_step: việc chính bệnh nhân chọn làm trước trên trang của họ (khoá của guidelines.FIRST_STEPS), và lúc chọn.
     "people": [("outcome", "TEXT NOT NULL DEFAULT ''"), ("sbp", "REAL"), ("dbp", "REAL"),
-               ("prior_stroke", "INTEGER NOT NULL DEFAULT 0"), ("in_plan", "INTEGER")],
+               ("prior_stroke", "INTEGER NOT NULL DEFAULT 0"), ("in_plan", "INTEGER"),
+               ("first_step", "TEXT NOT NULL DEFAULT ''"), ("first_step_at", "TEXT NOT NULL DEFAULT ''")],
 }
 # Giá trị của cột mới trên dữ liệu đã có: đợt cũ mời theo ngưỡng, nên diện mời khám là người vượt ngưỡng.
 _BACKFILL = {("people", "in_plan"): "UPDATE people SET in_plan = flagged"}
@@ -318,14 +322,19 @@ class Database:
             return conn.execute("UPDATE patient_links SET revoked_at = ? WHERE person_id = ? AND revoked_at IS NULL",
                                 (stamp(), person_id)).rowcount > 0
 
-    def patient_by_link(self, token: str) -> sqlite3.Row | None:
-        """Người mà đường dẫn này mở ra, hoặc None khi sai, hết hạn hay đã thu hồi. Ghi lại lần mở."""
+    def patient_by_link(self, token: str, opened: bool = True) -> sqlite3.Row | None:
+        """Người mà đường dẫn này mở ra, hoặc None khi sai, hết hạn hay đã thu hồi. ``opened``: ghi lại lần mở."""
         with self.connect() as conn:
             row = conn.execute("SELECT * FROM patient_links WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?",
                                (security.digest(token), stamp())).fetchone()
-            if row is not None:
+            if row is not None and opened:
                 conn.execute("UPDATE patient_links SET opened_at = ?, opens = opens + 1 WHERE id = ?", (stamp(), row["id"]))
             return row
+
+    def choose_first_step(self, person_id: int, name: str) -> None:
+        """Việc bệnh nhân chọn làm trước; rỗng là bỏ chọn."""
+        with self.connect() as conn:
+            conn.execute("UPDATE people SET first_step = ?, first_step_at = ? WHERE id = ?", (name, stamp() if name else "", person_id))
 
     # --- Nhật ký truy cập -------------------------------------------------------
     def log(self, user: Any, action: str, detail: str = "", ip: str = "") -> None:

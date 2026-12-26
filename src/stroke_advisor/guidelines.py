@@ -315,6 +315,54 @@ def personal_action_items(profile: Mapping[str, Any]) -> list[tuple[str, str, st
     return [item for item in action_items(profile) if item[0] not in AREA_ACTIONS]
 
 
+@dataclass(frozen=True)
+class FirstStep:
+    """Một việc cụ thể làm được trong tuần này, viết cho chính người được khám. Không nêu liều thuốc và không bảo đổi thuốc."""
+
+    do: str
+    source: str
+    url: str
+    careful: str = ""  # khi nào phải dừng lại, gọi 115, hoặc hỏi bác sĩ trước
+
+
+_HEART_PILLS = FirstStep("Đếm lại thuốc tim: còn đủ tới ngày tái khám không? Thiếu thì xin thêm trước khi hết.",
+                         "Hiệp hội Tim mạch Hoa Kỳ", "https://www.heart.org/en/around-the-aha/how-to-help-reduce-your-risk-of-another-heart-attack",
+                         "Đừng tự ngưng viên nào, kể cả aspirin.")
+# Khoá trùng với tên yếu tố của action_items: có việc nên làm thì phải có việc đầu tiên để bắt đầu.
+FIRST_STEPS: dict[str, FirstStep] = {
+    "hypertension": FirstStep("Đo huyết áp 7 ngày liền: sáng 2 lần trước khi uống thuốc, tối 2 lần trước khi ngủ. Ghi lại, đưa bác sĩ xem.",
+                              "Hiệp hội Tim mạch Hoa Kỳ, bảng theo dõi huyết áp tiếng Việt",
+                              "https://www.goredforwomen.org/-/media/Files/Health-Topics/High-Blood-Pressure/My-BP-Log-Vietnamese.pdf?sc_lang=en",
+                              "Cao hơn 180/120 mà đau ngực, khó thở, nhìn mờ, nói khó hay yếu tay chân: gọi 115."),
+    "heart_attack": _HEART_PILLS,
+    "coronary_disease": _HEART_PILLS,
+    "diabetes": FirstStep("Hỏi bác sĩ hai số: HbA1c của bạn là bao nhiêu, và cần giữ dưới mức nào.", "Cẩm nang đái tháo đường, Trung tâm Kiểm soát bệnh tật TP.HCM",
+                          "https://hcdc.vn/public/img/02bf8460bf0d6384849ca010eda38cf8e9dbc4c7/images/mod1/images/cam-nang-huong-dan-kiem-soat-tot-benh-dai-thao-duong-tai-nha/files/Cam%20nang%20dai%20thao%20duong%2014-11.pdf"),
+    "high_cholesterol": FirstStep("Hỏi bác sĩ hai số: mỡ xấu (LDL) của bạn là bao nhiêu, và cần hạ xuống mức nào.", "Hiệp hội Tim mạch Hoa Kỳ", "https://www.heart.org/LDL"),
+    "kidney_disease": FirstStep("Nấu bớt muối, chấm nhẹ tay, giảm đồ mặn. Cả ngày dưới 5 g muối, khoảng một thìa cà phê.", "Tổ chức Y tế Thế giới, 2025",
+                                "https://www.ncbi.nlm.nih.gov/books/NBK612035/", "Đừng dùng muối ít natri có kali khi chưa hỏi bác sĩ thận."),
+    "copd": FirstStep("Mang ống hít tới phòng khám hoặc nhà thuốc, nhờ xem bạn hít đúng cách chưa.", "Viện NICE, Anh",
+                      "https://www.nice.org.uk/guidance/qs10/chapter/quality-statement-2-inhaler-technique"),
+    "depression": FirstStep("Hẹn gặp bác sĩ trong tuần này. Cần người lắng nghe: gọi Ngày Mai 096 306 1414, từ 13 giờ tới 20 giờ 30, thứ Tư tới Chủ nhật.",
+                            "Befrienders Worldwide", "https://befrienders.org/find-support-now/hotlinen-gaymai/?country=nz",
+                            "Có ý nghĩ làm hại bản thân: gọi 115 hoặc tới bệnh viện ngay."),
+    "smoking_status": FirstStep("Gọi 1800 6606, tổng đài cai thuốc miễn phí của Bệnh viện Bạch Mai, rồi chọn một ngày bỏ hẳn.", "Báo Đại biểu Nhân dân, 3/9/2025",
+                                "https://daibieunhandan.vn/tu-tong-dai-tu-van-den-hanh-trinh-ho-tro-nguoi-nghien-thuoc-la-10385560.html"),
+    "heavy_drinking": FirstStep("Ghi lại từng ly trong tuần này, và chọn trước hai ngày không uống.", "Dịch vụ Y tế Quốc gia Anh (NHS)", "https://www.nhs.uk/conditions/alcohol-misuse/",
+                                "Không uống mà run tay, vã mồ hôi: đừng tự ngưng, hãy đi khám trước."),
+    "physical_activity": FirstStep("Đi bộ nhanh 10 phút sau mỗi bữa ăn. Đủ ba bữa là 30 phút một ngày.", "Tổ chức Y tế Thế giới, 2020",
+                                   "https://www.ncbi.nlm.nih.gov/books/NBK566048/", "Đang có bệnh tim thì hỏi bác sĩ trước. Đi mà đau ngực, khó thở: dừng lại, đi khám ngay."),
+    "bmi": FirstStep("Cân mỗi tuần một lần, cùng giờ, ghi lại. Giảm khoảng 0,5 tới 1 kg một tuần là vừa sức.", "CDC Hoa Kỳ", "https://www.cdc.gov/healthy-weight-growth/losing-weight"),
+    "pm25": FirstStep("Mỗi sáng xem chỉ số không khí (AQI). Trên 100 thì bớt ra ngoài; phải ra thì đeo khẩu trang lọc bụi mịn.", "Khuyến cáo của Bộ Y tế",
+                      "https://daibieunhandan.vn/ha-noi-o-nhiem-khong-khi-nghiem-trong-bo-y-te-dua-ra-khuyen-cao-10398175.html"),
+}
+
+
+def first_steps(profile: Mapping[str, Any]) -> list[tuple[str, str, FirstStep]]:
+    """(tên đặc trưng, tình trạng, việc đầu tiên) cho đúng những yếu tố :func:`action_items` nêu, theo cùng thứ tự."""
+    return [(name, state, FIRST_STEPS[name]) for name, state, _ in action_items(profile)]
+
+
 def advice_for(profile: Mapping[str, Any]) -> list[tuple[str, str]]:
     """(tên đặc trưng, lời khuyên) cho các yếu tố kiểm soát được đang ở mức làm tăng nguy cơ.
 

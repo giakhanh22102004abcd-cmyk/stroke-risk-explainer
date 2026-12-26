@@ -19,6 +19,11 @@
 .m3__lines path { fill: none; stroke: #dcecec; stroke-width: 1; opacity: .8; } .m3__lines circle { fill: var(--m-hot); }
 .m3__labels span { position: absolute; left: 0; top: 0; max-width: 12.5rem; padding: 3px 9px; border-radius: 6px; background: rgb(8 26 32 / .82); font-size: 1rem; font-weight: 500; line-height: 1.3; }
 .m3__labels i { display: none; font-size: .8125rem; font-weight: 400; font-style: italic; color: var(--m-soft); } .is-pro .m3__labels i { display: block; }
+/* Đoạn "Cách chặn" chia đôi khung hình: trái để yên, phải đã chặn. --split chạy từ 0 tới 1 khi đường chia trượt từ mép phải vào giữa */
+.m3__pair { --at: calc(100% - 50% * var(--split, 0)); position: absolute; inset: 0; margin: 0; pointer-events: none; opacity: 0; transition: opacity .4s; } .is-split .m3__pair { opacity: 1; }
+.m3__pair::before { content: ""; position: absolute; left: var(--at); top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgb(255 255 255 / .34); }
+.m3__pair span { position: absolute; top: 68px; left: calc(var(--at) / 2); translate: -50%; padding: 4px 12px; border-radius: 6px; background: rgb(8 26 32 / .82); font-size: 1.1875rem; font-weight: 600; line-height: 1.3; white-space: nowrap; color: var(--m-hot); }
+.m3__pair span + span { left: calc(var(--at) + 25%); color: var(--m-good); }
 .m3__note { position: absolute; left: 16px; top: 14px; margin: 0; max-width: calc(100% - 32px); font-size: .875rem; color: var(--m-soft); }
 .is-ready .m3__note { display: none; }
 .m3__view { position: absolute; right: 12px; top: 12px; display: none; gap: 1px; border-radius: 8px; overflow: hidden; background: var(--m-line); }
@@ -43,6 +48,8 @@
 .m3__voice { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 14px 0 12px; border: 1.5px solid var(--m-line); border-radius: 22px; background: rgb(8 26 32 / .6); font-weight: 500; }
 .m3__voice:hover { background: #14414b; } .m3 .m3__voice[aria-pressed="true"] { border-color: var(--m-ink); background: var(--m-ink); color: #0b252d; font-weight: 600; }
 .m3__next { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--m-hot); border-radius: 8px; background: none; color: var(--m-hot); font-weight: 600; }
+.m3__todo { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--m-hot); font-weight: 600; } .m3 .m3__todo { color: #351004; } .m3__todo:hover { background: #ffb196; }
+.m3__todo:not([hidden]) + .m3__next { padding: 0 2px; border-color: transparent; text-align: left; text-decoration: underline; text-underline-offset: 4px; font-size: .9375rem; font-weight: 500; }
 .m3 [hidden] { display: none; }
 .m3__bar { display: flex; align-items: center; gap: 14px; }
 .m3__play { flex: none; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: var(--m-ink); }
@@ -87,6 +94,7 @@
 }
 @media (max-width: 699px) {
   .m3__labels span { max-width: 8.8rem; font-size: .875rem; padding: 2px 7px; }
+  .m3__pair span { font-size: 1rem; padding: 3px 9px; }
   .m3__say { flex-basis: calc(100% - 64px); } .m3__voice { width: 44px; padding: 0; } .m3__voice span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .m3__film { padding: 40px 14px 14px; } .m3__beats { gap: 6px; } .m3__beats button { font-size: .8125rem; } .m3__bar { gap: 10px; align-items: flex-start; } .m3__play { width: 48px; height: 48px; }
   .m3__tag { padding: 6px 12px; font-size: .9375rem; }

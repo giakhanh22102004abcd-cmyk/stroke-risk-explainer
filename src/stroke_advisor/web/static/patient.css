@@ -12,6 +12,12 @@
 @media (min-width: 860px) { .tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .tasks li { display: grid; gap: 4px; align-content: start; padding: 18px 0 20px; border-top: 1px solid var(--line); }
 .tasks b { color: var(--head); font-size: 1.3125rem; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; }
+.tasks em { font-style: normal; font-weight: 500; color: var(--hot); } .tasks a { color: var(--soft); font-size: 1rem; }
+.tasks li > p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-top: 10px; }
+.pick { min-height: 48px; padding: 0 20px; border: 1.5px solid var(--head); border-radius: 10px; background: none; color: var(--head); font-weight: 600; cursor: pointer; } .pick:hover { background: color-mix(in srgb, var(--head) 9%, transparent); }
+.pick[aria-pressed="true"] { background: var(--head); color: var(--paper); } .pick[aria-pressed="true"]::before { content: "✓"; margin-right: 8px; }
+.tasks .is-mine { margin-inline: -18px; padding-inline: 18px; border-top-color: transparent; border-radius: 14px; background: var(--wash); }
+.tasks li > .tasks__told { margin-top: 8px; color: var(--head); font-weight: 500; font-size: 1rem; }
 .signs { display: grid; gap: 28px 40px; margin-top: 32px; }
 @media (min-width: 720px) { .signs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .signs li { display: grid; gap: 2px; justify-items: start; }
@@ -25,12 +31,12 @@
 /* In ra một tờ: tên các bệnh thay cho hình 3D, việc nên làm, và ba dấu hiệu gọi 115. */
 @media print {
   .mine { font-size: 11.5pt; } .mine h1 { font-size: 22pt; } .mine h2 { font-size: 16pt; }
-  .mine__staff, .mine__top .one, .mine .m3__stage, .mine .m3__more, .mine .m3__source, .mine .m3__free, .mine .m3-credit, .signs__go .btn, .link { display: none; }
+  .mine__staff, .mine__top .one, .mine .m3__stage, .mine .m3__more, .mine .m3__source, .mine .m3__free, .mine .m3-credit, .signs__go .btn, .link, .tasks a, .pick:not([aria-pressed="true"]) { display: none; }
   .mine__top { padding-block: 0 10px; } .mine__top, .mine .m3 { background: none; } .mine__top h1, .mine__who, .mine .m3 { color: #000; }
   .mine .living { margin-top: 10px; } .mine .m3 { display: block; border: 0; } .mine .m3__side { display: block; max-height: none; padding: 0; border: 0; }
   .mine .m3__own { display: flex; flex-wrap: wrap; margin: 0 !important; padding: 0 !important; } .mine .m3__whole, .mine .m3__own li:has([data-disease="bleeding"]) { display: none; } .mine .m3__own button { min-height: 0; padding: 4px 12px; border: 1px solid #888; background: none; font-size: 1em; } .mine .m3__own u { display: none; }
   .invited { background: none; color: #000; font-size: 13pt; } .invited .wrap { padding-block: 6px; }          /* giấy trắng thì chữ trắng trên nền cam sẽ mờ đi */
-  .mine section:not(.mine__top) { padding-block: 14px; } .tasks, .signs { margin-top: 10px; } .tasks li { padding: 7px 0 8px; }
+  .mine section:not(.mine__top) { padding-block: 14px; } .tasks, .signs { margin-top: 10px; } .tasks { grid-template-columns: 1fr 1fr; column-gap: 22px; } .tasks li { padding: 7px 0 8px; } .tasks li > p { margin-top: 3px; } .tasks li .tasks__told { display: none; } .tasks .is-mine { margin: 0; padding-inline: 0; border-radius: 0; background: none; border-top-color: var(--line); } .pick[aria-pressed="true"] { min-height: 0; padding: 0; border: 0; background: none; color: #000; } .tasks em { color: #000; }
   .signs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .signs li { display: grid; grid-template-columns: none; } .signs svg { width: 64px; height: 64px; } .signs__go { margin-top: 10px; } .mine__foot { padding-block: 12px; }
   .tasks li, .mine .wash, .mine__foot { break-inside: avoid; }
 }

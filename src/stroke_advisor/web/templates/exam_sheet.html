@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import fold, threshold_ruler %}
+{% from "_ui.html" import chosen_step, fold, threshold_ruler %}
 {% from "_charts.html" import waterfall, domain_chips, peer_strip, age_curve, scenario_table %}
 {% block title %}Phiếu khám: {{ person['label'] }}{% endblock %}
 {% block content %}
@@ -38,6 +38,7 @@
 
     <section class="box" aria-labelledby="xu-ly">
       <h2 id="xu-ly">Nên xử lý theo khuyến cáo</h2>
+      {{ chosen_step(person, local_text(person['first_step_at'])) }}
       {% if actions %}
       <ul class="todo">{% for _, state, advice in actions %}<li><strong>{{ state }}:</strong> {{ advice }}</li>{% endfor %}</ul>
       {% else %}
