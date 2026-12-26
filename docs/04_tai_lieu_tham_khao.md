@@ -218,6 +218,16 @@ Ai chọn đo huyết áp 7 ngày thì lưu số ngay trên trang của mình (`
 
 Bốn bài này mới đọc phần tóm tắt, tra qua PubMed.
 
+### Quả tim
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Rabkin, Obes Rev 2007;8:253-261](https://doi.org/10.1111/j.1467-789X.2006.00293.x) | Mỡ trên mặt tim nằm dọc theo mạch vành, ở mặt trước và bờ phải của thất phải, và ở mỏm. Bên thất phải nhiều gấp 3 đến 4 lần bên thất trái, và người béo phì có nhiều hơn. Mỡ thật phủ khoảng 80% mặt tim; hình chỉ phủ khoảng 20% hai tâm thất để còn thấy thớ cơ. |
+| [Corradi và cộng sự, Cardiovasc Pathol 2004;13:313-316](https://doi.org/10.1016/j.carpath.2004.08.005) | 117 quả tim người: tỉ lệ mỡ ở thất phải luôn cao hơn thất trái, dù tim bình thường, thiếu máu hay phì đại. |
+| [Sengupta và cộng sự, J Am Coll Cardiol 2006;48:1988-2001](https://doi.org/10.1016/j.jacc.2006.08.030) | Thớ cơ thất trái đổi hướng dần theo chiều sâu: lớp trong xoắn phải, lớp ngoài xoắn trái. Vân cơ trên hình chạy theo lớp ngoài. |
+
+Ba bài này mới đọc phần tóm tắt, tra qua PubMed.
+
 ### Phần "Phần lớn nguy cơ sửa được" của trang giới thiệu
 
 | Nguồn | Nội dung lấy từ nguồn |

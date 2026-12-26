@@ -125,15 +125,16 @@
     normal = normalize(abs(area) * normal - sign(area) * (dFdx(high) * c + dFdy(high) * d)); }`;
 
   // Chèn thêm biến, một đoạn dời đỉnh (move), một đoạn tô màu và mặt gồ ghề (relief) vào vật liệu chuẩn, để vẫn dùng ánh sáng và phản chiếu của three.js.
+  // plain: chỉ cần hình dáng (lượt ghi độ sâu của cơ quan đang mờ), nên bỏ phần tính ánh sáng cho nhẹ.
   function tinted(T, options, attributes, uniforms, paint) {
-    const {after = '', move = '', relief = '', ...look} = options, material = new T.MeshPhysicalMaterial({roughness: .5, clearcoat: .35, clearcoatRoughness: .35, ...look});
+    const {after = '', move = '', relief = '', plain = false, ...look} = options, material = plain ? new T.MeshBasicMaterial(look) : new T.MeshPhysicalMaterial({roughness: .5, clearcoat: .35, clearcoatRoughness: .35, ...look});
     material.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, uniforms);
       const sizes = {1: 'float', 3: 'vec3', 4: 'vec4'}, all = Object.entries(attributes), kind = u => typeof u.value === 'number' ? 'float' : u.value.isTexture ? 'sampler2D' : u.value.isColor || u.value.isVector3 ? 'vec3' : 'vec4';
       const declare = Object.entries(uniforms).map(([n, u]) => `uniform ${kind(u)} ${n};`).join('\n') + '\n' + GRAIN + (uniforms.uBeat ? BEAT : '') + (uniforms.uCloud ? CLOUD : '') + (uniforms.uQuiver ? FIBRILLATE : '') + '\n';
       const pass = all.map(([n, size]) => `varying ${sizes[size]} v_${n};`).join('\n') + '\nvarying vec3 v_at, v_out;\n' + (uniforms.uNet ? NET + '\n' : '');
       shader.vertexShader = declare + all.map(([n, size]) => `attribute ${sizes[size]} ${n};`).join('\n') + '\n' + pass + shader.vertexShader
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\n${all.map(([n]) => `v_${n} = ${n};`).join(' ')} v_at = position; v_out = normal;\n${move}`);
+        .replace('#include <begin_vertex>', `${plain ? 'vec3 objectNormal = normal;' : ''}\n#include <begin_vertex>\n${all.map(([n]) => `v_${n} = ${n};`).join(' ')} v_at = position; v_out = normal;\n${move}`);
       shader.fragmentShader = declare + pass + shader.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>\n${paint}`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${relief && RELIEF.replace('HEIGHT', relief)}`)
@@ -586,8 +587,10 @@
     }
   }
 
-  // Chia nhỏ và làm mịn một mảnh lưới thô (phép chia Loop): mỗi tam giác thành bốn, mép hở giữ nguyên đường mép.
-  function refine({position, index}, rounds) {
+  // Chia nhỏ và làm mịn một mảnh lưới thô (phép chia Loop): mỗi tam giác thành bốn, mép hở giữ nguyên đường mép. fields: số đi kèm từng
+  // đỉnh (độ tối, loại...), đỉnh mới lấy trung bình hai đầu cạnh của nó.
+  function refine({position, index, fields = {}}, rounds) {
+    fields = {...fields};
     for (; rounds > 0; rounds -= 1) {
       const n = position.length / 3, edges = new Map(), near = Array.from({length: n}, () => new Set()), rim = Array.from({length: n}, () => []), made = [], faces = [];
       const key = (a, b) => a < b ? a * n + b : b * n + a, at = (i, k) => position[i * 3 + k];
@@ -611,28 +614,37 @@
         const [a, b, c] = [index[i], index[i + 1], index[i + 2]], [p, q, r] = [key(a, b), key(b, c), key(c, a)].map(id => edges.get(id).id);
         faces.push(a, p, r, p, b, q, r, q, c, p, q, r);
       }
+      for (const [key, old] of Object.entries(fields)) { const all = fields[key] = new Float32Array(next); all.set(old); for (const {a, b, id} of edges.values()) all[id] = (old[a] + old[b]) / 2; }
       position = Float32Array.from(made); index = Uint32Array.from(faces);
     }
-    return {position, index};
+    return {position, index, fields};
   }
 
-  // Làm mịn vài mảnh của một nhóm lưới, như xương cổ: nhìn sát thì lưới gốc lộ góc cạnh. parts: [tên, số tam giác, ...] nối tiếp nhau.
+  // Làm mịn vài mảnh của một nhóm lưới, như xương cổ hay quả tim: nhìn sát thì lưới gốc lộ góc cạnh. parts: [tên, số tam giác, ...] nối tiếp nhau.
   function smooth({position, index, fields, parts, ...rest}, wanted, rounds = 1) {
-    const out = {position: [], index: [], ao: []}; let from = 0;
+    const out = {position: [], index: []}, notes = Object.fromEntries(Object.keys(fields).map(key => [key, []])); let from = 0;
     const kept = parts.map(([name, count, ...more]) => {
-      const own = new Map(), local = Uint32Array.from(index.subarray(from * 3, (from + count) * 3), v => own.has(v) ? own.get(v) : (own.set(v, own.size), own.size - 1)), ids = [...own.keys()], old = Float32Array.from(ids.flatMap(v => [position[v * 3], position[v * 3 + 1], position[v * 3 + 2]]));
-      const fine = wanted(name) ? refine({position: old, index: local}, rounds) : {position: old, index: local}, first = out.position.length / 3;
-      for (let i = 0; i < fine.position.length / 3; i += 1) {
-        let best = i, near = i < ids.length ? 0 : Infinity;                    // đỉnh mới lấy độ tối của đỉnh cũ gần nhất
-        if (near) for (let j = 0; j < ids.length; j += 1) { const d = Math.hypot(old[j * 3] - fine.position[i * 3], old[j * 3 + 1] - fine.position[i * 3 + 1], old[j * 3 + 2] - fine.position[i * 3 + 2]); if (d < near) { near = d; best = j; } }
-        out.ao.push(fields.ao[ids[best]]);
-      }
+      const own = new Map(), local = Uint32Array.from(index.subarray(from * 3, (from + count) * 3), v => own.has(v) ? own.get(v) : (own.set(v, own.size), own.size - 1)), ids = [...own.keys()];
+      const old = {position: Float32Array.from(ids.flatMap(v => [position[v * 3], position[v * 3 + 1], position[v * 3 + 2]])), index: local, fields: Object.fromEntries(Object.entries(fields).map(([key, all]) => [key, Float32Array.from(ids, v => all[v])]))};
+      const fine = wanted(name) ? refine(old, rounds) : old, first = out.position.length / 3;
       for (const v of fine.position) out.position.push(v);
       for (const v of fine.index) out.index.push(v + first);
+      for (const [key, all] of Object.entries(fine.fields)) for (const v of all) notes[key].push(v);
       from += count;
       return [name, fine.index.length / 3, ...more];
     });
-    return {...rest, position: Float32Array.from(out.position), index: Uint32Array.from(out.index), fields: {...fields, ao: Float32Array.from(out.ao)}, parts: kept};
+    return {...rest, position: Float32Array.from(out.position), index: Uint32Array.from(out.index), fields: Object.fromEntries(Object.entries(notes).map(([key, all]) => [key, Float32Array.from(all)])), parts: kept};
+  }
+
+  // Một ống theo đường tâm points, bán kính radii đổi dần: dựng thêm đoạn mạch mà lưới gốc thiếu. Trả {position, index}.
+  function pipe(T, points, radii, sides = 16) {
+    const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), false, 'centripetal'), steps = points.length * 5, {normals, binormals} = curve.computeFrenetFrames(steps), position = [], index = [], v = new T.Vector3();
+    for (let i = 0; i <= steps; i += 1) {
+      const t = i / steps, along = curve.getUtoTmapping(t) * (points.length - 1), k = Math.min(Math.floor(along), points.length - 2), r = mix(radii[k], radii[k + 1], ease(along - k)), at = curve.getPointAt(t);
+      for (let j = 0; j < sides; j += 1) { const a = j / sides * TAU; v.copy(at).addScaledVector(normals[i], Math.cos(a) * r).addScaledVector(binormals[i], Math.sin(a) * r); position.push(v.x, v.y, v.z); }
+      if (i) for (let j = 0; j < sides; j += 1) { const a = (i - 1) * sides + j, b = (i - 1) * sides + (j + 1) % sides; index.push(a, b, a + sides, b, b + sides, a + sides); }
+    }
+    return {position, index};
   }
 
   // Các mép hở của một mảnh lưới, mép dài đứng trước.
@@ -756,5 +768,5 @@
     return new T.Mesh(g, new T.MeshPhysicalMaterial({vertexColors: true, roughness: .45, clearcoat: .55, clearcoatRoughness: .35, transparent: true}));
   }
 
-  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, rims, sac, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
+  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, pipe, rims, sac, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
 })(window);
