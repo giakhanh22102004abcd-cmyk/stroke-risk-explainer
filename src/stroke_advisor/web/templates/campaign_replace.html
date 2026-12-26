@@ -11,7 +11,7 @@
 </div>
 <section class="box" style="max-width:640px" aria-labelledby="tep-moi">
   <h2 id="tep-moi">Tệp đang dùng: {{ campaign['source_name'] }}</h2>
-  <p>{{ counts['total'] }} dòng, {{ counts['scored'] }} dòng đã chấm{% if errors %}, <strong>{{ errors }} dòng lỗi</strong>{% endif %}.
+  <p>{{ counts['total']|so }} dòng, {{ counts['scored']|so }} dòng đã chấm{% if errors %}, <strong>{{ errors|so }} dòng lỗi</strong>{% endif %}.
   Mở tệp gốc, sửa các dòng lỗi theo lý do ghi trong bảng, lưu lại rồi tải lên ở đây.</p>
   {% if error %}<p class="notice notice--error" role="alert">{{ error }}{% if existing %} <a href="/dot-kham/{{ existing }}">Mở đợt khám đó</a>.{% endif %}</p>{% endif %}
   {% if blocked %}

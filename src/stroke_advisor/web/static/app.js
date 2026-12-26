@@ -41,12 +41,12 @@
     var scored = read('scored'), available = read('available'), prior = read('prior'), pool = read('pool');
     var saved = Number(number.value), button = box.querySelector('[data-slots-submit]'), label = button.textContent;
     var show = function (selector, text) { var node = box.querySelector(selector); if (node) node.textContent = text; };
-    var percent = window.StrokeGoal.percent;
+    var percent = window.StrokeGoal.percent, so = function (count) { return String(count).replace(/\B(?=(\d{3})+$)/g, '.'); };   // 1889 -> 1.889
     var draw = function (slots) {
       var draft = slots !== saved, invited = Math.min(slots, available);
       box.classList.toggle('is-draft', draft);
-      button.textContent = draft ? 'Lập danh sách mời ' + invited + ' người' : label;
-      show('[data-plan-text]', invited + ' trong ' + scored + ' người được mời (' + percent(invited / scored) + ')');
+      button.textContent = draft ? 'Lập danh sách mời ' + so(invited) + ' người' : label;
+      show('[data-plan-text]', so(invited) + ' trong ' + so(scored) + ' người được mời (' + percent(invited / scored) + ')');
       if (!curve || pool <= 0) return;
       var share = Math.max(0, invited - prior) / pool, found = {};
       box.querySelectorAll('[data-reach]').forEach(function (row) {
@@ -66,6 +66,13 @@
       range.value = Math.min(slots, scored);
       draw(slots);
     });
+  });
+
+  // Điện thoại: nút "Mục khác" mở phần còn lại của thực đơn (app.css quyết định khi nào có nút này).
+  document.querySelectorAll('[data-menu]').forEach(function (button) {
+    var bar = button.closest('.topbar'), open = function (yes) { bar.classList.toggle('is-open', yes); button.setAttribute('aria-expanded', String(yes)); };
+    button.addEventListener('click', function () { open(!bar.classList.contains('is-open')); });
+    bar.addEventListener('keydown', function (event) { if (event.key === 'Escape' && bar.classList.contains('is-open')) { open(false); button.focus(); } });
   });
 
   // Bảng nhỏ "Thêm": bấm ra ngoài hoặc phím Esc thì đóng.

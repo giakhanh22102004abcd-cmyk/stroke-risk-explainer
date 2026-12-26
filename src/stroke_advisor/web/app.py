@@ -34,11 +34,11 @@ from starlette.exceptions import HTTPException
 from starlette.formparsers import MultiPartParser
 
 from .. import __version__, batch, config, content, demo_page, goal, guidelines, home_pressure, local_check, mechanism, record_reader, report
-from ..formatting import pct, share_below, vi_number
+from ..formatting import pct, share_below, so, vi_number
 from ..prediction_engine import BAND_LABELS, BAND_LOW, POPULATION_LABELS, PredictionEngine
 from ..schema import ENVIRONMENT_FEATURES, FEATURE_NAMES, FEATURES, GROUPS, SAMPLE_PROFILES, features_in_group
 from . import db as storage
-from . import access, charts, follow, pressure, privacy, security, service
+from . import access, charts, follow, pressure, privacy, security, service, tables
 
 HERE = Path(__file__).resolve().parent
 SESSION_COOKIE, CSRF_COOKIE = "sa_session", "sa_csrf"
@@ -404,7 +404,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         invite_note=service.invite_note, demo_slots=service.DEMO_SLOTS, demo_file=service.DEMO_FILE, answers=follow.ANSWERS, phone_text=follow.phone_text,
     )
     templates.env.filters["input_value"] = service.input_value
-    templates.env.filters["so"] = lambda count: vi_number(count, 0)          # 1889 -> 1.889
+    templates.env.filters["so"] = so
+    templates.env.filters["phone_tables"] = tables.label_cells
 
     def mechanism_parts(present: Any = (), profile: Any = None) -> dict[str, Any]:
         """Khối 3D và phần nguồn y khoa của nó. ``present``: bệnh của một người (:func:`service.illnesses`), để trống là mọi bệnh.
@@ -696,7 +697,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         with database.connect() as conn:
             load_campaign(conn, campaign_id)
             changed = service.mark_invited(conn, campaign_id, user)
-        log(request, user, "cap_nhat_trang_thai", f"đợt #{campaign_id}: {changed} người trong diện mời -> "
+        log(request, user, "cap_nhat_trang_thai", f"đợt #{campaign_id}: {so(changed)} người trong diện mời -> "
             + service.STATUS_LABELS[service.STATUS_INVITED])
         return redirect(f"/dot-kham/{campaign_id}?tb=da-ghi-moi")
 
@@ -740,8 +741,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                 context = replace_page_context(conn, campaign_id, environment_raw if has_environment else None)
             return render(request, "campaign_replace.html", 400, error=str(error),
                           existing=getattr(error, "campaign_id", None), **context)
-        log(request, user, "thay_tep", f"đợt #{campaign_id}: {filename}, {result['scored']}/{result['total']} dòng chấm"
-            f" được (trước {result['errors_before']} dòng lỗi, nay {result['errors_after']})")
+        log(request, user, "thay_tep", f"đợt #{campaign_id}: {filename}, {so(result['scored'])}/{so(result['total'])} dòng chấm"
+            f" được (trước {so(result['errors_before'])} dòng lỗi, nay {result['errors_after']})")
         return redirect(f"/dot-kham/{campaign_id}?tb=da-thay-tep")
 
     @app.post("/dot-kham/{campaign_id}/trang-thai")
@@ -755,7 +756,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             except service.ServiceError as error:
                 raise HTTPException(400, str(error)) from error
         log(request, user, "cap_nhat_trang_thai",
-            f"đợt #{campaign_id}: {changed} người -> {service.STATUS_LABELS[status]}")
+            f"đợt #{campaign_id}: {so(changed)} người -> {service.STATUS_LABELS[status]}")
         back = _safe_next(tiep) if tiep.startswith(f"/dot-kham/{campaign_id}") else f"/dot-kham/{campaign_id}"
         return redirect(back + ("&" if "?" in back else "?") + "tb=cap-nhat")
 
@@ -1037,7 +1038,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             board, wishes = follow.board(conn, user), privacy.pending(conn, user)
             for person in board["due"]:
                 person["home"] = measured_at_home(conn, person)["text"]
-        log(request, user, "xem_hoi_tham", f"{board['due_total']} người tới lượt")
+        log(request, user, "xem_hoi_tham", f"{so(board['due_total'])} người tới lượt")
         return render(request, "follow.html", board=board, wishes=wishes, proof=follow.PROOF, help_word=follow.HELP)
 
     @app.post("/toi/{token}/tra-loi")
@@ -1615,7 +1616,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                                                       body.explain, environment)
         except service.ServiceError as error:
             raise HTTPException(400, str(error)) from error
-        log(request, user, "api_cham", f"{len(results)} hồ sơ, ngưỡng {engine.population}")
+        log(request, user, "api_cham", f"{so(len(results))} hồ sơ, ngưỡng {engine.population}")
         return {"results": results, "notices": notices, "population": engine.population,
                 "thresholds_percent": {key: round(value * 100, 2) for key, value in engine.thresholds.items()},
                 "score_meaning": service.SCORE_MEANING,

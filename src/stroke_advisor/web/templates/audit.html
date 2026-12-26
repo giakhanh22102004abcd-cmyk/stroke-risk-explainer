@@ -6,13 +6,13 @@
 <div class="page-head">
   <div class="page-head__text">
     <h1>Nhật ký truy cập</h1>
-    <p class="muted">Ai làm gì, lúc nào, từ địa chỉ nào. Nhật ký ghi hành động và đợt khám, không ghi dữ liệu sức khỏe. {{ total }} dòng.</p>
+    <p class="muted">Ai làm gì, lúc nào, từ địa chỉ nào. Nhật ký ghi hành động và đợt khám, không ghi dữ liệu sức khỏe. {{ total|so }} dòng.</p>
   </div>
 </div>
 <section class="box box--flush" aria-label="Nhật ký">
   {% if rows %}
   <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng nhật ký, cuộn ngang được">
-    <table class="table">
+    <table class="table table--log">
       <thead><tr><th>Thời điểm</th><th>Người dùng</th><th>Hành động</th><th>Chi tiết</th><th>Địa chỉ</th></tr></thead>
       <tbody>
         {% for row in rows %}

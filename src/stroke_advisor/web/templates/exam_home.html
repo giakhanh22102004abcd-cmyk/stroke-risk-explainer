@@ -24,10 +24,10 @@
         <tr>
           <td><a class="rowlink" href="/dot-kham/{{ item['id'] }}/kham">{{ item['name'] }}</a></td>
           <td class="nowrap">{{ item['exam_date'] or '—' }}</td>
-          <td class="col-num">{{ item['waiting'] }}</td>
-          <td style="min-width:180px">
-            <div class="progress" role="img" aria-label="Đã xong {{ done }} trên {{ item['total'] }} người cần khám"><span style="width: {{ (done / item['total'] * 100)|round(1) if item['total'] else 0 }}%"></span></div>
-            <div class="small muted">{{ item['examined'] }} đã khám, {{ item['declined'] }} không tham gia / {{ item['total'] }} người cần khám</div>
+          <td class="col-num">{{ item['waiting']|so }}</td>
+          <td class="col-bar">
+            <div class="progress" role="img" aria-label="Đã xong {{ done|so }} trên {{ item['total']|so }} người cần khám"><span style="width: {{ (done / item['total'] * 100)|round(1) if item['total'] else 0 }}%"></span></div>
+            <div class="small muted">{{ item['examined']|so }} đã khám, {{ item['declined']|so }} không tham gia / {{ item['total']|so }} người cần khám</div>
           </td>
           <td class="nowrap"><a class="btn btn--secondary btn--sm" href="/dot-kham/{{ item['id'] }}/kham">Mở danh sách khám</a></td>
         </tr>

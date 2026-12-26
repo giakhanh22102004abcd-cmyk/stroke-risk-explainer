@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from typing import Any, Callable
 
 from .. import batch, config, content, guidelines, local_check
-from ..formatting import pct, vi_number
+from ..formatting import pct, so, vi_number
 from ..prediction_engine import (
     BAND_HIGH,
     BAND_LABELS,
@@ -623,7 +623,7 @@ def _previous(conn: sqlite3.Connection, campaign_id: int, current: dict[str, Any
 
 
 def _next_steps(data: dict[str, Any]) -> list[str]:
-    steps, so = [], lambda count: vi_number(count, 0)
+    steps: list[str] = []
     waiting = data["planned"] - data["contacted"]
     if data["planned"]:
         contacted = f"Còn {so(waiting)} người chưa được liên hệ." if waiting else "Tất cả đã được liên hệ."
@@ -723,7 +723,7 @@ def sheet_rows(data: dict[str, Any]) -> list[tuple[str, str, Any, str, str]]:
                          (f"Theo {data['by_unit']['column']}" if data["by_unit"] else "", (data["by_unit"] or {}).get("rows", []))):
         for row in block:
             rows.append((title, row["label"], row["n"], pct(row["share"], 0),
-                         f"{row['flagged']} người vượt ngưỡng, trong đó {row['high']} người nhóm Cao"
+                         f"{so(row['flagged'])} người vượt ngưỡng, trong đó {so(row['high'])} người nhóm Cao"
                          + ("; nhóm dưới 10 người, tỷ lệ dễ dao động" if row["small"] else "")))
     for item in data["follow"]:
         rows.append(("Tiến độ mời khám", item["label"], item["n"], pct(item["share"], 0), ""))
@@ -743,17 +743,17 @@ def sheet_rows(data: dict[str, Any]) -> list[tuple[str, str, Any, str, str]]:
                      + ("; biến bối cảnh, không phải việc cần xử lý" if item["context"] else "")))
     for row in environment["rows"]:
         rows.append(("Môi trường sống", f"{row['label']}: có số đo", row["known"], pct(_share(row["known"], scored), 0),
-                     f"{row['blank']} người bỏ trống (phần mềm dùng mức ở giữa của dữ liệu đã học); {row['outside']} người "
+                     f"{so(row['blank'])} người bỏ trống (phần mềm dùng mức ở giữa của dữ liệu đã học); {so(row['outside'])} người "
                      f"có số đo ngoài khoảng phần mềm đã học ({row['range_text']})"))
     for notice in environment["notices"]:
         rows.append(("Ghi chú khi đọc tệp", notice, "", "", ""))
     for row in data["outcomes"]["rows"]:
         if row["known"]:
             rows.append(("Kết quả khám chuyên sâu của công ty", f"Nhóm {row['label']}", row["known"], pct(row["share"], 0),
-                         f"{row['found']} người có vấn đề cần điều trị hoặc theo dõi, trong đó {row['disease']} người "
+                         f"{so(row['found'])} người có vấn đề cần điều trị hoặc theo dõi, trong đó {so(row['disease'])} người "
                          f"phát hiện bệnh tim mạch hoặc mạch máu não" + ("; dưới 10 người có kết quả" if row["small"] else "")))
     if data["own"].cases:
-        rows.append(("Thử trên chính danh sách này", f"Mời {pct(local_check.SHARE, 0)}: phần mềm gặp mấy người trong {data['own'].cases} người từng đột quỵ",
+        rows.append(("Thử trên chính danh sách này", f"Mời {pct(local_check.SHARE, 0)}: phần mềm gặp mấy người trong {so(data['own'].cases)} người từng đột quỵ",
                      data["own"].found(), pct(_share(data["own"].found(), data["own"].cases), 0), local_check.note(data["own"])))
     evidence = data["evidence"]
     among = f" (đo trên {evidence['population_label']})" if evidence.get("population_label") else ""

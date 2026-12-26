@@ -114,7 +114,7 @@
   <p class="muted small">Tên cột viết hoa hay thường, có dấu hay không đều được. Giá trị nhận cả nhãn tiếng Việt, ví dụ "Có/Không". Những gì phần mềm tự suy ra khi đọc tệp được ghi lại trên trang đợt khám. {{ score_meaning }} {{ data_origin }}</p>
   {% if guide %}
   <div class="table-wrap">
-    <table class="table">
+    <table class="table table--text">
       <thead><tr>{% for column in guide[0].keys() %}<th>{{ column }}</th>{% endfor %}</tr></thead>
       <tbody>
         {% for row in guide %}

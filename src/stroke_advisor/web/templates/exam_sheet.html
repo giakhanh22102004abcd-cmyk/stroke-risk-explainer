@@ -21,8 +21,8 @@
     </p>
   </div>
   <nav class="queue" aria-label="Hàng chờ khám">
-    {% if position['index'] %}<span>Người {{ position['index'] }} / {{ position['total'] }} cần khám · còn {{ position['waiting'] }} người khác chờ</span>
-    {% else %}<span>Không nằm trong diện mời của đợt · còn {{ position['waiting'] }} người chờ</span>{% endif %}
+    {% if position['index'] %}<span>Người {{ position['index']|so }} / {{ position['total']|so }} cần khám · còn {{ position['waiting']|so }} người khác chờ</span>
+    {% else %}<span>Không nằm trong diện mời của đợt · còn {{ position['waiting']|so }} người chờ</span>{% endif %}
     {% if position['prev_id'] %}<a class="btn btn--secondary btn--sm" href="/kham/{{ position['prev_id'] }}">Người trước</a>{% endif %}
     {% if position['next_id'] %}<a class="btn btn--secondary btn--sm" href="/kham/{{ position['next_id'] }}">Người sau</a>{% endif %}
     <a class="btn btn--quiet btn--sm" href="/dot-kham/{{ cid }}/kham">Danh sách khám</a>

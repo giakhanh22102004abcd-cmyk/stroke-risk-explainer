@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 
 from . import config
-from .formatting import pct, vi_number
+from .formatting import pct, so, vi_number
 from .goal import AGE_ONLY, MODEL, RANKING_LABELS, RISK_COUNT, invited_count, simple_scores
 from .schema import ENVIRONMENT_FEATURES, FEATURE_NAMES, coerce_frame
 
@@ -141,7 +141,7 @@ def headline(outcome: Outcome) -> str:
     """Câu chốt cho nơi đang dùng phần mềm."""
     return {
         NONE: "Ở đây chưa đo được: chưa danh sách nào ghi ai từng đột quỵ.",
-        FEW: f"Ở đây mới có {outcome.cases} người từng đột quỵ. Cần {ENOUGH} để kết luận.",
+        FEW: f"Ở đây mới có {so(outcome.cases)} người từng đột quỵ. Cần {ENOUGH} để kết luận.",
         AHEAD: "Ở đây phần mềm hơn xếp theo tuổi.",
         UNCLEAR: "Ở đây chưa thấy phần mềm hơn xếp theo tuổi.",
         BEHIND: "Ở đây phần mềm kém xếp theo tuổi. Hãy xếp theo tuổi.",
@@ -163,7 +163,7 @@ def gain_text(outcome: Outcome, other: str = AGE_ONLY) -> str:
 def note(outcome: Outcome) -> str:
     """Câu nhỏ dưới hình: đã đủ người để tin con số chưa."""
     if outcome.verdict in (NONE, FEW):
-        return f"{outcome.cases} người là quá ít để kết luận, cần {ENOUGH}."
+        return f"{so(outcome.cases)} người là quá ít để kết luận, cần {ENOUGH}."
     text = gain_text(outcome)
     return f"{text[0].upper()}{text[1:]}."
 

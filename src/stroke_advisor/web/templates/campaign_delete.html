@@ -9,7 +9,7 @@
 </div>
 <section class="box" style="max-width:640px" aria-labelledby="xac-nhan">
   <h2 id="xac-nhan">Xoá vĩnh viễn "{{ campaign['name'] }}"?</h2>
-  <p>Xoá {{ counts['total'] }} dòng, kết quả chấm và mọi trạng thái theo dõi của đợt này. <strong>Không khôi phục được.</strong> Nhật ký vẫn giữ dòng ghi việc xoá.</p>
+  <p>Xoá {{ counts['total']|so }} dòng, kết quả chấm và mọi trạng thái theo dõi của đợt này. <strong>Không khôi phục được.</strong> Nhật ký vẫn giữ dòng ghi việc xoá.</p>
   <p class="muted small">Nên tải tệp Excel kết quả về trước nếu còn cần.</p>
   {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
   <form class="form" method="post" action="/dot-kham/{{ campaign['id'] }}/xoa">

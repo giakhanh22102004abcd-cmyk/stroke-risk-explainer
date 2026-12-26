@@ -18,7 +18,7 @@
   <div class="page-head__text">
     <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / <a href="/dot-kham/{{ campaign['id'] }}">{{ campaign['name'] }}</a></p>
     <h1>{{ person['label'] }}</h1>
-    {% if person['ok'] %}<p class="lead-line">{% if person['in_plan'] %}<strong>Được mời khám</strong>{% elif campaign['slots'] or person['flagged'] %}Chưa có suất khám{% else %}Chưa cần ưu tiên khám chuyên sâu{% endif %}{% if person['rank'] %}, thứ {{ person['rank'] }} trên {{ campaign['n_scored'] }}{% endif %}.{% if person['ahead'] %} {{ person['ahead'] }}.{% endif %}</p>{% endif %}
+    {% if person['ok'] %}<p class="lead-line">{% if person['in_plan'] %}<strong>Được mời khám</strong>{% elif campaign['slots'] or person['flagged'] %}Chưa có suất khám{% else %}Chưa cần ưu tiên khám chuyên sâu{% endif %}{% if person['rank'] %}, thứ {{ person['rank']|so }} trên {{ campaign['n_scored']|so }}{% endif %}.{% if person['ahead'] %} {{ person['ahead'] }}.{% endif %}</p>{% endif %}
   </div>
   {% if current %}
   <div class="actions">

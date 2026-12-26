@@ -18,7 +18,7 @@ from typing import Any
 import pandas as pd
 
 from .. import batch, content, goal, guidelines, local_check, mechanism
-from ..formatting import pct, signed_pp, vi_number
+from ..formatting import pct, signed_pp, so, vi_number
 from ..prediction_engine import (
     BAND_HIGH,
     BAND_LABELS,
@@ -352,7 +352,7 @@ def replace_blocked_reason(conn: sqlite3.Connection, campaign_id: int) -> str:
                             (campaign_id, STATUS_NEW)).fetchone()[0]
     if not followed:
         return ""
-    return (f"Đợt này đã ghi nhận theo dõi cho {followed} người, nên không thay tệp được (thay tệp sẽ xoá các "
+    return (f"Đợt này đã ghi nhận theo dõi cho {so(followed)} người, nên không thay tệp được (thay tệp sẽ xoá các "
             "ghi nhận đó). Hãy tạo một đợt khám mới với tệp đã sửa.")
 
 
@@ -1198,13 +1198,13 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_plan: bool = F
 def plan_text(row: Any, counts: Mapping[str, int]) -> str:
     """Một câu: diện mời khám của đợt gồm ai."""
     if row["slots"] is None:
-        text = f"{counts['planned']} người: mọi người vượt ngưỡng sàng lọc"
+        text = f"{so(counts['planned'])} người: mọi người vượt ngưỡng sàng lọc"
         return text + (f", và người {ahead_words(counts)}." if counts["ahead"] else ".")
-    text = f"{counts['planned']} người đứng đầu danh sách, theo {vi_number(row['slots'], 0)} suất khám chuyên sâu"
+    text = f"{so(counts['planned'])} người đứng đầu danh sách, theo {so(row['slots'])} suất khám chuyên sâu"
     if counts["ahead_planned"]:
-        text += f"; {counts['ahead_planned']} người {ahead_words(counts)} được mời trước"
+        text += f"; {so(counts['ahead_planned'])} người {ahead_words(counts)} được mời trước"
     if counts["left_out"]:
-        text += f". Còn {counts['left_out']} người vượt ngưỡng chưa có suất"
+        text += f". Còn {so(counts['left_out'])} người vượt ngưỡng chưa có suất"
     return text + "."
 
 
@@ -1221,8 +1221,8 @@ def info_rows(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngi
         ("Bộ ngưỡng", content.population_note(engine.metadata, row["population"])),
         ("Môi trường khai cho cả đợt", environment_text(environment) or "không khai (dòng không có số riêng thì phần "
                                                                        "mềm dùng mức ở giữa của dữ liệu đã học)"),
-        ("Tóm tắt", f"Đã chấm {counts['scored']}/{counts['total']} người. Cao {counts['high']}, Cần lưu ý "
-                    f"{counts['moderate']}, Thấp {counts['low']}. Vượt ngưỡng sàng lọc: {counts['flagged']} người."),
+        ("Tóm tắt", f"Đã chấm {so(counts['scored'])}/{so(counts['total'])} người. Cao {so(counts['high'])}, Cần lưu ý "
+                    f"{so(counts['moderate'])}, Thấp {so(counts['low'])}. Vượt ngưỡng sàng lọc: {so(counts['flagged'])} người."),
         ("Diện mời khám", plan_text(row, counts)),
         ("Nhóm Thấp", f"Nguy cơ dưới {pct(row['threshold_screening'])} (dưới ngưỡng sàng lọc)."),
         ("Nhóm Cần lưu ý", f"Nguy cơ từ {pct(row['threshold_screening'])} đến dưới {pct(row['threshold_high'])}."),
