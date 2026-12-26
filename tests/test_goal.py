@@ -174,7 +174,10 @@ def test_one_place_may_add_what_it_measured_but_never_the_verdict(evidence):
 def test_readme_says_one_thing_in_each_section():
     """Ngoài phần gập lại, mỗi mục của README chỉ có một câu chốt làm tiêu đề, một hình hoặc một bảng nhỏ, và vài chữ."""
     text = (config.PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
-    text = re.sub(r"<details>.*?</details>|<!--.*?-->|```.*?```", "", text, flags=re.S)
+    shown = [part for row in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)|<(?:img src|source [^>]*srcset)=\"([^\"]+)\"", text) for part in row if part and "://" not in part]
+    assert len(shown) >= 12 and all((config.PROJECT_ROOT / name).is_file() for name in shown), shown
+    assert text.count("<picture>") == text.count("prefers-reduced-motion: reduce")              # hình động thì luôn kèm hình đứng yên cho người đã tắt chuyển động
+    text = re.sub(r"<details>.*?</details>|<!--.*?-->|```.*?```|<picture>.*?</picture>", "", text, flags=re.S)
     text = re.sub(r"\[?!\[[^\]]*\]\([^)]*\)(\]\([^)]*\))?|\]\([^)]*\)", "", text)              # hình, và địa chỉ của liên kết
     first, *sections = re.split(r"^## ", text, flags=re.M)
     assert len(first.split()) <= 110 and len(sections) >= 8

@@ -207,6 +207,17 @@ Ai chọn đo huyết áp 7 ngày thì lưu số ngay trên trang của mình (`
 | [Thứ trưởng Bộ Y tế, hội nghị đột quỵ quốc tế, 5/11/2022](https://daibieunhandan.vn/moi-nam-viet-nam-khoang-200-000-ca-dot-quy-10296621.html) | Khoảng 200.000 ca mỗi năm ở Việt Nam. |
 | [Tran và cộng sự, Global Epidemiology 2025;9:100199](https://doi.org/10.1016/j.gloepi.2025.100199) | 222 ca mới trên 100.000 người Việt trong năm 2019. |
 
+### Mặt cắt của mảng xơ vữa
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Redgrave và cộng sự, Stroke 2008;39:1722-1729](https://doi.org/10.1161/STROKEAHA.107.507988) | 526 mảng xơ vữa lấy ra từ động mạch cảnh: vỏ xơ dày trung vị 0,5 mm ở mảng chưa nứt, 0,3 mm ở mảng đã nứt. Hình vẽ theo hai con số này. |
+| [Bentzon và cộng sự, Circ Res 2014;114:1852-1866](https://doi.org/10.1161/CIRCRESAHA.114.302721) | Vỏ xơ nứt làm lộ lõi mỡ hoại tử, chất rất dễ làm máu đông lại. |
+| [Pelisek và cộng sự, Eur J Vasc Endovasc Surg 2010;39:11-16](https://doi.org/10.1016/j.ejvs.2009.09.024) | Mảng ở động mạch cảnh của người bệnh thận mạn có nhiều vôi hơn (17% so với 7%) và hay nứt hơn (59% so với 36%). |
+| [Lanzer và cộng sự, Eur Heart J 2014;35:1515-1525](https://doi.org/10.1093/eurheartj/ehu163) | Vôi đọng ngay trong áo giữa của thành mạch ở người bệnh thận mạn, đái tháo đường và người cao tuổi. |
+
+Bốn bài này mới đọc phần tóm tắt, tra qua PubMed.
+
 ### Phần "Phần lớn nguy cơ sửa được" của trang giới thiệu
 
 | Nguồn | Nội dung lấy từ nguồn |

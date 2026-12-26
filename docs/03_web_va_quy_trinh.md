@@ -206,7 +206,11 @@ tim; đường máu từ động mạch cảnh chung lên động mạch não gi
 não giữa trái, nên người bệnh yếu nửa người **bên phải** và khó nói; vùng Broca và Wernicke chỉ ghi tên ở bán cầu trái. Bật
 "Tên chuyên môn" thì mỗi nhãn kèm tên tiếng Anh theo danh pháp giải phẫu.
 
-**Những chỗ vẽ khác thật**, ghi ngay dưới hình hoặc trong `GIAY-PHEP.md`: hồng cầu và các hạt trong máu vẽ to hơn thật để dễ
+**Mặt cắt của thành mạch** vẽ theo từng điểm ảnh, như nhìn một tiêu bản (`CUT` trong `vessel.js`): nội mạc, áo giữa, áo ngoài; mảng xơ
+vữa có vỏ xơ, lõi mỡ, tế bào bọt và tinh thể cholesterol. Vỏ xơ dày khoảng 0,5 mm, chỗ nứt còn khoảng 0,3 mm, theo số đo trên 526 mảng
+thật. Người bệnh thận mạn và người cao tuổi có thêm từng tấm vôi trong áo giữa. Nguồn ở `04_tai_lieu_tham_khao.md`, mục 5.
+
+**Những chỗ vẽ khác thật**, ghi ngay dưới hình hoặc trong `GIAY-PHEP.md`: hồng cầu, các hạt trong máu, tinh thể cholesterol và tế bào bọt vẽ to hơn thật để dễ
 thấy; hai nhánh động mạch cảnh tách xa hơn một chút; thời gian mảng xơ vữa lớn lên bị rút từ hàng chục năm còn vài giây. Hình
 là giải phẫu chung, không phải ảnh chụp của ai.
 
