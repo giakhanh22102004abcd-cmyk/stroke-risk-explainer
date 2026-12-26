@@ -105,6 +105,12 @@ Phần hơn nằm ở người dưới 60 tuổi, nơi có 667 trên 1.224 ca: c
 
 Mốc của từng tiêu chí và khoảng tin cậy: [báo cáo mục tiêu](reports/goal_report.md). Có danh sách ở Việt Nam thì [phần mềm tự chấm mình](docs/02_huan_luyen_va_kiem_dinh.md#82-tự-chấm-trên-danh-sách-của-chính-nơi-dùng).
 
+## Dùng luôn danh sách phòng nhân sự đang có
+
+![Bên trái là tệp Excel có quốc hiệu, tiêu đề hai tầng, bệnh viết tắt và chữ ký; bên phải là bốn người được mời trước, xếp từ chính tệp ấy](reports/figures/25_real_list.svg)
+
+Không cần dọn tệp trước. Chỗ nào viết chưa rõ, phần mềm không tự đoán mà nhắc bác sĩ xem lại.
+
 ## Nhập số suất, có ngay danh sách kèm lý do
 
 ![Hai phần của màn hình đợt khám: ô nhập 10 suất, và danh sách người được mời kèm lý do của từng người](docs/anh/12_so_suat_va_danh_sach.png)
@@ -252,4 +258,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.15 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.16 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

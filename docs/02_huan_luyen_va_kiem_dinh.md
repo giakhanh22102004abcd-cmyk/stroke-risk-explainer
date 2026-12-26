@@ -583,6 +583,7 @@ Vì vậy mô hình triển khai không đổi. Các phép thử chạy bằng k
 | `python scripts/06_explain.py` | `reports/explanation_report.md` |
 | `python scripts/07_goal.py` | `models/goal_evidence.json`, `reports/goal_report.md`, các bảng của README |
 | `python scripts/08_demo_page.py` | Trang xem thử `docs/index.html` |
+| `python scripts/10_real_list.py` | Hình "danh sách phòng nhân sự" của README, vẽ từ câu trả lời của ứng dụng |
 | `python scripts/run_pipeline.py` | Các bước từ 02 đến 08 theo đúng thứ tự |
 | `stroke-advisor verify` | Tính lại các con số đã công bố rồi so với README, báo cáo và trang xem thử (khoảng 10 giây) |
 | `stroke-advisor verify --full` | Thêm: huấn luyện lại 5 lượt kiểm định chéo, chọn lại bốn ngưỡng |

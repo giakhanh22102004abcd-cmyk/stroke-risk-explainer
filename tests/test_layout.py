@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import unicodedata
+import zipfile
 from datetime import date
 
 import pytest
@@ -113,6 +114,35 @@ def test_files_that_cannot_be_read_say_what_to_do(engine):
         batch.score_frame(engine, lost, explain=False)
     with pytest.raises(batch.BatchError, match="Tệp thiếu cột"):
         batch.score_frame(engine, batch.read_table("a,b\n1,2".encode(), "a.csv"), explain=False)
+
+
+@pytest.mark.parametrize("ending", ["\r", "\r\r\n", "\n"])
+def test_any_line_ending_is_read(ending):
+    """Excel trên máy Mac đời cũ xuống dòng bằng một mình \\r; tệp chép qua vài máy có khi thành \\r\\r\\n."""
+    frame = batch.read_table(ending.join(["Họ tên;Tuổi;Giới tính", "Lan;45;Nữ", "Bình;52;Nam", ""]).encode("utf-8-sig"), "a.csv")
+    assert list(frame["Họ tên"]) == ["Lan", "Bình"] and list(frame["Tuổi"]) == [45, 52]
+
+
+def test_an_excel_file_is_known_by_its_content():
+    """Đuôi tệp bị đổi tay thì vẫn đọc đúng; tệp chữ hay trang web đội đuôi .xls thì được chỉ cách lưu lại."""
+    for name in ("a.xlsx", "a.csv", "a.txt", "a"):
+        assert len(batch.read_table(excel([HEAD, *PEOPLE]), name)) == len(PEOPLE)
+    for name, data in (("a.xls", b"<html><table></table></html>"), ("a.xlsx", b"Tuoi,Gioi tinh"), ("a.xlsx", b"")):
+        with pytest.raises(batch.BatchError, match="Lưu thành, kiểu .xlsx"):
+            batch.read_table(data, name)
+
+
+def test_a_broken_file_always_gets_a_sentence():
+    """Tệp hỏng kiểu gì cũng phải ra một câu chỉ cách sửa, không bao giờ là trang báo lỗi của máy chủ."""
+    whole, cut = excel([HEAD, *PEOPLE]), io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(whole)) as source, zipfile.ZipFile(cut, "w") as target:
+        for item in source.namelist():
+            target.writestr(item, source.read(item)[:-9] if item.endswith("sheet1.xml") else source.read(item))
+    broken = {"cụt.xlsx": whole[:-200], "hỏng ruột.xlsx": cut.getvalue(), "trống.csv": b"", "một nửa.txt": "Tuổi".encode("utf-16")[:-1],
+              "ô quá dài.csv": b"Tuoi,Gioi tinh\n45," + b"x" * 200_000, "ngoặc không đóng.csv": b'Tuoi,Gioi tinh\n45,"Nu\n46,Nam\n'}
+    for name, data in broken.items():
+        with pytest.raises(batch.BatchError, match="tệp hỏng hoặc sai kiểu. Mở bằng Excel"):
+            batch.read_table(data, name)
 
 
 def test_nobody_is_cut_off_at_the_limit(monkeypatch):
