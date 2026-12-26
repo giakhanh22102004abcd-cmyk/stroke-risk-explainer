@@ -5,7 +5,7 @@
 .m3 * { box-sizing: border-box; min-width: 0; }
 .m3 button { font: inherit; color: inherit; cursor: pointer; }
 .m3 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 6px; }
-.m3 h3 { margin: 0; font-size: 1.0625rem; font-weight: 500; line-height: 1.35; letter-spacing: -.01em; color: var(--m-ink); }
+.m3__hint { margin: 0; font-size: 1.0625rem; font-weight: 500; line-height: 1.35; letter-spacing: -.01em; color: var(--m-ink); }
 .m3 ul, .m3 ol { margin: 0; padding: 0; list-style: none; } .m3 li { max-width: none; }
 
 .m3__stage { position: relative; height: clamp(500px, 82svh, 620px); background: radial-gradient(70% 62% at 50% 40%, #15434d, #0b252d 68%, var(--m-deep)); overflow: hidden; }
@@ -89,7 +89,7 @@
 /* Điện thoại và máy tính bảng: tên người và bệnh của họ nằm trên hình, để bấm là thấy ngay */
 @media (max-width: 899px) {
   .m3 { display: flex; flex-direction: column; } .m3__side { display: contents; }
-  .m3__head { order: 1; padding: 18px 18px 0; } .m3__mine { order: 2; padding: 12px 0 16px; } .m3__mine h3 { padding: 0 18px; } .m3__stage { order: 3; flex: none; }
+  .m3__head { order: 1; padding: 18px 18px 0; } .m3__mine { order: 2; padding: 12px 0 16px; } .m3__hint { padding: 0 18px; } .m3__stage { order: 3; flex: none; }
   .m3__more, .m3__source, .m3__foot, .m3__free { order: 4; padding: 14px 18px 0; } .m3__free { padding-bottom: 18px; }
   .m3__own { display: flex; gap: 8px; overflow-x: auto; padding: 4px 18px !important; scrollbar-width: none; } .m3__own li { flex: none; }
   .m3__own button { min-height: 50px; padding: 8px 16px; font-size: 1.0625rem; }

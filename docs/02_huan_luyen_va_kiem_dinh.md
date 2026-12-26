@@ -399,6 +399,43 @@ bằng chứng (`models/goal_evidence.json`).
   đơn giản ở từng mức mời được thêm sau, khi năm 2025 đã được xem. Để bù lại, chúng được lặp lại trên dự đoán ngoài fold
   của dữ liệu phát triển (344.224 người đang đi làm, 145 vùng): kết quả cùng chiều và cùng cỡ.
 
+### 8.2. Tự chấm trên danh sách của chính nơi dùng
+
+Mô hình học từ người Hoa Kỳ. Có đúng với người ở đây không thì chỉ danh sách ở đây trả lời được. Danh sách nào có cột Tiền sử
+đột quỵ thì phần mềm làm như không biết cột đó: xếp cả danh sách theo con số, lấy 10% đầu, rồi đếm xem gặp mấy người từng đột
+quỵ. Xếp theo tuổi và đếm yếu tố nguy cơ được đúng chừng ấy suất (`local_check.py`). Kết quả hiện ở trang Phân tích của từng
+đợt, gộp ở trang Tiêu chí, và in ra bằng `stroke-advisor validate danh_sach.xlsx`.
+
+**Luật kết luận, chốt ngày 27/12/2026, trước khi có một ca nào ở Việt Nam:**
+
+- Mời 10% mỗi danh sách. Chỉ xét con số, không tính luật đặt người từng đột quỵ và người có rung nhĩ lên đầu.
+- Dưới 100 người từng đột quỵ thì chưa kết luận. Hai nghiên cứu về cỡ mẫu cùng khuyên ít nhất 100 ca; một bài nói 200 thì tốt hơn
+  ([Vergouwe 2005](https://doi.org/10.1016/j.jclinepi.2004.06.017), [Collins 2016](https://doi.org/10.1002/sim.6787)).
+- "Hơn xếp theo tuổi" khi cận dưới của khoảng tin cậy 95% lớn hơn 0. Khoảng này tính cho hai tỉ lệ so cặp trên chính những người
+  đó ([Agresti, Min 2005](https://doi.org/10.1002/sim.1781)).
+- Người bằng điểm nhau được xếp ngẫu nhiên, vì tệp do ứng dụng xuất ra đã đặt người từng đột quỵ lên đầu.
+- Danh sách cũ của cùng nhóm người (chung từ nửa số mã trở lên) chỉ đếm một lần; bệnh nhân nhập từng người không tính.
+
+Luật này được thử trước trên danh sách giả lập 1.000 người, rút từ người đang đi làm năm 2025, 1.000 lần cho mỗi dòng
+(`stroke-advisor validate --rehearse`). Ở đó phần hơn thật là 15,8 điểm phần trăm:
+
+| Số ca | Thấy được phần hơn | Báo nhầm khi hai cách ngang nhau | Khoảng tin cậy chứa số thật |
+|---:|---:|---:|---:|
+| 30 | 39% số lần | 2,2% | 96% |
+| 50 | 57% | 2,4% | 95% |
+| 100 | 83% | 2,8% | 96% |
+| 200 | 98% | 2,7% | 96% |
+
+Phần hơn ở nơi khác nhỏ hơn thì cần nhiều ca hơn. Một nơi cũng chưa nói thay được cho cả nước, nên ô "Đúng với người Việt Nam"
+vẫn để là chưa đo, chỉ ghi thêm nơi đó đã đo được gì.
+
+**Dữ liệu người Việt có sẵn.** Khảo sát [STEPS 2021](https://extranet.who.int/ncdsmicrodata/index.php/catalog/948) của Bộ Y tế và WHO
+có 4.435 người, 500 người trả lời "có" ở câu h17. Lệnh `stroke-advisor validate --steps vnm2021.csv` đọc thẳng tệp đó. Dự án chưa
+chạy được, vì mỗi người phải tự đăng nhập và nhận điều kiện của WHO: chỉ dùng cho mục đích y tế công cộng phi lợi nhuận, ghi nguồn,
+và báo cho WHO trước khi công bố. Câu h17 hỏi gộp đau tim, đau thắt ngực và đột quỵ, nên đây chỉ là phép thử gần đúng; nhồi máu cơ
+tim và bệnh mạch vành để trống trong hồ sơ để mô hình không biết trước đáp án. Đừng đưa tệp dữ liệu lên GitHub (`data/steps/` đã
+nằm trong `.gitignore`).
+
 ## 9. Yếu tố môi trường đóng góp bao nhiêu
 
 Ba câu hỏi, ba câu trả lời đo được:
@@ -549,7 +586,8 @@ Vì vậy mô hình triển khai không đổi. Các phép thử chạy bằng k
 | `python scripts/run_pipeline.py` | Các bước từ 02 đến 08 theo đúng thứ tự |
 | `stroke-advisor verify` | Tính lại các con số đã công bố rồi so với README, báo cáo và trang xem thử (khoảng 10 giây) |
 | `stroke-advisor verify --full` | Thêm: huấn luyện lại 5 lượt kiểm định chéo, chọn lại bốn ngưỡng |
-| `pytest tests -q` | Toàn bộ bộ kiểm thử (hơn 400 bài) |
+| `stroke-advisor validate --rehearse` | Thử luật kết luận của mục 8.2 trên danh sách giả lập |
+| `pytest tests -q` | Toàn bộ bộ kiểm thử (hơn 500 bài) |
 
 `scripts/09_anatomy.py` dựng lại lưới giải phẫu của hình 3D từ tệp gốc của Z-Anatomy. Nó không thuộc phần mô hình và chỉ
 cần chạy khi muốn đổi hình.

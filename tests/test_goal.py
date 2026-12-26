@@ -162,6 +162,15 @@ def test_scorecard_is_short_and_puts_what_is_met_first(evidence):
     assert all(item.short and item.glance and len(f"{item.short} {item.glance}".split()) <= 14 for item in items)
 
 
+def test_one_place_may_add_what_it_measured_but_never_the_verdict(evidence):
+    """Nơi đang dùng tự đo được gì thì ô "Đúng với người Việt Nam" nói thêm, nhưng một nơi chưa đủ để đổi kết luận cho cả nước."""
+    from stroke_advisor import demo_page
+
+    before, after = (next(item for item in goal.criteria(evidence, here) if item.key == "vietnam") for here in ("", "ở đây hơn xếp theo tuổi"))
+    assert (before.glance, after.glance) == ("chưa có dữ liệu", "ở đây hơn xếp theo tuổi") and before.verdict == after.verdict == goal.OPEN
+    assert "ở đây hơn xếp theo tuổi" in demo_page.scorecard(evidence, "ở đây hơn xếp theo tuổi")
+
+
 def test_readme_says_one_thing_in_each_section():
     """Ngoài phần gập lại, mỗi mục của README chỉ có một câu chốt làm tiêu đề, một hình hoặc một bảng nhỏ, và vài chữ."""
     text = (config.PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
@@ -174,6 +183,15 @@ def test_readme_says_one_thing_in_each_section():
         prose = [line for line in body.splitlines() if not line.startswith(("|", "---"))]
         words = " ".join(prose).split()
         assert len(title.split()) <= 11 and len(words) <= 40, (title, len(words))
+
+
+def test_every_place_names_the_same_version():
+    """Bản mới mà quên đổi một chỗ thì người đọc không biết mình đang xem bản nào."""
+    from stroke_advisor import __version__
+
+    root = Path(goal.__file__).parents[2]
+    assert f'version = "{__version__}"' in (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert f"Phiên bản {__version__.rsplit('.', 1)[0]} ·" in (root / "README.md").read_text(encoding="utf-8")
 
 
 def test_report_and_table_are_written_from_the_evidence(evidence, tmp_path):

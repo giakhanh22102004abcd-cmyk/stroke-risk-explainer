@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import fold, threshold_ruler, rule %}
+{% from "_ui.html" import fold, reach_bars, threshold_ruler, rule %}
 {% from "_charts.html" import capacity_chart %}
 {% block title %}Tiêu chí và bằng chứng{% endblock %}
 {% macro threshold_table(rows) %}
@@ -29,7 +29,7 @@
 {% set t_high = thresholds['high'] %}
 <div class="page-head">
   <div class="page-head__text">
-    <h1>{% if goal['criteria'] %}Đạt {{ goal['met'] }} trên {{ goal['criteria']|length }} tiêu chí. Chưa thử ở Việt Nam.{% else %}Tiêu chí và bằng chứng{% endif %}</h1>
+    <h1>{% if goal['criteria'] %}Đạt {{ goal['met'] }} trên {{ goal['criteria']|length }} tiêu chí. {{ check.headline(own) if own.cases >= check.ENOUGH else 'Chưa thử ở Việt Nam.' }}{% else %}Tiêu chí và bằng chứng{% endif %}</h1>
     <p class="lead-line">Câu hỏi phải trả lời: {{ goal['question'][0]|lower }}{{ goal['question'][1:] }}</p>
   </div>
 </div>
@@ -38,6 +38,25 @@
 <section class="box" id="muc-tieu" aria-label="Mục tiêu đạt tới đâu">
   <ul class="score">{{ goal['score'] }}</ul>
 </section>
+{% endif %}
+<section class="box" id="o-day" aria-labelledby="o-day-cau">
+  <h2 id="o-day-cau">{{ check.headline(own) }}</h2>
+  {% if own.cases %}
+  <p>Mời {{ pct(own.share, 0) }} mỗi danh sách, làm như phần mềm không biết ai từng đột quỵ, thì gặp được mấy người trong số họ:</p>
+  {{ reach_bars(check.bars(own)) }}
+  <p class="small muted">{{ vi_number(own.people, 0) }} người trong {{ own.lists }} danh sách. {{ check.note(own) }}</p>
+  {% else %}
+  <p>Điền cột <strong>Tiền sử đột quỵ</strong> khi tải danh sách. Phần mềm sẽ xếp như không biết điều đó, rồi tự đếm xem gặp được mấy người.</p>
+  {% endif %}
+  <details class="fold"><summary>Luật kết luận, chốt ngày {{ check.SETTLED_ON }}, trước khi có dữ liệu</summary>
+    <ul>
+      <li>Mời {{ pct(check.SHARE, 0) }} mỗi danh sách. Từ {{ check.ENOUGH }} người từng đột quỵ mới kết luận.</li>
+      <li>"Hơn xếp theo tuổi" khi cận dưới của khoảng tin cậy 95% lớn hơn 0, so trên chính những người đó.</li>
+      <li>Danh sách cũ của cùng nhóm người và bệnh nhân nhập từng người không được tính.</li>
+    </ul>
+  </details>
+</section>
+{% if goal['criteria'] %}
 <section class="box" aria-label="Tìm ra bao nhiêu ca ở từng mức mời">
   <div class="cols">
     {{ capacity_chart(goal['chart']) }}

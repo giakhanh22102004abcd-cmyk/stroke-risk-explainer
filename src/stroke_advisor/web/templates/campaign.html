@@ -17,7 +17,7 @@
   <div class="page-head__text">
     <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / {{ campaign['name'] }}</p>
     <h1>{{ campaign['name'] }}</h1>
-    <p class="lead-line"><strong>{{ counts['planned'] }} người được mời</strong>, {{ counts['contacted'] }} đã liên hệ, {{ counts['examined'] }} đã khám.</p>
+    <p class="lead-line"><strong>{{ counts['planned']|so }} người được mời</strong>, {{ counts['contacted']|so }} đã liên hệ, {{ counts['examined']|so }} đã khám.</p>
   </div>
   <div class="actions">
     <a class="btn btn--primary btn--lg" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=moi-kham">Tải danh sách mời (Excel)</a>
@@ -90,7 +90,7 @@
       {% if counts['bp_unrecorded'] %}{% set groups = groups + [('bp', 'Cần đo lại huyết áp', counts['bp_unrecorded'])] %}{% endif %}
       {% if errors %}{% set groups = groups + [('errors', 'Lỗi', errors)] %}{% endif %}
       {% for key, label, n in groups %}
-      <a href="{{ link(key, filter.status, filter.query, 1) }}" {% if filter.group == key %}aria-current="true"{% endif %}>{{ label }} {{ n }}</a>
+      <a href="{{ link(key, filter.status, filter.query, 1) }}" {% if filter.group == key %}aria-current="true"{% endif %}>{{ label }} {{ n|so }}</a>
       {% endfor %}
     </nav>
     <div class="filters__right">

@@ -11,6 +11,7 @@ Thiết kế xoay quanh một yêu cầu: lời giải thích phải *khớp v�
 
 from __future__ import annotations
 
+import os
 import warnings
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Mapping
@@ -40,6 +41,9 @@ if TYPE_CHECKING:
 TREE_SHAP = "tree_shap"
 PERMUTATION_SHAP = "permutation_shap"
 SHAP_ROWS = 100   # số hồ sơ nền tối đa cho SHAP (mỗi hồ sơ nền làm phép giải thích chậm thêm tương ứng)
+# Thư viện shap tính xong cả lượt gọi mới nhả khoá của Python, nên một lượt gọi cho 6.000 người làm mọi trang khác của ứng dụng
+# đứng yên 40 giây. Vì vậy tính từng phần nhỏ; danh sách dài thì chia thêm cho nhiều tiến trình.
+PART, MANY, WORKERS = 4, 800, 6
 METHOD_LABELS = {
     TREE_SHAP: "TreeSHAP (can thiệp, không gian xác suất)",
     PERMUTATION_SHAP: "SHAP hoán vị (model-agnostic)",
@@ -123,6 +127,31 @@ class Explanation:
         )
 
 
+def _tree_shap(explainer: Any, encoded: np.ndarray) -> np.ndarray:
+    """Giá trị SHAP của lớp dương (mẫu × cột đã mã hoá), mỗi lượt gọi ``PART`` dòng để các luồng khác còn chạy được."""
+    parts = []
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for start in range(0, len(encoded), PART):
+            raw = explainer.shap_values(encoded[start:start + PART], check_additivity=False)
+            # Tuỳ bản của shap: một mảng cho mỗi lớp; hoặc (mẫu, cột, lớp); hoặc chỉ lớp dương.
+            parts.append(raw[1] if isinstance(raw, list) else raw[:, :, 1] if np.ndim(raw) == 3 else raw)
+    return np.vstack(parts)
+
+
+def _shared_tree_shap(explainer: Any, encoded: np.ndarray) -> np.ndarray:
+    """Như :func:`_tree_shap`, chia cho các nhân của máy khi danh sách dài. Máy không mở thêm tiến trình được thì tính tại chỗ."""
+    workers = min(os.cpu_count() or 1, WORKERS)
+    if len(encoded) >= MANY and workers > 1:
+        try:
+            from joblib import Parallel, delayed
+            return np.vstack(Parallel(n_jobs=workers, max_nbytes=None)(
+                delayed(_tree_shap)(explainer, part) for part in np.array_split(encoded, workers * 4)))
+        except Exception:  # noqa: BLE001 - thiếu bộ nhớ, bị chặn mở tiến trình...: chậm hơn nhưng kết quả y hệt
+            pass
+    return _tree_shap(explainer, encoded)
+
+
 class ExplanationEngine:
     """Sinh lời giải thích cục bộ cho các dự đoán của một :class:`PredictionEngine`."""
 
@@ -191,16 +220,7 @@ class ExplanationEngine:
 
     def _tree_values(self, explainer, frame: pd.DataFrame) -> tuple[np.ndarray, float]:
         """Giá trị SHAP của lớp dương, đã cộng gộp theo đặc trưng gốc."""
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            raw = explainer.shap_values(self._preprocess.transform(frame), check_additivity=False)
-        base = explainer.expected_value
-        if isinstance(raw, list):                       # một mảng cho mỗi lớp
-            raw, base = raw[1], np.ravel(base)[1]
-        elif np.ndim(raw) == 3:                         # (mẫu, cột, lớp)
-            raw, base = raw[:, :, 1], np.ravel(base)[1]
-        else:
-            base = np.ravel(base)[-1] if np.ndim(base) else base
+        raw, base = _shared_tree_shap(explainer, np.asarray(self._preprocess.transform(frame))), np.ravel(explainer.expected_value)[-1]
         grouped = np.column_stack([raw[:, self._groups == name].sum(axis=1) for name in FEATURE_NAMES])
         return grouped, float(base)
 

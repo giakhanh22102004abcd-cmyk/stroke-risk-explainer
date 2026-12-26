@@ -32,6 +32,10 @@ Mục 1 đến 4 trùng với danh sách nguồn mà ứng dụng hiển thị �
 | [Ribeiro và cs. (2016) - LIME, KDD](https://doi.org/10.1145/2939672.2939778) | Phương pháp độc lập thứ nhất để kiểm tra chéo lời giải thích. |
 | [Ribeiro và cs. (2018) - Anchors, AAAI](https://doi.org/10.1609/aaai.v32i1.11491) | Phương pháp độc lập thứ hai: luật NẾU-THÌ giữ nguyên quyết định sàng lọc. |
 | [Collins và cs. (2024) - TRIPOD+AI, BMJ](https://www.bmj.com/content/385/bmj-2023-078378) | Chuẩn báo cáo mô hình dự đoán lâm sàng; thẻ mô hình viết theo chuẩn này. |
+| [Collins và cs. (2016) - cỡ mẫu khi kiểm chứng mô hình, Statistics in Medicine](https://doi.org/10.1002/sim.6787) | Cần ít nhất 100 ca, tốt nhất từ 200, mới kết luận khi thử ở nơi khác (đọc phần tóm tắt). |
+| [Vergouwe và cs. (2005) - cỡ mẫu khi kiểm chứng mô hình, Journal of Clinical Epidemiology](https://doi.org/10.1016/j.jclinepi.2004.06.017) | Cùng mốc 100 ca (đọc phần tóm tắt). |
+| [Agresti, Min (2005) - khoảng tin cậy cho hai tỉ lệ so cặp, Statistics in Medicine](https://doi.org/10.1002/sim.1781) | So hai cách xếp trên chính những người từng đột quỵ (đọc phần tóm tắt). |
+| [DeLong và cs. (1988) - so sánh AUC, Biometrics](https://doi.org/10.2307/2531595) | Khoảng tin cậy của AUC khi tự chấm trên danh sách. |
 
 ## 4. Nguồn đối chiếu của từng yếu tố
 

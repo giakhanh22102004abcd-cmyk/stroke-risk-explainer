@@ -22,8 +22,8 @@
 <script src="/static/app.js?v={{ version }}" defer></script>
 </head>
 <body class="mine">
-{% if not until %}<p class="mine__staff"><a href="/nguoi/{{ person['id'] }}">Về hồ sơ làm việc</a></p>{% endif %}
-<section class="night mine__top"><div class="wrap wrap--wide">
+{% if not until %}<nav class="mine__staff" aria-label="Nhân viên"><a href="/nguoi/{{ person['id'] }}">Về hồ sơ làm việc</a></nav>{% endif %}
+<header class="night mine__top"><div class="wrap wrap--wide">
   <p class="mine__who">{{ person['label'] }}{% if person['gender_text'] %}, {{ person['gender_text']|lower }}{% endif %}, {{ person['age_text'] }} tuổi</p>
   {% if count %}
   <h1>{{ count }} điều làm bạn dễ bị đột quỵ.</h1>
@@ -34,7 +34,7 @@
   {% endif %}
   <div class="living living--one">{{ mechanism_html }}</div>
   <div class="m3-credit">{{ mechanism_sources }}</div>
-</div></section>
+</div></header>
 
 <main>
 {% if person['in_plan'] or person['ahead'] %}<p class="invited"><span class="wrap">Bạn được mời khám chuyên sâu. Hãy hỏi nơi khám để đặt lịch.</span></p>{% endif %}

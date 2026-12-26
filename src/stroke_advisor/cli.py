@@ -7,6 +7,7 @@
     stroke-advisor template                     tạo tệp mẫu để điền
     stroke-advisor goal                         mục tiêu, bảy tiêu chí và kết quả
     stroke-advisor verify                       tính lại các con số đã công bố từ mô hình và dữ liệu trong repo
+    stroke-advisor validate danh_sach.xlsx      phần mềm tự chấm mình trên danh sách của nơi bạn
     stroke-advisor info | check                 xem mô hình / kiểm tra môi trường
     stroke-advisor pipeline | test              các việc của người phát triển
 
@@ -26,6 +27,9 @@ import time
 from importlib import metadata
 from pathlib import Path
 from typing import Any, Sequence
+
+import numpy as np
+import pandas as pd
 
 from . import __version__, batch, config, guidelines
 from .formatting import in_100, pct, relative_to_average, share_below, signed_pp, vi_number
@@ -503,6 +507,74 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     return 1 if verify.run(full=args.full).failed else 0
 
 
+def _own_report(lists: list[tuple[Any, dict[str, Any], Any]], who: str = "từng đột quỵ") -> int:
+    """In kết quả tự chấm. Mỗi danh sách là (ai từng bị, điểm của ba cách xếp, con số tính theo %)."""
+    from . import goal, local_check
+
+    at = {share: local_check.pool([local_check.measure(had, scores, share) for had, scores, _ in lists]) for share in local_check.SHARES}
+    own = at[local_check.SHARE]
+    print(f"{len(lists)} danh sách, {_count(own.people)} người, {_count(own.cases)} người {who}.")
+    if not own.cases:
+        print(f"Chưa ai trong danh sách được ghi là {who}, nên chưa đo được gì.")
+        return 1
+    print(f"\nLàm như phần mềm không biết ai {who}. Cùng số suất, mỗi cách xếp gặp được mấy người trong số họ:")
+    print(f"  {'Mời':<22}" + "".join(f"{pct(share, 0):>7}" for share in at))
+    for key, label in goal.RANKING_LABELS.items():
+        print(f"  {label:<22}" + "".join(f"{item.found(key):>7}" for item in at.values()))
+    print(f"\nLuật chốt ngày {local_check.SETTLED_ON}: mời {pct(local_check.SHARE, 0)}, từ {local_check.ENOUGH} ca, cận dưới 95% phải trên 0.")
+    print(f"  {local_check.headline(own).replace('từng đột quỵ', who)}")
+    print(f"  Phần mềm {local_check.gain_text(own)},")
+    print(f"           {local_check.gain_text(own, goal.RISK_COUNT)}.")
+    print(f"\nPhân biệt được người {who} (AUC, khoảng tin cậy 95%):")
+    for key, label in goal.RANKING_LABELS.items():
+        found = local_check.auc([(had, scores[key]) for had, scores, _ in lists])
+        print(f"  {label:<22} " + (f"{vi_number(found[0], 3)} ({vi_number(found[1], 3)} đến {vi_number(found[2], 3)})" if found else "chưa đo được"))
+    expected = sum(risk.sum() for *_, risk in lists) / 100
+    print(f"\nCon số cộng lại là {vi_number(expected, 1)} ca, thực có {_count(own.cases)} người {who}. "
+          "Con số chỉ để xếp thứ tự, nên lệch ở đây không đổi danh sách mời.")
+    return 0
+
+
+def _cmd_validate(args: argparse.Namespace) -> int:
+    """Danh sách nào ghi ai từng đột quỵ thì đo được phần mềm đúng tới đâu ở chính nơi đó (:mod:`local_check`)."""
+    from . import goal, local_check
+
+    engine = _load_engine(args)
+    if args.rehearse:
+        from .data import load_splits
+
+        _, test = load_splits()
+        working = goal.employed_mask(test)
+        scores = {key: value[working] for key, value in local_check.rankings(test.X, engine.predict_proba_frame(test.X)).items()}
+        print(f"Thử luật kết luận trên danh sách giả lập, rút từ {_count(working.sum())} người đang đi làm năm {config.TEST_YEAR}:")
+        print("\n".join(local_check.rehearsal_lines(local_check.rehearse(test.y.to_numpy()[working], scores))))
+        return 0
+    if args.steps:
+        source = Path(args.steps)
+        survey = pd.read_stata(source, convert_categoricals=False) if source.suffix.lower() == ".dta" else batch.read_table(source)
+        try:
+            profiles, had, working = local_check.read_steps(survey)
+        except ValueError as error:
+            raise CliError(str(error)) from error
+        risk = engine.predict_proba_frame(profiles) * 100
+        print(f"Khảo sát STEPS ({local_check.STEPS_PAGE}).\nCâu hỏi của khảo sát gộp đau tim, đau thắt ngực và đột quỵ, nên đây là phép thử gần đúng.")
+        for title, chosen in (("Người đang đi làm", working), ("Mọi người từ 18 tuổi", np.ones(len(had), dtype=bool))):
+            print(f"\n=== {title} ===")
+            scores = local_check.rankings(profiles[chosen].reset_index(drop=True), risk[chosen])
+            _own_report([(had[chosen], scores, risk[chosen])], local_check.STEPS_CASES)
+        return 0
+    if not args.input:
+        raise CliError("Cần ít nhất một tệp danh sách có cột Tiền sử đột quỵ. Ví dụ: stroke-advisor validate danh_sach.xlsx")
+    lists = []
+    for name in args.input:
+        table = batch.score_frame(engine, batch.read_table(Path(name)), explain=False).scored
+        if "prior_stroke" not in table:
+            raise CliError(f"{name} không có cột Tiền sử đột quỵ, nên không biết ai từng đột quỵ để đối chiếu.")
+        risk = table["risk_percent"].to_numpy(dtype=float)
+        lists.append((table["prior_stroke"].to_numpy(dtype=bool), local_check.rankings(table[list(FEATURE_NAMES)], risk), risk))
+    return _own_report(lists)
+
+
 # --- info / check ------------------------------------------------------------
 def _mean_std(summary: dict[str, Any], metric: str) -> str:
     return f"{vi_number(summary[f'{metric}_mean'], 3)} ± {vi_number(summary[f'{metric}_std'], 3)}"
@@ -815,6 +887,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub = add("verify", _cmd_verify, "Tính lại các con số đã công bố từ mô hình và dữ liệu trong repo")
     sub.add_argument("--full", action="store_true",
                      help="Thêm phần huấn luyện lại 5 lượt kiểm định chéo và chọn lại bốn ngưỡng (khoảng một phút)")
+
+    sub = add("validate", _cmd_validate, "Phần mềm tự chấm mình trên danh sách của nơi bạn (cần cột Tiền sử đột quỵ)", needs_model=True)
+    sub.add_argument("input", nargs="*", metavar="TỆP", help="Một hay nhiều tệp .csv, .xlsx; mỗi người chỉ nên có trong một tệp")
+    sub.add_argument("--steps", metavar="TỆP", help="Tệp khảo sát STEPS của Việt Nam (.csv hoặc .dta), tự tải ở trang dữ liệu của WHO")
+    sub.add_argument("--rehearse", action="store_true", help="Thử chính luật kết luận trên danh sách giả lập (khoảng nửa phút)")
 
     add("info", _cmd_info, "Tóm tắt mô hình đang dùng: chất lượng, ngưỡng, các nhóm nguy cơ", needs_model=True)
     add("check", _cmd_check, "Kiểm tra môi trường: thư viện, dữ liệu, mô hình, trợ lý AI", needs_model=True)

@@ -24,7 +24,7 @@
     <div class="box" style="border:0;padding-bottom:0"><h2 id="ds">Tài khoản</h2></div>
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Đăng nhập lần cuối</th><th></th></tr></thead>
+        <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Đăng nhập lần cuối</th><th><span class="sr-only">Việc làm</span></th></tr></thead>
         <tbody>
           {% for item in users %}
           <tr{% if not item['active'] %} class="is-error"{% endif %}>

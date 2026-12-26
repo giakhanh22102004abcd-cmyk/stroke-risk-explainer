@@ -118,7 +118,7 @@
 
 <!-- Trang riêng của bệnh nhân vừa nhập: mở từ phần hồ sơ thì che mọi phần khác. Trong ứng dụng, mỗi người có trang thật mở bằng
      đường dẫn riêng (web/templates/patient.html). Khối 3D được chuyển từ phần danh sách sang đây rồi trả lại khi đóng. -->
-<div class="mine" id="mine" hidden>
+<div class="mine" id="mine" role="main" hidden>
 <p class="mine__staff"><span>Trang bệnh nhân nhìn thấy</span><a href="#ho-so" id="mine-back">Quay lại</a></p>
 <section id="benh-nhan" class="night mine__top"><div class="wrap wrap--wide">
   <p class="mine__who" id="mine-who"></p>
@@ -139,7 +139,7 @@
 </div>
 
 <!-- Phiếu duyệt cho bác sĩ, mở bằng #duyet: mechanism/review.js dựng câu và hình từ chính dữ liệu của phần 3D. -->
-<div class="rv" id="duyet" data-version="%%version%%" hidden></div>
+<div class="rv" role="main" id="duyet" data-version="%%version%%" hidden></div>
 
 <noscript><p class="noscript">Hãy bật JavaScript để dùng thử, hoặc xem kết quả trong <a href="%%repo%%">mã nguồn</a>.</p></noscript>
 

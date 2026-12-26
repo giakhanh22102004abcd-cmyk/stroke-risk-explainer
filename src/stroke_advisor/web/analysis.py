@@ -10,7 +10,7 @@ import json
 import sqlite3
 from typing import Any, Callable
 
-from .. import batch, config, content, guidelines
+from .. import batch, config, content, guidelines, local_check
 from ..formatting import pct, vi_number
 from ..prediction_engine import (
     BAND_HIGH,
@@ -622,35 +622,36 @@ def _previous(conn: sqlite3.Connection, campaign_id: int, current: dict[str, Any
 
 
 def _next_steps(data: dict[str, Any]) -> list[str]:
-    steps = []
+    steps, so = [], lambda count: vi_number(count, 0)
     waiting = data["planned"] - data["contacted"]
     if data["planned"]:
-        contacted = f"Còn {waiting} người chưa được liên hệ." if waiting else "Tất cả đã được liên hệ."
+        contacted = f"Còn {so(waiting)} người chưa được liên hệ." if waiting else "Tất cả đã được liên hệ."
         if data["slots"]:
-            steps.append(f"Mời khám chuyên sâu {data['planned']} người đứng đầu danh sách, đủ {data['slots']} suất. "
+            steps.append(f"Mời khám chuyên sâu {so(data['planned'])} người đứng đầu danh sách, đủ {so(data['slots'])} suất. "
                          f"{contacted}")
         else:
-            steps.append(f"Mời khám chuyên sâu {data['planned']} người vượt ngưỡng sàng lọc, nhóm Cao "
-                         f"({data['bands'][BAND_HIGH]} người) trước. {contacted}")
+            high = f"nhóm Cao ({so(data['bands'][BAND_HIGH])} người)"
+            order = f": ai {data['ahead']} trước, rồi {high}" if data["ahead"] else f" vượt ngưỡng sàng lọc, {high} trước"
+            steps.append(f"Mời khám chuyên sâu {so(data['planned'])} người{order}. {contacted}")
     if data["left_out"]:
-        steps.append(f"Còn {data['left_out']} người vượt ngưỡng chưa có suất: xin thêm suất, hoặc xếp vào đợt sau. Chưa "
+        steps.append(f"Còn {so(data['left_out'])} người vượt ngưỡng chưa có suất: xin thêm suất, hoặc xếp vào đợt sau. Chưa "
                      "có suất không có nghĩa là an toàn.")
     if data["advise"]:
         steps.append(
-            f"Tư vấn {data['advise']} người không vượt ngưỡng nhưng có từ 2 yếu tố cần xử lý theo khuyến cáo "
+            f"Tư vấn {so(data['advise'])} người không vượt ngưỡng nhưng có từ 2 yếu tố cần xử lý theo khuyến cáo "
             f"(huyết áp, đường huyết, mỡ máu, cân nặng, thuốc lá, rượu bia, vận động).")
     if data["bp"] and data["bp"]["unrecorded"]:
-        steps.append(f"Đo lại huyết áp cho {data['bp']['unrecorded']} người có số đo từ 140/90 mmHg nhưng tệp ghi không "
+        steps.append(f"Đo lại huyết áp cho {so(data['bp']['unrecorded'])} người có số đo từ 140/90 mmHg nhưng tệp ghi không "
                      f"tăng huyết áp; nếu vẫn cao, mời đi khám để được chẩn đoán.")
     if data["issues"]:
         top = data["issues"][0]
-        steps.append(f"Vấn đề gặp nhiều nhất là {top['label'][0].lower()}{top['label'][1:]}: {top['n']} người "
+        steps.append(f"Vấn đề gặp nhiều nhất là {top['label'][0].lower()}{top['label'][1:]}: {so(top['n'])} người "
                      f"({pct(top['share'], 0)}). {top['advice']}")
     if data["environment"]["any_outside"]:
         steps.append("Một số số đo môi trường nằm ngoài khoảng phần mềm đã học (các vùng đô thị Hoa Kỳ): với những "
                      "người này con số kém tin cậy hơn, nên dựa nhiều hơn vào bệnh nền và lối sống khi xếp ưu tiên.")
     if data["errors"]:
-        steps.append(f"Bổ sung thông tin cho {data['errors']} dòng chưa chấm được rồi chấm lại để không sót người.")
+        steps.append(f"Bổ sung thông tin cho {so(data['errors'])} dòng chưa chấm được rồi chấm lại để không sót người.")
     return steps
 
 
@@ -689,6 +690,7 @@ def campaign_analysis(conn: sqlite3.Connection, campaign_id: int, engine: Predic
         "evidence": _evidence(engine),
         "outcomes": _outcomes(people),
         "bp": _blood_pressure(people),
+        "own": service.own_outcome(conn, campaign_id), "ahead": service.ahead_words(counts),
     }
     data["previous"] = _previous(conn, campaign_id, data) if scored else None
     data["steps"] = _next_steps(data) if scored else []
@@ -744,6 +746,9 @@ def sheet_rows(data: dict[str, Any]) -> list[tuple[str, str, Any, str, str]]:
             rows.append(("Kết quả khám chuyên sâu của công ty", f"Nhóm {row['label']}", row["known"], pct(row["share"], 0),
                          f"{row['found']} người có vấn đề cần điều trị hoặc theo dõi, trong đó {row['disease']} người "
                          f"phát hiện bệnh tim mạch hoặc mạch máu não" + ("; dưới 10 người có kết quả" if row["small"] else "")))
+    if data["own"].cases:
+        rows.append(("Thử trên chính danh sách này", f"Mời {pct(local_check.SHARE, 0)}: phần mềm gặp mấy người trong {data['own'].cases} người từng đột quỵ",
+                     data["own"].found(), pct(_share(data["own"].found(), data["own"].cases), 0), local_check.note(data["own"])))
     evidence = data["evidence"]
     among = f" (đo trên {evidence['population_label']})" if evidence.get("population_label") else ""
     for band in evidence["bands"]:
