@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
 from . import guidelines
+from .guidelines import AFIB
 from .schema import FEATURE_NAMES
 
 ASSETS = ("three.slim.min.js", "anatomy.js", "body.js", "vessel.js", "mechanism.js", "player.js", "review.js", "review.css", "mechanism.css", "poster.jpg", "GIAY-PHEP.md")
@@ -142,6 +143,17 @@ STORIES: dict[str, Story] = {
             "Aspirin liều thấp theo đơn: cứ 100 ca đột quỵ tránh được khoảng 19.",
             "RR 0,81 (KTC 95%: 0,71-0,92); 16 thử nghiệm, 17.000 người từng nhồi máu cơ tim, đột quỵ hoặc thiếu máu não thoáng qua", "att", 19)),
     ), ("levine", "att")),
+    # Rung nhĩ không phải đầu vào của mô hình nên không có con số nào đi kèm; hồ sơ nào ghi rung nhĩ thì người đó thấy nó đầu tiên.
+    AFIB: Story("Rung nhĩ", (), "heart", (
+        Beat("atrial_fibrillation", "Tim", "Hai tâm nhĩ rung loạn, không bóp đều được nữa.", "Bắt mạch thấy lúc nhanh lúc chậm: đi đo điện tim."),
+        Beat("tieu-nhi", "Tiểu nhĩ", "Máu đọng trong một túi nhỏ của tâm nhĩ trái và có thể đông thành cục.",
+             "Bệnh viện Bạch Mai: 18% người tắc mạch não có rung nhĩ."),
+        Beat("tu-nhi tac-mach", "Cục máu đông", "Cục máu đông rời tim, theo dòng máu lên não rồi kẹt lại."),
+        Beat("thieu-mau yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
+        Beat("nhi-yen", "Cách chặn", "Hỏi bác sĩ về thuốc chống đông. Đang uống thì đừng tự ngưng.", pair="Thuốc chống đông", proof=Proof(
+            "Uống thuốc chống đông theo đơn: cứ 100 ca đột quỵ tránh được khoảng 64.",
+            "Giảm 64% (KTC 95%: 49-74), warfarin chỉnh liều so với không dùng; gộp 6 thử nghiệm, 2.900 người rung nhĩ không do bệnh van tim", "hart", 64)),
+    ), ("joglar", "phong", "hart")),
     "depression": _clogged(
         Beat("depression", "Não", "Căng thẳng kéo dài, não báo tuyến thượng thận tiết hormone."),
         "Huyết áp và phản ứng viêm có thể tăng, mạch máu chịu hại dần.",
@@ -199,6 +211,7 @@ STORY_OF: dict[str, str | None] = {name: next((key for key, story in STORIES.ite
 START = "Cơ thể đang sống: tim đập, phổi thở, máu chảy lên não không ngừng."
 START_ONE = "Màu cam là chỗ bị ảnh hưởng. Bấm để xem nó dẫn tới đột quỵ ra sao."
 START_MANY = "Màu cam là chỗ bị ảnh hưởng."
+TRACE = "Điện tim: nhịp cách nhau không đều"      # cạnh đường điện tim, khi quả tim trong hình rung nhĩ
 LEFT_ALONE = "Để yên"                                # tên nửa trái của khung chia đôi; nửa phải là Beat.pair
 CHOOSE = "Chọn một việc để bắt đầu"                 # nút hiện khi hết phim, trên trang có danh sách việc nên làm
 LAYERS = (("skin", "Da", True), ("skull", "Sọ", False), ("cortex", "Não", True), ("artery", "Mạch máu", True), ("heart", "Tim", True),
@@ -235,6 +248,10 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "austin": ("Phổi tắc nghẽn mạn và đột quỵ: nghi do viêm toàn thân, cơ chế còn đang nghiên cứu", "Austin và cộng sự, Clin Sci 2016;130:1039-1050", "https://doi.org/10.1042/CS20160043"),
     "tanimoto": ("25,4% người bệnh mạch vành cũng hẹp động mạch cảnh", "Tanimoto và cộng sự, Stroke 2005;36:2094-2098", "https://doi.org/10.1161/01.STR.0000185337.82019.9e"),
     "levine": ("Cục máu đông trong tâm thất trái sau nhồi máu cơ tim", "Hội Tim Hoa Kỳ, Circulation 2022;146:e205-e223", "https://doi.org/10.1161/CIR.0000000000001092"),
+    "joglar": ("Rung nhĩ: cục máu đông hay hình thành nhất ở tiểu nhĩ trái; thuốc chống đông khi nguy cơ đột quỵ từ 2% một năm", "Khuyến cáo ACC/AHA 2023, Circulation 2024;149:e1-e156",
+               "https://doi.org/10.1161/CIR.0000000000001193"),
+    "phong": ("Bệnh viện Bạch Mai: 369 trong 2.038 người đột quỵ thiếu máu não hoặc thiếu máu não thoáng qua có rung nhĩ (18,1%)", "Phong và cộng sự, J Clin Med 2023;12:5516", "https://doi.org/10.3390/jcm12175516"),
+    "hart": ("Người rung nhĩ uống warfarin chỉnh liều: đột quỵ giảm 64%", "Hart và cộng sự, Ann Intern Med 2007;146:857-867", "https://doi.org/10.7326/0003-4819-146-12-200706190-00007"),
     "penninx": ("Trầm cảm và tim mạch: hormone căng thẳng, viêm và lối sống", "Penninx, Neurosci Biobehav Rev 2017;74:277-286", "https://doi.org/10.1016/j.neubiorev.2016.07.003"),
     "pan": ("Người trầm cảm bị đột quỵ nhiều hơn 45%", "Pan và cộng sự, JAMA 2011;306:1241-1249", "https://doi.org/10.1001/jama.2011.1282"),
     "smyth": ("Uống nhiều rượu bia làm tăng cả tắc mạch lẫn vỡ mạch não", "Nghiên cứu INTERSTROKE, Neurology 2023;100:e142-e153", "https://doi.org/10.1212/WNL.0000000000201388"),
@@ -291,7 +308,8 @@ def present_factors(profile: Mapping[str, Any]) -> list[str]:
 
 
 def present_stories(profile: Mapping[str, Any], parts: Mapping[str, float] | None = None) -> list[tuple[str, float]]:
-    """Bệnh của một hồ sơ: (khoá câu chuyện, phần góp vào con số), mạnh trước yếu sau; không có ``parts`` thì giữ thứ tự chung."""
+    """Bệnh của một hồ sơ: (khoá câu chuyện, phần góp vào con số), mạnh trước yếu sau; không có ``parts`` thì giữ thứ tự chung.
+    Rung nhĩ, nếu hồ sơ có ghi, đứng đầu và không kèm con số vì mô hình không dùng nó."""
     weight: dict[str, float] = {}
     for name in present_factors(profile):
         key = STORY_OF[name]
@@ -300,7 +318,7 @@ def present_stories(profile: Mapping[str, Any], parts: Mapping[str, float] | Non
     found = sorted(weight.items(), key=lambda item: (-item[1], order.index(item[0])))
     if "hypertension" in weight:
         found.append(("bleeding", 0.0))
-    return found
+    return [(AFIB, 0.0), *found] if profile.get(AFIB) == 1 else found
 
 
 def build_of(profile: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -316,10 +334,11 @@ def stories_json() -> str:
         return {"name": story.name, "organ": story.organ, "beats": [{
             "scenes": beat.scenes.split(), "title": beat.title, "say": beat.say, **{key: text for key, text in (("note", beat.note), ("then", beat.then), ("pair", beat.pair)) if text},
             **({"proof": {"say": beat.proof.say, "exact": beat.proof.exact, "dots": beat.proof.dots}} if beat.proof else {})} for beat in story.beats],
-            "sources": [{"what": SOURCES[s][0], "cite": SOURCES[s][1], "url": SOURCES[s][2]} for s in story.sources]}
+            "sources": list(story.sources)}
 
-    data = {"start": START, "startOne": START_ONE, "startMany": START_MANY, "leave": LEFT_ALONE, "choose": CHOOSE, "of": {name: key for name, key in STORY_OF.items() if key},
-            "stories": {key: told(story) for key, story in STORIES.items()}, "together": told(TOGETHER)}
+    data = {"start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
+            "stories": {key: told(story) for key, story in STORIES.items()}, "together": told(TOGETHER),
+            "sources": {key: {"what": what, "cite": cite, "url": url} for key, (what, cite, url) in SOURCES.items()}}
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
@@ -348,6 +367,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 <p class="m3__note" role="status">Đang tải hình 3D, khoảng 1,5 MB</p>
 <div class="m3__view"><label class="m3__pro"><input type="checkbox"><span>Tên chuyên môn</span></label><button type="button" data-m3-view="in" aria-label="Phóng to">+</button><button type="button" data-m3-view="out" aria-label="Thu nhỏ">−</button><button type="button" data-m3-view="home" aria-label="Về góc nhìn ban đầu">{_REPLAY}</button></div>
 <div class="m3__film">
+<p class="m3__ecg" hidden><canvas width="680" height="104" aria-hidden="true"></canvas><span></span></p>
 <div class="m3__line"><p class="m3__say" aria-live="polite">{html.escape(START)}</p><button type="button" class="m3__voice" aria-pressed="false" hidden>{_SPEAKER}<span>Nghe</span></button><p class="m3__tag" hidden></p><div class="m3__proof" hidden><svg viewBox="0 0 250 40" aria-hidden="true"></svg><p></p><small></small></div><button type="button" class="m3__todo" hidden></button><button type="button" class="m3__next" hidden></button></div>
 <label class="m3__time" hidden><span class="m3__clock">Vừa tắc mạch.</span><input type="range" min="0" max="600" step="5" value="0" aria-label="Thời gian từ lúc tắc mạch"></label>
 <div class="m3__bar"><button type="button" class="m3__play" aria-label="Xem"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="on" d="M6 3.6v12.8L16.4 10z"/><path class="off" d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"/></svg></button><button type="button" class="m3__go" hidden></button><ol class="m3__beats"></ol></div>
@@ -389,4 +409,4 @@ def sources_html() -> str:
     return (f'<p>Hình minh hoạ từ <a href="{url}">Z-Anatomy</a> ({licence}), không phải ảnh chụp cơ thể bạn. '
             "Dáng người theo giới tính và BMI; hạt trong máu vẽ to hơn thật.</p>"
             f"<details><summary>Nguồn y khoa</summary><ul>{items}<li>Lưới giải phẫu: {html.escape(name)}, giấy phép {licence}, "
-            "đã giảm lưới, chỉnh cỡ động mạch cảnh, nắn dáng người và tô màu lại.</li></ul></details>")
+            "đã giảm lưới, chỉnh cỡ động mạch cảnh, làm mịn tâm nhĩ trái, nắn dáng người và tô màu lại.</li></ul></details>")

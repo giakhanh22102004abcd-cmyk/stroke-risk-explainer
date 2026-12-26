@@ -74,8 +74,8 @@
   function row(units, n) {
     const columns = [];
     units.forEach((unit, i) => { const last = columns[columns.length - 1]; if (unit.stack && last && last.stack) last.push(i); else columns.push(Object.assign([i], {stack: unit.stack})); });
-    const wide = columns.map(([i]) => Math.max(1, units[i].scenes.length)), all = wide.reduce((sum, one) => sum + one, 0);
-    return `<ol class="rv-tiles" style="--n:${all > 5 ? 4 : Math.max(4, all)}">${columns.map((ids, k) => `<li${wide[k] > 1 ? ' class="is-wide"' : ''}>${ids.map(i => tile(units[i], n + i)).join('')}</li>`).join('')}</ol>`;
+    const wide = columns.map(([i]) => Math.max(1, units[i].scenes.length)), all = wide.reduce((sum, one) => sum + one, 0), tail = all === 5 && columns[columns.length - 1].stack;
+    return `<ol class="rv-tiles${all > 5 ? ' is-long' : tail ? ' has-tail' : ''}" style="--n:${all > 5 ? 4 : Math.max(4, all)}">${columns.map((ids, k) => `<li${wide[k] > 1 ? ' class="is-wide"' : ''}>${ids.map(i => tile(units[i], n + i)).join('')}</li>`).join('')}</ol>`;
   }
 
   const KEY = 'phieu-duyet', today = () => new Date().toLocaleDateString('vi-VN');
@@ -93,7 +93,7 @@
       <form class="rv-who" autocomplete="off"><label>Họ tên<input name="who" maxlength="80"></label><label>Chuyên khoa, nơi làm việc<input name="field" maxlength="120"></label><label>Ngày<input name="day" maxlength="20"></label></form></div>
       <div class="wrap rv-cards">${list.map((card, i) => `<article class="rv-card" data-card="${i}"><header><h2>${safe(card.title)}</h2>${stories(card)}<button type="button" class="rv-all">Cả phần này đúng</button>${from(card.sources)}</header>
         ${row(card.units, (n += card.units.length) - card.units.length)}</article>`).join('')}
-        <div class="rv-more"><label>Ý kiến chung, điều còn thiếu<textarea rows="4" data-general></textarea></label><p>Đã biết là thiếu: rung nhĩ, vì dữ liệu mà mô hình học không hỏi bệnh này.</p><p class="rv-sign">Chữ ký</p></div>
+        <div class="rv-more"><label>Ý kiến chung, điều còn thiếu<textarea rows="4" data-general></textarea></label><p>Mô hình không biết rung nhĩ, vì dữ liệu nó học không hỏi. Phần mềm hỏi riêng, và mời người có rung nhĩ trước.</p><p class="rv-sign">Chữ ký</p></div>
         <p class="rv-end">Stroke Risk Explainer, bản ${safe(version)}. Hình dựng từ mô hình giải phẫu Z-Anatomy, là khung cuối của mỗi cảnh; bệnh nhân thấy hình chuyển động.</p></div>
       <div class="rv-bar"><div class="wrap"><p role="status"></p><button type="button" class="btn btn--line" data-do="copy">Chép kết quả</button><button type="button" class="btn btn--hot" data-do="print">In phiếu</button></div>
         <div class="wrap rv-out" hidden><label>Kết quả<textarea rows="8" readonly></textarea></label></div></div>`;

@@ -59,12 +59,14 @@ REPO_URL = "https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer"
 PORTFOLIO_URL = "https://giakhanh22102004abcd-cmyk.github.io/"
 PEOPLE, PEOPLE_SLOTS = 50, 10       # trùng đợt dùng thử của ứng dụng web (web/service.demo_upload)
 
-CHIPS = content.CHIPS
+AFIB = guidelines.AFIB
+CHIPS = {**content.CHIPS, AFIB: ("rung nhĩ", 1, 0)}          # rung nhĩ không phải đầu vào của mô hình, nhưng hồ sơ vẫn hỏi
 # Mức bất lợi khác có thể gặp ở hồ sơ mẫu.
 OTHER_NAMES = {("diabetes", "prediabetes"): "tiền đái tháo đường", ("smoking_status", "formerly smoked"): "từng hút thuốc"}
 # Việc bác sĩ cần xem với từng yếu tố bất lợi, viết ngắn để ghép thành một dòng trên thẻ (đầy đủ, cùng thứ tự:
 # guidelines.action_items).
 TO_DO = {
+    AFIB: "rung nhĩ",
     "hypertension": "huyết áp", "heart_attack": "tim mạch", "coronary_disease": "tim mạch", "diabetes": "đường huyết",
     "high_cholesterol": "mỡ máu", "kidney_disease": "thận", "copd": "phổi", "depression": "trầm cảm",
     "smoking_status": "thuốc lá", "heavy_drinking": "rượu bia", "physical_activity": "ít vận động", "bmi": "cân nặng",
@@ -170,10 +172,11 @@ def export_actions() -> list[dict[str, Any]]:
     """Việc nên làm theo khuyến cáo dạng bảng cho trang của bệnh nhân, suy ra bằng cách hỏi chính ``guidelines.action_items``."""
     table = []
     for name in TO_DO:
-        values = FEATURES[name].values if FEATURES[name].kind == "categorical" else (25, 30)          # hai mốc BMI của WHO
+        listed = name == AFIB or FEATURES[name].kind == "categorical"
+        values = (0, 1) if name == AFIB else FEATURES[name].values if listed else (25, 30)          # hai mốc BMI của WHO
         said = {value: items[0] for value in values if (items := guidelines.action_items({name: value}))}
         row: dict[str, Any] = {"name": name, "advice": next(iter(said.values()))[2]}
-        if FEATURES[name].kind == "categorical":
+        if listed:
             row["options"] = {str(value): state for value, (_, state, _) in said.items()}
         else:
             row["steps"] = [[value, state.split(", ", 1)[1]] for value, (_, state, _) in said.items()]
@@ -183,12 +186,13 @@ def export_actions() -> list[dict[str, Any]]:
     return table
 
 
-def export_people(engine: "PredictionEngine") -> list[dict[str, Any]]:
-    """Danh sách mẫu, trùng đợt dùng thử của ứng dụng web: hồ sơ khảo sát 18-65 tuổi, không tên, bỏ hồ sơ hiếm gặp."""
+def export_people(engine: "PredictionEngine") -> list[list[Any]]:
+    """Danh sách mẫu, trùng đợt dùng thử của ứng dụng web: hồ sơ khảo sát 18-65 tuổi, không tên, bỏ hồ sơ hiếm gặp. Mỗi người
+    một dãy giá trị theo thứ tự của ``FEATURE_NAMES``."""
     people = []
     for row in batch.demo_frame(engine, PEOPLE, working_age=True).to_dict("records"):
         profile = {name: _plain(row[name]) if name in row else None for name in FEATURE_NAMES}
-        people.append({**profile, "age": int(profile["age"]), "bmi": round(profile["bmi"], 1)})
+        people.append(list({**profile, "age": int(profile["age"]), "bmi": round(profile["bmi"], 1)}.values()))
     return people
 
 

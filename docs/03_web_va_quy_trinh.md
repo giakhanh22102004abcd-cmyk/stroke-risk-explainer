@@ -57,6 +57,9 @@ dựa vào nó (`service.refresh_plan`):
 - **Chưa có số suất:** mọi người vượt ngưỡng sàng lọc.
 - **Người mà tệp ghi đã từng đột quỵ** (cột Tiền sử đột quỵ, không bắt buộc) luôn đứng đầu, không xét theo con số. Con
   số chỉ đo mức *giống* người từng đột quỵ nên không nói thêm gì cho họ; họ cần được theo dõi để phòng tái phát.
+- **Người có rung nhĩ** (cột Rung nhĩ, hoặc cột Điện tim có ghi "rung nhĩ") đứng ngay sau. Khảo sát làm ra mô hình không hỏi bệnh này
+  nên con số của họ thấp hơn thực tế, trong khi thuốc chống đông chặn được phần lớn đột quỵ do nó. Điện tim chỉ ghi "nghi" hay "theo dõi
+  rung nhĩ" thì phần mềm không tự kết luận, chỉ nhắc bác sĩ xem lại (`batch.has_afib`).
 
 Bên phải khung là bằng chứng cho đúng mức mời đang chọn: khi thử lại trên người đang đi làm năm 2025, mời chừng ấy phần
 danh sách thì mỗi cách xếp (mô hình, đếm yếu tố nguy cơ, theo tuổi) gặp bao nhiêu phần số người từng đột quỵ, và một câu
@@ -125,18 +128,26 @@ giữ cho ghim luôn rơi đúng vùng của nhóm.
 ![Sáu cảnh của hình 3D: tim đẩy máu với áp lực cao, tụy thiếu insulin, phổi ám khói thuốc, mảng xơ vữa ở mạch cổ, cục máu đông trong tim sau nhồi máu, vùng não chết dần](anh/10_co_che_3d.jpg)
 
 Con số trả lời "mời ai trước". Hình 3D trả lời nửa sau của câu hỏi, "và vì sao", cho người không học y. Bấm vào một bệnh thì
-hình bay tới đúng cơ quan đó, theo dòng máu tới động mạch cổ rồi lên não, và dừng ở cách chặn lại. Có 15 câu chuyện, mỗi câu
+hình bay tới đúng cơ quan đó, theo dòng máu tới động mạch cổ rồi lên não, và dừng ở cách chặn lại. Có 16 câu chuyện, mỗi câu
 chuyện năm đoạn, mỗi đoạn một câu ngắn (`mechanism.py`):
 
 | Đường tới đột quỵ | Bệnh, thói quen | Năm đoạn |
 |---|---|---|
 | Mảng xơ vữa ở động mạch cảnh | Tăng huyết áp, mỡ máu cao, đái tháo đường, hút thuốc, ít vận động, béo phì, bệnh thận mạn, phổi tắc nghẽn mạn, bệnh mạch vành, trầm cảm, tuổi từ 55, không khí ô nhiễm | Cơ quan bị bệnh, mạch cổ, cục máu đông, não, cách chặn |
-| Cục máu đông từ tim | Từng nhồi máu cơ tim | Tim, buồng tim, cục máu đông, não, cách chặn |
+| Cục máu đông từ tim | Rung nhĩ, từng nhồi máu cơ tim | Tim, tiểu nhĩ hoặc buồng tim, cục máu đông, não, cách chặn |
 | Mạch nhỏ trong não bị vỡ | Tăng huyết áp (đường thứ hai), uống nhiều rượu bia | Tim hoặc gan, mạch nhỏ, mạch vỡ, não, cách chặn |
 
-Bệnh có trong hồ sơ của một người (`mechanism.present_stories`) thành các nút lớn, bệnh góp vào con số nhiều hơn đứng trước.
+Bệnh có trong hồ sơ của một người (`mechanism.present_stories`) thành các nút lớn, bệnh góp vào con số nhiều hơn đứng trước. Rung nhĩ, nếu
+có, luôn đứng đầu và không kèm con số, vì mô hình không biết bệnh này.
 Cùng một khối này dùng ở bốn nơi: trang của từng người, trang riêng của bệnh nhân, mục **Cơ thể 3D** (`/co-che`) và trang
 xem thử.
+
+![Rung nhĩ: sóng điện chạy loạn trên tâm nhĩ và đường điện tim không đều, máu đọng thành cục trong tiểu nhĩ trái, và khung chia đôi có hay không có thuốc chống đông](anh/17_rung_nhi.jpg)
+
+**Rung nhĩ.** Lưới tâm nhĩ trái của Z-Anatomy có sẵn tiểu nhĩ. Khi mở vỏ tâm nhĩ, phần mềm giữ mặt ngoài của lưới, làm mịn, và thêm van hai
+lá trên đúng vòng van (`sac`, `refine` và `Valve` trong `vessel.js`). Tâm nhĩ thôi bóp và chỉ còn rung, tâm thất đập lúc nhanh lúc chậm; đường
+điện tim bên dưới chạy đúng nhịp của quả tim trong hình, không còn sóng P. Cục máu đông nằm trong tiểu nhĩ, và đường nó đi là qua van hai lá,
+tâm thất trái, van động mạch chủ rồi mới lên cổ. Bên có thuốc chống đông tim vẫn rung: thuốc không chữa nhịp, chỉ giữ cho máu không đông lại.
 
 **Một phim cho cả người.** 71% trong 810.100 hồ sơ của dự án có từ hai điều trở lên. Xem lần lượt từng điều thì từ đoạn "Mạch cổ" trở đi
 gần như lặp lại, nên người có từ hai điều được thêm nút "Xem cả N điều" (`TOGETHER` trong `mechanism.py`, `together` trong
@@ -329,7 +340,7 @@ trang của cùng một bệnh án, JPEG, PNG hoặc WebP, mỗi ảnh 12 MB). D
    mô hình không dùng (số đo huyết áp, mỡ máu, đường huyết, rung nhĩ, thuốc chống đông, tiền sử gia đình, siêu âm
    tim) nằm ở khối riêng **"Bệnh án còn ghi, phần mềm chưa tính"** để bác sĩ cân nhắc bên cạnh con số.
 7. *Đã từng đột quỵ hoặc thiếu máu não thoáng qua* thì trang báo ngay: người này thuộc diện dự phòng tái phát,
-   con số sàng lọc không dùng để quyết định cho họ.
+   con số sàng lọc không dùng để quyết định cho họ. Hai ô "Đã từng đột quỵ" và "Rung nhĩ" của biểu mẫu được đánh dấu sẵn.
 8. *Chữ trong ảnh là dữ liệu, không phải lệnh.* Mô hình ngôn ngữ được dặn không làm theo chữ trong ảnh; trang
    hiển thị câu trích ở dạng văn bản thuần.
 9. *Thiếu tuổi hoặc giới tính thì không chấm.* Trang hiện bảng đã đọc và biểu mẫu điền sẵn để bác sĩ bổ sung.
@@ -395,9 +406,9 @@ Năm điểm cuối, xác thực bằng tiêu đề `Authorization: Bearer <kho�
 | Điểm cuối | Việc làm |
 |---|---|
 | `GET /api/v1/health` | Máy chủ và mô hình đang chạy |
-| `POST /api/v1/score` | Chấm một hoặc nhiều hồ sơ, không lưu. Trường `population` chọn bộ ngưỡng (`all` mặc định, `employed` cho người đang đi làm); kết quả trả lại bộ đã dùng và hai ngưỡng (`thresholds_percent`) |
+| `POST /api/v1/score` | Chấm một hoặc nhiều hồ sơ, không lưu. Trường `population` chọn bộ ngưỡng (`all` mặc định, `employed` cho người đang đi làm); kết quả trả lại bộ đã dùng và hai ngưỡng (`thresholds_percent`). Hồ sơ có `prior_stroke` hay `atrial_fibrillation` bằng 1 thì con số không đổi, nhưng `invite_first` nói vì sao người đó được mời trước |
 | `GET /api/v1/campaigns` | Danh sách đợt khám và số liệu tổng hợp, kèm bộ ngưỡng (`population`), số suất (`slots`) và số người trong diện mời (`planned`) của từng đợt |
-| `GET /api/v1/campaigns/{id}/people` | Từng người trong một đợt khám, theo thứ tự mời. `planned_only=true` chỉ lấy diện mời; mỗi người kèm `in_plan` và `prior_stroke` |
+| `GET /api/v1/campaigns/{id}/people` | Từng người trong một đợt khám, theo thứ tự mời. `planned_only=true` chỉ lấy diện mời; mỗi người kèm `in_plan`, `prior_stroke` và `atrial_fibrillation` |
 | `PATCH /api/v1/people/{id}` | Cập nhật trạng thái theo dõi của một người |
 
 ## 10. Dữ liệu và bảo mật
@@ -485,10 +496,10 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 85 câu, 53 hình, chia
-17 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 91 câu, 57 hình, chia
+18 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
-vào Zalo hay email, hoặc "In phiếu" ra 10 trang A4 ngang rồi đánh dấu bằng bút.
+vào Zalo hay email, hoặc "In phiếu" ra 11 trang A4 ngang rồi đánh dấu bằng bút.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.

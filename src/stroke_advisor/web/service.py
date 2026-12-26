@@ -82,7 +82,7 @@ DATA_ORIGIN = (
 _CODE_COLUMNS = {"ma", "ma ho so", "ma nhan vien", "ma nv", "msnv", "id", "code", "employee id", "so ho so", "stt"}
 _NAME_COLUMNS = {"ho ten", "ho va ten", "ten", "name", "full name", "ten nhan vien", "nhan vien"}
 _RESULT_COLUMNS = {"row", "risk_percent", "band", "flagged", "percentile", "top_increase", "top_decrease",
-                   "status", "note", "prior_stroke", "in_plan", *FEATURE_NAMES}
+                   "status", "note", "prior_stroke", guidelines.AFIB, "in_plan", *FEATURE_NAMES}
 
 
 class ServiceError(ValueError):
@@ -289,12 +289,13 @@ def _people_rows(result: batch.BatchResult) -> list[tuple[Any, ...]]:
             systolic,
             diastolic,
             int(ok and record.get("prior_stroke") is True),
+            int(ok and record.get(guidelines.AFIB) is True),
         ))
     return rows
 
 
 _PERSON_COLUMNS = ("code", "name", "extra", "profile", "ok", "risk", "band", "flagged", "percentile", "top_increase", "top_decrease",
-                   "row_note", "sbp", "dbp", "prior_stroke")      # đúng thứ tự của _people_rows, sau số dòng
+                   "row_note", "sbp", "dbp", "prior_stroke", guidelines.AFIB)      # đúng thứ tự của _people_rows, sau số dòng
 _INSERT_PEOPLE = (f"INSERT INTO people (campaign_id, row_no, {', '.join(_PERSON_COLUMNS)})"
                   f" VALUES ({', '.join('?' * (len(_PERSON_COLUMNS) + 2))})")
 
@@ -401,10 +402,12 @@ def replace_file(database: storage.Database, engine: PredictionEngine, campaign_
 # lưu của một đợt, và là thứ duy nhất mà tiến độ, danh sách của bác sĩ và tệp mời khám dựa vào:
 #   * có số suất: đúng chừng ấy người đứng đầu danh sách; ai không tham gia thì suất của họ sang người kế tiếp;
 #   * chưa có số suất: mọi người vượt ngưỡng sàng lọc.
-# Người được tệp ghi đã từng đột quỵ luôn đứng đầu, không xét theo con số.
+# Hai nhóm luôn được mời trước, không xét theo con số: người đã từng đột quỵ, rồi người có rung nhĩ (mô hình không biết bệnh này).
 MAX_SLOTS = 1_000_000
 AFTER_CUT = 3             # số người hiện thêm ngay dưới vạch "hết suất"
-_PRIORITY = "prior_stroke DESC, risk DESC, row_no"
+_PRIORITY = "prior_stroke DESC, atrial_fibrillation DESC, risk DESC, row_no"
+AHEAD = {"prior_stroke": "Đã từng đột quỵ", guidelines.AFIB: guidelines.AFIB_LABEL}
+_AHEAD = f"({' OR '.join(f'{name} = 1' for name in AHEAD)})"
 _SLOTS_FORMAT = re.compile(r"[0-9]+|[0-9]{1,3}(\.[0-9]{3})+")       # "1200" hoặc "1.200", không nhận "1.5"
 
 
@@ -426,7 +429,7 @@ def refresh_plan(conn: sqlite3.Connection, campaign_id: int) -> None:
     if row is None:
         return
     if row["slots"] is None:
-        conn.execute("UPDATE people SET in_plan = CASE WHEN ok = 1 THEN (flagged = 1 OR prior_stroke = 1) END"
+        conn.execute(f"UPDATE people SET in_plan = CASE WHEN ok = 1 THEN (flagged = 1 OR {_AHEAD}) END"
                      " WHERE campaign_id = ?", (campaign_id,))
         return
     conn.execute(
@@ -458,8 +461,13 @@ def mark_invited(conn: sqlite3.Connection, campaign_id: int, user: Any) -> int:
 def last_planned(conn: sqlite3.Connection, campaign_id: int) -> int | None:
     """Mã của người cuối cùng còn trong diện mời: vạch "hết suất" trong bảng nằm ngay dưới người này."""
     row = conn.execute("SELECT id FROM people WHERE campaign_id = ? AND in_plan = 1 ORDER BY "
-                       "prior_stroke, risk, row_no DESC LIMIT 1", (campaign_id,)).fetchone()
+                       "prior_stroke, atrial_fibrillation, risk, row_no DESC LIMIT 1", (campaign_id,)).fetchone()
     return int(row["id"]) if row is not None else None
+
+
+def ahead_words(counts: Mapping[str, int]) -> str:
+    """"đã từng đột quỵ", "có rung nhĩ" hoặc cả hai: ai trong đợt này được mời trước, không xét theo con số. Rỗng khi không có ai."""
+    return " hoặc ".join(words for key, words in (("prior", "đã từng đột quỵ"), ("afib", "có rung nhĩ")) if counts[key])
 
 
 def planner(row: Any, counts: Mapping[str, int], evidence: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -467,13 +475,13 @@ def planner(row: Any, counts: Mapping[str, int], evidence: Mapping[str, Any] | N
 
     ``reach``: khi thử lại, mời chừng ấy phần danh sách thì mỗi cách xếp gặp bao nhiêu phần số người từng đột quỵ. Rỗng
     khi chưa có bằng chứng đo trên đúng mô hình đang chạy (``goal.load`` trả về ``None``): khung vẫn dùng được, chỉ là
-    không nói thay bằng chứng. Người tệp đã ghi từng đột quỵ được mời trước và không tính vào phép so này.
+    không nói thay bằng chứng. Người được mời trước (:data:`_AHEAD`) không tính vào phép so này.
     """
-    planned, scored, known = counts["planned"], counts["scored"], counts["prior_planned"]
-    pool = scored - counts["prior"]
+    planned, scored, known = counts["planned"], counts["scored"], counts["ahead_planned"]
+    pool = scored - counts["ahead"]
     share = max(0, planned - known) / pool if pool > 0 else 0.0
     view: dict[str, Any] = {
-        "slots": row["slots"], "planned": planned, "scored": scored, "known": known, "pool": pool,
+        "slots": row["slots"], "planned": planned, "scored": scored, "known": known, "ahead": ahead_words(counts), "pool": pool,
         "left_out": counts["left_out"], "declined": counts["declined"], "share": share, "share_text": pct(share, 0),
         "waiting": planned - counts["contacted"], "reach": [], "curve": "", "basis": "", "verdict": "",
     }
@@ -503,6 +511,7 @@ def _field(name: str) -> str:
 
 
 _ACTION_TERMS = (
+    "atrial_fibrillation = 1",
     f"{_field('hypertension')} = 1",
     f"{_field('heart_attack')} = 1",
     f"{_field('coronary_disease')} = 1 AND COALESCE({_field('heart_attack')}, 0) != 1",
@@ -535,11 +544,13 @@ SELECT COUNT(*) AS total,
        COALESCE(SUM(in_plan = 0 AND flagged = 1 AND status != 'khong_tham_gia'), 0) AS left_out,
        COALESCE(SUM(ok = 1 AND status = 'khong_tham_gia'), 0) AS declined,
        COALESCE(SUM(prior_stroke = 1), 0) AS prior,
-       COALESCE(SUM(in_plan = 1 AND prior_stroke = 1), 0) AS prior_planned,
+       COALESCE(SUM(atrial_fibrillation = 1), 0) AS afib,
+       COALESCE(SUM(__AHEAD__), 0) AS ahead,
+       COALESCE(SUM(in_plan = 1 AND __AHEAD__), 0) AS ahead_planned,
        COALESCE(SUM(__ADVISE__), 0) AS advise,
        COALESCE(SUM(__BP__), 0) AS bp_unrecorded
 FROM people WHERE campaign_id = ?
-""".replace("__ADVISE__", ADVISE_SQL).replace("__BP__", BP_UNRECORDED_SQL)
+""".replace("__ADVISE__", ADVISE_SQL).replace("__BP__", BP_UNRECORDED_SQL).replace("__AHEAD__", _AHEAD)
 
 
 def campaign(conn: sqlite3.Connection, campaign_id: int) -> sqlite3.Row | None:
@@ -636,6 +647,7 @@ _LABEL_TO_FEATURE = {FEATURES[name].label: name for name in FEATURE_NAMES}
 
 # Tên ngắn của yếu tố cần xử lý, cho cột lý do trong danh sách (trang một người ghi đầy đủ).
 ACTION_SHORT = {
+    guidelines.AFIB: "rung nhĩ",
     "hypertension": "huyết áp", "heart_attack": "nhồi máu cơ tim", "coronary_disease": "mạch vành",
     "diabetes": "đường huyết", "high_cholesterol": "mỡ máu", "kidney_disease": "thận", "copd": "phổi",
     "depression": "trầm cảm", "smoking_status": "hút thuốc", "heavy_drinking": "rượu bia",
@@ -689,16 +701,22 @@ def short_reasons(text: str, profile: Mapping[str, Any], limit: int = 3) -> str:
     return _sentence(", ".join(reason_name(name, profile.get(name), label) for name, label in names))
 
 
-def chosen_step(profile: Mapping[str, Any], name: str) -> tuple[str, guidelines.FirstStep] | None:
-    """(tình trạng, việc) mà bệnh nhân chọn làm trước; None khi chưa chọn, hoặc hồ sơ đã sửa và không còn việc đó."""
+def health(profile: Mapping[str, Any], afib: Any) -> dict[str, Any]:
+    """Hồ sơ cho lời khuyên và hình 3D: các thông tin mô hình dùng, thêm rung nhĩ là điều chỉ người khám ghi được."""
+    return {**profile_for_model(profile), guidelines.AFIB: int(bool(afib))}
+
+
+def chosen_step(known: Mapping[str, Any], name: str) -> tuple[str, guidelines.FirstStep] | None:
+    """(tình trạng, việc) mà bệnh nhân chọn làm trước; None khi chưa chọn, hoặc hồ sơ đã sửa và không còn việc đó.
+    ``known``: hồ sơ từ :func:`health`."""
     if not name:
         return None
-    return next(((state, step) for key, state, step in guidelines.first_steps(profile_for_model(dict(profile))) if key == name), None)
+    return next(((state, step) for key, state, step in guidelines.first_steps(known) if key == name), None)
 
 
-def actions_text(profile: dict[str, Any]) -> str:
+def actions_text(known: Mapping[str, Any]) -> str:
     """Các yếu tố cần xử lý theo khuyến cáo, một dòng (cột của tệp xuất)."""
-    return "; ".join(state for _, state, _ in guidelines.action_items(profile_for_model(profile)))
+    return "; ".join(state for _, state, _ in guidelines.action_items(known))
 
 
 def bp_text(systolic: float | None, diastolic: float | None) -> str:
@@ -731,7 +749,8 @@ def person_view(row: sqlite3.Row, rank: int | None = None) -> dict[str, Any]:
     if ok:
         item.update(top_increase=visible_factors(row["top_increase"], profile),
                     top_decrease=visible_factors(row["top_decrease"], profile))
-    actions = guidelines.action_items(profile_for_model(profile)) if ok else []
+    known = health(profile, row[guidelines.AFIB])
+    actions = guidelines.action_items(known) if ok else []
     item.update(
         rank=rank,
         profile=profile,
@@ -751,10 +770,12 @@ def person_view(row: sqlite3.Row, rank: int | None = None) -> dict[str, Any]:
         bmi_text=_bmi_text(profile.get("bmi")) if ok else "",
         gender_text=format_value("gender", profile.get("gender")) if ok else _text(profile.get("gender")),
         first_increase=(item["top_increase"] or "").split("; ")[0].rsplit(": ", 1)[0],
+        # Được mời trước, không xét theo con số: vì sao.
+        ahead=", ".join(label for name, label in AHEAD.items() if row[name]),
         short_reasons=short_reasons(item["top_increase"], profile) if ok else "",
         action_states=", ".join(ACTION_SHORT.get(feature, state) for feature, state, _ in actions),
         actions=actions,
-        chosen=chosen_step(profile, row["first_step"]) if ok else None,
+        chosen=chosen_step(known, row["first_step"]) if ok else None,
     )
     return item
 
@@ -764,6 +785,8 @@ def invite_note(item: Mapping[str, Any], row: Any) -> str:
     cut = pct(row["threshold_screening"])
     if item["prior_stroke"]:
         return "Hồ sơ ghi người này đã từng đột quỵ nên được mời trước, không xét theo con số."
+    if item[guidelines.AFIB]:
+        return "Hồ sơ ghi rung nhĩ nên người này được mời trước: mô hình không biết bệnh này, con số chưa tính tới nó."
     if item["flagged"]:
         if item["in_plan"] or item["status"] == STATUS_DECLINED:
             return f"Vượt ngưỡng sàng lọc ({cut})."
@@ -972,12 +995,12 @@ def profile_groups(profile: Mapping[str, Any], explanation: Any = None, raw: boo
 
 
 def explain_profile(engine: PredictionEngine, profile: Mapping[str, Any], top: int = 3,
-                    explanation: Any = None) -> dict[str, Any]:
+                    explanation: Any = None, afib: Any = False) -> dict[str, Any]:
     """Lời giải thích cho một hồ sơ hợp lệ: bảng mọi yếu tố theo nhóm, lý do tăng/giảm, việc nên làm.
 
     Lý do chỉ gồm yếu tố qua được ``guidelines.shown_as_reason`` (không có ozone, nhiệt độ, giá trị bỏ trống,
     đóng góp trái khuyến cáo). Việc nên làm lấy từ ``guidelines.action_items``: dựa vào hồ sơ, không dựa vào mô hình.
-    ``explanation``: kết quả ``engine.explain`` đã tính sẵn (trang có biểu đồ dùng chung một lần tính).
+    ``explanation``: kết quả ``engine.explain`` đã tính sẵn (trang có biểu đồ dùng chung một lần tính). ``afib``: hồ sơ ghi rung nhĩ.
     """
     if explanation is None:
         explanation = engine.explain(profile)
@@ -985,7 +1008,7 @@ def explain_profile(engine: PredictionEngine, profile: Mapping[str, Any], top: i
         "groups": profile_groups(profile, explanation),
         "reasons_up": [_reason(item) for item in explanation.reasons_up[:top]],
         "reasons_down": [_reason(item) for item in explanation.reasons_down[:top]],
-        "actions": guidelines.action_items(profile),
+        "actions": guidelines.action_items(health(profile, afib)),
         "base_text": pct(explanation.base_value),
     }
 
@@ -1094,7 +1117,7 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_plan: bool = F
     records = []
     for rank, row in enumerate(rows, start=1):
         profile, extra = json.loads(row["profile"]), json.loads(row["extra"])
-        model_profile = profile_for_model(profile)
+        model_profile, known = profile_for_model(profile), health(profile, row[guidelines.AFIB])
         record: dict[str, Any] = {"Thứ tự ưu tiên": rank if row["ok"] else None, "Dòng trong tệp gốc": row["row_no"]}
         record.update(extra)
         for name in FEATURE_NAMES:
@@ -1113,8 +1136,8 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_plan: bool = F
             "Trong diện mời khám": {1: "Có", 0: "Không"}.get(row["in_plan"], ""),
             "Yếu tố làm tăng nguy cơ": factor_names(visible_factors(row["top_increase"], profile)) if row["ok"] else "",
             "Yếu tố làm giảm nguy cơ": factor_names(visible_factors(row["top_decrease"], profile)) if row["ok"] else "",
-            "Nên xử lý theo khuyến cáo": actions_text(profile) if row["ok"] else "",
-            "Bệnh nhân chọn làm trước": (chosen_step(profile, row["first_step"]) or ("",))[0] if row["ok"] else "",
+            "Nên xử lý theo khuyến cáo": actions_text(known) if row["ok"] else "",
+            "Bệnh nhân chọn làm trước": (chosen_step(known, row["first_step"]) or ("",))[0] if row["ok"] else "",
             "Trạng thái theo dõi": STATUS_LABELS.get(row["status"], row["status"]) if row["ok"] else "",
             "Kết quả khám chuyên sâu": OUTCOME_LABELS.get(row["outcome"], ""),
             "Ghi chú theo dõi": row["follow_note"],
@@ -1131,10 +1154,10 @@ def plan_text(row: Any, counts: Mapping[str, int]) -> str:
     """Một câu: diện mời khám của đợt gồm ai."""
     if row["slots"] is None:
         text = f"{counts['planned']} người: mọi người vượt ngưỡng sàng lọc"
-        return text + (", và người đã từng đột quỵ." if counts["prior"] else ".")
+        return text + (f", và người {ahead_words(counts)}." if counts["ahead"] else ".")
     text = f"{counts['planned']} người đứng đầu danh sách, theo {vi_number(row['slots'], 0)} suất khám chuyên sâu"
-    if counts["prior_planned"]:
-        text += f"; {counts['prior_planned']} người đã từng đột quỵ được mời trước"
+    if counts["ahead_planned"]:
+        text += f"; {counts['ahead_planned']} người {ahead_words(counts)} được mời trước"
     if counts["left_out"]:
         text += f". Còn {counts['left_out']} người vượt ngưỡng chưa có suất"
     return text + "."
@@ -1295,8 +1318,10 @@ def score_profiles(engine: PredictionEngine, items: list[Mapping[str, Any]], exp
             )
             if explain:
                 entry.update(top_increase=record["top_increase"], top_decrease=record["top_decrease"])
+            first = [name for name in AHEAD if str(item.get(name) or "").strip().casefold() in ("1", "true", "có", "yes")]
+            entry["invite_first"] = first          # được mời trước, không xét theo con số
             entry["actions"] = [{"factor": state, "advice": advice}
-                                for _, state, advice in guidelines.action_items(profile)]
+                                for _, state, advice in guidelines.action_items({**profile, guidelines.AFIB: int(guidelines.AFIB in first)})]
         output.append(entry)
     return output, [str(notice) for notice in result.notices]
 
@@ -1363,9 +1388,9 @@ def _score_person(engine: PredictionEngine, form: Mapping[str, Any]) -> tuple[ba
     name, code = (str(form.get(key) or "").strip()[:80] for key in ("label", "code"))
     if not name and not code:
         raise ServiceError("Hãy ghi tên hoặc mã, để tìm lại được bệnh nhân này.")
-    prior = str(form.get("prior_stroke") or "") == "1"
+    history = {"Đã từng đột quỵ": form.get("prior_stroke"), "Có rung nhĩ": form.get(guidelines.AFIB)}
     measured = {header: str(form[key]).strip()[:20] for key, header in _MEASURED.items() if not is_blank(form.get(key))}
-    frame = pd.DataFrame([{"Mã": code, "Họ tên": name, **measured, **raw, "Đã từng đột quỵ": "Có" if prior else "Không"}])
+    frame = pd.DataFrame([{"Mã": code, "Họ tên": name, **measured, **raw, **{header: "Có" if str(value or "") == "1" else "Không" for header, value in history.items()}}])
     try:
         result = batch.score_frame(engine, frame, explain=True, require_bmi=False)
     except batch.BatchError as error:
@@ -1410,7 +1435,7 @@ def add_person(database: storage.Database, engine: PredictionEngine, *, user: An
 def person_form(item: Mapping[str, Any]) -> dict[str, Any]:
     """Hồ sơ đã lưu -> giá trị ban đầu của biểu mẫu sửa."""
     return {**item["profile"], **{key: item["extra"].get(header) for key, header in _MEASURED.items()},
-            "label": item["name"], "code": item["code"], "prior_stroke": "1" if item["prior_stroke"] else ""}
+            "label": item["name"], "code": item["code"], **{key: "1" if item[key] else "" for key in ("prior_stroke", guidelines.AFIB)}}
 
 
 def update_person(database: storage.Database, engine: PredictionEngine, item: Mapping[str, Any], form: Mapping[str, Any]) -> None:
@@ -1432,10 +1457,10 @@ def remove_person(conn: sqlite3.Connection, item: Mapping[str, Any]) -> None:
     refresh_plan(conn, item["campaign_id"])
 
 
-def illnesses(engine: PredictionEngine, profile: Mapping[str, Any], explanation: Any = None) -> list[tuple[str, float]]:
-    """Bệnh của một hồ sơ để kể trên cơ thể 3D: (khoá câu chuyện, phần góp vào con số), mạnh trước yếu sau."""
+def illnesses(engine: PredictionEngine, profile: Mapping[str, Any], explanation: Any = None, afib: Any = False) -> list[tuple[str, float]]:
+    """Bệnh của một hồ sơ để kể trên cơ thể 3D: (khoá câu chuyện, phần góp vào con số), mạnh trước yếu sau; rung nhĩ, nếu có, đứng đầu."""
     explanation = explanation or engine.explain(profile)
-    return mechanism.present_stories(profile, {item.feature: item.contribution for item in explanation.contributions})
+    return mechanism.present_stories(health(profile, afib), {item.feature: item.contribution for item in explanation.contributions})
 
 
 # --- Thước ngưỡng -----------------------------------------------------------------------------

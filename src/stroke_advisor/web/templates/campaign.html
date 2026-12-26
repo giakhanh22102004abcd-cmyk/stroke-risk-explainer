@@ -41,7 +41,7 @@
 {% if duplicates %}<p class="notice notice--warn">{{ duplicates|length }} mã xuất hiện hơn một lần trong tệp ({{ duplicates[:5]|join(', ') }}{% if duplicates|length > 5 %}, ...{% endif %}). Nếu là dán trùng dòng, một người đang bị tính hai lần: tìm mã này ở ô tìm kiếm, xoá dòng thừa trong tệp gốc rồi tải lại.</p>{% endif %}
 
 {% if plan['scored'] %}
-<section class="box planner" id="suat-kham" aria-labelledby="suat-kham-h" data-planner data-scored="{{ plan['scored'] }}" data-available="{{ plan['scored'] - plan['declined'] }}" data-prior="{{ counts['prior'] }}" data-pool="{{ plan['pool'] }}"{% if plan['curve'] %} data-curve='{{ plan['curve'] }}' data-verdicts='{{ verdicts|json_vi }}'{% endif %}>
+<section class="box planner" id="suat-kham" aria-labelledby="suat-kham-h" data-planner data-scored="{{ plan['scored'] }}" data-available="{{ plan['scored'] - plan['declined'] }}" data-prior="{{ counts['ahead'] }}" data-pool="{{ plan['pool'] }}"{% if plan['curve'] %} data-curve='{{ plan['curve'] }}' data-verdicts='{{ verdicts|json_vi }}'{% endif %}>
   <div class="planner__ask">
     <h2 id="suat-kham-h">Có bao nhiêu suất khám chuyên sâu?</h2>
     <form method="post" action="/dot-kham/{{ cid }}/suat-kham" class="planner__form">
@@ -53,9 +53,9 @@
       </div>
       <input type="range" min="1" max="{{ plan['scored'] }}" step="1" value="{{ plan['planned'] or 1 }}" aria-label="Kéo để đổi số suất khám" data-slots-range hidden>
     </form>
-    <p class="planner__now"><strong data-plan-text>{{ plan['planned'] }} trong {{ plan['scored'] }} người được mời ({{ pct(plan['planned'] / plan['scored'], 0) }})</strong>{% if not plan['slots'] %}: mọi người vượt ngưỡng {{ pct(t_screen) }}{% if counts['prior'] %} và người đã từng đột quỵ{% endif %}.{% endif %}</p>
+    <p class="planner__now"><strong data-plan-text>{{ plan['planned'] }} trong {{ plan['scored'] }} người được mời ({{ pct(plan['planned'] / plan['scored'], 0) }})</strong>{% if not plan['slots'] %}: mọi người vượt ngưỡng {{ pct(t_screen) }}{% if plan['ahead'] %} và người {{ plan['ahead'] }}{% endif %}.{% endif %}</p>
     <ul class="planner__notes">
-      {% if plan['known'] %}<li>{{ plan['known'] }} người đã từng đột quỵ: mời trước.</li>{% endif %}
+      {% if plan['known'] %}<li>{{ plan['known'] }} người {{ plan['ahead'] }}: mời trước.</li>{% endif %}
       {% if plan['left_out'] %}<li><a href="{{ link('left_out', '', '', 1) }}">{{ plan['left_out'] }} người vượt ngưỡng chưa có suất</a>. Chưa có suất không có nghĩa là an toàn.</li>{% endif %}
       {% if plan['slots'] and plan['declined'] %}<li>{{ plan['declined'] }} người không tham gia, suất đã sang người kế tiếp.</li>{% endif %}
     </ul>
@@ -72,7 +72,7 @@
     <p class="small muted">Đo trên {{ plan['basis'] }}, không phải dự báo cho danh sách này. <a href="/tieu-chi#muc-tieu">Cách đo</a></p>
     {% else %}
     <h3>Thứ tự mời dựa vào đâu</h3>
-    <p>{% if counts['prior'] %}Người đã từng đột quỵ đứng đầu; những người còn lại xếp{% else %}Danh sách xếp{% endif %} theo con số, cao nhất trước. Ngưỡng sàng lọc là {{ pct(t_screen) }}, nhóm Cao từ {{ pct(t_high) }}.</p>
+    <p>{% if plan['ahead'] %}Người {{ plan['ahead'] }} đứng đầu; những người còn lại xếp{% else %}Danh sách xếp{% endif %} theo con số, cao nhất trước. Ngưỡng sàng lọc là {{ pct(t_screen) }}, nhóm Cao từ {{ pct(t_high) }}.</p>
     {% endif %}
   </div>
 </section>
@@ -83,7 +83,7 @@
   <form class="filters" method="get" action="/dot-kham/{{ cid }}" data-autosubmit role="search">
     <nav class="tabs" aria-label="Lọc theo nhóm">
       {% set groups = [('', 'Tất cả', counts['total'])] %}
-      {% if campaign['slots'] or counts['prior'] %}{% set groups = groups + [('plan', 'Được mời', counts['planned'])] %}{% endif %}
+      {% if campaign['slots'] or counts['ahead'] %}{% set groups = groups + [('plan', 'Được mời', counts['planned'])] %}{% endif %}
       {% set groups = groups + [('flagged', 'Vượt ngưỡng', counts['flagged']), ('high', 'Cao', counts['high']), ('moderate', 'Cần lưu ý', counts['moderate']), ('low', 'Thấp', counts['low'])] %}
       {% if campaign['slots'] and counts['left_out'] %}{% set groups = groups + [('left_out', 'Chưa có suất', counts['left_out'])] %}{% endif %}
       {% if counts['advise'] %}{% set groups = groups + [('advise', 'Nên tư vấn', counts['advise'])] %}{% endif %}
@@ -133,8 +133,8 @@
             <td class="col-check"><input type="checkbox" name="ids" value="{{ item['id'] }}" aria-label="Chọn {{ item['label'] }}"></td>
             <td class="col-num">{{ item['rank'] }}</td>
             <td><a class="rowlink" href="/nguoi/{{ item['id'] }}">{{ item['label'] }}</a><div class="small muted">{{ item['gender_text'] }}, {{ item['age_text'] }} tuổi{% if item['code'] and item['name'] %}, {{ item['code'] }}{% endif %}</div></td>
-            <td class="why">{{ 'Đã từng đột quỵ' if item['prior_stroke'] else item['short_reasons'] }}</td>
-            <td class="nowrap">{% if item['prior_stroke'] %}<span class="chip chip--prior">Mời trước</span>{% else %}<span class="chip chip--{{ item['band'] }}">{{ item['band_label'] }}</span> <span class="small muted num">{{ item['risk_text'] }}</span>{% endif %}</td>
+            <td class="why">{{ item['ahead'] or item['short_reasons'] }}</td>
+            <td class="nowrap">{% if item['ahead'] %}<span class="chip chip--prior">Mời trước</span>{% else %}<span class="chip chip--{{ item['band'] }}">{{ item['band_label'] }}</span> <span class="small muted num">{{ item['risk_text'] }}</span>{% endif %}</td>
             <td><span class="status status--{{ item['status'] }}">{{ item['status_label'] }}</span>{% if item['follow_note'] %}<div class="small muted">{{ item['follow_note'][:60] }}</div>{% endif %}</td>
           </tr>
           {% if item['id'] == cut_after and filter.group != 'plan' and counts['planned'] < counts['scored'] %}

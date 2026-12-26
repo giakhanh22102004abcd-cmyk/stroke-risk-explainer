@@ -126,6 +126,15 @@ GUIDELINES: dict[str, Guideline] = {
     )
 }
 
+# Rung nhĩ hay đưa cục máu đông từ tim lên não, và có thuốc chặn được. Khảo sát làm ra mô hình không hỏi điều này, nên nó KHÔNG
+# phải đầu vào của mô hình và không nằm trong GUIDELINES (bảng ấy đi theo từng đầu vào). Hồ sơ nào ghi rung nhĩ thì người đó được
+# mời trước, có lời khuyên riêng và thấy đúng bệnh của mình trên hình 3D. Khoá này là tên cột trong tệp và trong cơ sở dữ liệu.
+AFIB, AFIB_LABEL = "atrial_fibrillation", "Rung nhĩ"
+AFIB_GUIDE = Guideline(
+    AFIB, "Khi rung nhĩ, máu đọng trong tiểu nhĩ trái, có thể đông thành cục rồi trôi lên não. Mô hình không có thông tin này.",
+    "Khuyến cáo ACC/AHA 2023 về rung nhĩ", "https://doi.org/10.1161/CIR.0000000000001193",
+    "Khám tim mạch: đánh giá nguy cơ cục máu đông và thuốc chống đông. Aspirin không thay được thuốc chống đông.")
+
 # Biến bối cảnh: mô hình được dùng để hiệu chỉnh theo vùng, nhưng không nêu thành "lý do" cho người dùng.
 PROXY_FEATURES = {"ozone", "temperature"}
 
@@ -265,11 +274,14 @@ def action_items(profile: Mapping[str, Any]) -> list[tuple[str, str, str]]:
 
     Dựa vào *hồ sơ*, không dựa vào mô hình, và áp dụng cho mọi nhóm nguy cơ: người hút thuốc có tăng huyết áp
     vẫn cần xử lý dù mô hình xếp vào nhóm Thấp. Mốc BMI theo WHO (25 và 30), mốc PM2.5 theo WHO và EPA.
+    Rung nhĩ (:data:`AFIB`, không phải đầu vào của mô hình) đứng đầu nếu hồ sơ có ghi.
     """
     def advice(name: str) -> str:
         return GUIDELINES[name].advice
 
     items: list[tuple[str, str, str]] = []
+    if profile.get(AFIB) == 1:
+        items.append((AFIB, AFIB_LABEL, AFIB_GUIDE.advice))
     if profile.get("hypertension") == 1:
         items.append(("hypertension", "Tăng huyết áp", advice("hypertension")))
     if profile.get("heart_attack") == 1:
@@ -330,6 +342,9 @@ _HEART_PILLS = FirstStep("Đếm lại thuốc tim: còn đủ tới ngày tái 
                          "Đừng tự ngưng viên nào, kể cả aspirin.")
 # Khoá trùng với tên yếu tố của action_items: có việc nên làm thì phải có việc đầu tiên để bắt đầu.
 FIRST_STEPS: dict[str, FirstStep] = {
+    AFIB: FirstStep("Hỏi bác sĩ: tôi có cần thuốc chống đông không? Đang uống rồi thì hẹn chuông, uống đúng giờ mỗi ngày.", "Bệnh viện Vinmec",
+                    "https://www.vinmec.com/vi/tin-tuc/thong-tin-suc-khoe/nhung-dieu-can-ghi-nho-voi-benh-nhan-su-dung-thuoc-chong-dong/",
+                    "Đừng tự ngưng. Chảy máu quá 10 phút không cầm, hoặc đi ngoài phân đen: đi khám ngay."),
     "hypertension": FirstStep("Đo huyết áp 7 ngày liền: sáng 2 lần trước khi uống thuốc, tối 2 lần trước khi ngủ. Ghi lại, đưa bác sĩ xem.",
                               "Hiệp hội Tim mạch Hoa Kỳ, bảng theo dõi huyết áp tiếng Việt",
                               "https://www.goredforwomen.org/-/media/Files/Health-Topics/High-Blood-Pressure/My-BP-Log-Vietnamese.pdf?sc_lang=en",

@@ -81,6 +81,7 @@ VI_HEADERS = {
     "flagged": "Vượt ngưỡng sàng lọc",
     "percentile": "Cao hơn (% hồ sơ tham chiếu)",
     "prior_stroke": "Đã từng đột quỵ",
+    guidelines.AFIB: "Có rung nhĩ",
     "in_plan": "Trong diện mời khám",
     "top_increase": "Yếu tố làm tăng nguy cơ (điểm %)",
     "top_decrease": "Yếu tố làm giảm nguy cơ (điểm %)",
@@ -219,7 +220,7 @@ class BatchResult:
             frame = frame.loc[self.priority_order()]
         if headers == "vi":
             frame["band"] = frame["band"].map(BAND_LABELS)
-            for column in ("flagged", "prior_stroke", "in_plan"):
+            for column in ("flagged", "prior_stroke", guidelines.AFIB, "in_plan"):
                 if column in frame.columns:
                     frame[column] = frame[column].map(_VI_FLAG)
             frame["status"] = frame["status"].map(_VI_STATUS)
@@ -227,10 +228,11 @@ class BatchResult:
         return frame.reset_index(drop=True)
 
     def priority_order(self) -> pd.Index:
-        """Thứ tự mời khám: người đã từng đột quỵ, rồi con số từ cao xuống thấp; dòng lỗi ở cuối."""
+        """Thứ tự mời khám: người đã từng đột quỵ, người có rung nhĩ, rồi con số từ cao xuống thấp; dòng lỗi ở cuối."""
         keys = pd.DataFrame({"risk": self.table["risk_percent"]}, index=self.table.index)
-        keys["prior"] = self.table["prior_stroke"].eq(True) if "prior_stroke" in self.table.columns else False
-        return keys.sort_values(["prior", "risk"], ascending=[False, False], na_position="last", kind="stable").index
+        for column in ("prior_stroke", guidelines.AFIB):
+            keys[column] = self.table[column].eq(True) if column in self.table.columns else False
+        return keys.sort_values(["prior_stroke", guidelines.AFIB, "risk"], ascending=False, na_position="last", kind="stable").index
 
     def with_slots(self, slots: int) -> "BatchResult":
         """Bản sao có thêm cột ``in_plan``: ai được mời khi chỉ có ``slots`` suất khám chuyên sâu."""
@@ -589,28 +591,71 @@ def _is_stroke_column(column: Any) -> bool:
     return _plain_name(column) in _STROKE_COLUMNS
 
 
+def _says_yes(value: Any, no_start: tuple[str, ...] = _NO_STROKE_START) -> bool:
+    """Ô trống, "Không", "Chưa", 0 là không; mọi nội dung khác ("Có", "x", "2019", tên bệnh) là có."""
+    if is_blank(value):
+        return False
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    text = fold_text(value)
+    return not (_number(value) == 0 or text in _NO_STROKE or text.startswith(no_start))
+
+
 def had_stroke(row: Mapping[Any, Any]) -> bool:
     """Tệp có ghi người này đã từng đột quỵ (hoặc thiếu máu não thoáng qua) không.
 
-    Ô trống, "Không", "Chưa", 0 là không. Mọi nội dung khác ("Có", "x", "2019", "nhồi máu não 2021") được hiểu là có:
-    thà để bác sĩ xem thừa một người còn hơn xếp nhầm người từng đột quỵ xuống cuối danh sách.
+    Ô nào không nói rõ là không thì hiểu là có ("nhồi máu não 2021", "2019"): thà để bác sĩ xem thừa một người còn hơn xếp
+    nhầm người từng đột quỵ xuống cuối danh sách.
     """
-    for column, value in row.items():
-        if not _is_stroke_column(column) or is_blank(value):
-            continue
-        if isinstance(value, (bool, np.bool_)):
-            if value:
-                return True
-            continue
-        text = fold_text(value)
-        if _number(value) == 0 or text in _NO_STROKE or text.startswith(_NO_STROKE_START):
-            continue
-        return True
-    return False
+    return any(_is_stroke_column(column) and _says_yes(value) for column, value in row.items())
 
 
 STROKE_NOTE = "Tệp ghi đã từng đột quỵ: đứng đầu danh sách mời, không xét theo con số."
 STROKE_TEMPLATE_HEADER = "Tiền sử đột quỵ"
+
+
+# --- Rung nhĩ (không bắt buộc) ---------------------------------------------------
+# Hai chỗ có thể ghi: cột riêng, hoặc cột kết luận điện tim mà phiếu khám nào cũng có.
+_AFIB_COLUMNS = {"rung nhi", "co rung nhi", "tien su rung nhi", "benh rung nhi", "rung nhi, cuong nhi", "rung nhi/cuong nhi", "rung/cuong nhi", "rung cuong nhi",
+                 "rung tam nhi", "atrial fibrillation", "afib", "af"}
+_ECG_COLUMNS = {"dien tim", "dien tam do", "ket qua dien tim", "ket luan dien tim", "ket qua dien tam do", "ket luan dien tam do", "dien tim do", "do dien tim",
+                "ecg", "ekg", "ket qua ecg", "ket luan ecg"}
+_AFIB_WORDS = r"(?:rung (?:tam )?nhi|atrial fibrillation)"
+_AFIB_DENIED = re.compile(r"\b(?:khong|chua|loai tru|no)(?: (?:co|thay|phat hien|ghi nhan|bi|hinh anh|dau hieu|bieu hien|evidence|of)){0,4} " + _AFIB_WORDS)
+_AFIB_DOUBTED = re.compile(r"\b(?:theo doi|nghi|nghi ngo|t/d|td|co the)(?: co| la)? " + _AFIB_WORDS + "|" + _AFIB_WORDS + r" ?\?")
+
+
+def _is_afib_column(column: Any) -> bool:
+    return _plain_name(column) in _AFIB_COLUMNS
+
+
+def _is_ecg_column(column: Any) -> bool:
+    return _plain_name(column) in _ECG_COLUMNS
+
+
+def has_afib(row: Mapping[Any, Any]) -> bool | None:
+    """Tệp có ghi người này bị rung nhĩ không. ``None``: điện tim chỉ ghi nghi ngờ, cần bác sĩ xem lại.
+
+    Cột riêng đọc như cột tiền sử đột quỵ. Cột điện tim là câu chữ tự do nên chỉ tính khi có đúng chữ "rung nhĩ" và không bị
+    phủ định; "nhịp xoang" hay "bình thường" là không.
+    """
+    doubted = False
+    for column, value in row.items():
+        if _is_afib_column(column) and _says_yes(value, (*_NO_STROKE_START, "nhip xoang")):
+            return True
+        if _is_ecg_column(column) and not is_blank(value):
+            text = fold_text(value)
+            if not re.search(_AFIB_WORDS, text) or _AFIB_DENIED.search(text):
+                continue
+            if not _AFIB_DOUBTED.search(text):
+                return True
+            doubted = True
+    return None if doubted else False
+
+
+AFIB_NOTE = "Tệp ghi rung nhĩ: được mời trước, vì mô hình không biết bệnh này."
+AFIB_DOUBT_NOTE = "Điện tim ghi nghi rung nhĩ: nhờ bác sĩ xem lại."
+AFIB_TEMPLATE_HEADER = guidelines.AFIB_LABEL
 
 
 # --- Xét nghiệm của phiếu khám (không bắt buộc) ----------------------------------
@@ -845,7 +890,7 @@ def _missing_effect_text(absent: Iterable[str], effect: Mapping[str, Any] | None
 
 def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]], outside: list[list[str]],
                   mapping: Mapping[str, Any], campaign: Mapping[str, float],
-                  effect: Mapping[str, Any] | None = None, prior: int = 0) -> tuple[str, ...]:
+                  effect: Mapping[str, Any] | None = None, prior: int = 0, afib: int = 0, doubt: int = 0) -> tuple[str, ...]:
     """Những điều phần mềm đã tự quy ước khi đọc tệp, đếm trên các hồ sơ đã chấm. Viết cho người không chuyên."""
     if not profiles:
         return ()
@@ -854,6 +899,12 @@ def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]],
         notices.append(f"{prior} hồ sơ được tệp ghi là đã từng đột quỵ: những người này đứng đầu danh sách mời, không "
                        "xét theo con số. Con số chỉ đo mức giống người từng đột quỵ nên không nói thêm gì cho họ; họ "
                        "cần được bác sĩ theo dõi để phòng tái phát.")
+    if afib:
+        notices.append(f"{afib} hồ sơ được tệp ghi có rung nhĩ: những người này được mời ngay sau người đã từng đột quỵ. "
+                       "Mô hình không biết bệnh này nên con số của họ thấp hơn thực tế; họ cần được khám tim mạch để xét "
+                       "thuốc chống đông.")
+    if doubt:
+        notices.append(f"{doubt} hồ sơ có điện tim ghi nghi rung nhĩ. Phần mềm chưa coi là rung nhĩ; nhờ bác sĩ xem lại những người này trước.")
 
     assumed = _count(origins, ASSUMED_NO_FEATURES, _ASSUMED)
     absent = {name: count for name, count in assumed.items() if name not in mapping}
@@ -1021,10 +1072,12 @@ def score_frame(
     notes: list[str] = []
     asks_stroke = any(_is_stroke_column(column) for column in extra)
     prior = [asks_stroke and had_stroke(record) for record in records]
-    for record, stroke in zip(records, prior):
+    asks_afib = any(_is_afib_column(column) or _is_ecg_column(column) for column in extra)
+    afib = [has_afib(record) if asks_afib else False for record in records]
+    for record, stroke, rhythm in zip(records, prior, afib):
         profile, problems, remarks, origin = reader.read(record)
         if not problems:                                            # lời nhắc đi kèm dòng, không chặn việc chấm
-            remarks = [*filter(None, [STROKE_NOTE if stroke else "",
+            remarks = [*filter(None, [STROKE_NOTE if stroke else "", AFIB_NOTE if rhythm else AFIB_DOUBT_NOTE if rhythm is None else "",
                                       rare_note(profile, engine.support_table, short=True)]), *remarks,
                        *consistency_issues(profile)]
         if require_bmi and _blank_bmi(profile):
@@ -1075,6 +1128,9 @@ def score_frame(
     if asks_stroke:                      # chỉ có cột này khi tệp có hỏi; tệp khác giữ nguyên dạng kết quả cũ
         table["prior_stroke"] = pd.Series([bool(value) if profile is not None else None
                                            for value, profile in zip(prior, profiles)], index=table.index, dtype=object)
+    if asks_afib:
+        table[guidelines.AFIB] = pd.Series([bool(value) if profile is not None else None
+                                            for value, profile in zip(afib, profiles)], index=table.index, dtype=object)
     if explain:
         table["top_increase"] = increase
         table["top_decrease"] = decrease
@@ -1084,7 +1140,7 @@ def score_frame(
     return BatchResult(table=table, explained=explain,
                        notices=_file_notices(scored, origins, outside, mapping, campaign,
                                              engine.metadata.get("missing_columns"),
-                                             prior=sum(prior[i] for i in valid)))
+                                             prior=sum(prior[i] for i in valid), afib=sum(bool(afib[i]) for i in valid), doubt=sum(afib[i] is None for i in valid)))
 
 
 # --- Ghi tệp -----------------------------------------------------------------
@@ -1227,7 +1283,7 @@ _READING_KEYS = ("systolic", "diastolic", "glucose", "cholesterol")
 
 def template_frame() -> pd.DataFrame:
     """Tệp mẫu dùng tên cột của lược đồ: mã hồ sơ, 14 thông tin cá nhân, các số đo thường có trong phiếu khám (huyết
-    áp, đường huyết, cholesterol) và tiền sử đột quỵ, điền sẵn ba hồ sơ ví dụ."""
+    áp, đường huyết, cholesterol), tiền sử đột quỵ và rung nhĩ, điền sẵn ba hồ sơ ví dụ."""
     rows = []
     for index, (profile, readings) in enumerate(zip(SAMPLE_PROFILES.values(), _TEMPLATE_READINGS), start=1):
         row: dict[str, Any] = {ID_TEMPLATE_COLUMN: f"HS{index:03d}"}
@@ -1235,7 +1291,7 @@ def template_frame() -> pd.DataFrame:
             row[name] = profile[name]
             if name == "bmi":
                 row.update({TEMPLATE_KEYS[key]: readings[key] for key in _READING_KEYS})
-        row["prior_stroke"] = 0
+        row["prior_stroke"] = row[guidelines.AFIB] = 0
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -1254,7 +1310,7 @@ def template_frame_vi(id_header: str = "Mã nhân viên") -> pd.DataFrame:
                 row.update({VI_TEMPLATE_HEADERS[key]: readings[key] for key in _READING_KEYS})
             else:
                 row[feature.label] = profile[name] if feature.kind == "numeric" else format_value(name, profile[name])
-        row[STROKE_TEMPLATE_HEADER] = "Không"
+        row[STROKE_TEMPLATE_HEADER] = row[AFIB_TEMPLATE_HEADER] = "Không"
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -1333,6 +1389,9 @@ _HELPER_GUIDE = (
      "đoán để trống."),
     ("prior_stroke", "Tiền sử đột quỵ",
      "Có hoặc Không. Không phải đầu vào của mô hình: người ghi Có đứng đầu danh sách mời khám, không xét theo con số."),
+    (guidelines.AFIB, guidelines.AFIB_LABEL,
+     "Có hoặc Không. Không phải đầu vào của mô hình: người ghi Có được mời ngay sau người đã từng đột quỵ. Tệp có cột Điện "
+     "tim ghi \"rung nhĩ\" thì cũng được nhận ra."),
 )
 
 
@@ -1364,6 +1423,7 @@ def _template_guide(frame: pd.DataFrame, id_header: str) -> pd.DataFrame:
         VI_TEMPLATE_HEADERS["glucose"]: _HELPER_GUIDE[3][2] + " Có HbA1c thì thêm cột HbA1c (%).",
         VI_TEMPLATE_HEADERS["cholesterol"]: _HELPER_GUIDE[5][2],
         STROKE_TEMPLATE_HEADER: "Chọn trong ô: " + _HELPER_GUIDE[6][2],
+        AFIB_TEMPLATE_HEADER: "Chọn trong ô: " + _HELPER_GUIDE[7][2],
     }
     rows = [{"Cột": f"{id_header}, Họ tên",
              "Cách ghi": "Tuỳ ý; được giữ nguyên khi xuất kết quả. Có thể thêm cột khác (Phòng ban, Ghi chú...)."}]
@@ -1403,9 +1463,9 @@ def template_excel_bytes(id_header: str = "Mã nhân viên") -> bytes:
             letter = get_column_letter(index)
             sheet.column_dimensions[letter].width = max(len(str(column)) + 4, 16)
             name = resolve_column(column)
-            stroke = _is_stroke_column(column)
-            if stroke or (name and FEATURES[name].kind != "numeric"):
-                choices = ["Không", "Có"] if stroke else _choices(name)
+            asked = _is_stroke_column(column) or _is_afib_column(column)
+            if asked or (name and FEATURES[name].kind != "numeric"):
+                choices = ["Không", "Có"] if asked else _choices(name)
                 rule = DataValidation(type="list", formula1='"' + ",".join(choices) + '"', allow_blank=True)
                 rule.error, rule.errorTitle = "Hãy chọn một giá trị trong danh sách.", "Giá trị chưa đúng"
                 sheet.add_data_validation(rule)

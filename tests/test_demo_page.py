@@ -92,6 +92,7 @@ def test_browser_gives_the_same_advice_as_the_guidelines(splits):
     for row in rows:
         row.update(pm25=None, no2=None, unhealthy_days=None, bmi=None if row["bmi"] is None else round(row["bmi"], 1))      # trang không hỏi không khí
     rows += [{**rows[0], "bmi": bmi, "heart_attack": attack, "coronary_disease": 1} for bmi in (24.9, 25.0, 29.9, 30.0, 34.9) for attack in (0, 1)]
+    rows += [{**rows[1], guidelines.AFIB: 1}, {**rows[1], guidelines.AFIB: 0}]
     out = run_node("out = input.rows.map(row => S.actions(input.table, row))", {"table": demo_page.export_actions(), "rows": rows})
     assert out == [[list(item) for item in guidelines.action_items(row)] for row in rows]
     assert {state for row in out for _, state, _ in row} >= {"Đang hút thuốc", "BMI 30, béo phì (từ 30)", "BMI 25, thừa cân (25 đến dưới 30)", "Tiền đái tháo đường"}
@@ -235,6 +236,9 @@ def test_form_choices_follow_the_guideline_direction():
     """Mỗi nút của biểu mẫu là một yếu tố có thật, bật lên là bất lợi, tắt đi thì không."""
     for name, (label, on, off) in demo_page.CHIPS.items():
         assert label == label.lower() and len(label.split()) <= 5
+        if name == guidelines.AFIB:                 # điều duy nhất mô hình không biết: có thì được khuyên khám, và không ảnh hưởng con số
+            assert (on, off) == (1, 0) and name not in FEATURES and guidelines.action_items({name: on}) and not guidelines.action_items({name: off})
+            continue
         assert guidelines.expected_direction(name, on) == "increase", name
         assert guidelines.expected_direction(name, off) != "increase", name
         if FEATURES[name].kind == "categorical":

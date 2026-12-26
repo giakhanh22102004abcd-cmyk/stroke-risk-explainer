@@ -51,8 +51,8 @@
         {% for item in people %}
         <tr>
           <td><a class="rowlink" href="/kham/{{ item['id'] }}">{{ item['label'] }}</a><div class="small muted">{{ item['gender_text'] }}, {{ item['age_text'] }} tuổi{% if item['code'] and item['name'] %}, {{ item['code'] }}{% endif %}</div></td>
-          <td class="why">{{ 'Đã từng đột quỵ' if item['prior_stroke'] else item['short_reasons'] }}</td>
-          <td class="nowrap">{% if item['prior_stroke'] %}<span class="chip chip--prior">Mời trước</span>{% else %}<span class="chip chip--{{ item['band'] }}">{{ item['band_label'] }}</span> <span class="small muted num">{{ item['risk_text'] }}</span>{% endif %}</td>
+          <td class="why">{{ item['ahead'] or item['short_reasons'] }}</td>
+          <td class="nowrap">{% if item['ahead'] %}<span class="chip chip--prior">Mời trước</span>{% else %}<span class="chip chip--{{ item['band'] }}">{{ item['band_label'] }}</span> <span class="small muted num">{{ item['risk_text'] }}</span>{% endif %}</td>
           <td><span class="status status--{{ item['status'] }}">{{ item['status_label'] }}</span>{% if item['outcome_label'] %}<div class="small muted">{{ item['outcome_label'] }}</div>{% endif %}</td>
           <td class="nowrap"><a class="btn btn--secondary btn--sm" href="/kham/{{ item['id'] }}">{% if item['status'] == 'da_kham' %}Xem phiếu{% else %}Mở phiếu khám{% endif %}</a></td>
         </tr>

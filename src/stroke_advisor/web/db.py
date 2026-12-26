@@ -92,6 +92,7 @@ CREATE TABLE IF NOT EXISTS people (
     sbp REAL,
     dbp REAL,
     prior_stroke INTEGER NOT NULL DEFAULT 0,
+    atrial_fibrillation INTEGER NOT NULL DEFAULT 0,
     in_plan INTEGER,
     first_step TEXT NOT NULL DEFAULT '',
     first_step_at TEXT NOT NULL DEFAULT '',
@@ -156,10 +157,10 @@ _ADDED_COLUMNS = {
                   ("population", "TEXT NOT NULL DEFAULT 'all'"),
                   # slots: số suất khám chuyên sâu của đợt; NULL là mời mọi người vượt ngưỡng sàng lọc.
                   ("slots", "INTEGER")],
-    # prior_stroke: tệp ghi người này đã từng đột quỵ. in_plan: có trong diện mời khám không (service.refresh_plan).
+    # prior_stroke: tệp ghi người này đã từng đột quỵ; atrial_fibrillation: ghi rung nhĩ. Mô hình không dùng hai điều này. in_plan: có trong diện mời khám không (service.refresh_plan).
     # first_step: việc chính bệnh nhân chọn làm trước trên trang của họ (khoá của guidelines.FIRST_STEPS), và lúc chọn.
     "people": [("outcome", "TEXT NOT NULL DEFAULT ''"), ("sbp", "REAL"), ("dbp", "REAL"),
-               ("prior_stroke", "INTEGER NOT NULL DEFAULT 0"), ("in_plan", "INTEGER"),
+               ("prior_stroke", "INTEGER NOT NULL DEFAULT 0"), ("atrial_fibrillation", "INTEGER NOT NULL DEFAULT 0"), ("in_plan", "INTEGER"),
                ("first_step", "TEXT NOT NULL DEFAULT ''"), ("first_step_at", "TEXT NOT NULL DEFAULT ''")],
 }
 # Giá trị của cột mới trên dữ liệu đã có: đợt cũ mời theo ngưỡng, nên diện mời khám là người vượt ngưỡng.
