@@ -6,17 +6,17 @@
 **Cùng 50 suất cho 1.000 người, phần mềm tìm ra 33 trong 100 người từng đột quỵ. Xếp theo tuổi chỉ tìm ra 17.**
 <!-- ket-qua:ket-thuc -->
 
-[![Một trăm hình người cho mỗi cách xếp danh sách: mô hình tìm ra nhiều người từng đột quỵ nhất, rồi tới đếm yếu tố nguy cơ, rồi tới xếp theo tuổi](reports/figures/24_hundred_people.png)](https://giakhanh22102004abcd-cmyk.github.io/stroke-risk-explainer/)
+![Một trăm hình người cho mỗi cách xếp danh sách: mô hình tìm ra nhiều người từng đột quỵ nhất, rồi tới đếm yếu tố nguy cơ, rồi tới xếp theo tuổi](reports/figures/24_hundred_people.png)
 
-**[Mở trang xem thử](https://giakhanh22102004abcd-cmyk.github.io/stroke-risk-explainer/)** · [Nhập thử một bệnh nhân](https://giakhanh22102004abcd-cmyk.github.io/stroke-risk-explainer/#ho-so) · [Portfolio](https://giakhanh22102004abcd-cmyk.github.io/) · [Nhật ký dự án](https://app.notion.com/p/Stroke-Risk-Explainer-f539a2d45069836bbbc0014ea7b398a5) · [CV PDF](https://giakhanh22102004abcd-cmyk.github.io/assets/Dang-Gia-Khanh-CV.pdf)
+**[Xem thử ngay, không cần cài](#xem-thử-ngay)** · [Portfolio](https://giakhanh22102004abcd-cmyk.github.io/) · [Nhật ký dự án](https://app.notion.com/p/Stroke-Risk-Explainer-f539a2d45069836bbbc0014ea7b398a5) · [CV PDF](https://giakhanh22102004abcd-cmyk.github.io/assets/Dang-Gia-Khanh-CV.pdf)
 
 > **Bản nghiên cứu, không thay bác sĩ.** Mô hình học từ người trưởng thành ở Hoa Kỳ và không dự báo ai sẽ đột quỵ. Mọi chẩn đoán phải do nhân viên y tế có chuyên môn thực hiện.
 
 ## Bệnh nhân tự xem bệnh của mình trên cơ thể 3D
 
-[![Trang của bệnh nhân trên điện thoại: năm điều làm họ dễ bị đột quỵ, rồi đái tháo đường đi từ tụy tới mạch cổ và lên não](docs/anh/13_trang_benh_nhan.jpg)](https://giakhanh22102004abcd-cmyk.github.io/stroke-risk-explainer/#ho-so)
+![Trang của bệnh nhân trên điện thoại: năm điều làm họ dễ bị đột quỵ, phổi ám khói, mọi thứ gặp nhau ở động mạch cổ, và cách chặn lại](docs/anh/13_trang_benh_nhan.jpg)
 
-Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân bấm từng bệnh, xem nó dẫn tới đột quỵ ra sao và cách chặn lại.
+Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân bấm một nút, xem các bệnh của mình gặp nhau ở động mạch cổ, lên não, rồi cách chặn lại.
 
 <details>
 <summary>Mỗi bệnh một đường đi tới não, và hình đúng tới đâu</summary>
@@ -25,6 +25,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân b�
 
 ![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và cách chặn với 100 chấm, 27 chấm đã tắt](docs/anh/15_yeu_liet_va_cach_chan.jpg)
 
+- **Một phim cho cả người.** Có năm điều thì không phải xem năm đoạn gần giống nhau: một phim khoảng một phút rưỡi đi qua từng cơ quan có bệnh của chính người đó.
 - **15 câu chuyện, mỗi câu chuyện năm đoạn.** Từ cơ quan bị bệnh, theo dòng máu tới mạch cổ, cục máu đông, não, rồi cách chặn. Mỗi câu chuyện kèm [nguồn y khoa](docs/04_tai_lieu_tham_khao.md#5-hình-3d-bệnh-này-dẫn-tới-đột-quỵ-thế-nào) của riêng nó.
 - **Giải phẫu người thật.** Lưới từ [Z-Anatomy](https://www.z-anatomy.com/) (CC BY-SA 4.0), kích thước trong khoảng của người lớn: động mạch chủ 24,9 mm, động mạch cảnh chung 6,8 mm, gan 1,5 lít. Bộ kiểm thử giữ đúng vị trí, bên trái phải, kích thước và vùng não bị ảnh hưởng.
 - **Thấy vì sao tay rơi, miệng méo.** Não trái hỏng thì tín hiệu xuống tay phải tắt dần, theo đúng đường đi của dây thần kinh, bắt chéo ở hành não. Tay trái vẫn giơ được.
@@ -109,7 +110,14 @@ Mọi màn hình, cách lưu dữ liệu và API: [ứng dụng web và quy trì
 
 </details>
 
-## Chạy thử
+## Xem thử ngay
+
+1. [Tải repo về (17 MB)](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/archive/refs/heads/main.zip) rồi giải nén.
+2. Bấm đúp vào `docs/index.html`.
+
+Không cần cài gì, không cần mạng. Hồ sơ nhập vào không gửi đi đâu.
+
+## Chạy cả ứng dụng
 
 ```bat
 git clone https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer.git
@@ -226,4 +234,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.3 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.4 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

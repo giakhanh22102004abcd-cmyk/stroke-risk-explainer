@@ -21,6 +21,8 @@ from stroke_advisor.schema import FEATURE_NAMES, SAMPLE_PROFILES
 SCENE = (MECHANISM_DIR / "mechanism.js").read_text(encoding="utf-8")
 SCENES = set(re.findall(r"(?:\{key: |organ\()'([a-z_-]+)'", SCENE))
 words = lambda text: len(text.split())  # noqa: E731
+ALL = {**mechanism.STORIES, "together": mechanism.TOGETHER}                       # kể cả phim gộp của người có nhiều điều
+MANY = "Nhiều điều cùng lúc"                                                     # tên của phim gộp trong docs/04
 
 
 def unpack(name: str, key: str) -> dict:
@@ -79,6 +81,9 @@ def within(points: np.ndarray, p: np.ndarray, f: np.ndarray) -> np.ndarray:
     return np.abs(2 * np.arctan2(dot(a, np.cross(b, c)), x * y * z + dot(a, b) * z + dot(b, c) * x + dot(c, a) * y).sum(axis=1)) > 2 * np.pi
 
 
+needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="cần Node để chạy mã dựng hình")
+
+
 # --- Chữ và câu chuyện của từng bệnh -----------------------------------------------------------------------------------
 def test_every_story_is_told_by_scenes_that_exist():
     for key, story in mechanism.STORIES.items():
@@ -90,17 +95,17 @@ def test_every_story_is_told_by_scenes_that_exist():
 
 
 def test_every_caption_is_one_short_line():
-    for key, story in mechanism.STORIES.items():
+    for key, story in ALL.items():
         assert words(story.name) <= 6, key
         for beat in story.beats:
             assert words(beat.title) <= 4 and words(beat.say) <= 19 and beat.say.count(". ") <= 1, (key, beat.say)
             assert words(beat.note) <= 12 and words(beat.then) <= 12, (key, beat.note, beat.then)
-    assert words(mechanism.START) <= 19 and words(mechanism.START_ONE) <= 19
+    assert all(words(line) <= 19 for line in (mechanism.START, mechanism.START_ONE, mechanism.START_MANY))
 
 
 def test_every_story_ends_with_one_honest_number():
     """"Cách chặn" nói chặn được bao nhiêu. Số trên hình phải tính lại được từ con số gốc, và chỉ thử nghiệm điều trị mới được nói "tránh được"."""
-    observed = {"jeong", "lee", "interstroke"}                                # người ta tự chọn, không phải được chia ngẫu nhiên
+    observed = {"jeong", "lee", "interstroke", "kulshreshtha"}                # người ta tự chọn, không phải được chia ngẫu nhiên
     def of_100(exact: str) -> float:
         if found := re.search(r"Đột quỵ ([\d,]+)% so với ([\d,]+)%", exact):
             low, high = (float(x.replace(",", ".")) for x in found.groups())
@@ -110,13 +115,13 @@ def test_every_story_ends_with_one_honest_number():
         return 100 * (1 - value) if kind == "RR " else value
 
     document = (config.PROJECT_ROOT / "docs" / "04_tai_lieu_tham_khao.md").read_text(encoding="utf-8")
-    for key, story in mechanism.STORIES.items():
+    for key, story in ALL.items():
         proof = story.beats[-1].proof
         assert proof and words(proof.say) <= 19 and proof.source in story.sources and all(beat.proof is None for beat in story.beats[:-1]), key
         assert ("tránh được" in proof.say) == (proof.dots is not None and proof.source not in observed), key
         if proof.dots is not None:
-            assert re.search(rf"\b{proof.dots}\b", proof.say) and round(of_100(proof.exact.replace("aHR", "RR"))) == proof.dots, (key, proof.exact)
-        assert f"| {story.name} | {proof.say} | {proof.exact} |" in document, key
+            assert re.search(rf"\b{proof.dots}\b", proof.say) and round(of_100(re.sub("a?HR", "RR", proof.exact))) == proof.dots, (key, proof.exact)
+        assert f"| {MANY if key == 'together' else story.name} | {proof.say} | {proof.exact} |" in document, key
     for key in ("copd", "depression"):                                       # chưa có bằng chứng thì phải nói là chưa có
         assert "chưa" in mechanism.STORIES[key].beats[-1].proof.say and mechanism.STORIES[key].beats[-1].proof.dots is None
     player = (MECHANISM_DIR / "player.js").read_text(encoding="utf-8")
@@ -125,7 +130,7 @@ def test_every_story_ends_with_one_honest_number():
 
 def test_every_story_shows_what_the_dead_area_did():
     """Não trái hỏng thì nửa người bên phải yếu: đoạn "Não" của mọi câu chuyện cho thấy điều đó, đúng bên."""
-    for key, story in mechanism.STORIES.items():
+    for key, story in ALL.items():
         brain = [beat for beat in story.beats if "yeu-liet" in beat.scenes.split()]
         assert len(brain) == 1 and brain[0].title == "Não" and brain[0].scenes.split()[1] == "yeu-liet", key
         assert brain[0].then == mechanism.WEAK and "trái" in mechanism.WEAK and "bên phải" in mechanism.WEAK and brain[0].note == mechanism.CALL, key
@@ -145,8 +150,8 @@ def test_every_model_input_has_a_story_or_an_honest_none():
 
 
 def test_every_story_names_its_medical_source():
-    used = {name for story in mechanism.STORIES.values() for name in story.sources}
-    assert all(story.sources for story in mechanism.STORIES.values()) and used == set(mechanism.SOURCES)
+    used = {name for story in ALL.values() for name in story.sources}
+    assert all(story.sources for story in ALL.values()) and used == set(mechanism.SOURCES)
     text = mechanism.sources_html()
     for what, cite, url in (*mechanism.SOURCES.values(), *mechanism.COMMON_SOURCES):
         assert url.startswith("https://") and url in text and html.escape(cite) in text and html.escape(what) in text
@@ -189,6 +194,55 @@ def test_section_carries_only_known_stories_and_escapes():
     data = json.loads(re.search(r'class="m3__data">(.*?)</script>', text, re.S).group(1))
     assert set(data["stories"]) == set(mechanism.STORIES) and data["of"]["age"] == "age"
     assert text.count("data-disease=") == len(mechanism.STORIES) and "gọi 115 ngay" in text
+
+
+# --- Phim gộp của người có từ hai điều trở lên ------------------------------------------------------------------------------
+@needs_node
+def test_a_person_with_many_illnesses_gets_one_film():
+    """Một phim đi qua đúng những điều của người đó, theo đúng thứ tự, rồi mới tới đoạn chung; một điều thì không cần gộp."""
+    data = json.loads(mechanism.stories_json().replace("<\\/", "</"))
+    people = [["diabetes"], ["smoking", "copd"], ["age", "heart_attack", "bmi", "hypertension", "air"], [key for key in mechanism.STORIES if key != "bleeding"]]
+    script = ("global.window = global; const root = global; root.StrokeMechanismParts = {}; root.StrokeMechanism = {}; global.document = {};"
+              "require('vm').runInThisContext(require('fs').readFileSync(process.argv[1], 'utf8'));"
+              "const {data, people} = JSON.parse(require('fs').readFileSync(0, 'utf8')), {stories, together} = data;"
+              "process.stdout.write(JSON.stringify(people.map(keys => root.StrokeMechanism.compose(keys.map(key => ({key, organ: stories[key].organ, text: stories[key].name})), together, stories))));")
+    done = subprocess.run(["node", "-e", script, str(MECHANISM_DIR / "player.js")], capture_output=True, text=True, encoding="utf-8", input=json.dumps({"data": data, "people": people}))
+    assert done.returncode == 0, done.stderr[-2000:]
+    films = json.loads(done.stdout)
+    assert films[0] is None
+    for keys, film in zip(people[1:], films[1:]):
+        body, *shared = film["beats"]
+        assert body["scenes"] == keys and body["says"] == [mechanism.STORIES[key].beats[0].say for key in keys] and body["names"] == [mechanism.STORIES[key].name for key in keys]
+        assert film["name"] == f"cả {len(keys)} điều" and shared[0]["say"].startswith(f"Cả {len(keys)} điều gặp nhau ở động mạch cổ") and "{n}" not in json.dumps(film)
+        assert [beat["title"] for beat in shared] == ["Mạch cổ", "Cục máu đông", "Não", "Cách chặn"] and all(set(beat["scenes"]) <= SCENES for beat in shared)
+    assert data["together"]["beats"][0]["say"] == ""                                                            # dữ liệu gốc không bị sửa theo người xem trước
+
+
+def test_every_illness_has_a_place_in_the_film():
+    """Bệnh nào cũng phải có cảnh cơ quan riêng (origin) để phim gộp đi qua, và thứ nào trôi trong máu cũng phải được gọi tên kèm màu."""
+    for key in mechanism.STORIES:
+        assert key == "bleeding" or f"organ('{key}'," in SCENE or re.search(rf"\{{key: '{key}', [^\n]*origin: \[", SCENE), key
+    named = set(re.findall(r"(\w+): '", re.search(r"const NAMED = \{(.*?)\};", SCENE).group(1)))
+    carried = {kind for kinds in re.findall(r"agents: \[([^\]]+)\]", SCENE) for kind in re.findall(r"'(\w+)'", kinds)}
+    assert carried and carried <= named, carried - named
+
+
+def test_everything_that_meets_goes_up_the_left_carotid():
+    """Câu "gặp nhau ở động mạch cổ" phải đúng với hình: đường nào có mặt ở cảnh gặp nhau cũng đi qua tim, động mạch chủ, động mạch cảnh trái rồi lên não."""
+    assert re.search(r"const toBrain = \[left, valve, [^;]*lines\.aorta\.p[^;]*lines\.cca\.p[^;]*lines\.ica\.p[^;]*lines\.m1\.p", SCENE)
+    assert re.search(r"const fromLiver = \[[^;]*\.\.\.toBrain\];", SCENE)
+    routes = SCENE[SCENE.index("this.routes = {"):SCENE.index("};", SCENE.index("this.routes = {"))]
+    ends = {name: end for name, end in re.findall(r"(\w+): (?:\[[^\n]*?)?(toBrain|fromLiver)\b\]?,", routes)}
+    trails = "".join(re.findall(r"trails: \[((?:\['[^\]]+\](?:, )?)+)\]", SCENE))
+    used = {route for route in re.findall(r"\['([\w-]+)'", trails) if not re.match("air|stress|swirl", route)}
+    assert used and used <= set(ends), used - set(ends)
+    assert "filter(([route]) => !/^(air|stress)/.test(route))" in SCENE                                         # khói trong khí quản, tín hiệu của não: không phải thứ trôi trong máu
+
+
+def test_a_phone_without_3d_can_still_read_everything():
+    """Máy không có 3D thì mỗi lần bấm nút là sang câu kế tiếp, kể cả câu thứ hai của một đoạn."""
+    player = (MECHANISM_DIR / "player.js").read_text(encoding="utf-8")
+    assert "const stepwise = () => still.matches || host.classList.contains('is-flat') ||" in player and "else if (stepwise()) next();" in player
 
 
 # --- Lưới giải phẫu -------------------------------------------------------------------------------------------------------
@@ -331,7 +385,6 @@ def test_the_movement_path_crosses_in_the_medulla(body):
     assert np.abs(lines["spine"][:, 0]).max() < .05 and -5.9 < lines["spine"][:, 1].min() < -4.9               # tuỷ sống dừng ở ngang thắt lưng, không xuống hết ống sống
 
 
-needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="cần Node để chạy mã dựng hình")
 BUILDS = [(female, bmi) for female in (False, True) for bmi in (16, 18.5, 22.5, 27, 33, 45)]
 
 

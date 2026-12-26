@@ -445,7 +445,7 @@ def build(engine: "PredictionEngine", evidence: Mapping[str, Any]) -> str:
 </style>''',
         "door": f'<a class="door" href="{REPO_URL}">Mã nguồn</a>',
         "mechanism": mechanism.section_html("3d/", head=_WHO, foot=_CALC),
-        "cta": f'<a class="btn" href="{REPO_URL}#chạy-thử">Xem cách cài</a>',
+        "cta": f'<a class="btn" href="{REPO_URL}#chạy-cả-ứng-dụng">Xem cách cài</a>',
         "links": links,
         "scripts": "\n".join([
             f"<script>\n{_source('goal.js')}\n</script>", f"<script>\n{_source('page/model.js')}\n</script>",

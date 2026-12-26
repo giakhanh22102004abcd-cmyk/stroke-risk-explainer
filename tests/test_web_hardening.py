@@ -238,3 +238,33 @@ def test_profile_scored_alone_and_in_a_list_show_the_same_number(engine):
     table = batch.score_frame(engine, pd.DataFrame([PROFILE]), explain=False).table
     assert table.loc[0, "risk_percent"] == single.shown_percent
     assert single.risk_text == f"{single.shown_percent:.1f}%".replace(".", ",")
+
+
+def test_static_files_travel_packed_and_pages_do_not(app):
+    """Hình 3D phải mở nhanh trên điện thoại; trang HTML thì không nén, vì có mã bảo vệ biểu mẫu trong đó."""
+    import gzip
+
+    from fastapi.testclient import TestClient
+
+    from stroke_advisor.demo_page import MECHANISM_DIR
+
+    with TestClient(app) as client:
+        sent = 0
+        for name in ("three.slim.min.js", "anatomy.js", "body.js"):
+            whole = (MECHANISM_DIR / name).read_bytes()
+            with client.stream("GET", f"/static/mechanism/{name}", headers={"accept-encoding": "gzip"}) as answer:
+                raw = b"".join(answer.iter_raw())
+            assert answer.headers["content-encoding"] == "gzip" and gzip.decompress(raw) == whole and int(answer.headers["content-length"]) == len(raw)
+            assert "javascript" in answer.headers["content-type"] and answer.headers["vary"] == "Accept-Encoding" and answer.headers["cache-control"] == "no-cache"
+            again = client.get(f"/static/mechanism/{name}", headers={"if-none-match": answer.headers["etag"]})
+            assert again.status_code == 304 and not again.content                                       # đã có sẵn trên máy thì không tải lại
+            plain = client.get(f"/static/mechanism/{name}", headers={"accept-encoding": "identity"})
+            assert "content-encoding" not in plain.headers and plain.content == whole
+            sent += len(raw)
+        assert sent < 1_600_000                                                                          # khớp với dòng "khoảng 1,5 MB" người xem thấy lúc chờ
+        assert client.get("/static/app.css?v=1").headers["cache-control"].endswith("immutable")
+        page = client.get("/co-che", headers={"accept-encoding": "gzip"})
+        assert page.status_code == 200 and "content-encoding" not in page.headers and page.headers["cache-control"] == "no-store"
+        part = client.get("/static/mechanism/body.js", headers={"range": "bytes=0-9", "accept-encoding": "gzip"})
+        assert "content-encoding" not in part.headers and part.content[:10] == (MECHANISM_DIR / "body.js").read_bytes()[:10]
+        assert client.get("/static/khong-co.js").status_code == 404
