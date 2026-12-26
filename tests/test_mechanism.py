@@ -490,6 +490,45 @@ def test_nerves_stay_inside_the_arm_when_it_is_raised(body):
         assert raised(wire, points, 1)[:, 1].max() > -3 > raised(wire, points, 0)[:, 1].max(), build          # giơ lên thì bàn tay cao ngang vai
 
 
+@needs_node
+def test_meshes_mended_at_run_time_stay_true_to_the_anatomy():
+    """Lúc dựng cảnh, xương cổ được làm mịn và nhịp đập được nối liền giữa các đoạn động mạch chủ: không mảnh nào đổi tên, đổi chỗ hay đổi cỡ."""
+    script = ("global.window = global; global.matchMedia = () => ({matches: false}); for (const file of process.argv.slice(1)) require('vm').runInThisContext(require('fs').readFileSync(file, 'utf8'));"
+              "(async () => { const {unpack, smooth} = StrokeMechanismParts, {skull, artery} = (await unpack(STROKE_ANATOMY)).groups;"
+              "const boxes = ({position, index, parts}) => { let from = 0; return parts.map(([name, count]) => { const lo = [9, 9, 9], hi = [-9, -9, -9];"
+              " for (let i = from * 3; i < (from + count) * 3; i++) for (let k = 0; k < 3; k++) { const v = position[index[i] * 3 + k]; lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); } from += count; return [name, count, lo, hi]; }); };"
+              "const fine = smooth(skull, name => /^(Đốt sống cổ|Xương móng)/.test(name));"
+              "const own = name => { let from = 0; for (const [part, count] of artery.parts) { if (part === name) return [...new Set(artery.index.slice(from * 3, (from + count) * 3))]; from += count; } };"
+              "const miss = (a, b) => { const all = []; for (const v of own(a)) for (const w of own(b)) if (Math.hypot(...[0, 1, 2].map(k => artery.position[v * 3 + k] - artery.position[w * 3 + k])) < .07) all.push(artery.fields.flow[w] - artery.fields.flow[v]); return all.reduce((x, y) => x + y, 0) / all.length; };"
+              "const joints = () => [['Động mạch chủ lên', 'Cung động mạch chủ'], ['Cung động mạch chủ', 'Động mạch chủ ngực']].map(pair => Math.abs(miss(...pair))), before = joints();"
+              "StrokeMechanism.Mechanism.prototype.joinAorta(artery);"
+              "process.stdout.write(JSON.stringify({old: boxes(skull), now: boxes(fine), shades: [fine.fields.ao.length, fine.position.length / 3], before, after: joints()})); })();")
+    done = subprocess.run(["node", "-e", script, *(str(MECHANISM_DIR / name) for name in ("anatomy.js", "vessel.js", "mechanism.js"))], capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0, done.stderr[-2000:]
+    out = json.loads(done.stdout)
+    assert [row[0] for row in out["now"]] == [row[0] for row in out["old"]] and out["shades"][0] == out["shades"][1]
+    for (name, count, low, high), (_, finer, low2, high2) in zip(out["old"], out["now"]):
+        smoothed = name.startswith(("Đốt sống cổ", "Xương móng"))
+        assert finer == count * (4 if smoothed else 1), name
+        size = np.array(high) - low
+        assert np.abs(np.array(low2) - low).max() < .06 * size.max() and np.abs(np.array(high2) - high).max() < .06 * size.max(), name
+        assert smoothed or (low, high) == (low2, high2), name
+    assert min(out["before"]) > .3 and max(out["after"]) < .1                                                       # đơn vị quãng đường; một nhịp dài khoảng 3,3 đơn vị
+
+
+@needs_node
+def test_a_second_scene_on_the_same_page_starts_from_clean_anatomy():
+    """Trang xem thử có hai khung 3D: khối cho bệnh nhân và phiếu duyệt cho bác sĩ. Khung dựng trước nắn lại chỗ chia đôi của động mạch cảnh;
+    khung dựng sau mà nhận đường đã nắn thì nhãn "Động mạch cảnh ngoài" trên phiếu duyệt chỉ vào chỗ trống."""
+    script = ("global.window = global; global.matchMedia = () => ({matches: false}); for (const file of process.argv.slice(1)) require('vm').runInThisContext(require('fs').readFileSync(file, 'utf8'));"
+              "(async () => { const {unpack, smooth} = StrokeMechanismParts, was = JSON.stringify(STROKE_ANATOMY.meta), first = await unpack(STROKE_ANATOMY);"
+              "StrokeMechanism.Mechanism.prototype.spreadFork(first.groups.artery, first.lines.eca); StrokeMechanism.Mechanism.prototype.joinAorta(first.groups.artery); smooth(first.groups.skull, () => true);"
+              "const second = await unpack(STROKE_ANATOMY); process.stdout.write(JSON.stringify({same: JSON.stringify(STROKE_ANATOMY.meta) === was, moved: JSON.stringify(first.lines.eca.p) !== JSON.stringify(second.lines.eca.p), shared: first.lines.eca === second.lines.eca})); })();")
+    done = subprocess.run(["node", "-e", script, *(str(MECHANISM_DIR / name) for name in ("anatomy.js", "vessel.js", "mechanism.js"))], capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0, done.stderr[-2000:]
+    assert json.loads(done.stdout) == {"same": True, "moved": True, "shared": False}
+
+
 def test_a_person_sees_their_own_build():
     assert mechanism.build_of({"gender": "Female", "bmi": 31.24}) == {"female": True, "bmi": 31.2}
     assert mechanism.build_of({"gender": "Male", "bmi": float("nan")}) == {"female": False, "bmi": None}
