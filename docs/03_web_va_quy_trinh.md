@@ -210,8 +210,13 @@ não giữa trái, nên người bệnh yếu nửa người **bên phải** và
 vữa có vỏ xơ, lõi mỡ, tế bào bọt và tinh thể cholesterol. Vỏ xơ dày khoảng 0,5 mm, chỗ nứt còn khoảng 0,3 mm, theo số đo trên 526 mảng
 thật. Người bệnh thận mạn và người cao tuổi có thêm từng tấm vôi trong áo giữa. Nguồn ở `04_tai_lieu_tham_khao.md`, mục 5.
 
+**Quả tim và mỡ trong bụng.** Lưới gốc cho hình khối của tim; bề mặt thì dựng lúc chạy: mỡ vàng nằm theo mạch vành, bên thất phải nhiều hơn,
+và thớ cơ lớp ngoài xoắn từ đáy tim xuống mỏm. Bệnh mạch vành làm hẹp thân chính của nhánh gian thất trước, ngay dưới tiểu nhĩ trái. Hai động
+mạch phổi được dựng tiếp từ gốc tới rốn phổi. Người béo phì có thêm tấm mỡ rủ trước ruột (mạc nối lớn). `tests/test_heart.py` giữ mỡ
+không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản, và tấm mỡ nằm trong thành bụng.
+
 **Những chỗ vẽ khác thật**, ghi ngay dưới hình hoặc trong `GIAY-PHEP.md`: hồng cầu, các hạt trong máu, tinh thể cholesterol và tế bào bọt vẽ to hơn thật để dễ
-thấy; hai nhánh động mạch cảnh tách xa hơn một chút; thời gian mảng xơ vữa lớn lên bị rút từ hàng chục năm còn vài giây. Hình
+thấy; mỡ trên mặt tim ít hơn thật để còn thấy thớ cơ; ruột không vẽ; hai nhánh động mạch cảnh tách xa hơn một chút; thời gian mảng xơ vữa lớn lên bị rút từ hàng chục năm còn vài giây. Hình
 là giải phẫu chung, không phải ảnh chụp của ai.
 
 **Nguồn.** Mỗi câu chuyện hiện nguồn y khoa của riêng nó (`mechanism.SOURCES`, danh sách ở `04_tai_lieu_tham_khao.md`, mục 5).
