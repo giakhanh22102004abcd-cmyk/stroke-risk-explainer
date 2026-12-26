@@ -45,6 +45,7 @@ NOT_FOR = ("Chẩn đoán một người.",
 
 MODEL, RISK_COUNT, AGE_ONLY = "model", "risk_count", "age_only"
 RANKING_LABELS = {MODEL: "Phần mềm này", RISK_COUNT: "Đếm yếu tố nguy cơ", AGE_ONLY: "Xếp theo tuổi"}
+ENGLISH_LABELS = {MODEL: "This software", RISK_COUNT: "Counting risk factors", AGE_ONLY: "Oldest first"}      # cho README.en.md
 EMPLOYED, EVERYONE = "employed", "all"      # trùng khoá quần thể của PredictionEngine.for_population
 
 # Các mức mời được báo cáo kèm khoảng tin cậy. Đường đầy đủ (từng 1%) dùng cho ứng dụng.
@@ -464,6 +465,23 @@ def in_short(evidence: Mapping[str, Any]) -> str:
             f"Xếp theo tuổi chỉ tìm ra {_of_hundred(five[AGE_ONLY])}.**")
 
 
+def in_short_english(evidence: Mapping[str, Any]) -> str:
+    """Câu chốt của README.en.md, cùng con số với bản tiếng Việt."""
+    five = point(evidence, 0.05)
+    return (f"**With 50 slots for 1,000 people, this software finds {_of_hundred(five[MODEL])} of every 100 people who have had a stroke. "
+            f"Inviting the oldest first finds {_of_hundred(five[AGE_ONLY])}.**")
+
+
+def checked_english(evidence: Mapping[str, Any]) -> str:
+    """Bảng "đã kiểm, chưa kiểm" của README.en.md. Cả bảng là một khối, vì một dòng ghi chú chen giữa làm vỡ bảng trên GitHub."""
+    rows = [("Checked", f"Tested on {evidence['populations'][EMPLOYED]['n']:,} working adults surveyed in {evidence['test_year']}, a year the model never saw"),
+            ("Checked", "Every published number is worked out again on each change to the code"),
+            ("Checked", "The 3D scenes draw in Chrome, Firefox and Safari's engine"),
+            ("Not yet", "Nothing has been measured on people in Vietnam"),
+            ("Not yet", "No doctor has reviewed the medical text")]
+    return "\n".join(["| | |", "| --- | --- |", *(f"| **{state}** | {what} |" for state, what in rows)])
+
+
 def headline(evidence: Mapping[str, Any]) -> str:
     """Kết quả chính kèm số liệu, một câu."""
     block, five = evidence["populations"][EMPLOYED], point(evidence, 0.05)
@@ -548,19 +566,22 @@ README_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {
     "ket-qua": in_short, "suat-kham": capacity_markdown, "phan-hon": where_it_helps, "ranh-gioi": boundary,
     "tieu-chi": scorecard_markdown, "nguong-chung": common_threshold_markdown,
 }
+ENGLISH_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {"ket-qua": in_short_english, "da-kiem": checked_english}
+README_PATH, ENGLISH_PATH = config.PROJECT_ROOT / "README.md", config.PROJECT_ROOT / "README.en.md"
+PAGES = {README_PATH: README_BLOCKS, ENGLISH_PATH: ENGLISH_BLOCKS}
 
 
 def _marks(name: str) -> tuple[str, str]:
     return f"<!-- {name}:bat-dau -->", f"<!-- {name}:ket-thuc -->"
 
 
-def missing_blocks(text: str) -> list[str]:
-    return [name for name in README_BLOCKS if any(mark not in text for mark in _marks(name))]
+def missing_blocks(text: str, blocks: Mapping[str, Any] = README_BLOCKS) -> list[str]:
+    return [name for name in blocks if any(mark not in text for mark in _marks(name))]
 
 
-def sync_markdown(text: str, evidence: Mapping[str, Any]) -> str:
+def sync_markdown(text: str, evidence: Mapping[str, Any], blocks: Mapping[str, Callable[[Mapping[str, Any]], str]] = README_BLOCKS) -> str:
     """Thay nội dung giữa các cặp dấu bằng bảng sinh từ bằng chứng; khối nào không có trong ``text`` thì bỏ qua."""
-    for name, build_block in README_BLOCKS.items():
+    for name, build_block in blocks.items():
         start, end = _marks(name)
         if start in text and end in text:
             before, rest = text.split(start, 1)
@@ -807,16 +828,45 @@ def plot_hundred(evidence: Mapping[str, Any], path: Path | str = config.FIGURES_
     return path
 
 
-def write_readme(evidence: Mapping[str, Any], path: Path | str = config.PROJECT_ROOT / "README.md") -> Path:
+def draw_hundred_english(evidence: Mapping[str, Any], path: Path | str = config.FIGURES_DIR / "24_hundred_people_en.svg", share: float = 0.05) -> Path:
+    """Cùng hình đó cho README.en.md. Vẽ thẳng ra SVG: nhẹ, và chữ nào cũng đọc được trong tệp."""
+    found = {key: round(point(evidence, share)[key]["recall"] * 100) for key in ENGLISH_LABELS}
+    outline = "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in _person()[1]) + "Z"
+    told = ", ".join(f"{name.lower()} finds {found[key]}" for key, name in ENGLISH_LABELS.items())
+
+    def text(x: float, y: float, size: int, words: str, more: str = "") -> str:
+        return f'<text x="{x}" y="{y}" font-size="{size}"{more}>{words}</text>'
+
+    lines = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 640" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" fill="#bcd5d7">',
+             f"<title>Of 100 people who have had a stroke, {told}.</title>",
+             f'<defs><g id="p" transform="scale(1.3)"><circle cx="6" cy="3.4" r="3.1"/><path d="{outline}"/></g>',
+             *(f'<pattern id="{name}" width="19.4" height="37" patternUnits="userSpaceOnUse" fill="{shade}"><use href="#p"/></pattern>'
+               for name, shade in (("hot", "#ff9b76"), ("soft", "#bcd5d7"), ("empty", "#2a6f79"))),
+             '</defs>', '<rect width="1290" height="640" fill="#06525c"/>',
+             text(56, 68, 28, "Of 100 people who have had a stroke, each way of choosing finds:")]
+    for row, (key, label) in enumerate(ENGLISH_LABELS.items()):
+        color, top, bold = "#ff9b76" if key == MODEL else "#bcd5d7", 112 + row * 152, ' font-weight="600"'
+        lines += [text(50, top + 104, 126, str(found[key]), f'{bold} fill="{color}"'), text(268, top + 21, 27, label, bold + (' fill="#fff"' if key == MODEL else ""))]
+        for line in range(2):                                              # hai hàng, mỗi hàng 50 người
+            got = min(max(found[key] - 50 * line, 0), 50)
+            lines.append(f'<g transform="translate(268 {top + 36 + 37 * line})"><rect width="{got * 19.4:.1f}" height="37" fill="url(#{"hot" if key == MODEL else "soft"})"/>'
+                         f'<rect x="{got * 19.4:.1f}" width="{(50 - got) * 19.4:.1f}" height="37" fill="url(#empty)"/></g>')
+    lines += [text(56, 605, 22, f"The same {share * 1000:.0f} slots for 1,000 working adults. CDC survey, United States, {evidence['test_year']}."), "</svg>", ""]
     path = Path(path)
-    path.write_text(sync_markdown(path.read_text(encoding="utf-8"), evidence), encoding="utf-8")
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def write_readme(evidence: Mapping[str, Any], path: Path | str = README_PATH) -> Path:
+    path = Path(path)
+    path.write_text(sync_markdown(path.read_text(encoding="utf-8"), evidence, PAGES.get(path, README_BLOCKS)), encoding="utf-8")
     return path
 
 
 def render(evidence: Mapping[str, Any], log: Logger = _say) -> None:
     """Ghi bảng, hình, báo cáo và các bảng của README từ bằng chứng đã có (không tính lại)."""
     for path in (write_table(evidence), plot_capacity(evidence), plot_who(evidence), plot_hundred(evidence),
-                 write_report(evidence), write_readme(evidence)):
+                 draw_hundred_english(evidence), write_report(evidence), *(write_readme(evidence, page) for page in PAGES)):
         log(f"Đã ghi {path.relative_to(config.PROJECT_ROOT)}")
 
 

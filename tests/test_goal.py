@@ -188,6 +188,29 @@ def test_readme_says_one_thing_in_each_section():
         assert len(title.split()) <= 11 and len(words) <= 40, (title, len(words))
 
 
+def test_english_page_says_the_same_and_stays_short(evidence, tmp_path):
+    """README.en.md: cùng con số và cùng hình với bản tiếng Việt, mỗi mục một câu chốt, không có dòng nào gõ tay con số kết quả."""
+    text = goal.ENGLISH_PATH.read_text(encoding="utf-8")
+    assert goal.missing_blocks(text, goal.ENGLISH_BLOCKS) == [] and "README.en.md" in goal.README_PATH.read_text(encoding="utf-8")
+    numbers = lambda sentence: re.findall(r"\d+", sentence)  # noqa: E731
+    assert numbers(goal.in_short_english(evidence)) == numbers(goal.in_short(evidence)) and set(goal.ENGLISH_LABELS) == set(goal.RANKING_LABELS)
+    assert "suất" not in text and goal.sync_markdown(text, evidence, goal.ENGLISH_BLOCKS).count(goal.in_short_english(evidence)) == 1
+    shown = [part for row in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)|(?:src|srcset)=\"([^\"]+)\"", text) for part in row if part]
+    assert len(shown) >= 4 and all((config.PROJECT_ROOT / name).is_file() for name in shown), shown
+    figure = goal.draw_hundred_english(evidence, tmp_path / "hundred.svg").read_text(encoding="utf-8")
+    counts = [round(goal.point(evidence, 0.05)[key]["recall"] * 100) for key in goal.ENGLISH_LABELS]
+    assert re.findall(r'font-size="126"[^>]*>(\d+)<', figure) == [str(count) for count in counts]
+    drawn = [round(float(wide) / 19.4) for wide in re.findall(r'<rect width="([\d.]+)" height="37" fill="url\(#(?:hot|soft)\)"', figure)]
+    assert [sum(drawn[k:k + 2]) for k in (0, 2, 4)] == counts and figure.count("url(#empty)") == 6              # mỗi cách hai hàng người, tô đúng số tìm ra
+    prose = re.sub(r"<!--.*?-->|```.*?```|<picture>.*?</picture>|\[?!\[[^\]]*\]\([^)]*\)(\]\([^)]*\))?|\]\([^)]*\)", "", text, flags=re.S)
+    first, *sections = re.split(r"^## ", prose, flags=re.M)
+    assert len(first.split()) <= 80 and 4 <= len(sections) <= 6
+    for section in sections:
+        title, _, body = section.partition("\n")
+        words = " ".join(line for line in body.splitlines() if not line.startswith(("|", "---"))).split()
+        assert len(title.split()) <= 9 and len(words) <= 45, (title, len(words))
+
+
 def test_every_place_names_the_same_version():
     """Bản mới mà quên đổi một chỗ thì người đọc không biết mình đang xem bản nào."""
     from stroke_advisor import __version__
@@ -195,6 +218,7 @@ def test_every_place_names_the_same_version():
     root = Path(goal.__file__).parents[2]
     assert f'version = "{__version__}"' in (root / "pyproject.toml").read_text(encoding="utf-8")
     assert f"Phiên bản {__version__.rsplit('.', 1)[0]} ·" in (root / "README.md").read_text(encoding="utf-8")
+    assert f"Version {__version__.rsplit('.', 1)[0]}" in goal.ENGLISH_PATH.read_text(encoding="utf-8")
 
 
 def test_report_and_table_are_written_from_the_evidence(evidence, tmp_path):
