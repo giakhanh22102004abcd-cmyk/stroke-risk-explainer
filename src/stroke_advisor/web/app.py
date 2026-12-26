@@ -12,6 +12,7 @@ import json
 import math
 import re
 import threading
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import partial
@@ -32,12 +33,12 @@ from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from starlette.formparsers import MultiPartParser
 
-from .. import __version__, batch, config, content, demo_page, goal, guidelines, local_check, mechanism, record_reader, report
+from .. import __version__, batch, config, content, demo_page, goal, guidelines, home_pressure, local_check, mechanism, record_reader, report
 from ..formatting import pct, share_below, vi_number
 from ..prediction_engine import BAND_LABELS, BAND_LOW, POPULATION_LABELS, PredictionEngine
 from ..schema import ENVIRONMENT_FEATURES, FEATURE_NAMES, FEATURES, GROUPS, SAMPLE_PROFILES, features_in_group
 from . import db as storage
-from . import charts, follow, privacy, security, service
+from . import charts, follow, pressure, privacy, security, service
 
 HERE = Path(__file__).resolve().parent
 SESSION_COOKIE, CSRF_COOKIE = "sa_session", "sa_csrf"
@@ -144,6 +145,7 @@ AUDIT_LABELS = {
     "tao_trang_benh_nhan": "Mở trang riêng cho bệnh nhân",
     "dong_trang_benh_nhan": "Đóng trang riêng của bệnh nhân", "benh_nhan_mo_trang": "Bệnh nhân mở trang của mình", "benh_nhan_chon_viec": "Bệnh nhân chọn việc làm trước",
     "hoi_tham": "Hỏi thăm bệnh nhân", "xem_hoi_tham": "Xem danh sách hỏi thăm", "benh_nhan_tra_loi": "Bệnh nhân báo về việc đã chọn",
+    "ghi_huyet_ap": "Ghi huyết áp đo ở nhà",
     "xin_ve_ho_so": "Bệnh nhân xin về hồ sơ của mình", "xu_ly_yeu_cau": "Xử lý yêu cầu về hồ sơ", "ghi_dong_y": "Ghi nhận sự đồng ý",
     "sao_luu": "Tải bản sao lưu", "phuc_hoi": "Phục hồi từ bản sao lưu",
     "bao_cao": "Mở báo cáo in được", "tao_tai_khoan": "Tạo tài khoản",
@@ -803,6 +805,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             row = load_campaign(conn, item["campaign_id"])
             item["rank"] = service.rank_of(conn, row["id"], person_id)
             updater = database.user(item["updated_by"]) if item["updated_by"] else None
+            home = measured_at_home(conn, item)
         log(request, user, "xem_nguoi", f"đợt #{row['id']}, dòng {item['row_no']}")
         context: dict[str, Any] = {
             "explained": False, "reasons_up": [], "reasons_down": [], "actions": item["actions"], "notes": [],
@@ -830,7 +833,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             )
             if item["band"] == BAND_LOW:
                 context["young_note"] = young_note(engine, profile["age"])
-        return render(request, "person.html", person=item, campaign=row, updater=updater, single=service.is_single(row), wish=privacy.request_of(item), **context)
+        return render(request, "person.html", person=item, campaign=row, updater=updater, single=service.is_single(row), wish=privacy.request_of(item), home=home, **context)
 
     # --- Trang riêng của bệnh nhân -----------------------------------------------------------
     # Nhân viên mở trang cho đúng một người; ai có đường dẫn thì xem được mà không cần tài khoản, nên đường dẫn dài và ngẫu
@@ -856,12 +859,25 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         log(request, user, "tao_trang_benh_nhan", where)
         return person_view(request, person_id, user, link=f"{str(request.base_url).rstrip('/')}/toi/{token}")
 
+    def measured_at_home(conn: Any, item: Mapping[str, Any]) -> dict[str, Any]:
+        """Huyết áp một người tự đo ở nhà, cho trang của nhân viên và bác sĩ."""
+        rows = pressure.rows(conn, item["id"])
+        return {"rows": rows, "text": home_pressure.told(home_pressure.summary(rows)), "words": home_pressure.WORDS}
+
     def patient_view(request: Request, item: dict[str, Any], row: Any, base: str, until: str = "") -> Response:
         """Trang của một bệnh nhân: có bệnh gì, nằm ở đâu, dẫn tới đột quỵ ra sao, và bắt đầu từ việc gì. ``base``: nơi nhận những
         gì họ bấm. ``until`` rỗng khi nhân viên đang mở tại chỗ cho họ xem."""
         profile, engine, afib = service.profile_for_model(item["profile"]), campaign_engine(row), item[guidelines.AFIB]
         found = service.illnesses(engine, profile, afib=afib)
-        response = render(request, "patient.html", person=item, until=until, count=sum(key != "bleeding" for key, _ in found),
+        book = None
+        if item["first_step"] == pressure.STEP and item["chosen"]:
+            with database.connect() as conn:
+                rows = pressure.rows(conn, item["id"], item["first_step_at"])
+            told = home_pressure.summary(rows)
+            book = {"step": pressure.STEP, "rows": rows, "slots": pressure.slots(), "words": home_pressure.WORDS, "sources": home_pressure.SOURCES,
+                    "say": home_pressure.say(told), "alarm": home_pressure.alarm(told), "last": home_pressure.text(rows[-1][2:]) if rows else "",
+                    "wrong": request.query_params.get("loi") == "so"}
+        response = render(request, "patient.html", book=book, person=item, until=until, count=sum(key != "bleeding" for key, _ in found),
                           steps=follow.patient_steps(item, service.health(profile, afib)), base=base, help_word=follow.HELP, done_word=follow.DONE,
                           ask_on=storage.local_text(storage.stamp(due), False) if item["chosen"] and (due := follow.due_at(item)) > storage.now() else "",
                           wish=privacy.request_of(item), wishes=privacy.ASKS,
@@ -942,6 +958,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     def follow_page(request: Request, user: Any = Depends(require_user)) -> Response:
         with database.connect() as conn:
             board, wishes = follow.board(conn), privacy.pending(conn)
+            for person in board["due"]:
+                person["home"] = measured_at_home(conn, person)["text"]
         log(request, user, "xem_hoi_tham", f"{board['due_total']} người tới lượt")
         return render(request, "follow.html", board=board, wishes=wishes, proof=follow.PROOF, help_word=follow.HELP)
 
@@ -956,6 +974,39 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             raise HTTPException(400, "Hãy tải lại trang rồi chọn lại.")
         keep_answer(request, found["person_id"], tra_loi)
         return redirect(f"/toi/{token}#viec")
+
+    def keep_pressure(request: Request, person_id: int, back: str, form: Mapping[str, str], user: Any = None) -> Response:
+        """Ghi một lần đo huyết áp ở nhà, hoặc bỏ lần vừa ghi (``bo``). Số gõ sai thì quay lại trang kèm lời nhắc."""
+        with database.connect() as conn:
+            item = load_scored(conn, person_id)
+            try:
+                if form["bo"]:
+                    pressure.undo(conn, item)
+                else:
+                    pressure.add(conn, item, form["luc"], form["tren"], form["duoi"])
+            except pressure.WrongReading:
+                return redirect(f"{back}?loi=so#so")
+            except service.ServiceError as error:
+                raise HTTPException(400, str(error)) from error
+        log(request, user, "ghi_huyet_ap", f"đợt #{item['campaign_id']}, dòng {item['row_no']}" + (", bỏ lần vừa ghi" if form["bo"] else ""))
+        return redirect(f"{back}#so")
+
+    @app.post("/toi/{token}/huyet-ap")
+    def patient_pressure(request: Request, token: str, csrf: str = Form(""), luc: str = Form(""), tren: str = Form(""), duoi: str = Form(""),
+                         bo: str = Form("")) -> Response:
+        """Bệnh nhân ghi số đo huyết áp ở nhà."""
+        check_csrf(request, csrf)
+        found, closed = by_link(request, token, opened=False)
+        if closed is not None:
+            return closed
+        return keep_pressure(request, found["person_id"], f"/toi/{token}", {"luc": luc, "tren": tren, "duoi": duoi, "bo": bo})
+
+    @app.post("/nguoi/{person_id}/huyet-ap")
+    def patient_pressure_here(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""), luc: str = Form(""),
+                              tren: str = Form(""), duoi: str = Form(""), bo: str = Form("")) -> Response:
+        """Nhân viên ghi hộ, khi bệnh nhân đọc số qua điện thoại hoặc đưa tờ giấy đã chép."""
+        check_csrf(request, csrf)
+        return keep_pressure(request, person_id, f"/nguoi/{person_id}/trang-benh-nhan", {"luc": luc, "tren": tren, "duoi": duoi, "bo": bo}, user)
 
     @app.post("/nguoi/{person_id}/tra-loi")
     def staff_answer(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""), tra_loi: str = Form(""),
@@ -1141,7 +1192,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                            notes=service.engine_notes(engine, profile))
         elif item["ok"]:
             context["groups"] = service.profile_groups(service.profile_for_model(item["profile"]))
-        context["position"] = service.exam_position(conn, item["campaign_id"], item["id"])
+        context.update(position=service.exam_position(conn, item["campaign_id"], item["id"]), home=measured_at_home(conn, item))
         return context
 
     @app.get("/kham/{person_id}", response_class=HTMLResponse)
@@ -1460,7 +1511,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         for left in database.path.parent.glob(".tai-ve-*"):          # lần tải trước đứt mạng giữa chừng thì bản tạm còn sót lại
             if datetime.now().timestamp() - left.stat().st_mtime > 3600:
                 left.unlink(missing_ok=True)
-        name = f"{database.path.stem}-{datetime.now():%Y%m%d-%H%M}.db"
+        name = f"{database.path.stem}-{storage.here():%Y%m%d-%H%M}.db"
         log(request, user, "sao_luu", name)
         copy = database.backup(database.path.with_name(f".tai-ve-{security.new_token()[:12]}.db"))
         return FileResponse(copy, media_type="application/octet-stream", filename=name, background=BackgroundTask(copy.unlink, missing_ok=True))

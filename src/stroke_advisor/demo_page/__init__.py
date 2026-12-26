@@ -10,7 +10,8 @@ Mô-đun này xuất mọi thứ trang cần từ mô hình và bằng chứng �
 Kiểu dáng và mã của trang nằm ở ``web/static/page`` để ứng dụng phục vụ trực tiếp:
 
 * ``page.css``, ``page.js``: hình thức và phần tương tác;
-* ``model.js``: chấm điểm và tính đóng góp trong trình duyệt (bộ kiểm thử so với bản Python).
+* ``model.js``: chấm điểm và tính đóng góp trong trình duyệt (bộ kiểm thử so với bản Python);
+* ``pressure.css``, ``pressure.js``: sổ huyết áp bệnh nhân tự ghi, dùng chung với trang của bệnh nhân.
 
     python scripts/08_demo_page.py      # dựng lại docs/index.html (vài giây)
 
@@ -30,7 +31,7 @@ from typing import TYPE_CHECKING, Any, Mapping
 
 import numpy as np
 
-from .. import __version__, batch, config, content, goal, guidelines, mechanism, support
+from .. import __version__, batch, config, content, goal, guidelines, home_pressure, mechanism, support
 from ..formatting import pct, vi_number
 from ..preprocessing import encoded_feature_groups
 from ..schema import (
@@ -218,6 +219,7 @@ def payload(engine: "PredictionEngine", evidence: Mapping[str, Any]) -> dict[str
         "todo": TO_DO,
         "actions": export_actions(),
         "steps": {name: {"do": step.do, "careful": step.careful, "source": step.source, "url": step.url} for name, step in guidelines.FIRST_STEPS.items()},
+        "pressure": {"words": home_pressure.WORDS, "sources": home_pressure.SOURCES},
         "rules": export_rules(),
         "support": _support(engine.support_table),
         "model": export_model(engine),
@@ -384,7 +386,9 @@ def fill(template: str, parts: Mapping[str, str]) -> str:
 
 
 def _source(name: str) -> str:
-    return (STATIC_DIR / name).read_text(encoding="utf-8").strip()
+    """Mã nguồn để ghép vào trang; bỏ những dòng chỉ có chú thích cho nhẹ, vì bản đầy đủ đã nằm trong repo."""
+    text = re.sub(r"(?ms)^[ \t]*/\*(?:(?!\*/).)*\*/[ \t]*\n", "", (STATIC_DIR / name).read_text(encoding="utf-8"))
+    return (re.sub(r"(?m)^[ \t]*//.*\n", "", text) if name.endswith(".js") else text).strip()
 
 
 def _parts(engine: "PredictionEngine", evidence: Mapping[str, Any]) -> dict[str, str]:
@@ -449,6 +453,7 @@ def build(engine: "PredictionEngine", evidence: Mapping[str, Any]) -> str:
 {_source("page/page.css")}
 {_source("mechanism/mechanism.css")}
 {_source("patient.css")}
+{_source("page/pressure.css")}
 </style>''',
         "door": f'<a class="door" href="{REPO_URL}">Mã nguồn</a>',
         "mechanism": mechanism.section_html("3d/", head=_WHO, foot=_CALC),
@@ -457,7 +462,7 @@ def build(engine: "PredictionEngine", evidence: Mapping[str, Any]) -> str:
         "scripts": "\n".join([
             f"<script>\n{_source('goal.js')}\n</script>", f"<script>\n{_source('page/model.js')}\n</script>",
             *(f'<script src="3d/{name}"></script>' for name in _ENGINE),
-            f"<script>\n{_source('page/page.js')}\n</script>"]),
+            f"<script>\n{_source('page/pressure.js')}\n</script>", f"<script>\n{_source('page/page.js')}\n</script>"]),
     }) + "\n"
 
 
@@ -466,7 +471,7 @@ def app_page(engine: "PredictionEngine", evidence: Mapping[str, Any], version: s
     def script(path: str) -> str:
         return f'<script src="/static/{path}?v={version}"></script>'
 
-    styles = "".join(f'<link rel="stylesheet" href="/static/{path}?v={version}">\n' for path in ("page/page.css", "mechanism/mechanism.css", "patient.css"))
+    styles = "".join(f'<link rel="stylesheet" href="/static/{path}?v={version}">\n' for path in ("page/page.css", "mechanism/mechanism.css", "patient.css", "page/pressure.css"))
     return fill(FRAME_PATH.read_text(encoding="utf-8").strip(), {
         **_parts(engine, evidence),
         "head": f'<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">\n{_FONTS if webfonts else ""}\n{styles}',
@@ -474,7 +479,7 @@ def app_page(engine: "PredictionEngine", evidence: Mapping[str, Any], version: s
         "mechanism": mechanism.section_html(MECHANISM_URL, head=_WHO, foot=_CALC),
         "cta": '<a class="btn" href="/dang-nhap">Mở ứng dụng</a>',
         "links": f'<a href="{REPO_URL}">Mã nguồn</a> · Phiên bản {_e(version)}',
-        "scripts": "\n".join(script(path) for path in ("goal.js", "page/model.js", *(f"mechanism/{name}" for name in _ENGINE), "page/page.js")),
+        "scripts": "\n".join(script(path) for path in ("goal.js", "page/model.js", *(f"mechanism/{name}" for name in _ENGINE), "page/pressure.js", "page/page.js")),
     }) + "\n"
 
 

@@ -67,7 +67,7 @@ def test_a_patient_asks_for_erasure_and_it_is_done(admin, app):
     ask = guest.post(f"{link}/ho-so", data={"csrf": csrf(guest), "xin": "xoa"}, follow_redirects=False)
     assert ask.status_code == 303 and ask.headers["location"] == f"{link}#ho-so"
     row = stored(admin, person)
-    wish, today = privacy.request_of(row), datetime.now().astimezone()
+    wish, today = privacy.request_of(row), storage.here()
     assert f"Nơi khám phải trả lời bạn trước {wish['reply_by']}" in guest.get(link).text and wish["finish_by"] == f"{today + timedelta(days=20):%d/%m/%Y}"
     board = admin.get("/hoi-tham").text
     assert "1 yêu cầu về hồ sơ" in board and f"Trả lời trước {wish['reply_by']}" in board and "mainnav__n" in board

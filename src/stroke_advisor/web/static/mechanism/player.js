@@ -225,7 +225,7 @@
 
     person(JSON.parse(host.dataset.own || '[]'), false, JSON.parse(host.dataset.body || 'null'));
     // review: mở phiếu duyệt trong một chỗ trống của trang; mã và kiểu dáng của phiếu chỉ nạp khi cần.
-    const review = async (box, steps) => { if (!root.StrokeReview) await Promise.all(['review.js', 'review.css'].map(name => load(base + name))); return root.StrokeReview.mount(box, {data, base, anatomy, clock: clockText, Mechanism, THREE: () => root.THREE}, steps); };
+    const review = async (box, steps, more) => { if (!root.StrokeReview) await Promise.all(['review.js', 'review.css'].map(name => load(base + name))); return root.StrokeReview.mount(box, {data, base, anatomy, clock: clockText, Mechanism, THREE: () => root.THREE}, steps, more); };
     return {person, play, overview, review, storyOf: name => data.of[name] || null, stories};
   }
 

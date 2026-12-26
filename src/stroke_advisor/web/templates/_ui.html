@@ -96,6 +96,11 @@
   {% for word, label in answers.items() if word != 'can-giup' or person['asked'] != word %}<button class="btn btn--secondary btn--sm" name="tra_loi" value="{{ word }}">{{ label }}</button>{% endfor %}</form>
 {% endmacro %}
 
+{# Huyết áp bệnh nhân tự đo ở nhà: một câu, bảng bảy ngày và từng con số (pressure.js vẽ từ data-bp). #}
+{% macro home_pressure(home) %}{% if home['rows'] %}
+<div class="notice"><p><strong>{{ home['text'] }}</strong></p><div class="measured" data-bp='{{ home['rows']|json_vi }}' data-say="{{ home['words']['chart'] }}" data-open></div></div>
+{% endif %}{% endmacro %}
+
 {# Việc chính bệnh nhân đã bấm chọn trên trang của họ: để lần gọi hay lần khám sau hỏi đúng việc đó. #}
 {% macro chosen_step(person, csrf, back) %}{% if person['chosen'] %}
 <div class="notice{% if person['asked'] == 'can-giup' %} notice--warn{% endif %}"><p><strong>Bệnh nhân chọn làm trước: {{ person['chosen'][0] }}</strong> <span class="small">({{ local_text(person['first_step_at']) }})</span></p><p>{{ person['chosen'][1].do }}</p>

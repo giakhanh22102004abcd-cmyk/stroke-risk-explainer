@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% from "_fields.html" import profile_fields %}
-{% from "_ui.html" import chosen_step, threshold_ruler %}
+{% from "_ui.html" import chosen_step, home_pressure, threshold_ruler %}
 {% block title %}{{ person['label'] }}{% endblock %}
 {% block head %}
+<link rel="stylesheet" href="/static/page/pressure.css?v={{ version }}">
+<script src="/static/page/pressure.js?v={{ version }}" defer></script>
 <link rel="stylesheet" href="/static/mechanism/mechanism.css?v={{ version }}">
 <script src="/static/mechanism/vessel.js?v={{ version }}" defer></script>
 <script src="/static/mechanism/mechanism.js?v={{ version }}" defer></script>
@@ -74,6 +76,7 @@
     <section class="box" aria-labelledby="xu-ly">
       <h2 id="xu-ly">Nên xử lý theo khuyến cáo</h2>
       {{ chosen_step(person, csrf, 'nguoi') }}
+      {{ home_pressure(home) }}
       {% if person['bp_text'] %}<p class="notice{% if person['bp_high'] %} notice--warn{% endif %}">Huyết áp đo được: <strong>{{ person['bp_text'] }}</strong>.{% if person['bp_unrecorded'] %} Số đo từ 140/90 nhưng tệp ghi không tăng huyết áp: nên đo lại vào một ngày khác, nếu vẫn cao thì đi khám.{% elif person['bp_high'] %} Số đo từ 140/90: nên được bác sĩ xem lại việc điều trị.{% endif %} Trị số này chưa được dùng để xếp thứ tự.</p>{% endif %}
       {% if actions %}<ul class="todo">{% for _, state, advice in actions %}<li><strong>{{ state }}:</strong> {{ advice }}</li>{% endfor %}</ul>
       {% else %}<p class="muted">Không có yếu tố nào cần xử lý thêm.</p>{% endif %}

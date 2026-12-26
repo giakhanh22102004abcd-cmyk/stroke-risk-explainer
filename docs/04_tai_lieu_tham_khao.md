@@ -183,6 +183,17 @@ liều thuốc hay bảo đổi thuốc. Các trang nguồn đọc ngày 26/12/2
 đến 1,2); có người theo sát suốt thử nghiệm: −6,1 mmHg (−9,0 đến −3,2). Khi tính tới việc đổi thuốc thì phần chênh nhỏ lại, nên một phần tác dụng đến
 từ bác sĩ chỉnh thuốc theo số đo. Con số này hiện ở trang Hỏi thăm của ứng dụng (`web/follow.py`).
 
+#### Sổ huyết áp
+
+Ai chọn đo huyết áp 7 ngày thì lưu số ngay trên trang của mình (`home_pressure.py`). Các mốc, và nguồn của từng mốc (đọc ngày 27/12/2026):
+
+| Phần mềm làm gì | Nguồn |
+|---|---|
+| Đo ít nhất 3 ngày, tốt nhất 7 ngày; sáng và tối, mỗi buổi hai lượt cách nhau một phút; không tính ngày đầu. Đủ 3 ngày và 12 lần (ba ngày, mỗi ngày bốn lần) mới nói trung bình. | [Khuyến cáo 2022 của Phân hội Tăng huyết áp Việt Nam](https://doi.org/10.1111/jch.14580) |
+| Trung bình từ 135/85 là cao; đang điều trị cũng nên giữ dưới mức này. Không bảo người bệnh tự đổi thuốc theo số tự đo. | Khuyến cáo trên; mốc 135/85 cho số tự đo có cả trong [Quyết định 3192/QĐ-BYT](https://kcb.vn/upload/2005611/20210723//huong_dan_chan_doan_dieu_tri_tha.pdf) của Bộ Y tế |
+| Một lần từ 180/120: đợi ít nhất một phút rồi đo lại. Vẫn cao: gặp bác sĩ sớm. Kèm đau ngực, đau lưng, khó thở, nhìn mờ, nói khó, tê hay yếu tay chân: gọi cấp cứu, không đợi huyết áp tự xuống. | [Hiệp hội Tim mạch Hoa Kỳ](https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/when-to-call-911-for-high-blood-pressure); khuyến cáo Việt Nam cũng lấy 180/120 làm mốc cơn tăng huyết áp |
+| Trung bình dưới 90/60 là thấp: hỏi bác sĩ, nhất là khi hay chóng mặt. | [Dịch vụ Y tế Quốc gia Anh (NHS)](https://www.nhs.uk/conditions/low-blood-pressure-hypotension/) |
+
 ### Nguồn chung
 
 | Nguồn | Nội dung lấy từ nguồn |

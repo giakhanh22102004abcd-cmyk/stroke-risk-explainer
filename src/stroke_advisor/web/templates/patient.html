@@ -15,6 +15,8 @@
 {% endif %}
 <link rel="stylesheet" href="/static/page/page.css?v={{ version }}">
 <link rel="stylesheet" href="/static/patient.css?v={{ version }}">
+{% if book %}<link rel="stylesheet" href="/static/page/pressure.css?v={{ version }}">
+<script src="/static/page/pressure.js?v={{ version }}" defer></script>{% endif %}
 <link rel="stylesheet" href="/static/mechanism/mechanism.css?v={{ version }}">
 <script src="/static/mechanism/vessel.js?v={{ version }}" defer></script>
 <script src="/static/mechanism/mechanism.js?v={{ version }}" defer></script>
@@ -46,8 +48,20 @@
   <form method="post" action="{{ base }}/viec-dau-tien"><input type="hidden" name="csrf" value="{{ csrf }}">
   <ul class="tasks">{% for item in steps %}{% set step = item['step'] %}<li{% if item['mine'] %} class="is-mine"{% elif item['done'] %} class="is-done"{% endif %}><b>{{ item['state'] }}</b><span>{{ step.do }}</span>{% if step.careful %}<em>{{ step.careful }}</em>{% endif %}
     <p>{% if item['done'] %}<strong class="tasks__done">Đã làm, {{ item['done'] }}</strong><button class="link" name="viec" value="{{ item['name'] }}">Làm lại</button>{% else %}<button class="pick" name="viec" value="{{ '' if item['mine'] else item['name'] }}" aria-pressed="{{ 'true' if item['mine'] else 'false' }}">{{ 'Bạn chọn việc này' if item['mine'] else 'Chọn việc này' }}</button>{% endif %}<a href="{{ step.url }}" target="_blank" rel="noopener noreferrer" title="{{ step.source }}">Nguồn</a></p>{% if item['mine'] %}{% set helping = person['asked'] == help_word %}<p class="tasks__told" role="status">{% if helping %}Đã báo nhân viên y tế: bạn cần giúp việc này.{% else %}{% if ask_on %}Nhân viên y tế sẽ hỏi thăm bạn về việc này, khoảng {{ ask_on }}.{% else %}Nhân viên y tế sắp hỏi thăm bạn về việc này.{% endif %}{% endif %}</p>
+    {% if book and item['name'] == book['step'] %}<div class="bp" id="so"><div>
+      {% if book['alarm'] %}<p class="bp__alarm" role="alert">{{ book['alarm'] }}</p>{% endif %}
+      <p>{{ book['words']['how'] }}</p>
+      <div class="bp__form"><label>Số trên (SYS)<input form="ghi-so" name="tren" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" required></label><label>Số dưới (DIA)<input form="ghi-so" name="duoi" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" required></label>
+        <label>Đo lúc<select form="ghi-so" name="luc">{% for value, label in book['slots'] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label><button class="pick" form="ghi-so">Lưu số đo</button></div>
+      {% if book['wrong'] %}<p class="bp__wrong" role="alert">{{ book['words']['wrong'] }}</p>{% endif %}
+      {% if book['rows'] %}<p class="bp__say">{{ book['say'] }}</p>
+      <p><button class="link" form="bo-so" name="bo" value="1">Bỏ số vừa lưu ({{ book['last'] }})</button></p>{% endif %}</div>
+      {% if book['rows'] %}<div data-bp='{{ book['rows']|json_vi }}' data-say="{{ book['words']['chart'] }}"></div>{% endif %}
+      <p class="bp__from">Theo {% for name, url in book['sources'] %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    </div>{% endif %}
     <p><button class="pick" formaction="{{ base }}/tra-loi" name="tra_loi" value="{{ done_word }}">Tôi làm xong rồi</button>{% if not helping %}<button class="pick" formaction="{{ base }}/tra-loi" name="tra_loi" value="{{ help_word }}">Tôi cần giúp</button>{% endif %}</p>{% endif %}</li>{% endfor %}</ul>
   </form>
+  {% if book %}{% for id in ('ghi-so', 'bo-so') %}<form method="post" action="{{ base }}/huyet-ap" id="{{ id }}"><input type="hidden" name="csrf" value="{{ csrf }}"></form>{% endfor %}{% endif %}
 </section>
 {% endif %}
 <section class="wash" aria-labelledby="dau-hieu"><div class="wrap">

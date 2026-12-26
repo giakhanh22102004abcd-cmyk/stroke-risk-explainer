@@ -1,0 +1,13 @@
+/* Sổ huyết áp (pressure.js): ô ghi số, bảng bảy ngày. Dùng ở trang của bệnh nhân, trang của nhân viên và trang xem thử. */
+.bp { display: grid; gap: 14px 48px; align-items: start; margin-top: 14px; } .bp > div { display: grid; gap: 14px; min-width: 0; max-width: 560px; } .bp :is(p, figure) { margin: 0; }
+@media (min-width: 860px) { .bp:has([data-bp]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bp__from { grid-column: 1 / -1; } .tasks li:has([data-bp]) { grid-column: 1 / -1; } }
+.bp__form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 14px; } .bp__form label { display: grid; gap: 4px; font-size: 1rem; font-weight: 500; } .bp__form .pick { min-height: 52px; }
+.bp__form :is(input, select) { min-height: 52px; padding: 4px 12px; border: 1.5px solid currentColor; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 1.125rem; } .bp__form input { width: 6.4rem; font-size: 1.5rem; font-variant-numeric: tabular-nums; } .bp__form option { color: #1b3236; background: #fff; }
+.bp__say { font-size: 1.1875rem; font-weight: 600; line-height: 1.35; color: var(--head, inherit); } .bp__wrong { font-weight: 600; } .bp__wrong, [data-bp] td b { color: light-dark(#b8390a, #ff9b76); }          /* cam đậm hơn một chút cho dễ đọc trên nền ngả xanh */
+.bp__alarm { padding: 14px 18px; border-radius: 12px; background: var(--hot); color: var(--on-hot, #fff); font-weight: 600; }
+[data-bp] :is(figcaption, summary), .bp__from { font-size: 1rem; } [data-bp] figcaption { margin-top: 6px; } [data-bp] summary { min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+[data-bp] svg { display: block; width: 100%; height: auto; } [data-bp] text { fill: currentColor; font-size: 14px; font-variant-numeric: tabular-nums; }
+.bp__cut { stroke: currentColor; stroke-width: 1.2; stroke-dasharray: 5 4; opacity: .6; } .bp__mark { stroke: var(--bar, var(--ink)); stroke-width: 5; stroke-linecap: round; } .bp__mark.is-high { stroke: var(--hot); }
+[data-bp] table { width: 100%; border-collapse: collapse; font-size: 1rem; font-variant-numeric: tabular-nums; } [data-bp] :is(th, td) { padding: 6px 10px 6px 0; border-top: 1px solid var(--line); text-align: left; font-weight: 400; } [data-bp] thead th { border-top: 0; } [data-bp] td b { font-size: inherit; font-weight: 700; letter-spacing: 0; }
+@media print { .bp__form, .bp__from { display: none; } }
+.measured { display: grid; gap: 10px 32px; margin-top: 10px; } .measured figure { margin: 0; } .measured :is(figcaption, table) { font-size: .875rem; } @media (min-width: 720px) { .measured { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); align-items: start; } }

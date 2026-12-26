@@ -53,8 +53,8 @@ def test_every_picture_on_the_sheet_is_a_real_scene(cards):
     assert {scene for scene, _ in shots} == {scene for story in (*mechanism.STORIES.values(), mechanism.TOGETHER) for beat in story.beats for scene in beat.scenes.split()} <= scenes
     assert all(bool(unit["scenes"]) != bool(unit.get("stack")) for card in cards for unit in card["units"])          # câu nào cũng có hình, trừ con số và việc cho tuần này
     guide = (config.PROJECT_ROOT / "docs" / "03_web_va_quy_trinh.md").read_text(encoding="utf-8")
-    signs = 5                                                                                  # thẻ "Gọi 115" do trang thêm vào: ba dấu hiệu, hai mốc thời gian
-    assert f"{sum(len(card['units']) for card in cards) + signs} câu, {len(shots)} hình, chia\n{len(cards) + 1} phần" in guide
+    signs, log = 5, 8                                                                          # hai thẻ do trang thêm vào: "Gọi 115" (ba dấu hiệu, hai mốc thời gian) và "Sổ huyết áp" (test_pressure.py)
+    assert f"{sum(len(card['units']) for card in cards) + signs + log} câu, {len(shots)} hình, chia\n{len(cards) + 2} phần" in guide
     first = cards[0]
     assert first["key"] == "hypertension" and [unit["where"] for unit in first["units"]][:4] == ["Tim", "Mạch cổ", "Cục máu đông", "Não"]      # thẻ đầu kể trọn con đường
     assert all(card["sources"] for card in cards)
