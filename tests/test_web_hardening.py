@@ -200,6 +200,17 @@ def test_api_refuses_an_unknown_status_filter(admin, app):
     assert response.status_code == 422
 
 
+def test_an_api_error_says_where_and_never_repeats_the_values(admin, app):
+    """Số vô cực trong JSON từng làm máy chủ báo lỗi 500; câu báo lỗi cũng không được nhắc lại thông tin của bệnh nhân."""
+    created = admin.post("/tai-khoan/khoa-api", data={"csrf": csrf(admin), "label": "Thử"})
+    key = re.search(r'id="new-key">([^<]+)<', created.text).group(1)
+    api = TestClient(app, headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    for body in ('{"profiles": Infinity}', '{"profiles": NaN}', '{"profiles": {"name": "Nguyễn Thị Lan", "age": 1e999}}'):
+        answer = api.post("/api/v1/score", content=body.encode())
+        assert answer.status_code == 422 and answer.json()["errors"][0]["loc"][-1] == "profiles", answer.text[:200]
+        assert "Lan" not in answer.text and "input" not in answer.json()["errors"][0]
+
+
 # --- Đọc tệp --------------------------------------------------------------------------------------------
 def test_birth_dates_in_mixed_formats_are_all_read():
     from datetime import date
