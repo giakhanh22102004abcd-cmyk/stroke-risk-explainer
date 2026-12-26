@@ -79,6 +79,7 @@
     const found = Object.entries(weight).sort((a, b) => b[1] - a[1] || order.indexOf(a[0]) - order.indexOf(b[0]));
     return 'hypertension' in weight ? [...found, ['bleeding', 0]] : found;
   }
+  const build = ({gender, bmi}) => ({female: gender === 'Female', bmi});          // vóc người, cùng cách tính với mechanism.build_of
   const calculation = profile => {
     const {risk, base, up, down} = reasons(profile);
     return `<details class="calc"><summary>Xem cách tính</summary>${steps(profile, {risk, base}, [...up.slice(0, 6), ...down.slice(0, 4)])}</details>`;
@@ -129,7 +130,7 @@
     const todo = toDo(profile);
     $('who').innerHTML = `<p class="who__name">${safe(title)}</p><p class="who__place">${safe(place)}</p>`;
     $('calc').innerHTML = (todo.length ? `<p class="who__todo"><b>Cần xử lý:</b> ${safe(todo.join(', '))}.</p>` : '') + calculation(profile);
-    mechanism.person(illnesses(profile), auto);
+    mechanism.person(illnesses(profile), auto, build(profile));
   }
   function showWho(auto = false) {
     const at = Math.max(0, ranked.findIndex(person => person.index === state.pick)), {profile, who, index} = ranked[at];
@@ -161,7 +162,7 @@
     $('viec').hidden = !todo.length;
     $('mine-body').append(body3d); $('mine-body').after(credit);
     turnPage(true);
-    mechanism.person(found);
+    mechanism.person(found, false, build(profile));
     window.scrollTo({top: 0, behavior: 'instant'});
     $('mine-say').focus({preventScroll: true});
     if (wanted) mechanism.play(wanted);

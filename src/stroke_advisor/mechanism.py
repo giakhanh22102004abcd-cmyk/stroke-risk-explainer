@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import html
 import json
+import math
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
@@ -205,6 +206,13 @@ def present_stories(profile: Mapping[str, Any], parts: Mapping[str, float] | Non
     return found
 
 
+def build_of(profile: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Vóc người để vẽ lớp da của hình 3D giống người đang xem: giới tính và BMI. Không biết cả hai thì vẽ vóc trung bình."""
+    gender, bmi = profile.get("gender"), profile.get("bmi")
+    known = bmi is not None and not (isinstance(bmi, float) and math.isnan(bmi))
+    return {"female": gender == "Female", "bmi": round(float(bmi), 1) if known else None} if known or gender else None
+
+
 def stories_json() -> str:
     """Dữ liệu cho player.js. Dấu "</" được thoát để không đóng sớm thẻ script."""
     data = {"start": START, "startOne": START_ONE, "of": {name: key for name, key in STORY_OF.items() if key}, "stories": {key: {
@@ -214,20 +222,24 @@ def stories_json() -> str:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
+_SPEAKER = ('<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 7.5v5h3.2L10.5 16V4L6.2 7.5z" fill="currentColor"/>'
+            '<path d="M13 7.2a4 4 0 0 1 0 5.6M15.2 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>')
 _REPLAY = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5M4 3v3.5h3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
 
-def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, head: str = "", foot: str = "") -> str:
+def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, build: Mapping[str, Any] | None = None, head: str = "", foot: str = "") -> str:
     """Khối 3D: khung hình có lời kể bên dưới, và cột bệnh để bấm.
 
     ``assets``: đường dẫn tới thư mục chứa hình và mã, kết thúc bằng dấu gạch chéo. ``present``: bệnh của hồ sơ đang xem, từ
-    :func:`present_stories`; để trống thì hiện mọi bệnh. ``head``, ``foot``: HTML đặt trên và dưới cột bệnh (đã thoát sẵn).
+    :func:`present_stories`; để trống thì hiện mọi bệnh. ``build``: vóc người, từ :func:`build_of`. ``head``, ``foot``: HTML đặt
+    trên và dưới cột bệnh (đã thoát sẵn).
     """
     here = [(key, weight) for key, weight in present if key in STORIES]
     every = "".join(f'<li><button type="button" data-disease="{key}" aria-pressed="false">{html.escape(story.name)}</button></li>' for key, story in STORIES.items())
     boxes = "".join(f'<label><input type="checkbox" value="{key}"{" checked" if on else ""}><span>{label}</span></label>' for key, label, on in LAYERS)
     own = html.escape(json.dumps(here, separators=(",", ":")))
-    return f'''<div class="m3" data-assets="{html.escape(assets)}" data-own="{own}">
+    body = html.escape(json.dumps(dict(build) if build else None, separators=(",", ":")))
+    return f'''<div class="m3" data-assets="{html.escape(assets)}" data-own="{own}" data-body="{body}">
 <div class="m3__stage">
 <img class="m3__poster" src="{html.escape(assets)}poster.jpg" width="1200" height="900" alt="Hình giải phẫu cơ thể nhìn xuyên qua da: não, tim, phổi, gan, tụy, thận và các động mạch lên não" loading="lazy">
 <canvas tabindex="0" role="img" aria-label="Hình 3D cơ thể người. Dùng phím mũi tên để xoay, dấu cộng và trừ để phóng to, thu nhỏ."></canvas>
@@ -235,7 +247,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, head
 <p class="m3__note" role="status">Đang tải hình 3D, khoảng 2,5 MB</p>
 <div class="m3__view"><label class="m3__pro"><input type="checkbox"><span>Tên chuyên môn</span></label><button type="button" data-m3-view="in" aria-label="Phóng to">+</button><button type="button" data-m3-view="out" aria-label="Thu nhỏ">−</button><button type="button" data-m3-view="home" aria-label="Về góc nhìn ban đầu">{_REPLAY}</button></div>
 <div class="m3__film">
-<div class="m3__line"><p class="m3__say" aria-live="polite">{html.escape(START)}</p><p class="m3__tag" hidden></p><button type="button" class="m3__next" hidden></button></div>
+<div class="m3__line"><p class="m3__say" aria-live="polite">{html.escape(START)}</p><button type="button" class="m3__voice" aria-pressed="false" hidden>{_SPEAKER}<span>Nghe</span></button><p class="m3__tag" hidden></p><button type="button" class="m3__next" hidden></button></div>
 <label class="m3__time" hidden><span class="m3__clock">Vừa tắc mạch.</span><input type="range" min="0" max="600" step="5" value="0" aria-label="Thời gian từ lúc tắc mạch"></label>
 <div class="m3__bar"><button type="button" class="m3__play" aria-label="Xem"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="on" d="M6 3.6v12.8L16.4 10z"/><path class="off" d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"/></svg></button><ol class="m3__beats"></ol></div>
 </div>
@@ -273,6 +285,7 @@ def sources_html() -> str:
     """Dưới hình: một dòng ghi công, và danh sách nguồn y khoa gập lại."""
     items = "".join(f'<li>{html.escape(what)}: <a href="{url}">{html.escape(cite)}</a></li>' for what, cite, url in (*SOURCES.values(), *COMMON_SOURCES))
     name, url, licence = MESH_CREDIT
-    return (f'<p>Hình minh hoạ từ bộ giải phẫu <a href="{url}">Z-Anatomy</a> ({licence}), không phải ảnh chụp cơ thể bạn. Hạt trong máu vẽ to hơn thật.</p>'
+    return (f'<p>Hình minh hoạ từ <a href="{url}">Z-Anatomy</a> ({licence}), không phải ảnh chụp cơ thể bạn. '
+            "Dáng người theo giới tính và BMI; hạt trong máu vẽ to hơn thật.</p>"
             f"<details><summary>Nguồn y khoa</summary><ul>{items}<li>Lưới giải phẫu: {html.escape(name)}, giấy phép {licence}, "
-            "đã giảm lưới, chỉnh cỡ động mạch cảnh và tô màu lại.</li></ul></details>")
+            "đã giảm lưới, chỉnh cỡ động mạch cảnh, nắn dáng người và tô màu lại.</li></ul></details>")

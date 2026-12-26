@@ -3,7 +3,7 @@
 // player.js; chữ ở mechanism.py. Dùng chung cho ứng dụng web và trang xem thử (docs/index.html).
 (function (root) {
   'use strict';
-  const {cloudTexture, tinted, glass, OpenVessel, Cells, Agents, Trail, clot, clamp, mix, ease, span} = root.StrokeMechanismParts;
+  const {cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, Trail, Swirl, figure, clot, clamp, mix, ease, span} = root.StrokeMechanismParts;
   const RAD = Math.PI / 180, still = matchMedia('(prefers-reduced-motion: reduce)');
 
   // Cơ quan trong thân người (body.js). Mỗi cơ quan có ba mức: hiện, lùi thành bóng (Dim), sáng lên (Hot).
@@ -97,7 +97,7 @@
         g.computeVertexNormals();
         return g;
       };
-      this.u = {uCloud: one(cloudTexture(T)), uTime: one(0), uBeat: one(0), uBreath: one(0), uPress: one(0), uHarm: one(0), uHard: one(0), uAged: one(0), uWhole: one(0),
+      this.u = {uCloud: one(cloudTexture(T)), uNet: one(netTexture(T)), uTime: one(0), uBeat: one(0), uBreath: one(0), uPress: one(0), uHarm: one(0), uHard: one(0), uAged: one(0), uWhole: one(0),
         uStop: one(stop), uFront: one(0), uOpen: one(new T.Vector4(9, 9, 9, 9)), uArtery: one(1), uQuiet: one(0), uFocus: one(0), uFace: one(1), uFork: one(new T.Vector4()), uStrain: one(0),
         uPen: one(0), uCore: one(0), uGhost: one(0), uCortex: one(1), uRegion: one(new T.Vector3()), uBrainHot: one(0), uDeep: one(1),
         uHeart: one(1), uHeartGhost: one(0), uHeartHot: one(0), uForce: one(1), uDead: one(0), uApex: one(new T.Vector3()), uCoronary: one(0), uPinch: one(new T.Vector3())};
@@ -175,21 +175,24 @@
 
       // Cơ quan trong thân người. extra: đại lượng riêng của cơ quan đó (phổi ám khói, gan nhiễm mỡ, thận hỏng...).
       this.organ = {};
-      const flesh = (name, order, light, dark, {kind = false, extra = [], move = '', paint = '', solid = '1.', shadow = '.02 + .34 * pow(1. - face, 2.2)', look = {}} = {}) => {
+      const flesh = (name, order, light, dark, {kind = false, extra = [], move = '', paint = '', relief = '', solid = '1.', shadow = '.02 + .34 * pow(1. - face, 2.2)', look = {}} = {}) => {
         const own = this.organ[name] = {uShow: one(1), uDim: one(0), uHot: one(0), ...Object.fromEntries(extra.map(key => [key, one(0)]))};
-        this[name] = add(name, tinted(T, {color: '#ffffff', roughness: .46, clearcoat: .4, transparent: true, ...look, move,
+        this[name] = add(name, tinted(T, {color: '#ffffff', roughness: .46, clearcoat: .4, transparent: true, ...look, move, relief,
           after: `${facing} gl_FragColor.a *= uShow * mix(${solid}, ${shadow}, uDim); if (gl_FragColor.a < .012) discard;` + heat('hot')},
-        kind ? {ao: 1, kind: 1} : {ao: 1}, {...pick('uCloud', 'uTime', 'uBeat', 'uBreath'), ...own}, `float shade = smoothstep(.08, .8, v_ao), hot = uHot;
+        kind ? {ao: 1, kind: 1} : {ao: 1}, {...pick('uCloud', 'uTime', 'uBeat', 'uBreath'), ...(relief.includes('net(') ? pick('uNet') : {}), ...own}, `float shade = smoothstep(.08, .8, v_ao), hot = uHot;
           vec3 tone = mix(vec3(${light}), vec3(${dark}), shade); ${paint} diffuseColor.rgb = tone;`));
         this[name].renderOrder = order;
       };
       const breathe = `vec3 hilum = vec3(sign(position.x) * .12, -2.45, -.12); transformed += (position - hilum) * vec3(.055, .075, .065) * uBreath * smoothstep(-1.7, -2.5, position.y);`;
       flesh('lung', 4, '.82, .47, .44', '.40, .12, .12', {extra: ['uTar', 'uSwollen'], move: breathe, look: {side: T.FrontSide, roughness: .5},
-        solid: '.34 + .46 * pow(1. - face, 1.5) + .5 * spot + .14 * uTar + .16 * uSwollen', paint: `float big = cloud(v_at * 1.15), small = cloud(v_at * 3.7), seam = 1. - smoothstep(.0, .05, abs(small - .5));      // seam: vách giữa các tiểu thùy
-          float spot = clamp(uTar * (smoothstep(.44, .62, big * .55 + small * .45) * .96 + seam * .5), 0., 1.);
-          tone = mix(tone * (.9 + .2 * small), vec3(.45, .13, .12), seam * .16);
-          tone = mix(tone, vec3(.33, .25, .25), uTar * .8); tone = mix(tone, vec3(.022, .019, .024), spot);
-          tone = mix(tone, mix(vec3(.46, .27, .30), vec3(.80, .10, .06), smoothstep(.36, .64, big)), uSwollen * .85);`});
+        relief: '((1. - net(v_at * 1.25).x) * .55 + cloud(v_at * 5.2) * .45) * .011',
+        solid: 'mix(.34 + .46 * pow(1. - face, 1.5), .96, max(uTar, uSwollen))', paint: `float big = cloud(v_at * 1.05), small = cloud(v_at * 4.2); vec2 lobule = net(v_at * 1.25);      // than bụi đọng nhiều nhất ở vách giữa các tiểu thùy
+          float wall = smoothstep(.25, .95, lobule.x), heavy = smoothstep(.28, .74, big * .68 + lobule.y * .14 + small * .18);
+          tone = mix(tone * (.92 + .10 * lobule.y + .06 * small), vec3(.42, .11, .10), wall * .22);
+          tone = mix(tone, mix(vec3(.225, .105, .10), vec3(.062, .036, .040), heavy), uTar * .94);
+          tone = mix(tone, vec3(.007, .006, .008), clamp(uTar * (wall * (.38 + .55 * heavy) + smoothstep(.52, .84, big * .55 + small * .55) * .80), 0., .97));
+          tone = mix(tone, mix(vec3(.40, .12, .115), vec3(.47, .030, .024), smoothstep(.30, .70, big)) * (1. - wall * .40), uSwollen * .86);
+          hot *= 1. - .62 * uTar;`});
       flesh('airway', 2, '.84, .75, .58', '.36, .25, .17', {extra: ['uTar', 'uSwollen'], move: breathe + 'transformed -= objectNormal * .012 * uSwollen;',
         paint: 'tone = mix(tone, vec3(.86, .10, .06) * (1. - shade * .6), uSwollen * .92); tone = mix(tone, vec3(.16, .13, .13), uTar * .6);'});
       flesh('liver', 1, '.40, .115, .082', '.11, .022, .018', {extra: ['uFatty'], move: 'transformed.y -= uBreath * .05;',
@@ -323,19 +326,22 @@
     }
 
     // Các con đường trên cả cơ thể, đi đúng vòng tuần hoàn: cơ quan -> tĩnh mạch -> tim phải -> phổi -> tim trái -> động
-    // mạch cảnh trái -> não. Khói và bụi đi theo khí quản; hormone căng thẳng do não gọi tuyến thượng thận tiết ra.
+    // mạch cảnh trái -> não. Đường, rượu ngấm từ ruột và mỡ quanh ruột đều theo tĩnh mạch mạc treo tràng trên và
+    // tĩnh mạch cửa qua gan rồi mới về tim. Khói và bụi đi theo khí quản; hormone căng thẳng do não gọi tuyến thượng thận tiết ra.
     plan(lines) {
       const {T, u} = this, V = (...p) => new T.Vector3(...p), part = name => this.centre('heart', name), every = (list, step) => list.filter((_, i) => i % step === 0);
       const valve = V(...lines.aorta.p[0]), chamber = part('Tâm thất trái'), left = chamber.clone().lerp(valve, .4), atrium = part('Tâm nhĩ trái');
       const start = V(...lines.cca.p[0]), gaps = lines.aorta.p.map(p => start.distanceTo(V(...p))), branch = gaps.indexOf(Math.min(...gaps));
       const toBrain = [left, valve, ...every(lines.aorta.p.slice(2, Math.max(3, branch - 1)), 3), ...every(lines.cca.p, 2), ...every(lines.ica.p, 2), ...lines.m1.p.slice(1)];
-      const loop = [part('Tâm nhĩ phải'), part('Tâm thất phải').lerp(V(...lines.lungartery[0]), .35), ...every(lines.lungartery.slice(0, 12), 2), V(.92, -3.0, -.16), ...every(lines.lungvein, 2), atrium];
-      const fromLiver = [V(-.5, -4.12, .4), V(...lines.hepatic[0]), V(...lines.hepatic[lines.hepatic.length - 1]), V(...lines.cava[lines.cava.length - 1]), ...loop, ...toBrain];
-      const portal = every(lines.portal.filter(p => p[0] < .42), 2), rise = every(lines.cava.filter(p => p[1] > -4.9), 3), air = [[0, -.4, .98], [0, -.5, .5], [0, -.95, .2], [0, -1.4, .06], [0, -1.95, -.03], [0, -2.36, -.12]];
+      const liver = V(-.6, -4.02, .22), lung = V(.8, -3.1, -.34);          // giữa gan và giữa phổi trái, nơi máu toả vào mao mạch rồi gom lại
+      this.beds = [new T.Vector4(...liver, .62), new T.Vector4(...lung, .48)];
+      const loop = [part('Tâm nhĩ phải'), part('Tâm thất phải').lerp(V(...lines.lungartery[0]), .35), ...every(lines.lungartery.slice(0, 12), 2), lung, ...every(lines.lungvein, 2), atrium];
+      const fromLiver = [liver, V(...lines.hepatic[0]), V(...lines.hepatic[lines.hepatic.length - 1]), V(...lines.cava[lines.cava.length - 1]), ...loop, ...toBrain];
+      const gut = [...this.spine('vein', 'Tĩnh mạch mạc treo tràng trên', -5.9, -4.52, 9), ...every(lines.portal.filter(p => p[0] < 0 && p[1] > -4.46), 2).map(p => V(...p))], rise = every(lines.cava.filter(p => p[1] > -4.9), 3), air = [[0, -.4, .98], [0, -.5, .5], [0, -.95, .2], [0, -1.4, .06], [0, -1.95, -.03], [0, -2.36, -.12]];
       const renal = every(lines.renal, 3);
       this.routes = {
-        heart: toBrain, lung: [V(1.0, -3.35, -.05), V(.8, -2.95, -.1), ...every(lines.lungvein, 2), atrium, ...toBrain], liver: fromLiver,
-        pancreas: [V(.5, -4.6, .12), ...portal, ...fromLiver], belly: [V(.42, -5.7, .86), V(.12, -5.3, .56), V(-.04, -4.75, .36), V(...lines.portal[lines.portal.length - 1]), ...fromLiver],
+        heart: toBrain, lung: [lung, ...every(lines.lungvein, 2), atrium, ...toBrain], liver: fromLiver,
+        gut: [...gut, ...fromLiver], belly: [V(.36, -5.72, .84), V(.12, -5.62, .74), V(-.06, -5.48, .6), ...gut.filter(p => p.y > -5.36), ...fromLiver],
         kidney: [V(.62, -4.9, -.16), ...renal, ...rise, ...loop, ...toBrain], adrenal: [V(.5, -4.36, -.25), V(.47, -4.66, -.14), ...renal.slice(1), ...rise, ...loop, ...toBrain],
         stress: [V(.02, .1, .1), V(.03, -.5, -.04), V(.05, -1.2, -.14), V(.08, -2.1, -.34), V(.16, -3.1, -.42), V(.24, -3.9, -.32), V(.46, -4.3, -.26)],
         'air-left': [...air, [.26, -2.6, -.16], [.5, -2.86, -.2], [.74, -3.25, -.22], [.86, -3.7, -.2]], 'air-right': [...air, [-.24, -2.52, -.15], [-.48, -2.8, -.14], [-.72, -3.2, -.1], [-.84, -3.65, -.05]],
@@ -345,7 +351,7 @@
       this.apex = this.tip('heart', 'Tâm thất trái', [.55, -.62, .5]);
       u.uApex.value.copy(this.apex);
       const bed = this.apex.clone().lerp(chamber, .36), ring = V(.11, .02, -.05), tall = V(.02, .1, .06);
-      this.routes.swirl = Array.from({length: 9}, (_, i) => { const a = i / 9 * Math.PI * 2; return bed.clone().lerp(chamber, .5).addScaledVector(ring, Math.cos(a) * 1.15).addScaledVector(tall, Math.sin(a) * 1.5); });
+      this.eddy = [bed.clone().lerp(chamber, .5), ring.multiplyScalar(1.15), tall.multiplyScalar(1.5)];
       // Chỗ hẹp ở đoạn gần của nhánh gian thất trước (LAD): cách đầu trên của nhánh khoảng 2 cm
       let top = -Infinity; const seat = V(0, 0, 0); let count = 0;
       this.eachVertex('heart', 'Nhánh gian thất trước', (x, y) => { top = Math.max(top, y); });
@@ -410,6 +416,16 @@
       return v.divideScalar(n || 1);
     }
 
+    // Đường giữa của một mạch chạy dọc: tâm của từng lát cắt ngang, từ độ cao low lên high.
+    spine(layer, name, low, high, slices) {
+      const rows = Array.from({length: slices}, () => ({n: 0, v: new this.T.Vector3()}));
+      this.eachVertex(layer, name, (x, y, z) => {
+        const row = rows[Math.floor((y - low) / (high - low) * slices)];
+        if (row) { row.v.x += x; row.v.y += y; row.v.z += z; row.n += 1; }
+      });
+      return rows.filter(row => row.n).map(row => row.v.divideScalar(row.n));
+    }
+
     // Điểm nhô ra xa nhất của một bộ phận về một phía: chỗ đặt đầu đường dẫn của nhãn.
     tip(layer, name, dir, near) {
       const v = new this.T.Vector3();
@@ -446,7 +462,7 @@
           labels: [['Tim phải bơm mạnh hơn', a.heart, 'r', 'Left ventricle'], ['Động mạch chủ căng lên mỗi nhịp', at('artery', 'Cung động mạch chủ', [-.2, 1, .4]), 'l', 'Aortic arch'], NECK]}),
         organ('high_cholesterol', ['liver'], {x: -.1, y: -4.1, z: .2, az: 16, el: 5, w: 2.7, h: 2.7}, {trails: [['liver', 'fat', 1.4, 7.4]],
           labels: [['Gan: nơi dọn mỡ trong máu', a.liver, 'l', 'Liver'], ['Mỡ xấu (LDL)', V(-.1, -3.45, .22), 'r', 'LDL-cholesterol', 2], HEART, NECK]}),
-        organ('diabetes', ['pancreas'], {x: .12, y: -4.75, z: .2, az: 18, el: 4, w: 2.1, h: 2.1}, {trails: [['pancreas', 'sugar', 1.4, 7.4]],
+        organ('diabetes', ['pancreas'], {x: .12, y: -4.75, z: .2, az: 18, el: 4, w: 2.1, h: 2.1}, {look: {liverDim: .6}, trails: [['gut', 'sugar', 1.4, 7.4]],
           labels: [['Tụy: nơi làm ra insulin', a.pancreas, 'r', 'Pancreas'], ['Đường ở lại trong máu', V(-.05, -4.2, .32), 'l', 'Hyperglycaemia', 2], HEART, NECK]}),
         organ('smoking', ['lung', 'airway'], chest, {look: {tar: .95}, trails: [['air-left', 'smoke', .3, 2.4], ['air-right', 'smoke', .3, 2.4], ['lung', 'smoke', 3, 7.6]],
           labels: [['Phổi ám khói', a.lung, 'r', 'Left lung'], ['Khí quản', at('airway', 'Khí quản', [-.6, 0, 1], [0, -1.7, 0]), 'l', 'Trachea'], ['Chất độc ngấm vào máu', V(.42, -2.82, -.08), 'r', 'Pulmonary veins', 3.4], NECK]}),
@@ -460,11 +476,11 @@
           labels: [['Chỗ hẹp vì mảng xơ vữa', pinch, 'r', 'Proximal LAD stenosis'], ['Mạch vành: mạch nuôi tim', at('heart', 'Nhánh gian thất trước', [0, -1, .4]), 'r', 'Left anterior descending artery (LAD)'], ['Mạch vành phải', at('heart', 'Động mạch vành phải', [-1, 0, .4]), 'l', 'Right coronary artery (RCA)']]},
         organ('depression', ['brain', 'adrenal'], {x: .08, y: -1.9, z: .05, az: 24, el: 3, w: 3.2, h: 6.6}, {look: {ghost: .9, brainHot: .5}, trails: [['stress', 'hormone', .8, 3], ['adrenal', 'hormone', 3.4, 7.6]],
           labels: [['Não phát tín hiệu căng thẳng', V(.02, .09, .1), 'l', 'Hypothalamus and pituitary gland'], ['Tuyến thượng thận tiết hormone', a.adrenal, 'r', 'Adrenal gland', 2.6], ['Tim', a.heart, 'r', 'Heart', 5]]}),
-        organ('bmi', ['liver', 'pancreas'], {x: 0, y: -4.3, z: .1, az: 30, el: 4, w: 3.6, h: 4.2}, {look: {fat: 1, press: .05, liverHot: .5, pancreasHot: .5}, trails: [['belly', 'fat', 1.6, 7.4], ['pancreas', 'sugar', 2, 7.6]],
+        organ('bmi', ['liver', 'pancreas'], {x: 0, y: -4.3, z: .1, az: 30, el: 4, w: 3.6, h: 4.2}, {look: {fat: 1, press: .05, liverHot: .5, pancreasHot: .5}, trails: [['belly', 'fat', 1.6, 7.4], ['gut', 'sugar', 2, 7.6]],
           labels: [['Mỡ thừa quanh bụng', a.belly, 'l', 'Abdominal obesity'], ['Gan', at('liver', 'Gan', [-1, 0, .3]), 'l', 'Liver'], ['Tụy', a.pancreas, 'r', 'Pancreas'], NECK]}),
-        {key: 'physical_activity', seconds: 8, pose: whole, look: body([], {force: .7, rate: .95, press: .03}), trails: [['liver', 'fat', 1, 7], ['pancreas', 'sugar', 1.4, 7.4]],
+        {key: 'physical_activity', seconds: 8, pose: whole, look: body([], {force: .7, rate: .95, press: .03}), trails: [['liver', 'fat', 1, 7], ['gut', 'sugar', 1.4, 7.4]],
           labels: [['Đường và mỡ ít được dùng tới', V(-.1, -4.2, .3), 'l', 'Glucose, lipids'], ['Tim', a.heart, 'r', 'Heart'], ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery', 3.6]]},
-        organ('heavy_drinking', ['liver', 'heart'], {x: 0, y: -3.7, z: .2, az: 18, el: 4, w: 2.8, h: 3.4}, {look: {fatty: .5, press: .08, force: 1.3, rate: 1.2}, trails: [['liver', 'hormone', 1.2, 7.2]],
+        organ('heavy_drinking', ['liver', 'heart'], {x: 0, y: -3.7, z: .2, az: 18, el: 4, w: 2.8, h: 3.4}, {look: {fatty: .5, press: .08, force: 1.3, rate: 1.2}, trails: [['gut', 'alcohol', 1.2, 7.2]],
           labels: [['Gan: nơi xử lý rượu', a.liver, 'l', 'Liver'], ['Huyết áp tăng', a.heart, 'r', 'Arterial hypertension', 2.6], NECK]}),
         {key: 'age', seconds: 7.5, pose: {x: .04, y: -1.25, z: .05, az: 24, el: 4, w: 2.9, h: 5.6}, look: body(['heart'], {heartHot: 0, aged: 1, press: .07, vein: 0}),
           labels: [['Động mạch chủ cứng lại', at('artery', 'Cung động mạch chủ', [-.2, 1, .4]), 'l', 'Aortic arch'], ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery'], ['Mạch não', at('artery', 'Động mạch não giữa, đoạn M2 trái', [.6, .3, .6]), 'r', 'Middle cerebral artery (MCA)']]},
@@ -577,11 +593,21 @@
       this.go('co-the');
     },
 
+    // Khoác lớp da theo giới tính và BMI của người đang xem; không biết thì giữ vóc trung bình.
+    wear(who = null) {
+      const g = this.skin.geometry, spots = g.getAttribute('position'), bend = who ? figure(who) : null;
+      this.bare = this.bare || {skin: Float32Array.from(spots.array), belly: this.anchor.belly.clone()};
+      const {skin, belly} = this.bare;
+      for (let i = 0; i < skin.length; i += 3) spots.array.set(bend ? bend(skin[i], skin[i + 1], skin[i + 2]) : skin.subarray(i, i + 3), i);
+      this.anchor.belly.set(...(bend ? bend(belly.x, belly.y, belly.z) : belly.toArray()));
+      spots.needsUpdate = true; g.computeVertexNormals(); this.dirty = true;
+    },
+
     secondsOf(key) { return this.steps[key].seconds; },
     trail(route, kind) {
       const key = `${route}:${kind}`;
       if (!this.trails.has(key)) {
-        const loop = route === 'swirl', trail = new Trail(this.T, this.routes[route], kind, loop ? {beads: 34, radius: .010, size: .026, loop} : route.startsWith('air') ? {beads: 26, radius: .018} : {});
+        const trail = route === 'swirl' ? new Swirl(this.T, ...this.eddy) : new Trail(this.T, this.routes[route], kind, this.u.uCloud, route.startsWith('air') ? {air: true} : {beds: this.beds});
         trail.alpha = 0; this.trails.set(key, trail); this.scene.add(trail.group);
       }
       return this.trails.get(key);

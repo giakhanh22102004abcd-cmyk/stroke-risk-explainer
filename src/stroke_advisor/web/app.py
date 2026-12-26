@@ -324,9 +324,11 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     )
     templates.env.filters["input_value"] = service.input_value
 
-    def mechanism_parts(present: Any = ()) -> dict[str, Any]:
-        """Khối 3D và phần nguồn y khoa của nó. ``present``: bệnh của một người (:func:`service.illnesses`), để trống là mọi bệnh."""
-        return {"mechanism_html": Markup(mechanism.section_html(MECHANISM_ASSETS, present)),
+    def mechanism_parts(present: Any = (), profile: Any = None) -> dict[str, Any]:
+        """Khối 3D và phần nguồn y khoa của nó. ``present``: bệnh của một người (:func:`service.illnesses`), để trống là mọi bệnh.
+        ``profile``: hồ sơ của người đó, để vẽ dáng người theo giới tính và BMI."""
+        build = mechanism.build_of(profile) if profile else None
+        return {"mechanism_html": Markup(mechanism.section_html(MECHANISM_ASSETS, present, build=build)),
                 "mechanism_sources": Markup(mechanism.sources_html())}
 
     def field_groups() -> list[tuple[str, list[Any]]]:
@@ -759,7 +761,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                 reasons_down=explanation["reasons_down"], actions=explanation["actions"],
                 notes=service.engine_notes(engine, profile),
                 what_if=scenario, what_if_form=scenario["form"] if scenario else item["profile"],
-                **mechanism_parts(service.illnesses(engine, profile, detail)),
+                **mechanism_parts(service.illnesses(engine, profile, detail), profile),
                 patient_link=database.patient_link(person_id), link=link, link_qr=Markup(qr_code(link)) if link else "",
                 link_here=only_here(link),
             )
@@ -797,7 +799,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         profile, engine = service.profile_for_model(item["profile"]), campaign_engine(row)
         found = service.illnesses(engine, profile)
         response = render(request, "patient.html", person=item, until=until, count=sum(key != "bleeding" for key, _ in found),
-                          actions=guidelines.action_items(profile), signs=Markup(mechanism.signs_html()), **mechanism_parts(found))
+                          actions=guidelines.action_items(profile), signs=Markup(mechanism.signs_html()), **mechanism_parts(found, profile))
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
         return response
@@ -1025,7 +1027,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             "facts": [service.format_value("gender", profile["gender"]), service.format_value("age", profile["age"]),
                       *([f"BMI {bmi}"] if (bmi := service._bmi_text(profile["bmi"])) else [])],
             **explained,
-            **mechanism_parts(service.illnesses(engine, profile, explanation)),
+            **mechanism_parts(service.illnesses(engine, profile, explanation), profile),
             "charts": charts.profile_charts(engine, profile, explanation),
             "gaps": charts.gaps(engine, profile, float(assessment.probability), unstated),
             "notes": service.engine_notes(engine, profile, assessment, remarks),

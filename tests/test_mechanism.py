@@ -211,6 +211,40 @@ def test_blood_path_from_neck_to_brain_is_continuous(body):
     assert all((np.diff(lines[name]["f"]) >= 0).all() for name in ("aorta", "cca", "ica", "m1", "eca"))
 
 
+def test_what_comes_from_the_gut_takes_the_portal_vein(body):
+    """Đường và rượu ngấm từ ruột (không phải từ tụy, từ gan): tĩnh mạch mạc treo tràng trên, tĩnh mạch cửa, gan, rồi mới về tim."""
+    def points(layer: str, title: str) -> np.ndarray:
+        return body["layers"][layer]["p"][np.unique(body["layers"][layer]["parts"][title])]
+
+    assert set(re.findall(r"\['([\w-]+)', '(?:sugar|alcohol)',", SCENE)) == {"gut"}
+    assert re.search(r"const gut = \[\.\.\.this\.spine\('vein', 'Tĩnh mạch mạc treo tràng trên'.*lines\.portal", SCENE)
+    assert re.search(r"gut: \[\.\.\.gut, \.\.\.fromLiver\], belly: .*gut\.filter.*\.\.\.fromLiver\]", SCENE)
+    vein, artery, portal, liver = (points("vein", "Tĩnh mạch mạc treo tràng trên"), points("belly", "Động mạch mạc treo tràng trên"),
+                                   points("vein", "Tĩnh mạch cửa"), points("liver", "Gan"))
+    for low in (-5.7, -5.4, -5.1):                                                                              # tĩnh mạch nằm bên phải động mạch cùng tên
+        level = lambda p: p[(p[:, 1] > low) & (p[:, 1] < low + .15), 0].mean()  # noqa: B023, E731
+        assert level(vein) < level(artery), low
+    nearest = lambda a, b: np.linalg.norm(a[:, None] - b[None], axis=2).min()  # noqa: E731
+    assert nearest(vein, portal) < .05 and nearest(portal[portal[:, 1] > -4.1], liver) < .15                    # nối liền nhau rồi vào gan
+
+
+def test_blood_spreads_inside_the_liver_and_the_lung(body):
+    """Qua gan và phổi, hạt toả ra như vào mao mạch: chỗ toả phải nằm gọn trong chính cơ quan đó."""
+    def inside(points: np.ndarray, layer: str, *titles: str) -> np.ndarray:                                     # số vòng quấn của lưới quanh từng điểm
+        p, f = body["layers"][layer]["p"], np.concatenate([body["layers"][layer]["parts"][title] for title in titles])
+        a, b, c = (p[f[:, k]][None] - points[:, None] for k in range(3))
+        x, y, z = (np.linalg.norm(side, axis=2) for side in (a, b, c))
+        dot = lambda u, v: np.einsum("ijk,ijk->ij", u, v)  # noqa: E731
+        return np.abs(2 * np.arctan2(dot(a, np.cross(b, c)), x * y * z + dot(a, b) * z + dot(b, c) * x + dot(c, a) * y).sum(axis=1)) > 2 * np.pi
+
+    where = {name: [float(v) for v in re.search(rf"\b{name} = V\(([^)]*)\)", SCENE).group(1).split(",")] for name in ("liver", "lung")}
+    reach = dict(re.findall(r"new T\.Vector4\(\.\.\.(\w+), ([.\d]+)\)", SCENE))
+    spread = np.random.default_rng(0).random((160, 3)) - .5
+    for name, titles in (("liver", ["Gan"]), ("lung", ["Thùy trên phổi trái", "Thùy dưới phổi trái"])):
+        wide = 20 * float(reach[name]) * .058                                                                  # như Trail.step trong vessel.js
+        assert .5 < wide < 1 and inside(where[name] + spread * wide, name, *titles).mean() > .97, name
+
+
 def test_the_dead_area_is_the_left_middle_cerebral_territory(body):
     """Tắc động mạch não giữa trái: khoảng một nửa bán cầu trái, đúng những hồi não do nó nuôi, và không chạm bán cầu phải."""
     layer = body["layers"]["cortex"]
@@ -226,6 +260,80 @@ def test_the_dead_area_is_the_left_middle_cerebral_territory(body):
     for title in ("Cực chẩm trái", "Rãnh cựa trái", "Hồi chêm trái", "Hồi lưỡi trái", "Tiểu thùy cạnh trung tâm trái", "Hồi trước chêm trái",
                   "Hồi trán trên trái", "Hồi thẳng trái"):                                                # não sau và não trước nuôi
         assert share[title] < .15, title
+
+
+needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="cần Node để chạy mã dựng hình")
+BUILDS = [(female, bmi) for female in (False, True) for bmi in (16, 18.5, 22.5, 27, 33, 45)]
+
+
+@pytest.fixture(scope="module")
+def figures(body):
+    """Lớp da của từng dáng người, do chính hàm figure trong vessel.js nắn: {(nữ, BMI): đỉnh}."""
+    script = ("global.window = global; require('vm').runInThisContext(require('fs').readFileSync(process.argv[1], 'utf8'));"
+              "const {skin, builds} = JSON.parse(require('fs').readFileSync(0, 'utf8')), {figure} = window.StrokeMechanismParts;"
+              "process.stdout.write(JSON.stringify(builds.map(([female, bmi]) => { const bend = figure({female, bmi}); return skin.map(p => bend(...p)); })));")
+    done = subprocess.run(["node", "-e", script, str(MECHANISM_DIR / "vessel.js")], capture_output=True, text=True, encoding="utf-8",
+                          input=json.dumps({"skin": body["layers"]["skin"]["p"].round(5).tolist(), "builds": BUILDS}))
+    assert done.returncode == 0, done.stderr[-2000:]
+    return {build: np.array(points) for build, points in zip(BUILDS, json.loads(done.stdout))}
+
+
+def trunk(body) -> np.ndarray:
+    """Đỉnh thuộc thân người, bỏ hai cánh tay."""
+    x, y = np.abs(body["layers"]["skin"]["p"][:, 0]), body["layers"]["skin"]["p"][:, 1]
+    return x < np.interp(y, (-7.4, -7, -6, -5, -3.8, -3), (2.02, 1.95, 1.76, 1.6, 1.62, 1.6))
+
+
+@needs_node
+def test_body_shape_follows_sex_and_bmi(body, figures):
+    """Bệnh nhân phải nhận ra mình: BMI trung bình giữ nguyên lưới gốc, càng nặng cân bụng càng to, và nữ có vai, eo hẹp hơn, hông rộng hơn."""
+    skin, inside = body["layers"]["skin"]["p"], trunk(body)
+    assert np.abs(figures[False, 22.5] - skin).max() < 1e-4
+
+    def size(build, y, axis=0):
+        near = inside & (np.abs(skin[:, 1] - y) < .13)
+        return figures[build][near, axis].max()
+
+    for female in (False, True):
+        waist, belly = ([size((female, bmi), -5.2, axis) for bmi in (16, 18.5, 22.5, 27, 33, 45)] for axis in (0, 2))
+        assert waist == sorted(waist) and belly == sorted(belly) and belly[-1] > 1.4 * belly[2]
+    him, her = (False, 22.5), (True, 22.5)
+    assert size(her, -5) < .9 * size(him, -5) and size(her, -7.2) > size(him, -7.2) and size(her, -3.5, 2) > size(him, -3.5, 2) * 1.05
+    assert figures[her][:, 0].max() < figures[him][:, 0].max()
+
+
+@needs_node
+def test_organs_stay_inside_the_skin_in_every_build(body, figures):
+    """Nắn da mà để tim, phổi, gan, thận lòi ra ngoài thì người học y thấy ngay: ở mọi độ cao và mọi hướng, da phải ở ngoài nội tạng."""
+    skin, inside = body["layers"]["skin"]["p"], trunk(body)
+    polar = lambda p: (np.floor(p[:, 1] / .25).astype(int), np.floor(np.degrees(np.arctan2(p[:, 0], p[:, 2])) / 15).astype(int), np.hypot(p[:, 0], p[:, 2]))  # noqa: E731
+    organs = np.vstack([body["layers"][name]["p"] for name in ("lung", "heart", "liver", "pancreas", "kidney", "belly", "airway")])
+    organs = organs[(organs[:, 1] < -2.5) & (organs[:, 1] > -6)]
+    far: dict[tuple[int, int], float] = {}
+    for level, side, radius in zip(*polar(organs)):
+        far[level, side] = max(far.get((level, side), 0), radius)
+    for build, points in figures.items():
+        wall: dict[tuple[int, int], float] = {}
+        for level, side, radius in zip(*polar(points[inside & (skin[:, 1] < -2.2)])):
+            wall[level, side] = min(wall.get((level, side), 9), radius)
+        both = [(wall[spot] - far[spot], spot) for spot in far if spot in wall]
+        assert len(both) > 200 and min(both)[0] > .02, (build, min(both))
+
+
+def test_a_person_sees_their_own_build():
+    assert mechanism.build_of({"gender": "Female", "bmi": 31.24}) == {"female": True, "bmi": 31.2}
+    assert mechanism.build_of({"gender": "Male", "bmi": float("nan")}) == {"female": False, "bmi": None}
+    assert mechanism.build_of({"gender": None, "bmi": None}) is None and mechanism.build_of({}) is None
+    page = mechanism.section_html("/a/", [("bmi", 1.0)], build={"female": True, "bmi": 31.2})
+    assert json.loads(html.unescape(re.search(r'data-body="([^"]*)"', page).group(1))) == {"female": True, "bmi": 31.2}
+    assert 'data-body="null"' in mechanism.section_html("/a/")
+
+
+def test_reading_aloud_never_leaves_the_device():
+    """Lời kể nói rõ bệnh của người xem, nên chỉ được đọc bằng giọng chạy ngay trên máy; máy không có giọng đó thì không hiện nút."""
+    player = (MECHANISM_DIR / "player.js").read_text(encoding="utf-8")
+    assert re.search(r"getVoices\(\)\.find\(it => /\^vi/i\.test\(it\.lang\) && it\.localService\)", player) and "listen.hidden = !voice" in player
+    assert player.count("synth.speak(") == 1 and re.search(r'class="m3__voice"[^>]* hidden>', mechanism.section_html("/a/"))
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="cần Node để kiểm cú pháp")

@@ -32,6 +32,8 @@
 .m3__line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .m3__say { flex: 1 1 20rem; margin: 0; max-width: 36ch; font-size: clamp(1.25rem, 1.85vw, 1.5625rem); font-weight: 600; line-height: 1.26; letter-spacing: -.02em; text-wrap: balance; }
 .m3__tag { flex: 0 1 auto; margin: 0; padding: 8px 14px; border-radius: 8px; background: var(--m-hot); color: #351004; font-weight: 600; line-height: 1.3; }
+.m3__voice { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 14px 0 12px; border: 1.5px solid var(--m-line); border-radius: 22px; background: rgb(8 26 32 / .6); font-weight: 500; }
+.m3__voice:hover { background: #14414b; } .m3 .m3__voice[aria-pressed="true"] { border-color: var(--m-ink); background: var(--m-ink); color: #0b252d; font-weight: 600; }
 .m3__next { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--m-hot); border-radius: 8px; background: none; color: var(--m-hot); font-weight: 600; }
 .m3 [hidden] { display: none; }
 .m3__bar { display: flex; align-items: center; gap: 14px; }
@@ -72,6 +74,7 @@
 }
 @media (max-width: 699px) {
   .m3__labels span { max-width: 8.8rem; font-size: .875rem; padding: 2px 7px; }
+  .m3__say { flex-basis: calc(100% - 64px); } .m3__voice { width: 44px; padding: 0; } .m3__voice span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .m3__film { padding: 40px 14px 14px; } .m3__beats { gap: 6px; } .m3__beats button { font-size: .8125rem; } .m3__bar { gap: 10px; align-items: flex-start; } .m3__play { width: 48px; height: 48px; }
   .m3__tag { padding: 6px 12px; font-size: .9375rem; }
 }
