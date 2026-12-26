@@ -2,6 +2,14 @@
 
 *Sinh tự động ngày 2026-12-08 bởi `stroke_advisor.training`.*
 
+## Mục đích sử dụng
+
+- **Câu hỏi được trả lời.** Khi số suất khám chuyên sâu có hạn, nên mời ai trước và vì sao?
+- **Người dùng.** Phòng y tế hoặc nhân sự của một doanh nghiệp, ngay sau đợt khám sức khỏe định kỳ.
+- **Quyết định được hỗ trợ.** Chọn số người vừa đủ suất ở đầu danh sách để mời khám, kèm lý do của từng người cho bác sĩ.
+- **Không dùng để làm gì.** Chẩn đoán một người. Dự báo ai sẽ đột quỵ trong những năm tới. Quyết định tuyển dụng, bố trí công việc hay bảo hiểm.
+- Mô hình đạt mục tiêu đó tới đâu, theo từng tiêu chí: `reports/goal_report.md`.
+
 ## 1. Mô hình và dữ liệu
 
 - Mô hình triển khai: **LightGBM ràng buộc đơn điệu (môi trường)** - mô hình cây có AUC-PR kiểm định chéo cao nhất, đồng thời bị cấm học ngược y văn ở 3 yếu tố; mức chặt hơn (LightGBM ràng buộc đơn điệu) kém 0,0035, mức chặt hơn (LightGBM ràng buộc đơn điệu (tuổi + môi trường)) kém 0,0028 nên vượt dung sai.
@@ -74,7 +82,7 @@ Tại ngưỡng nhóm cao **7,8%**: 14,5% số người chứa 50,9% số ca, pr
 **Người đang đi làm.** Con số ở trên là của toàn bộ người trưởng thành, gồm cả người nghỉ hưu và người không thể làm việc. Ở người đang đi làm (làm công hoặc tự làm chủ: 83.382 người, tỉ lệ từng đột quỵ 1,47%), cùng ngưỡng sàng lọc chỉ tìm được **55,2%** số ca (KTC 95% theo vùng 51,9%–58,8%) khi mời 15,2% số người, precision 5,3%, ROC-AUC 0,794, AUC-PR 0,092. Quan sát/Kỳ vọng là 0,730: con số hiển thị cao hơn tỉ lệ thật khoảng 1,4 lần. Riêng người đang đi làm 18-64 tuổi: tìm được 44,3% số ca, mời 10,3%, quan sát/kỳ vọng 0,697. Tỉ lệ đột quỵ quan sát theo nhóm ở người đang đi làm: Thấp 0,78%, Cần lưu ý 3,39%, Cao 10,11% (theo ngưỡng chung).
 Mô hình vẫn xếp hạng tốt hơn hẳn cách xếp theo tuổi: cùng mời 7.616 trong 73.983 người đang đi làm 18-64 tuổi, mô hình tìm được 369 ca, xếp theo tuổi tìm được 162 (trên 833 ca).
 
-**Bộ ngưỡng cho người đang đi làm.** Ứng dụng có bộ ngưỡng thứ hai, chọn theo từng đợt khám (đợt mới mặc định dùng bộ này): mời khám từ 1,39%, nhóm Cao từ 4,05%. Hai ngưỡng chọn theo đúng luật của bộ chung (tìm 80% và 50% số ca) nhưng chỉ trên người đang đi làm của dữ liệu phát triển (dự đoán ngoài fold), không nhìn năm 2025. Trên người đang đi làm năm 2025: tìm được **79,4%** số ca khi mời 37,4% số người, precision 3,1%; tỉ lệ đột quỵ quan sát theo nhóm Thấp 0,48%, Cần lưu ý 1,73%, Cao 5,82%. Con số nguy cơ, phân vị và lời giải thích không đổi; chỉ hai vạch chia nhóm và tỉ lệ quan sát của từng nhóm đổi. Chấm nhanh, trang khám lâm sàng và API mặc định dùng bộ chung.
+**Bộ ngưỡng cho người đang đi làm.** Ứng dụng có bộ ngưỡng thứ hai, chọn theo từng đợt khám (đợt mới mặc định dùng bộ này): mời khám từ 1,39%, nhóm Cao từ 4,05%. Hai ngưỡng chọn theo đúng luật của bộ chung (tìm 80% và 50% số ca) nhưng chỉ trên người đang đi làm của dữ liệu phát triển (dự đoán ngoài fold), không nhìn năm 2025. Trên người đang đi làm năm 2025: tìm được **79,4%** số ca khi mời 37,4% số người, precision 3,1%; tỉ lệ đột quỵ quan sát theo nhóm Thấp 0,48%, Cần lưu ý 1,73%, Cao 5,82%. Con số nguy cơ, phân vị và lời giải thích không đổi; chỉ hai vạch chia nhóm và tỉ lệ quan sát của từng nhóm đổi. Mọi trang của một đợt khám (danh sách, phân tích, phòng khám, báo cáo, tệp xuất) dùng bộ của đợt đó; Chấm nhanh và API mặc định dùng bộ chung.
 
 **Theo chủng tộc** (không phải đặc trưng của mô hình; mã `_RACE` của BRFSS; nhóm dưới 30 ca không ghi). Quan sát/Kỳ vọng năm 2025: Da trắng, không gốc Hispanic 0,97; Da đen, không gốc Hispanic 1,28; Người bản địa Mỹ hoặc Alaska, không gốc Hispanic 1,34; Người châu Á, không gốc Hispanic 0,74; Chủng tộc khác, không gốc Hispanic 1,29; Đa chủng tộc, không gốc Hispanic 1,14; Gốc Hispanic 1,02; Không rõ 1,21. Dưới 1 là mô hình ước tính cao hơn thực tế, trên 1 là thấp hơn.
 

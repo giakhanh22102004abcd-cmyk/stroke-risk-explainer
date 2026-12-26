@@ -4,18 +4,18 @@
     "flagged": false,
     "percentile": 8.849115088491152,
     "out_of_range": [],
-    "additivity_gap": 9.762958648983078e-10,
+    "additivity_gap": 1.117437865762877e-09,
     "shap": {
       "predicted_risk": 0.0035,
-      "reference_average_risk": 0.0419,
+      "reference_average_risk": 0.0379,
       "method": "TreeSHAP (can thiệp, không gian xác suất)",
       "contributions": [
         {
           "feature": "age",
           "label": "Tuổi",
           "value": "35 tuổi",
-          "contribution": -0.0113,
-          "contribution_percentage_points": -1.13,
+          "contribution": -0.012,
+          "contribution_percentage_points": -1.2,
           "direction": "decrease",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
@@ -24,18 +24,8 @@
           "feature": "hypertension",
           "label": "Tăng huyết áp",
           "value": "Không",
-          "contribution": -0.0059,
-          "contribution_percentage_points": -0.59,
-          "direction": "decrease",
-          "guideline_check": "Phù hợp khuyến cáo",
-          "modifiable": false
-        },
-        {
-          "feature": "coronary_disease",
-          "label": "Bệnh mạch vành",
-          "value": "Không",
-          "contribution": -0.0037,
-          "contribution_percentage_points": -0.37,
+          "contribution": -0.0058,
+          "contribution_percentage_points": -0.58,
           "direction": "decrease",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
@@ -44,18 +34,8 @@
           "feature": "heart_attack",
           "label": "Từng nhồi máu cơ tim",
           "value": "Không",
-          "contribution": -0.0035,
-          "contribution_percentage_points": -0.35,
-          "direction": "decrease",
-          "guideline_check": "Phù hợp khuyến cáo",
-          "modifiable": false
-        },
-        {
-          "feature": "kidney_disease",
-          "label": "Bệnh thận mạn",
-          "value": "Không",
-          "contribution": -0.0022,
-          "contribution_percentage_points": -0.22,
+          "contribution": -0.0025,
+          "contribution_percentage_points": -0.25,
           "direction": "decrease",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
@@ -64,8 +44,8 @@
           "feature": "diabetes",
           "label": "Đái tháo đường",
           "value": "Không",
-          "contribution": -0.0022,
-          "contribution_percentage_points": -0.22,
+          "contribution": -0.002,
+          "contribution_percentage_points": -0.2,
           "direction": "decrease",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
@@ -74,10 +54,20 @@
           "feature": "copd",
           "label": "Bệnh phổi tắc nghẽn mạn tính",
           "value": "Không",
-          "contribution": -0.0022,
-          "contribution_percentage_points": -0.22,
+          "contribution": -0.002,
+          "contribution_percentage_points": -0.2,
           "direction": "decrease",
           "guideline_check": "Phù hợp khuyến cáo",
+          "modifiable": false
+        },
+        {
+          "feature": "coronary_disease",
+          "label": "Bệnh mạch vành",
+          "value": "Không",
+          "contribution": -0.002,
+          "contribution_percentage_points": -0.2,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
           "modifiable": false
         },
         {
@@ -94,16 +84,6 @@
           "feature": "physical_activity",
           "label": "Vận động thể lực",
           "value": "Có",
-          "contribution": -0.0019,
-          "contribution_percentage_points": -0.19,
-          "direction": "neutral",
-          "guideline_check": "Ảnh hưởng không đáng kể",
-          "modifiable": true
-        },
-        {
-          "feature": "smoking_status",
-          "label": "Hút thuốc",
-          "value": "Chưa bao giờ hút",
           "contribution": -0.0018,
           "contribution_percentage_points": -0.18,
           "direction": "neutral",
@@ -114,28 +94,28 @@
           "feature": "high_cholesterol",
           "label": "Mỡ máu cao",
           "value": "Không",
+          "contribution": -0.0016,
+          "contribution_percentage_points": -0.16,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "smoking_status",
+          "label": "Hút thuốc",
+          "value": "Chưa bao giờ hút",
           "contribution": -0.0015,
           "contribution_percentage_points": -0.15,
           "direction": "neutral",
           "guideline_check": "Ảnh hưởng không đáng kể",
-          "modifiable": false
+          "modifiable": true
         },
         {
-          "feature": "pm25",
-          "label": "Bụi mịn PM2.5",
-          "value": "5,5 µg/m³",
-          "contribution": -0.0005,
-          "contribution_percentage_points": -0.05,
-          "direction": "neutral",
-          "guideline_check": "Ảnh hưởng không đáng kể",
-          "modifiable": false
-        },
-        {
-          "feature": "temperature",
-          "label": "Nhiệt độ trung bình năm",
-          "value": "12,0 °C",
-          "contribution": -0.0004,
-          "contribution_percentage_points": -0.04,
+          "feature": "kidney_disease",
+          "label": "Bệnh thận mạn",
+          "value": "Không",
+          "contribution": -0.0007,
+          "contribution_percentage_points": -0.07,
           "direction": "neutral",
           "guideline_check": "Ảnh hưởng không đáng kể",
           "modifiable": false
@@ -144,31 +124,31 @@
           "feature": "bmi",
           "label": "Chỉ số khối cơ thể (BMI)",
           "value": "22,5 kg/m²",
-          "contribution": 0.0003,
-          "contribution_percentage_points": 0.03,
+          "contribution": 0.0005,
+          "contribution_percentage_points": 0.05,
           "direction": "neutral",
           "guideline_check": "Ảnh hưởng không đáng kể",
           "modifiable": true
         },
         {
-          "feature": "gender",
-          "label": "Giới tính",
-          "value": "Nữ",
-          "contribution": 0.0002,
-          "contribution_percentage_points": 0.02,
+          "feature": "temperature",
+          "label": "Nhiệt độ trung bình năm",
+          "value": "12,0 °C",
+          "contribution": -0.0005,
+          "contribution_percentage_points": -0.05,
           "direction": "neutral",
           "guideline_check": "Ảnh hưởng không đáng kể",
           "modifiable": false
         },
         {
-          "feature": "heavy_drinking",
-          "label": "Uống rượu bia nhiều",
-          "value": "Không",
-          "contribution": 0.0002,
-          "contribution_percentage_points": 0.02,
+          "feature": "pm25",
+          "label": "Bụi mịn PM2.5",
+          "value": "5,5 µg/m³",
+          "contribution": -0.0004,
+          "contribution_percentage_points": -0.04,
           "direction": "neutral",
           "guideline_check": "Ảnh hưởng không đáng kể",
-          "modifiable": true
+          "modifiable": false
         },
         {
           "feature": "no2",
@@ -181,11 +161,31 @@
           "modifiable": false
         },
         {
+          "feature": "heavy_drinking",
+          "label": "Uống rượu bia nhiều",
+          "value": "Không",
+          "contribution": 0.0001,
+          "contribution_percentage_points": 0.01,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": true
+        },
+        {
+          "feature": "gender",
+          "label": "Giới tính",
+          "value": "Nữ",
+          "contribution": 0.0001,
+          "contribution_percentage_points": 0.01,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
           "feature": "ozone",
           "label": "Ozone mặt đất",
           "value": "38,0 ppb",
-          "contribution": 0.0001,
-          "contribution_percentage_points": 0.01,
+          "contribution": -0.0,
+          "contribution_percentage_points": -0.0,
           "direction": "neutral",
           "guideline_check": "Ảnh hưởng không đáng kể",
           "modifiable": false
@@ -208,18 +208,18 @@
     "flagged": true,
     "percentile": 76.37236276372363,
     "out_of_range": [],
-    "additivity_gap": 7.619921936485863e-09,
+    "additivity_gap": 6.653294144787214e-09,
     "shap": {
       "predicted_risk": 0.0536,
-      "reference_average_risk": 0.0419,
+      "reference_average_risk": 0.0379,
       "method": "TreeSHAP (can thiệp, không gian xác suất)",
       "contributions": [
         {
           "feature": "hypertension",
           "label": "Tăng huyết áp",
           "value": "Có",
-          "contribution": 0.0139,
-          "contribution_percentage_points": 1.39,
+          "contribution": 0.0131,
+          "contribution_percentage_points": 1.31,
           "direction": "increase",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
@@ -228,8 +228,8 @@
           "feature": "smoking_status",
           "label": "Hút thuốc",
           "value": "Đang hút",
-          "contribution": 0.0115,
-          "contribution_percentage_points": 1.15,
+          "contribution": 0.012,
+          "contribution_percentage_points": 1.2,
           "direction": "increase",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": true
@@ -238,8 +238,8 @@
           "feature": "heavy_drinking",
           "label": "Uống rượu bia nhiều",
           "value": "Có",
-          "contribution": -0.0081,
-          "contribution_percentage_points": -0.81,
+          "contribution": -0.0083,
+          "contribution_percentage_points": -0.83,
           "direction": "decrease",
           "guideline_check": "Trái với khuyến cáo",
           "modifiable": true
@@ -248,8 +248,8 @@
           "feature": "physical_activity",
           "label": "Vận động thể lực",
           "value": "Không",
-          "contribution": 0.0076,
-          "contribution_percentage_points": 0.76,
+          "contribution": 0.0073,
+          "contribution_percentage_points": 0.73,
           "direction": "increase",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": true
@@ -258,19 +258,9 @@
           "feature": "high_cholesterol",
           "label": "Mỡ máu cao",
           "value": "Có",
-          "contribution": 0.0053,
-          "contribution_percentage_points": 0.53,
+          "contribution": 0.0049,
+          "contribution_percentage_points": 0.49,
           "direction": "increase",
-          "guideline_check": "Phù hợp khuyến cáo",
-          "modifiable": false
-        },
-        {
-          "feature": "heart_attack",
-          "label": "Từng nhồi máu cơ tim",
-          "value": "Không",
-          "contribution": -0.005,
-          "contribution_percentage_points": -0.5,
-          "direction": "decrease",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
         },
@@ -278,28 +268,18 @@
           "feature": "depression",
           "label": "Rối loạn trầm cảm",
           "value": "Không",
-          "contribution": -0.0045,
-          "contribution_percentage_points": -0.45,
+          "contribution": -0.0048,
+          "contribution_percentage_points": -0.48,
           "direction": "decrease",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
         },
         {
-          "feature": "bmi",
-          "label": "Chỉ số khối cơ thể (BMI)",
-          "value": "29,5 kg/m²",
-          "contribution": -0.0039,
-          "contribution_percentage_points": -0.39,
-          "direction": "decrease",
-          "guideline_check": "Không có khuyến cáo định hướng",
-          "modifiable": true
-        },
-        {
-          "feature": "coronary_disease",
-          "label": "Bệnh mạch vành",
+          "feature": "heart_attack",
+          "label": "Từng nhồi máu cơ tim",
           "value": "Không",
-          "contribution": -0.0036,
-          "contribution_percentage_points": -0.36,
+          "contribution": -0.0035,
+          "contribution_percentage_points": -0.35,
           "direction": "decrease",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
@@ -315,6 +295,16 @@
           "modifiable": false
         },
         {
+          "feature": "bmi",
+          "label": "Chỉ số khối cơ thể (BMI)",
+          "value": "29,5 kg/m²",
+          "contribution": -0.0032,
+          "contribution_percentage_points": -0.32,
+          "direction": "decrease",
+          "guideline_check": "Không có khuyến cáo định hướng",
+          "modifiable": true
+        },
+        {
           "feature": "diabetes",
           "label": "Đái tháo đường",
           "value": "Tiền đái tháo đường",
@@ -325,29 +315,29 @@
           "modifiable": false
         },
         {
-          "feature": "kidney_disease",
-          "label": "Bệnh thận mạn",
-          "value": "Không",
-          "contribution": -0.0029,
-          "contribution_percentage_points": -0.29,
-          "direction": "decrease",
-          "guideline_check": "Phù hợp khuyến cáo",
-          "modifiable": false
-        },
-        {
           "feature": "age",
           "label": "Tuổi",
           "value": "58 tuổi",
-          "contribution": 0.0023,
-          "contribution_percentage_points": 0.23,
+          "contribution": 0.0024,
+          "contribution_percentage_points": 0.24,
           "direction": "increase",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
         },
         {
-          "feature": "pm25",
-          "label": "Bụi mịn PM2.5",
-          "value": "7,5 µg/m³",
+          "feature": "coronary_disease",
+          "label": "Bệnh mạch vành",
+          "value": "Không",
+          "contribution": -0.0017,
+          "contribution_percentage_points": -0.17,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "kidney_disease",
+          "label": "Bệnh thận mạn",
+          "value": "Không",
           "contribution": -0.0012,
           "contribution_percentage_points": -0.12,
           "direction": "neutral",
@@ -358,18 +348,18 @@
           "feature": "temperature",
           "label": "Nhiệt độ trung bình năm",
           "value": "12,5 °C",
-          "contribution": -0.0007,
-          "contribution_percentage_points": -0.07,
+          "contribution": -0.001,
+          "contribution_percentage_points": -0.1,
           "direction": "neutral",
           "guideline_check": "Ảnh hưởng không đáng kể",
           "modifiable": false
         },
         {
-          "feature": "ozone",
-          "label": "Ozone mặt đất",
-          "value": "41,0 ppb",
-          "contribution": 0.0007,
-          "contribution_percentage_points": 0.07,
+          "feature": "pm25",
+          "label": "Bụi mịn PM2.5",
+          "value": "7,5 µg/m³",
+          "contribution": -0.0009,
+          "contribution_percentage_points": -0.09,
           "direction": "neutral",
           "guideline_check": "Ảnh hưởng không đáng kể",
           "modifiable": false
@@ -380,6 +370,16 @@
           "value": "Nam",
           "contribution": 0.0004,
           "contribution_percentage_points": 0.04,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "ozone",
+          "label": "Ozone mặt đất",
+          "value": "41,0 ppb",
+          "contribution": 0.0003,
+          "contribution_percentage_points": 0.03,
           "direction": "neutral",
           "guideline_check": "Ảnh hưởng không đáng kể",
           "modifiable": false
@@ -448,11 +448,11 @@
         "heavy_drinking",
         "physical_activity",
         "high_cholesterol",
-        "heart_attack"
+        "depression"
       ],
       "shared": [
-        "heart_attack",
         "hypertension",
+        "depression",
         "physical_activity"
       ],
       "same_sign": [
@@ -480,18 +480,18 @@
     "flagged": true,
     "percentile": 99.29007099290071,
     "out_of_range": [],
-    "additivity_gap": 7.3100592801189634e-09,
+    "additivity_gap": 2.5092021793682306e-09,
     "shap": {
       "predicted_risk": 0.2681,
-      "reference_average_risk": 0.0419,
+      "reference_average_risk": 0.0379,
       "method": "TreeSHAP (can thiệp, không gian xác suất)",
       "contributions": [
         {
           "feature": "heart_attack",
           "label": "Từng nhồi máu cơ tim",
           "value": "Có",
-          "contribution": 0.0904,
-          "contribution_percentage_points": 9.04,
+          "contribution": 0.0914,
+          "contribution_percentage_points": 9.14,
           "direction": "increase",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
@@ -500,8 +500,8 @@
           "feature": "coronary_disease",
           "label": "Bệnh mạch vành",
           "value": "Có",
-          "contribution": 0.0367,
-          "contribution_percentage_points": 3.67,
+          "contribution": 0.0382,
+          "contribution_percentage_points": 3.82,
           "direction": "increase",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
@@ -510,8 +510,8 @@
           "feature": "kidney_disease",
           "label": "Bệnh thận mạn",
           "value": "Có",
-          "contribution": 0.0313,
-          "contribution_percentage_points": 3.13,
+          "contribution": 0.0328,
+          "contribution_percentage_points": 3.28,
           "direction": "increase",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
@@ -520,8 +520,8 @@
           "feature": "hypertension",
           "label": "Tăng huyết áp",
           "value": "Có",
-          "contribution": 0.0226,
-          "contribution_percentage_points": 2.26,
+          "contribution": 0.0221,
+          "contribution_percentage_points": 2.21,
           "direction": "increase",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
@@ -530,8 +530,18 @@
           "feature": "diabetes",
           "label": "Đái tháo đường",
           "value": "Có",
-          "contribution": 0.0202,
-          "contribution_percentage_points": 2.02,
+          "contribution": 0.0205,
+          "contribution_percentage_points": 2.05,
+          "direction": "increase",
+          "guideline_check": "Phù hợp khuyến cáo",
+          "modifiable": false
+        },
+        {
+          "feature": "age",
+          "label": "Tuổi",
+          "value": "76 tuổi",
+          "contribution": 0.0171,
+          "contribution_percentage_points": 1.71,
           "direction": "increase",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
@@ -540,28 +550,18 @@
           "feature": "physical_activity",
           "label": "Vận động thể lực",
           "value": "Không",
-          "contribution": 0.0167,
-          "contribution_percentage_points": 1.67,
+          "contribution": 0.016,
+          "contribution_percentage_points": 1.6,
           "direction": "increase",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": true
         },
         {
-          "feature": "age",
-          "label": "Tuổi",
-          "value": "76 tuổi",
-          "contribution": 0.0138,
-          "contribution_percentage_points": 1.38,
-          "direction": "increase",
-          "guideline_check": "Phù hợp khuyến cáo",
-          "modifiable": false
-        },
-        {
           "feature": "depression",
           "label": "Rối loạn trầm cảm",
           "value": "Không",
-          "contribution": -0.0072,
-          "contribution_percentage_points": -0.72,
+          "contribution": -0.0083,
+          "contribution_percentage_points": -0.83,
           "direction": "decrease",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
@@ -570,48 +570,38 @@
           "feature": "bmi",
           "label": "Chỉ số khối cơ thể (BMI)",
           "value": "31,0 kg/m²",
-          "contribution": -0.0059,
-          "contribution_percentage_points": -0.59,
+          "contribution": -0.0052,
+          "contribution_percentage_points": -0.52,
           "direction": "decrease",
           "guideline_check": "Trái với khuyến cáo",
           "modifiable": true
         },
         {
-          "feature": "temperature",
-          "label": "Nhiệt độ trung bình năm",
-          "value": "18,0 °C",
-          "contribution": 0.0049,
-          "contribution_percentage_points": 0.49,
-          "direction": "increase",
-          "guideline_check": "Biến bối cảnh",
-          "modifiable": false
-        },
-        {
           "feature": "copd",
           "label": "Bệnh phổi tắc nghẽn mạn tính",
           "value": "Không",
-          "contribution": -0.0042,
-          "contribution_percentage_points": -0.42,
+          "contribution": -0.0045,
+          "contribution_percentage_points": -0.45,
           "direction": "decrease",
           "guideline_check": "Phù hợp khuyến cáo",
+          "modifiable": false
+        },
+        {
+          "feature": "temperature",
+          "label": "Nhiệt độ trung bình năm",
+          "value": "18,0 °C",
+          "contribution": 0.0044,
+          "contribution_percentage_points": 0.44,
+          "direction": "increase",
+          "guideline_check": "Biến bối cảnh",
           "modifiable": false
         },
         {
           "feature": "pm25",
           "label": "Bụi mịn PM2.5",
           "value": "10,8 µg/m³",
-          "contribution": 0.0034,
-          "contribution_percentage_points": 0.34,
-          "direction": "increase",
-          "guideline_check": "Phù hợp khuyến cáo",
-          "modifiable": false
-        },
-        {
-          "feature": "high_cholesterol",
-          "label": "Mỡ máu cao",
-          "value": "Có",
-          "contribution": 0.0031,
-          "contribution_percentage_points": 0.31,
+          "contribution": 0.0037,
+          "contribution_percentage_points": 0.37,
           "direction": "increase",
           "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
@@ -620,18 +610,38 @@
           "feature": "gender",
           "label": "Giới tính",
           "value": "Nam",
-          "contribution": -0.0027,
-          "contribution_percentage_points": -0.27,
+          "contribution": -0.0031,
+          "contribution_percentage_points": -0.31,
           "direction": "decrease",
           "guideline_check": "Không có khuyến cáo định hướng",
+          "modifiable": false
+        },
+        {
+          "feature": "high_cholesterol",
+          "label": "Mỡ máu cao",
+          "value": "Có",
+          "contribution": 0.0026,
+          "contribution_percentage_points": 0.26,
+          "direction": "increase",
+          "guideline_check": "Phù hợp khuyến cáo",
           "modifiable": false
         },
         {
           "feature": "no2",
           "label": "Khí NO2",
           "value": "17,0 ppb",
-          "contribution": 0.0014,
-          "contribution_percentage_points": 0.14,
+          "contribution": 0.0013,
+          "contribution_percentage_points": 0.13,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": false
+        },
+        {
+          "feature": "ozone",
+          "label": "Ozone mặt đất",
+          "value": "47,0 ppb",
+          "contribution": -0.001,
+          "contribution_percentage_points": -0.1,
           "direction": "neutral",
           "guideline_check": "Ảnh hưởng không đáng kể",
           "modifiable": false
@@ -647,6 +657,16 @@
           "modifiable": false
         },
         {
+          "feature": "smoking_status",
+          "label": "Hút thuốc",
+          "value": "Đã bỏ thuốc",
+          "contribution": 0.0007,
+          "contribution_percentage_points": 0.07,
+          "direction": "neutral",
+          "guideline_check": "Ảnh hưởng không đáng kể",
+          "modifiable": true
+        },
+        {
           "feature": "heavy_drinking",
           "label": "Uống rượu bia nhiều",
           "value": "Không",
@@ -655,26 +675,6 @@
           "direction": "neutral",
           "guideline_check": "Ảnh hưởng không đáng kể",
           "modifiable": true
-        },
-        {
-          "feature": "smoking_status",
-          "label": "Hút thuốc",
-          "value": "Đã bỏ thuốc",
-          "contribution": 0.0002,
-          "contribution_percentage_points": 0.02,
-          "direction": "neutral",
-          "guideline_check": "Ảnh hưởng không đáng kể",
-          "modifiable": true
-        },
-        {
-          "feature": "ozone",
-          "label": "Ozone mặt đất",
-          "value": "47,0 ppb",
-          "contribution": 0.0002,
-          "contribution_percentage_points": 0.02,
-          "direction": "neutral",
-          "guideline_check": "Ảnh hưởng không đáng kể",
-          "modifiable": false
         }
       ]
     }

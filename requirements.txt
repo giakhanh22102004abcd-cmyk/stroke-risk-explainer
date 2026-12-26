@@ -10,8 +10,6 @@ scikit-learn>=1.5,<1.6        # mô hình đã lưu (joblib) gắn với phiên 
 imbalanced-learn>=0.12
 lightgbm>=4.0
 shap>=0.46
-lime>=0.2
-anchor-exp>=0.0.2
 matplotlib>=3.8
 anthropic>=1.0
 joblib>=1.3
@@ -22,6 +20,7 @@ fastapi>=0.110
 uvicorn>=0.29
 jinja2>=3.1
 python-multipart>=0.0.9
+segno>=1.6                   # mã QR để bệnh nhân mở trang riêng trên điện thoại
 Pillow>=10.0                 # chuẩn hoá ảnh bệnh án (xoay, thu nhỏ, bỏ siêu dữ liệu) trước khi gửi đọc
 
 # Huấn luyện lại từ đầu (scripts/00..06)
@@ -32,6 +31,8 @@ catboost>=1.2
 torch>=2.2                   # MLP và FT-Transformer đối chứng; tự chạy trên CPU nếu không có GPU trống
 statsmodels>=0.14            # hồi quy logistic với sai số chuẩn theo cụm (phân tích độ nhạy)
 scipy>=1.11
+lime>=0.2                    # hai cách giải thích đối chứng trong báo cáo giải thích
+anchor-exp>=0.0.2
 
 # Kiểm thử
 pytest>=8

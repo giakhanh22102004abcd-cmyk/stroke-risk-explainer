@@ -1,120 +1,221 @@
 [![Stroke Risk Explainer · Đặng Gia Khánh](docs/images/portfolio-cover.jpg)](https://giakhanh22102004abcd-cmyk.github.io/#du-an-health)
 
-# Stroke Risk Explainer · Giải thích điểm số từ dữ liệu khảo sát
+# Suất khám có hạn, nên mời ai trước?
 
-[Portfolio](https://giakhanh22102004abcd-cmyk.github.io/) · [Dự án trên website](https://giakhanh22102004abcd-cmyk.github.io/#du-an-health) · [Nhật ký dự án](https://app.notion.com/p/Stroke-Risk-Explainer-f539a2d45069836bbbc0014ea7b398a5) · [CV PDF](https://giakhanh22102004abcd-cmyk.github.io/assets/Dang-Gia-Khanh-CV.pdf)
+<!-- ket-qua:bat-dau -->
+**Cùng 50 suất cho 1.000 người, phần mềm tìm ra 33 trong 100 người từng đột quỵ. Xếp theo tuổi chỉ tìm ra 17.**
+<!-- ket-qua:ket-thuc -->
 
-**Vì sao hai hồ sơ có cùng tuổi lại được xếp ở hai vị trí khác nhau?** Nhóm dùng LightGBM để xếp hạng hồ sơ theo mức độ tương đồng với những người tự khai từng được bác sĩ cho biết đã bị đột quỵ. TreeSHAP cho biết từng đặc trưng đóng góp thế nào vào điểm số.
+[![Một trăm hình người cho mỗi cách xếp danh sách: mô hình tìm ra nhiều người từng đột quỵ nhất, rồi tới đếm yếu tố nguy cơ, rồi tới xếp theo tuổi](reports/figures/24_hundred_people.png)](https://giakhanh22102004abcd-cmyk.github.io/stroke-risk-explainer/)
 
-**Đặng Gia Khánh** · Trưởng nhóm · Học máy có thể giải thích · Phiên bản 2.0
+**[Mở trang xem thử](https://giakhanh22102004abcd-cmyk.github.io/stroke-risk-explainer/)** · [Nhập thử một bệnh nhân](https://giakhanh22102004abcd-cmyk.github.io/stroke-risk-explainer/#ho-so) · [Portfolio](https://giakhanh22102004abcd-cmyk.github.io/) · [Nhật ký dự án](https://app.notion.com/p/Stroke-Risk-Explainer-f539a2d45069836bbbc0014ea7b398a5) · [CV PDF](https://giakhanh22102004abcd-cmyk.github.io/assets/Dang-Gia-Khanh-CV.pdf)
 
-**[Nguồn dữ liệu và cách kiểm tra số liệu](NGUON.md)** · [CDC SMART BRFSS](https://www.cdc.gov/brfss/smart/smart_data.htm) · [Khảo sát 2025](https://www.cdc.gov/brfss/smart/smart_2025.html)
+> **Bản nghiên cứu, không thay bác sĩ.** Mô hình học từ người trưởng thành ở Hoa Kỳ và không dự báo ai sẽ đột quỵ. Mọi chẩn đoán phải do nhân viên y tế có chuyên môn thực hiện.
 
-> **Phạm vi nghiên cứu.** Dữ liệu ghi nhận tiền sử tự khai. Mô hình không dự báo thời điểm đột quỵ trong tương lai. Đây chỉ là mô hình nghiên cứu, không thay thế cho bác sĩ chuyên khoa. Mọi chẩn đoán y khoa phải được thực hiện bởi nhân viên y tế có chuyên môn.
+## Bệnh nhân tự xem bệnh của mình trên cơ thể 3D
 
-## Kết quả và phạm vi
+[![Trang của bệnh nhân trên điện thoại: năm điều làm họ dễ bị đột quỵ, rồi đái tháo đường đi từ tụy tới mạch cổ và lên não](docs/anh/13_trang_benh_nhan.jpg)](https://giakhanh22102004abcd-cmyk.github.io/stroke-risk-explainer/#ho-so)
 
-Trên 162.637 hồ sơ khảo sát tại Hoa Kỳ năm 2025, nhóm đạt ngưỡng điểm 3,5% chiếm **34,9%** số người tham gia và bao gồm **80,1%** những người tự khai từng đột quỵ. Với cùng ngưỡng, độ nhạy ở người đang đi làm giảm còn **55,2%**.
-
-| Chỉ số | Toàn mẫu | Đang đi làm |
-| --- | ---: | ---: |
-| Số hồ sơ | 162.637 | 83.382 |
-| Đạt ngưỡng | 56.803 | 12.715 |
-| Tỉ lệ đạt ngưỡng | 34,9% | 15,2% |
-| Độ nhạy | **80,1%** | **55,2%** |
-| Giá trị dự báo dương | 9,0% | 5,3% |
-
-Nhóm chọn ngưỡng trên dữ liệu phát triển. Hai chỉ số cuối dùng cùng tử số nhưng khác mẫu số.
-
-- **Độ nhạy** cho biết bao nhiêu người có tiền sử tự khai đạt ngưỡng. Toàn mẫu có 5.125/6.396 người, nhóm đang đi làm có 676/1.224 người.
-- **Giá trị dự báo dương** cho biết bao nhiêu người đạt ngưỡng có tiền sử tự khai. Toàn mẫu có 5.125/56.803 người, nhóm đang đi làm có 676/12.715 người.
-
-## Cách kiểm chứng
+Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân bấm từng bệnh, xem nó dẫn tới đột quỵ ra sao và cách chặn lại.
 
 <details>
-<summary>Chạy kiểm thử trên dữ liệu mẫu với Python 3.12</summary>
+<summary>Mỗi bệnh một đường đi tới não, và hình đúng tới đâu</summary>
 
-Từ thư mục gốc trong môi trường ảo đã kích hoạt, cài các thư viện cho web và kiểm thử. Ba nhóm dưới đây dùng [dữ liệu mẫu](tests/data/sample.parquet) và [mô hình nhỏ dựng trong phiên kiểm thử](tests/conftest.py). Bạn không cần tải lại bộ dữ liệu CDC hay cung cấp khóa API.
+![Sáu cảnh của hình 3D: tim đẩy máu với áp lực cao, tụy thiếu insulin, thận giữ muối và nước, mảng xơ vữa ở mạch cổ, cục máu đông trong tim sau nhồi máu, vùng não chết dần](docs/anh/10_co_che_3d.jpg)
 
-```bash
-python -m pip install -e ".[web,dev]"
-python -m pytest -q tests/test_schema_and_data.py tests/test_engine_and_explanation.py tests/test_web.py
-```
+- **15 câu chuyện, mỗi câu chuyện năm đoạn.** Từ cơ quan bị bệnh, theo dòng máu tới mạch cổ, cục máu đông, não, rồi cách chặn. Mỗi câu chuyện kèm [nguồn y khoa](docs/04_tai_lieu_tham_khao.md#5-hình-3d-bệnh-này-dẫn-tới-đột-quỵ-thế-nào) của riêng nó.
+- **Giải phẫu người thật.** Lưới từ [Z-Anatomy](https://www.z-anatomy.com/) (CC BY-SA 4.0), kích thước trong khoảng của người lớn: động mạch chủ 24,9 mm, động mạch cảnh chung 6,8 mm, gan 1,5 lít. Bộ kiểm thử giữ đúng vị trí, bên trái phải, kích thước và vùng não bị ảnh hưởng.
+- **Trang riêng nhưng kín.** Không cần tài khoản; đường dẫn ngẫu nhiên, hết hạn sau 30 ngày, đóng lại được. Trang không nêu con số nguy cơ, vì con số chỉ để xếp thứ tự.
 
-Các ca này kiểm tra dữ liệu đầu vào, điểm mô hình, đóng góp của đặc trưng và giao diện web. Để đối chiếu kết quả trên tập khảo sát 2025, dùng các bảng ở phần dưới.
+Chi tiết: [nhập một bệnh nhân, và trang riêng của họ](docs/03_web_va_quy_trinh.md#5-nhập-một-bệnh-nhân-và-trang-riêng-của-họ).
 
 </details>
 
-1. Mở [bảng theo tình trạng việc làm](reports/tables/test_2025_by_employment.csv), đối chiếu hai hàng `Tất cả người trưởng thành` và `Đang đi làm (1-2)`. Tính số người đạt ngưỡng từ `n × invite_share` và số người có tiền sử trong nhóm đó từ `strokes × recall`.
-2. Kiểm tra [ước lượng theo cụm vùng](reports/tables/test_2025_ci_clustered.csv). Trên toàn mẫu, ROC-AUC đạt 0,810 và AUC-PR đạt 0,165. Khoảng tin cậy 95% của độ nhạy khi lấy mẫu lại theo vùng là 78,7–81,6%.
-3. Đọc [hồ sơ mô hình](reports/model_card.md) và [quy trình kiểm định](docs/02_huan_luyen_va_kiem_dinh.md). Bảng trên tính mỗi người như nhau. Khi áp dụng [trọng số khảo sát](reports/tables/test_2025_weighted.csv), độ nhạy trên toàn mẫu còn 77,4%.
+## Càng ít suất, mô hình càng đáng dùng
 
-![Tỉ lệ hồ sơ được chọn và tỉ lệ người tự khai từng đột quỵ trong nhóm được chọn](reports/figures/13_gains.png)
+![Mời bao nhiêu phần danh sách thì gặp bao nhiêu phần số người từng đột quỵ, theo ba cách xếp](reports/figures/22_capacity_employed.png)
 
-## So sánh ở cùng quy mô danh sách
-
-Nếu chỉ xem 56.803 hồ sơ đầu tiên, có bao nhiêu người trong số 6.396 người có tiền sử tự khai xuất hiện trong danh sách?
-
-| Cách xếp hạng | Có tiền sử | Độ nhạy |
-| --- | ---: | ---: |
-| Theo tuổi | 4.120 | 64,4% |
-| Đếm yếu tố nguy cơ | 4.792 | 74,9% |
-| **LightGBM** | **5.125** | **80,1%** |
-
-[Bảng đối chứng](reports/tables/baseline_comparison.csv) còn có kết quả của nhóm 18–64 tuổi. Nhóm này được xác định theo tuổi, còn nhóm đang đi làm ở bảng đầu được xác định theo câu trả lời về việc làm.
-
-## Thiết kế thí nghiệm
-
-- **Dữ liệu phát triển.** Nhóm dùng 647.463 hồ sơ từ các năm 2019, 2021 và 2023. Kiểm định chéo theo 145 vùng đô thị giúp hạn chế việc cùng một số đo môi trường xuất hiện ở cả hai phía của một lần chia.
-- **Đánh giá theo thời gian.** Tập 2025 có 97 vùng. Nhóm dùng dữ liệu phát triển để huấn luyện và chọn ngưỡng. Một lượt chạy đã hiển thị điểm 2025 trước lần sửa quy tắc chọn mô hình cuối cùng. Cấu hình được chọn không thay đổi, nhưng kết quả 2025 đã được xem trong quá trình nghiên cứu.
-- **Đặc trưng môi trường.** Khi so hai cấu hình LightGBM mặc định, thêm năm biến môi trường làm AUC-PR năm 2025 thay đổi +0,0002. Khoảng tin cậy 95% từ −0,0025 đến +0,0028 chứa 0. [Phân tích độ nhạy](reports/sensitivity_report.md) chưa cho thấy lợi ích xếp hạng rõ ràng từ nhóm biến này.
+<!-- ranh-gioi:bat-dau -->
+Mời được tới 37% danh sách thì đếm yếu tố nguy cơ bằng bảng tính cũng gần đủ, chỉ kém 1,8 điểm phần trăm.
+<!-- ranh-gioi:ket-thuc -->
 
 <details>
-<summary>Xem so sánh mô hình, hiệu chuẩn và kết quả theo nhóm</summary>
+<summary>Bảng số, ba cách xếp, và phần hơn nằm ở đâu</summary>
+
+Phép thử dùng khảo sát CDC năm 2025, dữ liệu mà mô hình chưa từng học. Ba cách xếp nhận cùng số suất, rồi đếm xem mỗi cách gặp được bao nhiêu phần trong số người từng đột quỵ.
+
+<!-- suat-kham:bat-dau -->
+| Mời được | Số người | Phần mềm này | Đếm yếu tố nguy cơ | Xếp theo tuổi |
+| --- | ---: | ---: | ---: | ---: |
+| 5% danh sách | 4.169 | **32,7%** | 25,5% | 17,3% |
+| 10% danh sách | 8.338 | **45,4%** | 39,6% | 29,7% |
+| 20% danh sách | 16.676 | **62,3%** | 57,4% | 44,6% |
+| 30% danh sách | 25.015 | **72,9%** | 70,0% | 57,5% |
+| 37% danh sách | 31.188 | **79,4%** | 77,6% | 67,2% |
+<!-- suat-kham:ket-thuc -->
+
+- **Mô hình** chấm mỗi người từ 19 thông tin.
+- **Đếm yếu tố nguy cơ** là việc một bảng tính làm được: từ 65 tuổi, tăng huyết áp, đái tháo đường, mỡ máu cao, từng nhồi máu cơ tim, bệnh mạch vành, đang hút thuốc. Ai có nhiều hơn thì mời trước.
+- **Xếp theo tuổi** thì người lớn tuổi hơn được mời trước.
+
+<!-- phan-hon:bat-dau -->
+Phần hơn nằm ở người dưới 60 tuổi, nơi có 667 trên 1.224 ca: cùng 5% suất, phần mềm gặp 155 ca trong nhóm này, đếm yếu tố nguy cơ gặp 58, xếp theo tuổi không gặp ca nào.
+<!-- phan-hon:ket-thuc -->
+
+![Trong số người từng đột quỵ gặp được khi mời 5% danh sách, bao nhiêu người dưới 60 tuổi](reports/figures/23_who_is_found.png)
+
+</details>
+
+<!-- tieu-chi:bat-dau -->
+## Đạt 4 trên 7 tiêu chí, chưa thử ở Việt Nam
+
+| | Tiêu chí | Kết quả |
+| --- | --- | --- |
+| **Đạt** | Hơn xếp theo tuổi | 33 so với 17 trên 100 ca |
+| **Đạt** | Hơn đếm yếu tố nguy cơ | 33 so với 25 trên 100 ca |
+| **Đạt** | Lý do cộng lại đúng bằng con số | thử trên 5.000 hồ sơ |
+| **Đạt** | Không nêu lý do trái y khoa | 0 trên 37.473 lý do |
+| **Chưa đạt** | Tìm đủ 80% số ca | mới được 79,4% |
+| **Chưa đo** | Đúng với người Việt Nam | chưa có dữ liệu |
+| **Chưa đo** | Giảm được đột quỵ thật | chưa theo dõi |
+<!-- tieu-chi:ket-thuc -->
+
+Mốc của từng tiêu chí và khoảng tin cậy: [báo cáo mục tiêu](reports/goal_report.md).
+
+## Nhập số suất, có ngay danh sách kèm lý do
+
+![Hai phần của màn hình đợt khám: ô nhập 10 suất, và danh sách người được mời kèm lý do của từng người](docs/anh/12_so_suat_va_danh_sach.png)
+
+<details>
+<summary>Năm bước của một đợt khám, trang của từng người và phiếu khám</summary>
+
+1. **Chuẩn bị tệp.** Điền danh sách theo tệp mẫu Excel. Chỉ Tuổi và Giới tính là bắt buộc.
+2. **Tạo đợt khám.** Tải tệp lên và nhập số suất khám chuyên sâu.
+3. **Chọn người mời.** Phần mềm lấy vừa đủ số suất từ trên xuống. Ai đã từng đột quỵ thì được mời trước, không xét theo con số.
+4. **Giải thích từng người.** Bác sĩ thấy người này có bệnh gì, vì sao được mời và nên xử lý gì.
+5. **Theo dõi.** Ghi ai đã mời, ai đã khám. Người không tham gia thì suất sang người kế tiếp.
+
+![Trang của một người: được mời hay chưa, bệnh của họ trên cơ thể 3D, và việc nên xử lý theo khuyến cáo](docs/anh/03_ho_so.jpg)
+
+![Phiếu khám: vì sao người này được mời, ghi kết quả rồi sang người kế tiếp](docs/anh/07_phieu_kham.png)
+
+Mọi màn hình, cách lưu dữ liệu và API: [ứng dụng web và quy trình](docs/03_web_va_quy_trinh.md).
+
+</details>
+
+## Chạy thử
+
+```bat
+git clone https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer.git
+cd stroke-risk-explainer
+run setup web
+run app --demo
+```
+
+Mở http://127.0.0.1:8000. Cần Windows và Python 3.10 đến 3.13.
+
+<details>
+<summary>macOS, Linux, và các lệnh khác</summary>
+
+Lệnh cuối tạo sẵn một đợt khám mẫu 50 người và in ra chỗ xem mật khẩu thử. Trong PowerShell, gõ `.\run` thay cho `run`. Trên macOS và Linux:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[web,dev]"
+stroke-advisor app --demo
+```
+
+Trên Windows, thay `stroke-advisor` bằng `run`. Muốn huấn luyện lại và chạy bộ kiểm thử thì cài đủ thư viện bằng `run setup` hoặc `pip install -r requirements.txt`.
+
+**Thử trang bệnh nhân bằng điện thoại.** Chạy `run app --demo --host 0.0.0.0` (Windows hỏi tường lửa thì cho phép mạng riêng), rồi vào ứng dụng bằng địa chỉ mà lệnh in ra. Lưu một bệnh nhân, bấm "Lấy đường dẫn để gửi" và quét mã QR bằng điện thoại cùng Wi-Fi. Chỉ làm vậy với dữ liệu thử; dữ liệu thật cần HTTPS ([dữ liệu và bảo mật](docs/03_web_va_quy_trinh.md#10-dữ-liệu-và-bảo-mật)).
+
+| Lệnh | Việc làm |
+| --- | --- |
+| `stroke-advisor score danh_sach.xlsx --slots 20` | Chấm cả danh sách, chọn 20 người mời khám trước, ghi ra Excel |
+| `stroke-advisor goal --slots 20 --people 400` | Mục tiêu, bảy tiêu chí, và mức mời 20 trong 400 người gặp được bao nhiêu |
+| `stroke-advisor verify` | Tính lại các con số đã công bố |
+| `stroke-advisor test` | Chạy bộ kiểm thử |
+
+</details>
+
+## Ai cũng tính lại được các con số
+
+```bash
+stroke-advisor verify
+```
+
+Khoảng 10 giây, không cần tải gì thêm: mô hình và dữ liệu nằm sẵn trong repo.
+
+<details>
+<summary>Lệnh này kiểm tra gì</summary>
+
+Nó chấm lại 162.637 hồ sơ, đếm lại mọi mức mời, rồi so với README, báo cáo và trang xem thử. Thêm `--full` (khoảng một phút) thì huấn luyện lại 5 lượt kiểm định chéo và chọn lại cả bốn ngưỡng.
+
+Muốn chạy cả bộ kiểm thử (hơn 400 bài, có cả phép kiểm này): `stroke-advisor test`. Các bảng và câu kết quả ở trên được sinh từ kết quả tính lại; sửa tay một con số là phép kiểm báo lỗi.
+
+</details>
+
+## Chọn từ 12 mô hình, giải thích được từng người
+
+![Giải thích ba hồ sơ mẫu: từng yếu tố đẩy con số lên hay kéo xuống bao nhiêu](reports/figures/21_local_explanation.png)
+
+LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ sơ năm 2025.
+
+<details>
+<summary>Dữ liệu, cách chọn mô hình, ngưỡng, hiệu chuẩn và kết quả theo nhóm</summary>
+
+- **Dữ liệu.** [CDC SMART BRFSS](https://www.cdc.gov/brfss/smart/smart_data.htm) các năm 2019, 2021 và 2023 để học và đặt ngưỡng; [năm 2025](https://www.cdc.gov/brfss/smart/smart_2025.html) để thử lại. Số đo không khí lấy từ [EPA AirData](https://www.epa.gov/outdoor-air-quality-data). Mỗi hồ sơ có 19 thông tin.
+- **Chọn mô hình.** Kiểm định chéo chia theo 145 vùng đô thị, để mô hình luôn bị thử trên vùng chưa thấy. Luật chọn chỉ đọc kết quả kiểm định chéo. Mạng nơ-ron không hơn; ghép nhiều mô hình hơn quá ít để bỏ lời giải thích chính xác.
+- **Giải thích.** TreeSHAP tách con số của từng người thành phần đóng góp của 19 thông tin, cộng lại đúng bằng con số. Lý do nào trái khuyến cáo y khoa thì bị giữ lại, không nêu cho bác sĩ.
+- **Ngưỡng.** Bản 2.0 dùng một ngưỡng chung, chọn trên mọi người trưởng thành. Ngưỡng đó bỏ sót gần một nửa số ca ở người đang đi làm, nên ứng dụng có thêm bộ ngưỡng riêng cho họ.
+
+<!-- nguong-chung:bat-dau -->
+| Ngưỡng chung 3,5% | Mọi người trưởng thành | Đang đi làm |
+| --- | ---: | ---: |
+| Số hồ sơ | 162.637 | 83.382 |
+| Đạt ngưỡng | 56.803 (34,9%) | 12.715 (15,2%) |
+| Độ nhạy: phần người từng đột quỵ đạt ngưỡng | **80,1%** (5.125/6.396) | **55,2%** (676/1.224) |
+| Giá trị dự báo dương: phần người đạt ngưỡng từng đột quỵ | 9,0% (5.125/56.803) | 5,3% (676/12.715) |
+<!-- nguong-chung:ket-thuc -->
 
 ![So sánh các mô hình bằng kiểm định chéo theo vùng](reports/figures/07_model_comparison.png)
 
-![Hiệu chuẩn xác suất trên năm kiểm định ngoài](reports/figures/10_calibration.png)
+![Hiệu chuẩn xác suất trên năm 2025](reports/figures/10_calibration.png)
 
-![Kết quả theo từng nhóm người trên năm kiểm định ngoài](reports/figures/15_subgroups.png)
+![Kết quả theo từng nhóm người trên năm 2025](reports/figures/15_subgroups.png)
+
+![Tầm quan trọng của 19 thông tin theo SHAP](reports/figures/19_shap_importance.png)
 
 </details>
 
-## Giải thích từng hồ sơ bằng TreeSHAP
+## Chưa làm được gì
 
-Biểu đồ phân rã điểm số của một hồ sơ thành các đóng góp của 19 đặc trưng. Dấu và độ dài của từng thanh thể hiện hướng và mức đóng góp vào dự đoán. Thay đổi một giá trị trong giao diện chỉ mô phỏng phản ứng của mô hình. Biểu đồ không xác lập quan hệ nhân quả hay hiệu quả điều trị.
-
-![Giải thích cục bộ cho ba hồ sơ mẫu](reports/figures/21_local_explanation.png)
+- **Chưa thử ở Việt Nam.** Dữ liệu là người Hoa Kỳ.
+- **Không biết ai sẽ đột quỵ.** Khảo sát chỉ hỏi ai đã từng.
+- **Không phải xác suất.** Con số chỉ để xếp thứ tự.
 
 <details>
-<summary>Giao diện mô phỏng và biểu đồ toàn bộ tập dữ liệu</summary>
+<summary>Giải thích từng giới hạn</summary>
 
-![Tầm quan trọng toàn cục của 19 yếu tố theo SHAP](reports/figures/19_shap_importance.png)
-
-![Màn hình tổng quan](docs/anh/01_trang_gioi_thieu.png)
-
-![Xếp hạng hồ sơ và hiển thị ngưỡng](docs/anh/02_dot_kham.png)
-
-![Mô phỏng thay đổi một đặc trưng](docs/anh/03_ho_so.png)
-
-![So sánh điểm số và giải thích một hồ sơ](docs/anh/08_bieu_do_ho_so.png)
-
-![Kiểm tra tác động của các trường còn thiếu](docs/anh/09_muc_con_thieu.png)
-
-Xem [quy trình web và API](docs/03_web_va_quy_trinh.md) để tìm hiểu cách nhập dữ liệu, hiển thị tiêu chí, theo dõi và xuất báo cáo. Nên dùng hồ sơ mẫu khi trình diễn.
+- Khảo sát chỉ gặp người còn sống, trả lời được điện thoại. Dự án dùng "giống người từng đột quỵ" để xếp thứ tự mời khám; việc mời theo thứ tự này có làm giảm đột quỵ hay không thì chưa ai đo.
+- Ở người đang đi làm, con số cao hơn tỉ lệ thật khoảng 1,4 lần.
+- Không khí gần như không giúp xếp hạng: thêm năm số đo môi trường chỉ đổi AUC-PR năm 2025 +0,0002, khoảng tin cậy 95% từ −0,0025 đến +0,0028 ([phân tích](reports/sensitivity_report.md)).
+- Năm 2025 không hoàn toàn kín. Một lượt chạy đã in kết quả năm này trước lần sửa cuối của luật chọn mô hình; mô hình được chọn không đổi. Chi tiết ở [quy trình kiểm định](docs/02_huan_luyen_va_kiem_dinh.md), mục 2.
+- Mốc 80% và cách chọn ngưỡng được đặt trước khi xem kết quả năm 2025. Hai phép so với cách xếp đơn giản được thêm sau, nên chúng được lặp lại trên dữ liệu 2019–2023 và cho kết quả cùng chiều.
 
 </details>
 
-## Nguồn và giới hạn dữ liệu
+## Tài liệu
 
-- [CDC SMART BRFSS 2025](https://www.cdc.gov/brfss/smart/smart_2025.html) công bố 169.221 bản ghi gốc. Dự án sử dụng 162.637 hồ sơ sau khi áp dụng [tiêu chí chọn mẫu](docs/01_du_lieu_va_dac_trung.md). Khảo sát qua điện thoại chỉ ghi nhận người còn sống và có thể trả lời.
-- [EPA AirData](https://www.epa.gov/outdoor-air-quality-data) cung cấp số đo môi trường theo khu vực. Khi mã địa lý thay đổi, 2.123 hồ sơ ở hai vùng thiếu cả năm số đo và được điền trung vị từ tập phát triển.
-- Mẫu khảo sát Hoa Kỳ chưa cho biết hiệu năng trên người lao động Việt Nam. Dự án chưa có kết quả đánh giá lâm sàng tại Việt Nam.
-
-Xem [tài liệu tham khảo](docs/04_tai_lieu_tham_khao.md) và [báo cáo thí nghiệm](reports/).
-
-[README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+| Muốn biết | Đọc |
+| --- | --- |
+| Kết quả đầy đủ của mục tiêu | [Báo cáo mục tiêu](reports/goal_report.md) |
+| Dữ liệu lấy từ đâu | [Nguồn dữ liệu](NGUON.md) |
+| 19 thông tin được mã hóa ra sao | [Dữ liệu và đặc trưng](docs/01_du_lieu_va_dac_trung.md) |
+| Mô hình được chọn và thử lại thế nào | [Huấn luyện và kiểm định](docs/02_huan_luyen_va_kiem_dinh.md) · [Hồ sơ mô hình](reports/model_card.md) |
+| Ứng dụng làm được gì | [Ứng dụng web và quy trình](docs/03_web_va_quy_trinh.md) |
+| Nguồn y khoa và nguồn của hình 3D | [Tài liệu tham khảo](docs/04_tai_lieu_tham_khao.md) |
 
 ---
 
-[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/) · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.1 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
