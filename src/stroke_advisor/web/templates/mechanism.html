@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Bệnh nào cũng có đường tới não{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/mechanism/mechanism.css?v={{ version }}">
+<script src="/static/mechanism/vessel.js?v={{ version }}" defer></script>
+<script src="/static/mechanism/mechanism.js?v={{ version }}" defer></script>
+<script src="/static/mechanism/player.js?v={{ version }}" defer data-auto></script>
+{% endblock %}
+{% block content %}
+<div class="page-head"><div class="page-head__text"><h1>Bấm một bệnh, xem nó đi tới não ra sao</h1></div></div>
+{{ mechanism_html }}
+<div class="small muted mechanism-sources">{{ mechanism_sources }}</div>
+{% endblock %}

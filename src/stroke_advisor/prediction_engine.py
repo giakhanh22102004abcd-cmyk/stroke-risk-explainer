@@ -15,6 +15,7 @@ scikit-learn. API chính:
 from __future__ import annotations
 
 import copy
+import warnings
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping
@@ -22,6 +23,7 @@ from typing import TYPE_CHECKING, Any, Mapping
 import joblib
 import numpy as np
 import pandas as pd
+import sklearn
 
 from . import config, guidelines, support
 from .formatting import pct, signed_pp, vi_number
@@ -406,7 +408,23 @@ class PredictionEngine:
             raise FileNotFoundError(
                 f"Chưa có mô hình tại {path}. Hãy chạy: python scripts/run_pipeline.py"
             )
-        return cls(**joblib.load(path))
+        from sklearn.exceptions import InconsistentVersionWarning
+
+        # scikit-learn cảnh báo cho từng bước của pipeline, kể cả khi chỉ khác bản vá (1.5.0 với 1.5.2). Gộp lại một
+        # câu, và chỉ nói khi khác dòng phiên bản: trong cùng dòng, ``stroke-advisor verify`` cho kết quả không đổi.
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", InconsistentVersionWarning)
+            engine = cls(**joblib.load(path))
+        saved = str(engine.metadata.get("sklearn_version") or "")
+        if saved and not same_series(saved, sklearn.__version__):
+            warnings.warn(f"Mô hình lưu bằng scikit-learn {saved}, máy đang có {sklearn.__version__}: kết quả có thể "
+                          "khác. Cài đúng dòng phiên bản đó, hoặc huấn luyện lại.", RuntimeWarning, stacklevel=2)
+        return engine
+
+
+def same_series(first: str, second: str) -> bool:
+    """1.5.0 và 1.5.2 cùng dòng; 1.5 và 1.6 thì không."""
+    return first.split(".")[:2] == second.split(".")[:2]
 
 
 def _logit(proba: np.ndarray) -> np.ndarray:

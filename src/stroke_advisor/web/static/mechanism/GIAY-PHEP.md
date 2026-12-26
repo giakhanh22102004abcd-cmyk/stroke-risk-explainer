@@ -1,0 +1,26 @@
+# Giấy phép của phần 3D
+
+| Tệp | Nguồn | Giấy phép |
+|---|---|---|
+| `anatomy.js`, `body.js`, `poster.jpg` | Lưới giải phẫu từ [Z-Anatomy](https://www.z-anatomy.com/), bản FBX trong kho [LluisV/Z-Anatomy](https://github.com/LluisV/Z-Anatomy). Z-Anatomy dựng trên [BodyParts3D](https://lifesciencedb.jp/bp3d/) của The Database Center for Life Science | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.vi) |
+| `three.slim.min.js` | [three.js](https://github.com/mrdoob/three.js) r187, chỉ gồm các lớp được dùng | MIT |
+| `vessel.js`, `mechanism.js`, `player.js`, `mechanism.css` | Viết cho dự án này | Giấy phép của dự án |
+
+Ghi công theo yêu cầu của tác giả:
+
+- "BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan"
+- "Z-Anatomy - The open source atlas of anatomy - CC-BY-SA 4.0"
+
+Ba tệp ở dòng đầu là bản phái sinh của Z-Anatomy, nên cũng mang giấy phép CC BY-SA 4.0: ai dùng lại, kể cả bản đã sửa, thì ghi
+công như trên và giữ nguyên giấy phép.
+
+Đã sửa so với bản gốc (`scripts/09_anatomy.py`):
+
+- chọn não, sọ, tim, phổi, gan, tụy, thận, tuyến thượng thận, các động mạch lên não và mạch lớn trong thân người; giảm số tam giác; đổi tên sang tiếng Việt;
+- thu động mạch cảnh chung và cảnh ngoài về đường kính thường gặp (bản gốc 8,4 mm và 5,8 mm, còn 6,8 mm và 4,6 mm);
+- dựng lại lớp da thành một mặt liền, bỏ phần dưới hông;
+- tính thêm bóng tiếp xúc, khoảng cách theo dòng máu và vùng não do động mạch não giữa trái nuôi.
+
+Trong lúc chạy, trang còn dựng thêm vài thứ không có trong bản gốc: lòng mạch mở, mảng xơ vữa, hồng cầu và các hạt trong máu (vẽ
+to hơn thật), cục máu đông, phần ngọn của các động mạch đậu vân, và độ tách của hai nhánh động mạch cảnh cho dễ nhìn. Thời gian
+cũng được rút lại: mảng xơ vữa lớn dần trong hàng chục năm, trên hình chỉ còn vài giây.

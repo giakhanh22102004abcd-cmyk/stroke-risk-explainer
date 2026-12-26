@@ -21,6 +21,8 @@ MODELS_DIR = PROJECT_ROOT / "models"
 ENGINE_PATH = MODELS_DIR / "prediction_engine.joblib"
 # Mô hình của lần chạy thử (--fast) lưu riêng để không bao giờ ghi đè mô hình đã chốt.
 FAST_ENGINE_PATH = MODELS_DIR / "fast" / "prediction_engine.joblib"
+# Bằng chứng cho mục tiêu của dự án (goal.py), đi kèm mô hình: ứng dụng web và trang xem thử đọc con số từ đây.
+GOAL_EVIDENCE_PATH = MODELS_DIR / "goal_evidence.json"
 
 REPORTS_DIR = PROJECT_ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
@@ -29,7 +31,7 @@ TABLES_DIR = REPORTS_DIR / "tables"
 # --- Thí nghiệm ------------------------------------------------------------
 RANDOM_STATE = 42
 DEV_YEARS = (2019, 2021, 2023)   # dữ liệu phát triển: huấn luyện, kiểm định chéo, chọn mô hình, chọn ngưỡng
-TEST_YEAR = 2025                 # kiểm định ngoài theo thời gian: chỉ dùng một lần cho mô hình đã chốt
+TEST_YEAR = 2025                 # kiểm định ngoài theo thời gian: không tham gia huấn luyện, chọn mô hình hay chọn ngưỡng
 CV_FOLDS = 5                     # GroupKFold theo vùng đô thị: mỗi fold kiểm định trên các vùng chưa từng thấy
 TUNING_FOLDS = 3                 # số fold (cũng theo vùng) dùng trong vòng lặp Optuna
 OPTUNA_TRIALS = 12               # số phép thử Optuna cho mỗi mô hình boosting (mỗi phép thử = 3 lần huấn luyện trên ~430.000 hồ sơ)
@@ -97,7 +99,7 @@ def setting(name: str, default: str = "") -> str:
 
 
 # --- Trợ lý LLM (Giai đoạn 3) ----------------------------------------------
-LLM_MODEL = setting("STROKE_ADVISOR_MODEL", "claude-opus-5-5")
+LLM_MODEL = setting("STROKE_ADVISOR_MODEL", "claude-opus-5-6")
 LLM_EFFORT = setting("STROKE_ADVISOR_EFFORT", "medium")
 LLM_MAX_TOKENS = int(setting("STROKE_ADVISOR_MAX_TOKENS", "16000"))
 # Nếu mô hình chính từ chối một yêu cầu vì chính sách, API tự chuyển sang mô hình dự phòng.

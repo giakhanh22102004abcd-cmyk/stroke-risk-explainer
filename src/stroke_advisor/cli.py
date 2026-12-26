@@ -1,10 +1,12 @@
 """Công cụ dòng lệnh: mọi việc thường làm với dự án, mỗi việc một lệnh.
 
-    stroke-advisor app                          mở ứng dụng web (FastAPI)
+    stroke-advisor app                          mở ứng dụng web (FastAPI); thêm --demo để xem với dữ liệu thử
     stroke-advisor predict --sample 2           ước tính nguy cơ cho một hồ sơ
-    stroke-advisor score ho_so.csv              chấm điểm cả một tệp nhiều hồ sơ
+    stroke-advisor score ho_so.csv --slots 20   chấm cả danh sách, chọn 20 người mời khám trước
     stroke-advisor chat --sample 2              hỏi trợ lý AI về một hồ sơ (cần Anthropic API)
     stroke-advisor template                     tạo tệp mẫu để điền
+    stroke-advisor goal                         mục tiêu, bảy tiêu chí và kết quả
+    stroke-advisor verify                       tính lại các con số đã công bố từ mô hình và dữ liệu trong repo
     stroke-advisor info | check                 xem mô hình / kiểm tra môi trường
     stroke-advisor pipeline | test              các việc của người phát triển
 
@@ -27,7 +29,15 @@ from typing import Any, Sequence
 
 from . import __version__, batch, config, guidelines
 from .formatting import in_100, pct, relative_to_average, share_below, signed_pp, vi_number
-from .prediction_engine import BAND_GUIDANCE, BAND_LABELS, BAND_ORDER, PredictionEngine
+from .prediction_engine import (
+    BAND_GUIDANCE,
+    BAND_LABELS,
+    BAND_ORDER,
+    POPULATION_ALL,
+    POPULATION_EMPLOYED,
+    PredictionEngine,
+    same_series,
+)
 from .schema import (
     ENVIRONMENT_FEATURES,
     FEATURE_NAMES,
@@ -44,7 +54,7 @@ from .schema import (
 
 DISCLAIMER = ("Lưu ý: công cụ hỗ trợ sàng lọc để tham khảo, không phải chẩn đoán y khoa và không thay thế bác sĩ. Mô hình "
               "học từ dữ liệu người trưởng thành ở Hoa Kỳ, chưa được kiểm chứng trên dữ liệu Việt Nam.")
-PIPELINE_STEPS = ("eda", "imbalance", "train", "sensitivity", "explain")
+PIPELINE_STEPS = ("eda", "imbalance", "train", "sensitivity", "explain", "goal", "demo")
 CHAT_COST_NOTICE = ("Mỗi câu hỏi gửi hồ sơ và kết quả ở trên tới Anthropic API và được tính phí theo số token "
                     "vào tài khoản Anthropic Console của bạn.")
 EXIT_WORDS = ("", "thoát", "thoat", "exit", "quit")
@@ -407,14 +417,19 @@ def _cmd_score(args: argparse.Namespace) -> int:
         raise CliError("Tệp kết quả (-o) cần đuôi .xlsx hoặc .csv.")
     if output.resolve() == source.resolve():
         raise CliError("Tệp kết quả trùng với tệp đầu vào; hãy chọn tên khác bằng -o.")
+    if args.slots is not None and args.slots < 1:
+        raise CliError("--slots cần một số nguyên từ 1 trở lên.")
     # Số đo môi trường khai chung cho cả tệp (nơi mọi người trong tệp sống); cột cùng tên trong tệp được ưu tiên.
     environment = {name: getattr(args, name) for name in ENVIRONMENT_FEATURES if getattr(args, name) is not None}
     frame = batch.read_table(source)
-    engine = _load_engine(args)
+    engine = _load_engine(args).for_population(args.population)
     started = time.perf_counter()
     result = batch.score_frame(engine, frame, explain=not args.no_explain, require_bmi=args.require_bmi,
                                environment=environment or None)
-    batch.write_result(result, output, engine, headers=args.headers, sort=args.sort)
+    if args.slots is not None:
+        result = result.with_slots(args.slots)
+    # Có số suất thì tệp kết quả chính là danh sách mời: người được mời phải nằm trên cùng.
+    batch.write_result(result, output, engine, headers=args.headers, sort=args.sort or args.slots is not None)
     for line in result.headline_lines():
         print(line)
     errors = result.errors
@@ -449,6 +464,43 @@ def _cmd_template(args: argparse.Namespace) -> int:
     print(f"Số đo môi trường nơi mọi người trong tệp sống có thể khai một lần khi chấm: {flags} "
           f"(ví dụ: stroke-advisor score {path} --pm25 25).")
     return 0
+
+
+# --- goal / verify -----------------------------------------------------------
+def _cmd_goal(args: argparse.Namespace) -> int:
+    from . import goal
+
+    engine = _load_engine(args)
+    print(f"Câu hỏi   : {goal.QUESTION}")
+    print(f"Người dùng: {goal.AUDIENCE}")
+    print(f"Quyết định: {goal.DECISION}")
+    print("Không dùng để: " + " ".join(goal.NOT_FOR))
+    evidence = goal.load(engine)
+    if evidence is None:
+        print("\nChưa có kết quả đo trên đúng mô hình này. Chạy: python scripts/07_goal.py")
+        return 1
+    print("\nTiêu chí:")
+    for number, item in enumerate(goal.criteria(evidence), start=1):
+        print(f"  {number}. [{item.verdict_label}] {item.question}\n     Mốc: {item.target}.\n     {item.result}")
+    print(f"\n{goal.headline(evidence)}\n{goal.where_it_helps(evidence)}\n{goal.boundary(evidence)}")
+    if args.slots is not None:
+        if args.people is None or not 1 <= args.slots <= args.people:
+            raise CliError("--slots cần đi kèm --people, và không lớn hơn số đó. Ví dụ: --slots 20 --people 400.")
+        share = args.slots / args.people
+        reached = goal.expected(evidence, args.population, share)
+        print(f"\nMời {args.slots} trong {args.people} người ({pct(share, 1)}). Khi thử lại, mời chừng ấy phần danh sách thì gặp:")
+        for key, label in goal.RANKING_LABELS.items():
+            print(f"  {label:<20} {pct(reached[key], 0):>5} số người từng đột quỵ")
+        print(f"  {goal.verdict(reached)}")
+    return 0
+
+
+def _cmd_verify(args: argparse.Namespace) -> int:
+    from . import verify
+
+    if not config.DATASET_PATH.is_file():
+        raise CliError(f"Cần bộ dữ liệu {config.DATASET_PATH} để tính lại; tệp này có sẵn trong repo.")
+    return 1 if verify.run(full=args.full).failed else 0
 
 
 # --- info / check ------------------------------------------------------------
@@ -577,8 +629,9 @@ def _cmd_check(args: argparse.Namespace) -> int:
                 line(False, f"Mô hình được huấn luyện với bộ đầu vào khác bản {__version__} này - cần huấn luyện lại: "
                             "stroke-advisor pipeline")
             saved, current = meta.get("sklearn_version"), metadata.version("scikit-learn")
-            if saved and saved != current:
-                line(None, f"Mô hình lưu bằng scikit-learn {saved}, máy đang có {current} - nên chạy lại pipeline.")
+            if saved and not same_series(saved, current):
+                line(None, f"Mô hình lưu bằng scikit-learn {saved}, máy đang có {current} - nên cài đúng dòng phiên "
+                           "bản đó, hoặc chạy lại pipeline.")
         except Exception as error:   # tệp hỏng hoặc lệch phiên bản thư viện
             line(False, f"Không nạp được mô hình ({type(error).__name__}: {error}) - chạy: stroke-advisor pipeline")
     else:
@@ -611,16 +664,22 @@ def _cmd_app(args: argparse.Namespace) -> int:
     missing = _missing_packages(_WEB_PACKAGES)
     if missing:
         raise CliError(f"Ứng dụng web thiếu thư viện: {', '.join(missing)}. Chạy: pip install -e \".[web]\"")
-    from .web.__main__ import main as web_main
+    from .web import __main__ as web
 
-    command = ["serve"]
+    command, database = ["serve"], args.db
     if args.host:
         command += ["--host", args.host]
     if args.port:
         command += ["--port", str(args.port)]
-    if args.db:
-        command += ["--db", args.db]
-    return int(web_main(command) or 0)
+    if args.demo:
+        database = Path(database or web.DEMO_DB)
+        if not database.exists():
+            web.create_demo(database)
+        print(f"Dữ liệu thử nằm trong {database}, không đụng tới dữ liệu thật.\n"
+              f"Tên đăng nhập và mật khẩu thử: {web.demo_credentials(database)}")
+    if database:
+        command += ["--db", str(database)]
+    return int(web.main(command) or 0)
 
 
 def _run_step(module_name: str, fast: bool) -> None:
@@ -633,7 +692,7 @@ def _run_step(module_name: str, fast: bool) -> None:
 
 
 _STEP_MODULES = {"eda": "eda", "imbalance": "imbalance", "train": "training", "sensitivity": "sensitivity",
-                 "explain": "explain_report"}
+                 "explain": "explain_report", "goal": "goal", "demo": "demo_page"}
 
 
 def _cmd_pipeline(args: argparse.Namespace) -> int:
@@ -692,6 +751,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--host", help="Địa chỉ lắng nghe (mặc định 127.0.0.1: chỉ máy này truy cập được)")
     sub.add_argument("--port", type=int, help="Cổng chạy ứng dụng (mặc định 8000)")
     sub.add_argument("--db", metavar="TỆP", help="Tệp cơ sở dữ liệu SQLite của ứng dụng (mặc định do ứng dụng chọn)")
+    sub.add_argument("--demo", action="store_true",
+                     help="Mở với dữ liệu thử: một đợt khám 50 hồ sơ mẫu, 10 suất khám (tạo ở lần chạy đầu)")
+
+    def add_population_option(sub: argparse.ArgumentParser) -> None:
+        sub.add_argument("--population", choices=(POPULATION_EMPLOYED, POPULATION_ALL), default=POPULATION_EMPLOYED,
+                         help="Bộ ngưỡng: employed = người đang đi làm (mặc định, như đợt mới trên web); all = mọi người "
+                              "trưởng thành. Con số của từng người và thứ tự không đổi.")
 
     def add_profile_options(sub: argparse.ArgumentParser) -> None:
         sub.add_argument("--sample", type=int, metavar="N",
@@ -721,6 +787,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = add("score", _cmd_score, "Chấm điểm một tệp CSV/Excel nhiều hồ sơ", needs_model=True)
     sub.add_argument("input", metavar="TỆP", help="Tệp .csv hoặc .xlsx chứa các hồ sơ")
     sub.add_argument("-o", "--output", metavar="TỆP", help="Tệp kết quả .xlsx hoặc .csv (mặc định: <tên>_ket_qua.xlsx)")
+    sub.add_argument("--slots", type=int, metavar="N",
+                     help="Số suất khám chuyên sâu: đánh dấu đúng N người nên mời trước và xếp họ lên đầu tệp kết quả")
+    add_population_option(sub)
     sub.add_argument("--no-explain", action="store_true", help="Bỏ cột yếu tố ảnh hưởng (nhanh hơn)")
     sub.add_argument("--sort", action="store_true", help="Sắp xếp theo nguy cơ giảm dần")
     sub.add_argument("--headers", choices=("vi", "en"), default="vi",
@@ -738,11 +807,20 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("output", nargs="?", default="ho_so_mau.csv", metavar="TỆP", help="Mặc định: ho_so_mau.csv")
     sub.add_argument("--force", action="store_true", help="Ghi đè nếu tệp đã tồn tại")
 
+    sub = add("goal", _cmd_goal, "Mục tiêu của dự án, bảy tiêu chí và kết quả đo được", needs_model=True)
+    sub.add_argument("--slots", type=int, metavar="N", help="Số suất khám: xem mức mời đó đáng dùng mô hình tới đâu")
+    sub.add_argument("--people", type=int, metavar="M", help="Số người trong danh sách (đi kèm --slots)")
+    add_population_option(sub)
+
+    sub = add("verify", _cmd_verify, "Tính lại các con số đã công bố từ mô hình và dữ liệu trong repo")
+    sub.add_argument("--full", action="store_true",
+                     help="Thêm phần huấn luyện lại 5 lượt kiểm định chéo và chọn lại bốn ngưỡng (khoảng một phút)")
+
     add("info", _cmd_info, "Tóm tắt mô hình đang dùng: chất lượng, ngưỡng, các nhóm nguy cơ", needs_model=True)
     add("check", _cmd_check, "Kiểm tra môi trường: thư viện, dữ liệu, mô hình, trợ lý AI", needs_model=True)
 
     sub = add("pipeline", _cmd_pipeline,
-              "Chạy lại pipeline: EDA -> mất cân bằng -> huấn luyện -> độ nhạy môi trường -> giải thích")
+              "Chạy lại pipeline: EDA -> mất cân bằng -> huấn luyện -> độ nhạy môi trường -> giải thích -> mục tiêu")
     sub.add_argument("--fast", action="store_true",
                      help="Chạy thử vài phút trên mẫu con, không tinh chỉnh (không dùng số liệu để báo cáo)")
     sub.add_argument("--quick", action="store_true", help="Tên cũ của --fast")

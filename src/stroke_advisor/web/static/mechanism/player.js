@@ -1,0 +1,157 @@
+// Phần 3D "Bệnh này dẫn tới đột quỵ thế nào": nút bấm, lời kể và thứ tự cảnh. Chữ do mechanism.py viết sẵn trong khối
+// .m3__data; cảnh do mechanism.js dựng. Máy không chạy được 3D thì vẫn bấm từng bệnh và đọc được từng đoạn.
+(function (root) {
+  'use strict';
+  const {unpack, clamp} = root.StrokeMechanismParts, {Mechanism, still} = root.StrokeMechanism;
+  const load = src => new Promise((done, fail) => {
+    const el = document.createElement('script');
+    el.src = src; el.onload = done; el.onerror = () => fail(new Error(src));
+    document.head.append(el);
+  });
+  const vi = value => Math.round(value).toLocaleString('vi-VN');
+  const safe = text => String(text).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+  // host: khối do mechanism.section_html (Python) dựng. Trả về {person(danh sách bệnh, tự chạy), play(khoá bệnh), overview()}.
+  function mount(host) {
+    const $ = selector => host.querySelector(selector), $$ = selector => [...host.querySelectorAll(selector)];
+    const data = JSON.parse($('.m3__data').textContent), {stories} = data, base = host.dataset.assets;
+    const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), after = $('.m3__next'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), source = $('.m3__source');
+    let scene = null, disease = null, beat = 0, part = 0, running = false, done = false, free = false, own = [], timer = 0, bars = [];
+
+    const beatsOf = () => stories[disease].beats;
+    function text(line, note = '') { say.textContent = line; tag.textContent = note; tag.hidden = !note; }
+    // Lời kể nằm đè lên phần dưới khung hình, nên báo cho cảnh biết nó cao bao nhiêu để căn giữa phần còn lại.
+    function fit() { if (scene) scene.resize(film.offsetHeight - 26); }
+    function mark() {
+      $$('[data-disease]').forEach(el => el.setAttribute('aria-pressed', el.dataset.disease === disease));
+      bars.forEach((el, i) => { el.classList.toggle('is-on', i === beat); el.style.setProperty('--p', i < beat ? 1 : 0); el.firstChild.setAttribute('aria-current', i === beat ? 'step' : 'false'); });
+      host.classList.toggle('is-running', running);
+      button.setAttribute('aria-label', !disease ? 'Xem' : done ? 'Xem lại' : running ? 'Dừng' : 'Xem tiếp');
+      const at = own.findIndex(([key]) => key === disease), next = done && at >= 0 && at + 1 < own.length ? own[at + 1][0] : null;
+      after.hidden = !next; if (next) { after.dataset.disease = next; after.textContent = `Tiếp theo: ${stories[next].name}`; }
+    }
+
+    // Cả cơ thể; cơ quan có bệnh của người đang xem thì sáng lên, ghi tên bệnh ngay cạnh.
+    function overview() {
+      clearTimeout(timer);
+      disease = null; beat = part = 0; running = done = free = false;
+      $('.m3__beats').textContent = ''; bars = []; time.hidden = true; source.hidden = true;
+      text(own.length ? data.startOne : data.start); mark(); fit();
+      if (scene) { scene.paused = false; scene.overview(own.filter(([key]) => key !== 'bleeding').map(([key]) => ({organ: stories[key].organ, text: stories[key].name}))); }
+    }
+
+    function show(b, p) {
+      beat = b; part = p;
+      const it = beatsOf()[b];
+      text(it.say, it.note); time.hidden = it.scenes[p] !== 'thieu-mau'; mark();
+      if (scene) { scene.paused = false; scene.go(it.scenes[p], disease); }
+      fit();
+    }
+
+    // Bấm ở đâu thì khung hình cũng phải nằm trọn trong màn hình, để thấy cả hình lẫn lời kể.
+    function reveal() {
+      const stage = $('.m3__stage'), box = stage.getBoundingClientRect();
+      if (box.top < 0 || box.bottom > innerHeight) stage.scrollIntoView({block: box.height > innerHeight ? 'start' : 'nearest', behavior: still.matches ? 'auto' : 'smooth'});
+    }
+
+    function play(key, b = 0) {
+      clearTimeout(timer);
+      if (!stories[key]) return;
+      disease = key; done = free = false; running = !still.matches;
+      $('.m3__free').open = false;
+      $('.m3__beats').innerHTML = beatsOf().map((it, i) => `<li><button type="button" data-beat="${i}">${safe(it.title)}</button></li>`).join('');
+      bars = $$('.m3__beats li');
+      source.innerHTML = 'Nguồn: ' + stories[key].sources.map(({cite, url}) => `<a href="${safe(url)}">${safe(cite)}</a>`).join('; ');
+      source.hidden = false;
+      show(b, 0);
+    }
+
+    function next() {
+      const list = beatsOf();
+      if (part + 1 < list[beat].scenes.length) show(beat, part + 1);
+      else if (beat + 1 < list.length) show(beat + 1, 0);
+      else { running = false; done = true; mark(); bars[beat].style.setProperty('--p', 1); fit(); }
+    }
+
+    function frame(it) {
+      if (it.step.key === 'thieu-mau' && it.minutes === null && it.shown !== undefined) { slider.value = it.shown; tell(it.shown); }
+      if (!disease || done) return;
+      const {scenes} = beatsOf()[beat], t = it.seconds(), long = it.secondsOf(scenes[part]), sum = list => list.reduce((all, key) => all + it.secondsOf(key), 0);
+      bars[beat].style.setProperty('--p', clamp((sum(scenes.slice(0, part)) + Math.min(t, long)) / sum(scenes)).toFixed(3));
+      if (running && !it.jump && t >= long) next();
+    }
+
+    function tell(minutes) {
+      const h = Math.floor(minutes / 60), m = Math.round(minutes % 60 / 5) * 5, spoken = `${h ? `${h} giờ ` : ''}${m || !h ? `${m} phút` : ''}`.trim();
+      clock.textContent = minutes < 1 ? 'Vừa tắc mạch.' : `Sau ${spoken}: mất khoảng ${vi(Math.round(minutes * 1.9 / 10) * 10)} triệu tế bào não${minutes > 270 ? '. Quá 4,5 giờ, thuốc tan máu đông thường không còn dùng được.' : '.'}`;
+      slider.setAttribute('aria-valuetext', spoken);
+    }
+
+    // Bệnh của người đang xem: [[khoá, phần góp vào con số], ...], mạnh trước yếu sau.
+    function person(list, auto = false) {
+      own = list.filter(([key]) => stories[key]);
+      const top = Math.max(0, ...own.map(([, weight]) => weight));
+      $('.m3__own').innerHTML = own.map(([key, weight]) => `<li><button type="button" data-disease="${key}" aria-pressed="false"><span>${safe(stories[key].name)}</span>${weight > 0 ? `<u style="--w:${(weight / top * 100).toFixed(1)}"></u>` : ''}</button></li>`).join('');
+      $('.m3__mine').hidden = !own.length;
+      $('.m3__more > summary').textContent = own.length ? 'Xem điều khác' : 'Bấm một điều để xem';
+      $('.m3__more').open = !own.length;
+      overview();
+      if (auto) reveal();
+      if (auto && own.length && !still.matches) timer = setTimeout(() => play(own[0][0]), 3200);
+    }
+
+    host.addEventListener('click', event => {
+      const pick = event.target.closest('[data-disease]'), step = event.target.closest('[data-beat]');
+      if (pick) { play(pick.dataset.disease); reveal(); }
+      else if (step) { done = false; running = !still.matches; show(Number(step.dataset.beat), 0); }
+    });
+    button.addEventListener('click', () => {
+      if (!disease) play(own.length ? own[0][0] : 'hypertension');
+      else if (done) play(disease);
+      else { running = !running; if (scene) { scene.paused = !running; scene.dirty = true; } mark(); }
+    });
+    slider.addEventListener('input', () => { running = false; if (scene) { scene.paused = false; scene.minutes = Number(slider.value); scene.dirty = true; } tell(Number(slider.value)); mark(); });
+
+    // Tự xem: bật tắt từng lớp, bấm vào một chỗ để xem tên
+    const layers = () => {
+      const on = Object.fromEntries($$('.m3__layers input').map(box => [box.value, box.checked ? 1 : 0])), inner = Object.fromEntries(['liver', 'pancreas', 'kidney', 'vein', 'belly'].map(name => [name, on.belly]));
+      return {skin: on.skin * .75, skull: on.skull, cortex: on.cortex, stem: on.cortex, artery: on.artery, face: on.artery, heart: on.heart, lung: on.lung, airway: on.lung, ...inner};
+    };
+    $('.m3__free').addEventListener('toggle', event => {
+      if (event.target.open) { overview(); free = true; text('Bật tắt từng lớp, bấm vào một chỗ để xem tên.'); fit(); if (scene) { scene.layers = layers(); scene.go('kham-pha'); } } else if (free) overview();
+    });
+    $$('.m3__layers input').forEach(input => input.addEventListener('change', () => { if (scene) { scene.layers = layers(); scene.setLabels([]); scene.from = {...scene.state}; scene.dirty = true; } }));
+    const views = {in: () => scene.zoom(-.22), out: () => scene.zoom(.22), home: () => scene.home()};
+    $$('[data-m3-view]').forEach(el => el.addEventListener('click', () => { if (scene) views[el.dataset.m3View](); }));
+    $('.m3__pro input').addEventListener('change', event => { host.classList.toggle('is-pro', event.target.checked); if (scene) scene.measure(); });
+
+    async function start() {
+      try {
+        if (!root.WebGLRenderingContext || !root.DecompressionStream) throw new Error('thiếu WebGL');
+        await Promise.all([['THREE', 'three.slim.min.js'], ['STROKE_ANATOMY', 'anatomy.js'], ['STROKE_BODY', 'body.js']].map(([name, file]) => root[name] || load(base + file)));
+        const [head, trunk] = await Promise.all([unpack(root.STROKE_ANATOMY), unpack(root.STROKE_BODY)]);
+        scene = new Mechanism(host, root.THREE, {groups: {...head.groups, ...trunk.groups}, lines: {...head.lines, ...trunk.lines}, stop: head.stop}, {onFrame: frame});
+        host.scene = scene;
+        host.classList.add('is-ready');
+        if (disease) show(beat, part); else if (free) { scene.layers = layers(); scene.go('kham-pha'); } else overview();
+        scene.run();
+        new ResizeObserver(fit).observe(film);
+      } catch (error) {
+        host.classList.add('is-flat');
+        $('.m3__note').textContent = 'Trình duyệt này chưa chạy được hình 3D. Bạn vẫn đọc được từng đoạn bên dưới.';
+      }
+    }
+    new IntersectionObserver((entries, watcher) => {
+      if (entries.some(entry => entry.isIntersecting)) { watcher.disconnect(); start(); }
+    }, {rootMargin: '700px'}).observe(host);
+
+    person(JSON.parse(host.dataset.own || '[]'));
+    return {person, play, overview, storyOf: name => data.of[name] || null, stories};
+  }
+
+  Object.assign(root.StrokeMechanism, {mount});
+  // Trang của ứng dụng: thẻ script có data-auto thì tự gắn vào mọi khối 3D (trang không có mã nội tuyến).
+  if (document.currentScript && document.currentScript.dataset.auto !== undefined) {
+    document.querySelectorAll('.m3').forEach(host => { host.mechanism = mount(host); });
+  }
+})(window);

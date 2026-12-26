@@ -1,35 +1,39 @@
 # Ứng dụng web và quy trình năm bước
 
-Tài liệu này mô tả phần người dùng nhìn thấy: ai dùng, làm theo thứ tự nào, mỗi bước đạt hay không đạt theo tiêu
-chí gì, và phần mềm giữ dữ liệu thế nào. Mã nằm trong `src/stroke_advisor/web/`.
+Cả ứng dụng phục vụ một câu hỏi: **khi số suất khám chuyên sâu có hạn, nên mời ai trước và vì sao?** Tài liệu này mô
+tả phần người dùng nhìn thấy: ai dùng, làm theo thứ tự nào, mỗi bước đạt hay không đạt theo tiêu chí gì, và phần mềm
+giữ dữ liệu thế nào. Mã nằm trong `src/stroke_advisor/web/`. Mở thử với dữ liệu mẫu: `stroke-advisor app --demo`.
 
 ## 1. Ai dùng và nhận được gì
 
 Người dùng là bộ phận y tế hoặc nhân sự của doanh nghiệp, sau một đợt khám sức khỏe định kỳ. Họ có một danh sách
 vài trăm đến vài chục nghìn người và ngân sách khám chuyên sâu chỉ đủ cho một phần. Ứng dụng trả lời ba câu hỏi:
 
-1. Mời ai trước?
+1. Có chừng này suất thì mời ai trước?
 2. Vì sao là người này?
-3. Đã mời đến đâu, còn sót ai?
+3. Đã mời đến đâu, ai vượt ngưỡng mà chưa có suất?
 
 Người dùng thứ hai là bác sĩ khám chuyên sâu. Họ không cần biết quy trình năm bước: họ cần danh sách người chờ
-theo đúng thứ tự mời, lý do của từng người, và một chỗ ghi kết quả thật nhanh. Phần đó là **Phòng khám** (mục 6).
+theo đúng thứ tự mời, lý do của từng người, và một chỗ ghi kết quả thật nhanh. Phần đó là **Phòng khám** (mục 7).
+
+Người thứ ba là chính **bệnh nhân**. Họ mở trang riêng của mình trên điện thoại, thấy mình có những bệnh gì, bệnh nằm ở
+đâu trong cơ thể, dẫn tới đột quỵ ra sao và chặn lại thế nào (mục 5).
 
 Ứng dụng không chẩn đoán. Con số của mỗi người là xác suất ước tính rằng một người có hồ sơ như vậy đã từng được
 chẩn đoán đột quỵ; nó chỉ dùng để xếp thứ tự.
 
 ## 2. Năm bước và tiêu chí của từng bước
 
-Năm bước này hiện trên thanh tiến trình của mọi trang làm việc, trên trang giới thiệu, và có bảng tiêu chí đầy đủ
-ở trang **Tiêu chí và bằng chứng** (`/tieu-chi`). Tên bước lấy từ một nguồn duy nhất, `content.BUSINESS_STEPS`.
+Năm bước này hiện trên thanh tiến trình của các trang về một đợt khám (macro `flow` trong `_ui.html`); bước đang làm ghi
+kèm tiêu chí của nó. Bảng tiêu chí đầy đủ nằm ở trang **Tiêu chí và bằng chứng** (`/tieu-chi#cac-buoc`).
 
 | Bước | Việc làm | Tiêu chí | Khi không đạt |
 |---|---|---|---|
 | 1. Chuẩn bị tệp | Điền danh sách theo tệp mẫu (Excel hoặc CSV), mỗi người một dòng | Có cột Tuổi và Giới tính; tối đa 20.000 dòng và 20 MB; tuổi từ 18 | Tệp thiếu một trong hai cột thì không được nhận. Dòng thiếu tuổi hoặc giới tính bị đánh dấu lỗi kèm lý do; các dòng khác vẫn được chấm |
-| 2. Tạo đợt khám | Tải tệp lên, khai số đo không khí của địa bàn một lần cho cả đợt | Số đo môi trường nằm trong khoảng phần mềm đã học | Số đo ngoài khoảng vẫn được chấm, kèm cảnh báo kém tin cậy. Ô để trống dùng mức ở giữa của dữ liệu đã học |
-| 3. Xếp ưu tiên | Cả danh sách xếp theo con số, cao nhất ở đầu | Mời khám chuyên sâu khi con số từ ngưỡng sàng lọc; nhóm Cao (từ ngưỡng thứ hai) mời trước nhất | Dưới ngưỡng thì chưa ưu tiên mời. Ai có từ 2 yếu tố cá nhân cần xử lý (bệnh nền, lối sống, BMI) vào nhóm Nên tư vấn; số đo không khí của địa bàn không tính vào số này |
+| 2. Tạo đợt khám | Tải tệp lên, nhập số suất khám chuyên sâu nếu đã biết. Số đo không khí của địa bàn không bắt buộc, khai một lần cho cả đợt | Số suất là số nguyên từ 1. Số đo môi trường, nếu khai, nằm trong khoảng phần mềm đã học | Số đo ngoài khoảng vẫn được chấm, kèm cảnh báo kém tin cậy. Ô để trống dùng mức ở giữa của dữ liệu đã học |
+| 3. Chọn người mời | Cả danh sách xếp theo con số, cao nhất ở đầu; phần mềm lấy vừa đủ số suất từ trên xuống | Có số suất thì mời đúng chừng ấy người. Chưa có thì mời khi con số từ ngưỡng sàng lọc; nhóm Cao (từ ngưỡng thứ hai) mời trước nhất | Vượt ngưỡng mà hết suất thì trang ghi rõ còn bao nhiêu người như vậy. Dưới ngưỡng mà có từ 2 yếu tố cá nhân cần xử lý (bệnh nền, lối sống, BMI) thì vào nhóm Nên tư vấn; số đo không khí của địa bàn không tính vào số này |
 | 4. Giải thích từng người | Mỗi người có danh sách yếu tố đẩy con số lên, kéo xuống | Một yếu tố chỉ được nêu là lý do khi chiều tác động khớp với khuyến cáo y khoa và giá trị không bị bỏ trống | Yếu tố không khớp vẫn hiện trong bảng thông tin đầu vào nhưng không được nêu là lý do. Ozone và nhiệt độ luôn chỉ là bối cảnh |
-| 5. Theo dõi và báo cáo | Ghi trạng thái từng người, xuất danh sách, xem phân tích | Mọi người vượt ngưỡng đã được liên hệ; người đã khám có kết quả ghi lại | Trang đợt khám và trang Phân tích chỉ ra ai chưa được liên hệ và việc nên làm tiếp |
+| 5. Theo dõi và báo cáo | Ghi trạng thái từng người, xuất danh sách, xem phân tích | Mọi người được mời đã được liên hệ; người đã khám có kết quả ghi lại | Người không tham gia thì suất sang người kế tiếp. Trang đợt khám và trang Phân tích chỉ ra ai chưa được liên hệ và việc nên làm tiếp |
 
 Hai quyết định thiết kế trong bảng này đến từ dữ liệu:
 
@@ -38,6 +42,26 @@ Hai quyết định thiết kế trong bảng này đến từ dữ liệu:
 - **Hồ sơ "từng nhồi máu cơ tim nhưng không có bệnh mạch vành" vẫn được chấm**, kèm lời nhắc kiểm tra lại. Trong
   dữ liệu, hơn một nửa số người từng nhồi máu cơ tim khai như vậy và đó là nhóm có tỉ lệ đột quỵ cao; từ chối
   chấm là bỏ đúng những người cần mời nhất.
+
+### Số suất khám và diện mời
+
+![Trang của một đợt khám có 10 suất: ô nhập số suất, mức mời đó tìm ra bao nhiêu người, và danh sách theo thứ tự mời](anh/02_dot_kham.png)
+
+Khung ở đầu trang đợt khám là nơi trả lời câu hỏi của dự án. Người dùng nhập số suất (hoặc kéo thanh trượt) rồi bấm
+**Lập danh sách mời**. *Diện mời* là câu trả lời đang lưu của đợt; tiến độ, danh sách của bác sĩ và tệp mời khám đều
+dựa vào nó (`service.refresh_plan`):
+
+- **Có số suất:** đúng chừng ấy người đứng đầu danh sách. Ai được ghi là không tham gia thì suất của họ sang người kế
+  tiếp. Trong bảng, một vạch "Hết 10 suất" màu cam nằm ngay dưới người cuối cùng được mời; dưới vạch chỉ hiện thêm ba
+  người, phần còn lại bấm mới mở ra.
+- **Chưa có số suất:** mọi người vượt ngưỡng sàng lọc.
+- **Người mà tệp ghi đã từng đột quỵ** (cột Tiền sử đột quỵ, không bắt buộc) luôn đứng đầu, không xét theo con số. Con
+  số chỉ đo mức *giống* người từng đột quỵ nên không nói thêm gì cho họ; họ cần được theo dõi để phòng tái phát.
+
+Bên phải khung là bằng chứng cho đúng mức mời đang chọn: khi thử lại trên người đang đi làm năm 2025, mời chừng ấy phần
+danh sách thì mỗi cách xếp (mô hình, đếm yếu tố nguy cơ, theo tuổi) gặp bao nhiêu phần số người từng đột quỵ, và một câu
+nói mức đó có đáng dùng mô hình không. Các con số đọc từ `models/goal_evidence.json`, tệp đi kèm mô hình; nếu mô hình đổi
+mà tệp chưa được đo lại thì khung này ẩn phần bằng chứng thay vì hiện số cũ.
 
 ## 3. Hai ngưỡng, ba nhóm và thước ngưỡng
 
@@ -62,21 +86,20 @@ nhưng chỉ trên người đang đi làm của dữ liệu phát triển:
 Bộ được chọn ở bước 2 (ô "Ngưỡng mời khám" của trang tạo đợt) và lưu cùng đợt. Con số của từng người, phân vị và
 lời giải thích không đổi; chỉ hai vạch chia nhóm và tỉ lệ quan sát của từng nhóm đổi. Mọi trang của một đợt (danh
 sách, thước ngưỡng, phân tích, phòng khám, báo cáo in, tệp xuất có dòng "Bộ ngưỡng") và việc chấm lại khi thay tệp
-đều dùng bộ của đợt. Đợt tạo trước khi có lựa chọn này giữ bộ chung. Chấm nhanh và API mặc định dùng bộ chung. Trang
-Tiêu chí (`/tieu-chi#nguong-di-lam`) đặt hai bộ cạnh nhau trên cùng nhóm người.
+đều dùng bộ của đợt. Đợt tạo trước khi có lựa chọn này giữ bộ chung. Bệnh nhân nhập từng người, phần xem thử và API mặc
+định dùng bộ chung, vì họ không nhất thiết đang đi làm. Trang Tiêu chí (`/tieu-chi#nguong-di-lam`) đặt hai bộ cạnh nhau trên cùng nhóm người.
 
 **Thước ngưỡng** là hình dùng xuyên suốt ứng dụng: một thanh ngang chia ba vùng (Thấp 40% chiều dài, Cần lưu ý
 30%, Cao 30%), có hai vạch tại hai ngưỡng. Vì con số của hầu hết mọi người nằm dưới 10%, thước chia tuyến tính
 theo từng vùng chứ không theo cả khoảng 0 đến 100%; nhờ vậy hai ngưỡng luôn nằm ở cùng một chỗ trên mọi trang.
-Thước xuất hiện ở năm nơi:
+Thước chỉ hiện khi người dùng mở phần giải thích con số, vì để biết *mời ai* thì thứ tự là đủ:
 
 | Nơi | Thước cho biết gì |
 |---|---|
-| Trang đợt khám | Phân bố con số của cả danh sách (biểu đồ cột đặt trên thước) |
-| Mỗi dòng trong bảng | Vị trí của người đó so với hai ngưỡng |
-| Trang từng người | Một ghim tại con số của người đó |
-| Mô phỏng "nếu... thì" | Ghim mờ ở con số cũ, ghim đậm ở con số mới |
-| Phiếu khám và trang Phân tích hồ sơ | Ghim của người đó, kèm dải của người cùng giới, cùng lứa tuổi trên cùng thang |
+| Trang đợt khám, mục "Cách đọc con số" | Phân bố con số của cả danh sách (biểu đồ cột đặt trên thước) |
+| Trang từng người, mục "Vì sao ra thứ tự này" | Một ghim tại con số của người đó |
+| Mô phỏng "Thử thay đổi" | Ghim mờ ở con số cũ, ghim đậm ở con số mới |
+| Phiếu khám và phần xem thử một hồ sơ | Ghim của người đó, kèm dải của người cùng giới, cùng lứa tuổi trên cùng thang |
 
 Hàm `service.ruler_position` tính vị trí; kiểm thử `test_ruler_positions_and_distribution_follow_the_two_thresholds`
 giữ cho ghim luôn rơi đúng vùng của nhóm.
@@ -90,24 +113,111 @@ giữ cho ghim luôn rơi đúng vùng của nhóm.
   được, nên luôn được ghi là bối cảnh.
 - Bụi mịn là việc của địa bàn: nó được nêu trong phần giải thích nhưng không tính vào số "yếu tố cá nhân cần xử
   lý" của từng người.
-- Mô phỏng "nếu... thì" cho sửa các mục của hồ sơ rồi chấm lại, và cho thấy con số đi từ đâu đến đâu trên
+- Mô phỏng "Thử thay đổi" cho sửa các mục của hồ sơ rồi chấm lại, và cho thấy con số đi từ đâu đến đâu trên
   thước. Kết quả mô phỏng không được lưu; hồ sơ gốc giữ nguyên.
+- Dòng đầu trang nói ngay người này có được mời không và đứng thứ mấy. Con số, nhóm và câu "vì sao được mời, hoặc vì sao
+  chưa" (`service.invite_note`) nằm trong mục gập lại "Vì sao ra thứ tự này".
 
-## 5. Theo dõi
+![Trang của một người: được mời hay chưa, bệnh của họ trên cơ thể 3D, và việc nên xử lý theo khuyến cáo](anh/03_ho_so.jpg)
+
+### Hình 3D: bệnh này dẫn tới đột quỵ thế nào
+
+![Sáu cảnh của hình 3D: tim đẩy máu với áp lực cao, tụy thiếu insulin, thận giữ muối và nước, mảng xơ vữa ở mạch cổ, cục máu đông trong tim sau nhồi máu, vùng não chết dần](anh/10_co_che_3d.jpg)
+
+Con số trả lời "mời ai trước". Hình 3D trả lời nửa sau của câu hỏi, "và vì sao", cho người không học y. Bấm vào một bệnh thì
+hình bay tới đúng cơ quan đó, theo dòng máu tới động mạch cổ rồi lên não, và dừng ở cách chặn lại. Có 15 câu chuyện, mỗi câu
+chuyện năm đoạn, mỗi đoạn một câu ngắn (`mechanism.py`):
+
+| Đường tới đột quỵ | Bệnh, thói quen | Năm đoạn |
+|---|---|---|
+| Mảng xơ vữa ở động mạch cảnh | Tăng huyết áp, mỡ máu cao, đái tháo đường, hút thuốc, ít vận động, béo phì, bệnh thận mạn, phổi tắc nghẽn mạn, bệnh mạch vành, trầm cảm, tuổi từ 55, không khí ô nhiễm | Cơ quan bị bệnh, mạch cổ, cục máu đông, não, cách chặn |
+| Cục máu đông từ tim | Từng nhồi máu cơ tim | Tim, buồng tim, cục máu đông, não, cách chặn |
+| Mạch nhỏ trong não bị vỡ | Tăng huyết áp (đường thứ hai), uống nhiều rượu bia | Tim hoặc gan, mạch nhỏ, mạch vỡ, não, cách chặn |
+
+Bệnh có trong hồ sơ của một người (`mechanism.present_stories`) thành các nút lớn, bệnh góp vào con số nhiều hơn đứng trước.
+Cùng một khối này dùng ở bốn nơi: trang của từng người, trang riêng của bệnh nhân, mục **Cơ thể 3D** (`/co-che`) và trang
+xem thử.
+
+**Đúng tới đâu.** Lưới giải phẫu lấy từ [Z-Anatomy](https://www.z-anatomy.com/), dựng trên
+[BodyParts3D](https://lifesciencedb.jp/bp3d/) (CC BY-SA 4.0), rút gọn bằng `scripts/09_anatomy.py`. Kích thước đo lại trên chính
+các tệp trang đang dùng, và `tests/test_mechanism.py` giữ chúng trong khoảng của người lớn khoẻ mạnh:
+
+| Bộ phận | Trên hình |
+|---|---|
+| Động mạch chủ, cảnh chung, cảnh trong, não giữa (đường kính ngoài) | 24,9 mm, 6,8 mm, 4,2 mm, 3,6 mm |
+| Não (rộng, cao, dài) | 13,8 x 11,8 x 18,1 cm |
+| Phổi trái, phổi phải (hai thuỳ và ba thuỳ) | 1,6 lít, 1,9 lít |
+| Gan | 1,5 lít |
+| Hai thận | dài 10,4 và 10,6 cm |
+
+Bài kiểm tra còn giữ: cơ quan nằm đúng bên và đúng tầng (gan bên phải, thận phải thấp hơn thận trái, tĩnh mạch chủ dưới ở
+bên phải động mạch chủ...); đường máu từ động mạch cảnh chung lên động mạch não giữa liền mạch; vùng não chết nằm gọn trong vùng nuôi
+của động mạch não giữa trái, nên người bệnh yếu nửa người **bên phải** và khó nói; vùng Broca và Wernicke chỉ ghi tên ở bán
+cầu trái. Bật "Tên chuyên môn" thì mỗi nhãn kèm tên tiếng Anh theo danh pháp giải phẫu.
+
+**Những chỗ vẽ khác thật**, ghi ngay dưới hình hoặc trong `GIAY-PHEP.md`: hồng cầu và các hạt trong máu vẽ to hơn thật để dễ
+thấy; hai nhánh động mạch cảnh tách xa hơn một chút; thời gian mảng xơ vữa lớn lên bị rút từ hàng chục năm còn vài giây. Hình
+là giải phẫu chung, không phải ảnh chụp của ai.
+
+**Nguồn.** Mỗi câu chuyện hiện nguồn y khoa của riêng nó (`mechanism.SOURCES`, danh sách ở `04_tai_lieu_tham_khao.md`, mục 5).
+Chỗ y văn chưa chắc, như phổi tắc nghẽn mạn và trầm cảm, câu chữ nói "có thể"; một bài kiểm tra giữ điều đó. Cơ chế là kiến
+thức y khoa chung, không phải điều mô hình học được: mô hình chỉ xếp hạng.
+
+**Kỹ thuật.** Khoảng 2,5 MB, phục vụ từ chính máy chủ của ứng dụng, không tải gì từ nơi khác. Máy yếu thì hình tự giảm độ
+nét và chuyển động; trình duyệt không có WebGL thì hiện ảnh tĩnh, vẫn bấm từng bệnh và đọc đủ từng đoạn. Giấy phép của từng
+tệp: `src/stroke_advisor/web/static/mechanism/GIAY-PHEP.md`.
+
+## 5. Nhập một bệnh nhân, và trang riêng của họ
+
+![Biểu mẫu nhập một bệnh nhân: tên, tuổi, giới tính, chiều cao, cân nặng, và các nút bấm cho bệnh nền](anh/14_nhap_benh_nhan.jpg)
+
+Không phải lúc nào cũng có cả danh sách. Trang **Nhập bệnh nhân** (`/cham-nhanh`) dành cho một người ngồi trước mặt:
+
+1. **Nhập.** Tên hoặc mã, tuổi, giới tính, chiều cao, cân nặng, rồi bấm vào những bệnh người đó có. Chỉ tuổi và giới tính là
+   bắt buộc để chấm. Bệnh không bấm được coi là không có; mỡ máu, hút thuốc, rượu bia và vận động không bấm thì là "chưa rõ".
+2. **Lưu.** Trang của người đó mở ra với bệnh của họ trên cơ thể 3D. Bệnh nhân nhập tay nằm chung trong đợt "Bệnh nhân nhập
+   từng người", nên cũng được xếp thứ tự, có số suất và phiếu khám như một danh sách tải lên.
+3. **Cho bệnh nhân xem.** Có hai cách: **Đưa bệnh nhân xem** mở trang của họ ngay trên màn hình này; **Lấy đường dẫn để gửi**
+   tạo một đường dẫn riêng kèm mã QR. Ứng dụng chỉ chạy riêng trên một máy (`127.0.0.1`) thì đường dẫn không gửi đi được, và
+   trang nói thẳng điều đó. Chạy với `--host 0.0.0.0` thì lệnh in ra địa chỉ để điện thoại cùng mạng mở được.
+
+![Trang của bệnh nhân trên điện thoại: năm điều làm họ dễ bị đột quỵ, rồi đái tháo đường đi từ tụy tới mạch cổ và lên não](anh/13_trang_benh_nhan.jpg)
+
+Trang của bệnh nhân (`/toi/...`) viết cho người không học y, mỗi phần một câu và một hình:
+
+| Phần | Câu | Hình |
+|---|---|---|
+| Đầu trang | "5 điều làm bạn dễ bị đột quỵ." | Cơ thể 3D, chỗ bị ảnh hưởng màu cam, bấm từng bệnh để xem |
+| Việc nên làm | "Hỏi bác sĩ trước khi bắt đầu, đổi hoặc ngưng thuốc." | Mỗi bệnh một việc, theo khuyến cáo (`guidelines.action_items`) |
+| Khi nào gọi 115 | "Một trong ba dấu hiệu này: gọi 115 ngay." | Méo miệng, yếu tay chân, nói khó |
+
+Vài quyết định có chủ ý:
+
+- **Không nêu con số.** Con số chỉ để xếp thứ tự; bệnh nhân rất dễ đọc nó thành xác suất bị đột quỵ.
+- **Không cần tài khoản, nhưng kín.** Đường dẫn dài 43 ký tự ngẫu nhiên, hết hạn sau 30 ngày, đóng lại được bất cứ lúc nào, và
+  chỉ hiện đúng một lần cho nhân viên. Cách giữ kín: mục 10.
+- **Sửa được.** Nhập nhầm thì mở "Thêm", "Sửa hồ sơ": bệnh nhân mở lại đường dẫn cũ là thấy bản đã sửa, ghi nhận theo dõi giữ
+  nguyên. Mỗi mã chỉ thuộc về một bệnh nhân: nhập lại mã cũ thì trang dẫn tới hồ sơ đang có. Quản trị xoá được một bệnh nhân;
+  trang riêng của họ đóng theo.
+- **Người trong danh sách tải lên cũng có trang riêng.** Muốn sửa thông tin của họ thì sửa trong tệp rồi thay tệp.
+
+## 6. Theo dõi
 
 Mỗi người có một trong bốn trạng thái: Chưa liên hệ, Đã mời khám, Đã khám chuyên sâu, Không tham gia. Người đã
 khám có thể ghi huyết áp đo được và kết luận. Trang Phân tích của đợt khám tổng hợp: số người mỗi nhóm, phần đã
-liên hệ trong số người vượt ngưỡng, yếu tố cần xử lý phổ biến nhất, so sánh với đợt trước, và danh sách việc nên
-làm tiếp. Mọi bảng xuất được ra Excel.
+liên hệ trong diện mời, yếu tố cần xử lý phổ biến nhất, so sánh với đợt trước, và danh sách việc nên làm tiếp. Mọi bảng
+xuất được ra Excel.
 
-## 6. Phòng khám: phần dành cho bác sĩ
+![Trang Phân tích của một đợt khám: việc nên làm tiếp và vấn đề sức khỏe thường gặp](anh/04_phan_tich.png)
 
-### 6.1. Ba màn hình
+## 7. Phòng khám: phần dành cho bác sĩ
+
+### 7.1. Ba màn hình
 
 | Màn hình | Bác sĩ làm gì | Quy tắc |
 |---|---|---|
 | Phòng khám (`/kham`) | Chọn đợt khám | Nếu chỉ một đợt còn người chờ thì vào thẳng danh sách của đợt đó |
-| Danh sách khám (`/dot-kham/{id}/kham`) | Thấy ai đang chờ, ai đã khám; tìm theo mã hoặc họ tên | Chỉ gồm người vượt ngưỡng sàng lọc, xếp theo con số giảm dần, tức đúng thứ tự mời. Ô tìm kiếm tra trong cả đợt, kể cả người dưới ngưỡng |
+| Danh sách khám (`/dot-kham/{id}/kham`) | Thấy ai đang chờ, ai đã khám; tìm theo mã hoặc họ tên | Chỉ gồm người trong diện mời, theo đúng thứ tự mời. Ô tìm kiếm tra trong cả đợt, kể cả người ngoài diện mời |
 | Phiếu khám (`/kham/{id}`) | Đọc lý do được mời và việc nên xử lý, ghi kết quả, sang người kế tiếp | Phải chọn một trong ba kết quả trước khi lưu. "Không đến khám" chuyển người đó sang trạng thái Không tham gia. Hết người chờ thì quay về danh sách |
 
 Phiếu khám gói trong một màn hình: bên trái là thông tin để đọc, bên phải là khối ghi kết quả luôn nằm trong tầm
@@ -115,14 +225,18 @@ mắt khi cuộn. Ba kết quả chọn được bằng phím 1, 2, 3; nút chí
 mức nhóm (không phát hiện vấn đề, có yếu tố nguy cơ cần theo dõi, phát hiện bệnh tim mạch hoặc mạch máu não);
 chẩn đoán chi tiết thuộc về bệnh án, không thuộc về phần mềm này.
 
+![Phiếu khám: vì sao được mời và việc nên xử lý ở bên trái, khối ghi kết quả ở bên phải](anh/07_phieu_kham.png)
+
 Không có vai trò "bác sĩ" riêng: bác sĩ dùng tài khoản nhân viên y tế. Mọi lần mở danh sách khám, mở phiếu và
 ghi kết quả đều vào nhật ký.
 
-### 6.2. Phân tích một hồ sơ
+### 7.2. Xem thử một hồ sơ, không lưu
 
-Trang **Phân tích hồ sơ** (`/cham-nhanh`) dành cho một người không nằm trong danh sách nào. Bác sĩ nhập thông tin
-trong bệnh án (chỉ tuổi và giới tính là bắt buộc); phần mềm chấm, giải thích và vẽ kết quả. Kết quả không được
-lưu. Phiếu khám dùng lại đúng các hình này cho người trong danh sách.
+Ở trang **Nhập bệnh nhân**, nút "Chỉ xem thử, không lưu" chấm một hồ sơ rồi trả lời ngay trên cùng một trang: nên mời khám
+chuyên sâu hay chưa cần ưu tiên, bệnh trên cơ thể 3D, việc nên xử lý, và hồ sơ còn thiếu gì. Ai muốn biết con số từ đâu ra thì
+mở mục "Con số và biểu đồ"; phiếu khám dùng lại đúng các hình này cho người trong danh sách.
+
+![Con số từ đâu ra, so với người cùng lứa, cùng hồ sơ ở các tuổi khác, và nếu khác đi một yếu tố lối sống](anh/08_bieu_do_ho_so.png)
 
 | Hình | Trả lời câu hỏi | Cách tính | Điều hình không nói |
 |---|---|---|---|
@@ -131,49 +245,52 @@ lưu. Phiếu khám dùng lại đúng các hình này cho người trong danh s
 | Đường theo tuổi | Cùng hồ sơ này ở tuổi khác thì sao | Chấm 63 bản sao của hồ sơ, tuổi từ 18 đến 80, mọi thông tin khác giữ nguyên | Đây là so sánh các hồ sơ giống hệt ở những tuổi khác nhau, không phải dự báo tương lai của một người. Khi đường có đoạn đi xuống, trang ghi rõ đó là giới hạn đã nêu ở trang Tiêu chí |
 | Bảng kịch bản lối sống | Con số đổi thế nào nếu khác đi một yếu tố | Chấm lại hồ sơ với từng thay đổi: đã bỏ thuốc, có vận động, không uống rượu bia nhiều, BMI về 24,9; thêm một dòng gộp tất cả | Đây là so sánh giữa các hồ sơ trong dữ liệu khảo sát, không phải mức giảm sẽ đạt được. Bệnh đã chẩn đoán không có trong bảng vì mô hình không biểu diễn được bệnh đã kiểm soát tốt |
 
-Hai điều được giữ nguyên tắc ngay trên hình:
+Hai nguyên tắc được giữ ngay trên hình:
 
 - **Hình vẽ phải khớp con số.** Thác đóng góp dùng đúng phép phân rã của phần giải thích, nên mức nền cộng mọi
   thanh bằng đúng con số hiển thị. Kiểm thử `test_profile_charts_add_up_and_only_offer_lifestyle_changes` giữ điều
   này.
-- **Giới hạn hiện ngay cạnh con số.** Ví dụ với một hồ sơ nam 62 tuổi, BMI 29,5: đổi BMI về 24,9 làm con số của
-  mô hình *tăng* 0,5 điểm phần trăm. Dòng đó vẫn được vẽ, và ngay dưới nó là lưu ý rằng hướng này ngược khuyến
+- **Giới hạn hiện ngay cạnh con số.** Ví dụ với hồ sơ nam 62 tuổi, BMI 29,4 trong hình trên: đổi BMI về 24,9 làm con số của
+  mô hình *tăng* 0,4 điểm phần trăm. Dòng đó vẫn được vẽ, và ngay dưới nó là lưu ý rằng hướng này ngược khuyến
   cáo y khoa và là đặc thù của dữ liệu khảo sát, không phải bằng chứng rằng giảm cân có hại.
 
 Toạ độ của mọi hình tính trong `web/charts.py`. Hình là HTML, CSS và một SVG, không dùng JavaScript, nên in được,
 không vướng chính sách CSP, và mỗi hình có một câu tóm tắt bằng chữ cho trình đọc màn hình.
 
-### 6.3. Chụp ảnh bệnh án: có nguy cơ không, vì đang có gì, hồ sơ còn thiếu gì
+### 7.3. Chụp ảnh bệnh án: có nguy cơ không, vì đang có gì, hồ sơ còn thiếu gì
 
-Bác sĩ không phải gõ lại bệnh án. Trang Phân tích hồ sơ có hai lối vào: **chụp ảnh bệnh án** (tối đa 4 trang của
-cùng một bệnh án, JPEG, PNG hoặc WebP, mỗi ảnh 12 MB) hoặc nhập bằng tay. Dù vào lối nào, trang kết quả mở đầu
-bằng khối **Trả lời ngắn** với đúng ba câu bác sĩ hỏi, rồi mới tới biểu đồ.
+Bác sĩ không phải gõ lại bệnh án. Trang Nhập bệnh nhân có hai lối vào: nhập bằng tay, hoặc **đọc từ ảnh bệnh án** (tối đa 4
+trang của cùng một bệnh án, JPEG, PNG hoặc WebP, mỗi ảnh 12 MB). Dù vào lối nào, trang kết quả trả lời đúng ba câu bác sĩ hỏi:
 
 | Câu hỏi | Trả lời bằng gì | Quy tắc |
 |---|---|---|
-| Có nguy cơ không | "Có, ở mức cao", "Có, ở mức cần lưu ý" hoặc "Chưa tới ngưỡng", kèm con số và ngưỡng đã vượt | So với hai ngưỡng đã chốt trước; luôn kèm câu "Đây là mức ưu tiên khám, không phải chẩn đoán" |
-| Vì đang có gì | Các yếu tố đẩy con số lên nhiều nhất, kèm giá trị trong hồ sơ | Chỉ nêu yếu tố có hướng khớp khuyến cáo. Bệnh mà bệnh án không ghi chỉ là "Không" do phần mềm tạm coi, nên không được kể là lý do kéo xuống |
-| Hồ sơ còn thiếu gì | Tên từng mục thiếu, mục nào nên bổ sung trước | Thử từng mục một (xem bên dưới); mục có thể làm đổi nhóm được nêu trước |
+| Có nguy cơ không | Dòng đầu trang: "Nên mời khám chuyên sâu" hoặc "Chưa cần ưu tiên khám chuyên sâu" | So với ngưỡng đã chốt trước. Đây là mức ưu tiên khám, không phải chẩn đoán |
+| Vì đang có gì | Bệnh của người đó trên cơ thể 3D, bệnh góp nhiều nhất đứng trước | Chỉ nêu yếu tố có hướng khớp khuyến cáo. Bệnh mà bệnh án không ghi chỉ là "Không" do phần mềm tạm coi, nên không được kể là lý do kéo xuống |
+| Hồ sơ còn thiếu gì | Tên từng mục thiếu, mục nào nên hỏi trước | Thử từng mục một (xem bên dưới); mục có thể đổi kết quả được nêu trước |
 
 **Bước đọc ảnh** (`record_reader.py`) đi theo một chuỗi cố định, bước nào cũng có quy tắc:
 
 1. *Chuẩn hoá ảnh.* Xoay theo hướng chụp, thu cạnh dài về tối đa 2.576 điểm ảnh, nén lại thành JPEG. Toàn bộ
    siêu dữ liệu (vị trí chụp, tên máy) bị bỏ trước khi ảnh rời máy chủ.
-2. *Đọc bằng mô hình ngôn ngữ có thị giác* (Claude, qua Anthropic API) với **khuôn trả lời đóng**: 14 mục cá nhân
-   mà mô hình dự đoán dùng, mỗi mục chỉ được nhận một giá trị trong danh sách cố định hoặc "không thấy", và phải
-   kèm **câu trích nguyên văn** từ bệnh án.
+2. *Đọc bằng mô hình ngôn ngữ có thị giác* (mặc định Claude Opus 5.6, qua Anthropic API) với **khuôn trả lời đóng**: 14
+   mục cá nhân mà mô hình dự đoán dùng, mỗi mục chỉ được nhận một giá trị trong danh sách cố định hoặc "không thấy", và
+   phải kèm **câu trích nguyên văn** từ bệnh án. Câu trả lời lệch khuôn thì hỏi lại đúng một lần, rồi báo lỗi.
 3. *Không có câu trích thì bỏ.* Giá trị thiếu câu trích bị coi như bệnh án không ghi.
 4. *Phép tính do máy chủ làm, không do mô hình ngôn ngữ.* Tuổi tính từ năm sinh và năm khám; BMI tính từ chiều
    cao và cân nặng. Dòng kết quả ghi rõ "Tính từ năm sinh 1961, đến năm 2026".
 5. *Qua cùng cửa kiểm tra với ô nhập tay.* Mọi giá trị đi qua `schema.parse_value`; số vô lý bị loại.
 6. *Chẩn đoán khác số đo.* Một lần đo huyết áp 160/95 không tự thành "tăng huyết áp". Những điều bệnh án ghi mà
    mô hình không dùng (số đo huyết áp, mỡ máu, đường huyết, rung nhĩ, thuốc chống đông, tiền sử gia đình, siêu âm
-   tim) nằm ở khối riêng **"Bệnh án còn ghi, mô hình chưa tính"** để bác sĩ cân nhắc bên cạnh con số.
+   tim) nằm ở khối riêng **"Bệnh án còn ghi, phần mềm chưa tính"** để bác sĩ cân nhắc bên cạnh con số.
 7. *Đã từng đột quỵ hoặc thiếu máu não thoáng qua* thì trang báo ngay: người này thuộc diện dự phòng tái phát,
    con số sàng lọc không dùng để quyết định cho họ.
 8. *Chữ trong ảnh là dữ liệu, không phải lệnh.* Mô hình ngôn ngữ được dặn không làm theo chữ trong ảnh; trang
    hiển thị câu trích ở dạng văn bản thuần.
 9. *Thiếu tuổi hoặc giới tính thì không chấm.* Trang hiện bảng đã đọc và biểu mẫu điền sẵn để bác sĩ bổ sung.
+
+![Kết quả đọc một bệnh án ví dụ: nên mời khám hay không, bảng đối chiếu với chữ trong bệnh án, và bệnh trên cơ thể 3D](anh/06_phan_tich_ho_so.jpg)
+
+*Ảnh minh hoạ: câu trả lời của bước đọc ảnh được soạn sẵn; mọi bước sau đó là phần mềm thật.*
 
 Sau khi đọc, trang hiện **bảng đối chiếu** ba cột: mục, phần mềm ghi là, chữ trong bệnh án. Bác sĩ so từng dòng
 với bệnh án; mục nào sai thì sửa ở biểu mẫu cuối trang và phân tích lại. Bảng này là bắt buộc chứ không phải
@@ -187,38 +304,45 @@ xem đường huyết lúc đói hoặc HbA1c...). Ví dụ với một bệnh �
 thuốc (con số 6,3%, nhóm Cần lưu ý): 5 trong 7 mục thiếu đủ sức đưa người này lên nhóm Cao, riêng bệnh mạch vành
 nếu có sẽ đưa con số lên 10,6%. Đây là phép thử từng mục, không phải khoảng tin cậy.
 
+![Hồ sơ còn thiếu gì: mỗi mục thiếu được thử mọi giá trị, mục đủ sức đổi nhóm xếp lên đầu](anh/09_muc_con_thieu.png)
+
 **Điều kiện và giới hạn.**
 
 - Tính năng cần khoá Anthropic API của chính cơ sở, ghi trong tệp `.env`. Không có khoá thì ô chụp ảnh tắt,
   trang nói rõ lý do, và lối nhập tay cho kết quả giống hệt.
+- Claude Opus 5.6 yêu cầu tổ chức cho phép Anthropic lưu dữ liệu 30 ngày. Cơ sở không chấp nhận điều đó thì đổi
+  `STROKE_ADVISOR_MODEL` trong `.env` (xem `.env.example`) trước khi bật tính năng cho bệnh án thật.
 - Ảnh đi ra một dịch vụ bên ngoài nên có **ô xác nhận bắt buộc**. Ảnh chỉ nằm trong bộ nhớ của lần gọi, không
   được lưu; nhật ký chỉ ghi "N ảnh, đọc được X/14 mục", không ghi nội dung. Trang nhắc che họ tên và số định danh
   nếu quy định của cơ sở yêu cầu: phần mềm chỉ cần tuổi, giới tính, tiền sử, chẩn đoán và chỉ số.
-- Bước đọc ảnh được kiểm bằng thư viện thật nối với máy chủ giả (13 bài kiểm thử: khuôn yêu cầu, từng quy tắc ở
-  trên, mọi đường lỗi). **Độ chính xác trên bệnh án thật, nhất là bệnh án viết tay, chưa được đo**; vì thế mới có
+- Bước đọc ảnh được kiểm bằng thư viện thật nối với máy chủ giả (khuôn yêu cầu, từng quy tắc ở trên, mọi đường lỗi). **Độ chính xác trên bệnh án thật, nhất là bệnh án viết tay, chưa được đo**; vì thế mới có
   bảng đối chiếu. Ảnh HEIC chưa được nhận.
 
-## 7. Các trang
+## 8. Các trang
 
 | Đường dẫn | Nội dung | Quyền |
 |---|---|---|
-| `/` | Trang giới thiệu | Công khai |
+| `/` | Trang giới thiệu, cùng nội dung với trang xem thử | Công khai |
+| `/co-che` | Cơ thể 3D: bấm một bệnh, xem nó dẫn tới đột quỵ ra sao | Công khai (không có dữ liệu của ai) |
+| `/toi/{đường dẫn}` | Trang riêng của một bệnh nhân | Ai có đường dẫn, trong 30 ngày |
 | `/tong-quan` | Các đợt khám và việc đang dở | Đăng nhập |
-| `/dot-kham/moi` | Bước 1 và 2: tệp mẫu, tải tệp, số đo môi trường | Đăng nhập |
-| `/dot-kham/{id}` | Bước 3: bảng xếp ưu tiên, bộ lọc, cập nhật trạng thái hàng loạt | Đăng nhập |
-| `/nguoi/{id}` | Bước 4: giải thích, mô phỏng, ghi theo dõi, báo cáo in được | Đăng nhập |
+| `/dot-kham/moi` | Bước 1 và 2: tệp mẫu, tải tệp, số suất khám, số đo môi trường | Đăng nhập |
+| `/dot-kham/{id}` | Bước 3: số suất và diện mời, bảng theo thứ tự mời, bộ lọc, cập nhật trạng thái hàng loạt | Đăng nhập |
+| `/nguoi/{id}` | Bước 4: bệnh trên cơ thể 3D, việc nên xử lý, giải thích, mô phỏng, ghi theo dõi, báo cáo in được | Đăng nhập |
+| `/nguoi/{id}/trang-benh-nhan` | Trang của bệnh nhân, mở tại chỗ cho họ xem | Đăng nhập |
+| `/nguoi/{id}/sua` | Sửa một bệnh nhân nhập tay | Đăng nhập (xoá: Quản trị) |
 | `/dot-kham/{id}/phan-tich` | Bước 5: phân tích đợt khám | Đăng nhập |
-| `/tieu-chi` | Tiêu chí của năm bước và toàn bộ bằng chứng kiểm định | Đăng nhập |
+| `/tieu-chi` | Bảy tiêu chí của mục tiêu, tiêu chí của năm bước và toàn bộ bằng chứng kiểm định | Đăng nhập |
 | `/kham`, `/dot-kham/{id}/kham`, `/kham/{id}` | Phòng khám: chọn đợt, danh sách khám, phiếu khám | Đăng nhập |
-| `/cham-nhanh` | Phân tích một hồ sơ không cần tệp: ba câu trả lời ngắn, bốn biểu đồ, mục còn thiếu | Đăng nhập |
+| `/cham-nhanh` | Nhập một bệnh nhân rồi lưu, hoặc chỉ xem thử: bệnh trên cơ thể 3D, mục còn thiếu, bốn biểu đồ | Đăng nhập |
 | `/cham-nhanh/anh` | Nhận ảnh bệnh án, đọc thành hồ sơ rồi phân tích ngay | Đăng nhập |
 | `/tai-khoan`, `/tai-lieu-api` | Đổi mật khẩu, khoá API, tài liệu API | Đăng nhập |
 | `/quan-tri/nguoi-dung`, `/quan-tri/nhat-ky` | Tài khoản và nhật ký thao tác | Quản trị |
 
-Hai vai trò: **Quản trị** (thêm, khoá, đặt lại tài khoản; xoá đợt khám; xem nhật ký) và **Nhân viên y tế, nhân
+Hai vai trò: **Quản trị** (thêm, khoá, đặt lại tài khoản; xoá đợt khám, xoá bệnh nhân nhập tay; xem nhật ký) và **Nhân viên y tế, nhân
 sự** (mọi việc còn lại).
 
-## 8. API
+## 9. API
 
 Năm điểm cuối, xác thực bằng tiêu đề `Authorization: Bearer <khoá>`; khoá do từng người tự tạo và thu hồi.
 
@@ -226,19 +350,23 @@ Năm điểm cuối, xác thực bằng tiêu đề `Authorization: Bearer <kho�
 |---|---|
 | `GET /api/v1/health` | Máy chủ và mô hình đang chạy |
 | `POST /api/v1/score` | Chấm một hoặc nhiều hồ sơ, không lưu. Trường `population` chọn bộ ngưỡng (`all` mặc định, `employed` cho người đang đi làm); kết quả trả lại bộ đã dùng và hai ngưỡng (`thresholds_percent`) |
-| `GET /api/v1/campaigns` | Danh sách đợt khám và số liệu tổng hợp, kèm bộ ngưỡng của từng đợt (`population`) |
-| `GET /api/v1/campaigns/{id}/people` | Từng người trong một đợt khám |
+| `GET /api/v1/campaigns` | Danh sách đợt khám và số liệu tổng hợp, kèm bộ ngưỡng (`population`), số suất (`slots`) và số người trong diện mời (`planned`) của từng đợt |
+| `GET /api/v1/campaigns/{id}/people` | Từng người trong một đợt khám, theo thứ tự mời. `planned_only=true` chỉ lấy diện mời; mỗi người kèm `in_plan` và `prior_stroke` |
 | `PATCH /api/v1/people/{id}` | Cập nhật trạng thái theo dõi của một người |
 
-## 9. Dữ liệu và bảo mật
+## 10. Dữ liệu và bảo mật
 
-- **Lưu trữ:** một tệp SQLite với năm bảng (tài khoản, phiên, khoá API, đợt khám, người) và bảng nhật ký. Mỗi
+- **Lưu trữ:** một tệp SQLite với các bảng tài khoản, phiên, khoá API, đợt khám, người, đường dẫn của bệnh nhân và nhật ký. Mỗi
   đợt khám ghi lại tên mô hình, ngày huấn luyện, bộ ngưỡng và hai ngưỡng tại thời điểm chấm, nên kết quả cũ vẫn đọc đúng
   khi mô hình được thay.
 - **Định danh là tuỳ chọn:** cột mã nhân viên và họ tên có thể bỏ trống; phần mềm chấm theo số thứ tự dòng.
 - **Mật khẩu:** băm bằng scrypt với muối riêng; tối thiểu 10 ký tự, có cả chữ và số. Tài khoản mới nhận mật khẩu
   tạm và phải đổi ở lần đăng nhập đầu.
 - **Phiên và khoá API:** máy chủ chỉ lưu mã băm; phiên hết hạn sau 10 giờ; cookie đặt `HttpOnly` và `SameSite`.
+- **Trang riêng của bệnh nhân:** đường dẫn mang 256 bit ngẫu nhiên, cơ sở dữ liệu chỉ giữ mã băm nên không ai đọc lại được nó
+  từ đó. Lấy đường dẫn mới thì đường dẫn cũ đóng ngay. Trang không cho máy tìm kiếm lập chỉ mục, không cho trình duyệt lưu lại,
+  không để lộ địa chỉ của nó cho trang khác, và không có lối vào phần còn lại của ứng dụng. Mở sai nhiều lần từ một địa chỉ IP
+  thì địa chỉ đó bị khoá tạm. Mỗi lần tạo, mở và đóng đều vào nhật ký. Ai có đường dẫn đều xem được, và trang nói rõ điều đó.
 - **Chặn đoán mật khẩu:** 5 lần sai trong 5 phút thì khoá tạm tên đăng nhập đó (bộ đếm dùng chung cho trang đăng
   nhập và ô "mật khẩu hiện tại" khi đổi mật khẩu); 30 lần sai trong 5 phút từ một địa chỉ IP thì khoá tạm địa chỉ
   đó. Ngưỡng theo IP cao hơn vì cả phòng làm việc sau một đường mạng thường dùng chung một địa chỉ. Tên không tồn
@@ -272,14 +400,44 @@ Năm điểm cuối, xác thực bằng tiêu đề `Authorization: Bearer <kho�
   đặt `Secure` khi bật `STROKE_WEB_SECURE_COOKIES=1`, cần bật khi chạy sau HTTPS; tài liệu API
   (`/api/v1/openapi.json`) mở công khai để bên tích hợp đọc.
 
-## 10. Giao diện
+## 11. Giao diện
 
-Giao diện được làm lại theo hai bộ quy tắc thiết kế. Phần ứng dụng theo hướng "công cụ làm việc": nền nhạt, đầu
-trang màu xanh cổ vịt đậm, một thanh năm bước thay cho trình đơn dài, dải số liệu một dòng thay cho các ô chỉ số,
-và thước ngưỡng là hình nhận diện. Trang giới thiệu theo hướng trang công ty: nói ngay phần mềm làm gì, cho thấy
-đúng màn hình thật của sản phẩm, một việc chính trên mỗi màn hình.
+Mọi màn hình theo cùng một luật: dòng đầu nói ngay kết luận ("10 người được mời, 6 đã liên hệ, 2 đã khám"), tiếp theo là một
+việc chính hoặc một hình, còn số liệu và cách tính gập lại trong những mục mà tiêu đề của chúng cũng là một kết luận. Màu cam
+chỉ dành cho điều cần nhìn. Trên điện thoại, danh sách người thành từng thẻ, không phải vuốt ngang.
 
-Không có dòng nào trong giao diện dùng từ chuyên môn của mô hình: người dùng thấy "con số", "ngưỡng", "nhóm",
-"yếu tố đẩy lên, kéo xuống". Trang của bác sĩ thêm "mức nền", "điểm phần trăm" và "trung vị", là những từ
-người làm lâm sàng vẫn dùng. Tên phương pháp chỉ xuất hiện ở trang Tiêu chí và bằng chứng, nơi dành cho người cần
-kiểm tra lại.
+Không có dòng nào trong giao diện dùng tên thuật toán: người dùng thấy "phần mềm", "con số", "ngưỡng", "nhóm".
+Phần của bác sĩ thêm "mức nền", "điểm phần trăm" và "trung vị", là những từ người làm lâm sàng vẫn dùng. Tên phương pháp chỉ
+xuất hiện ở trang Tiêu chí và bằng chứng, nơi dành cho người cần kiểm tra lại.
+
+![Trang Tiêu chí và bằng chứng: mục tiêu đạt tới đâu, kể cả tiêu chí chưa đạt](anh/05_tieu_chi.png)
+
+## 12. Trang xem thử không cần máy chủ
+
+![Trang xem thử: trong 100 người từng đột quỵ, mỗi cách xếp danh sách tìm ra bao nhiêu người](anh/11_trang_xem_thu.jpg)
+
+`docs/index.html` dành cho người chỉ muốn hiểu dự án làm gì. GitHub Pages phục vụ nó từ thư mục `docs/`
+(Settings → Pages → Deploy from a branch → `main`, `/docs`). Cả mô hình nằm trong trang: trình duyệt tự chấm điểm và tự
+tính lý do, hồ sơ nhập vào không gửi đi đâu.
+
+Mỗi phần của trang chỉ nói một ý, bằng một câu chốt và một hình. Màu cam đánh dấu điều cần nhìn của phần đó:
+
+| Phần | Câu chốt | Hình |
+| --- | --- | --- |
+| Đầu trang | Suất khám có hạn, nên mời ai trước? | Một trăm người từng đột quỵ, mỗi cách xếp tìm ra mấy người; kéo để đổi số suất |
+| Cơ thể 3D | Bấm một người, xem bệnh đi tới não ra sao. | 50 người mẫu, 10 suất, và bệnh của người đang chọn trên cơ thể 3D |
+| Hồ sơ | Nhập một hồ sơ, bệnh nhân có trang riêng. | Biểu mẫu, vị trí trong 1.000 người đi làm, và nút mở trang của bệnh nhân |
+| Vì sao hơn | Xếp theo tuổi bỏ sót người dưới 60. | Mỗi chấm là một người từng đột quỵ được tìm ra, đặt đúng tuổi |
+| Sửa được gì | Phần lớn nguy cơ sửa được. | Mười yếu tố nguy cơ, dài ngắn theo phần nguy cơ gắn với chúng |
+| Kết quả | Đạt 4 trên 7. Chưa thử ở Việt Nam. | Bảy tiêu chí, mỗi tiêu chí một dấu và một con số |
+| Cách dùng | Ba bước, có danh sách mời. | Ba hình nhỏ dựng từ chính ứng dụng |
+
+Nút "Mở trang của bệnh nhân" đổi cả trang thành đúng trang mà bệnh nhân sẽ thấy, với bệnh của hồ sơ vừa nhập. Ở đây chỉ để xem
+thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để gửi. Ứng dụng mới lưu hồ sơ và tạo đường dẫn thật (mục 5).
+
+Số liệu, cách tính và nguồn nằm trong các mục gập lại. `tests/test_demo_page.py` đặt trần số chữ cho từng phần, nên trang
+không dài dần lên theo thời gian; `tests/test_goal.py` làm điều tương tự với README.
+
+Trang do `scripts/08_demo_page.py` dựng từ đúng mô hình và bằng chứng trong repo, không con số nào gõ tay. Bộ kiểm thử
+chạy phần JavaScript bằng Node rồi so từng hồ sơ với bản Python: con số trùng tới sai số dấu phẩy động, lý do được nêu
+giống hệt. `stroke-advisor verify` dựng lại trang và báo lỗi nếu tệp trong repo đã cũ.

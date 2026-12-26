@@ -1,0 +1,42 @@
+# Mỗi lần đẩy mã lên main hoặc mở pull request:
+#   1. chạy toàn bộ bộ kiểm thử (có Node sẵn trên máy của GitHub nên phần JavaScript cũng được thử);
+#   2. tính lại các con số đã công bố từ mô hình và dữ liệu trong repo, rồi so với README, báo cáo và trang xem thử.
+name: Kiểm thử và kiểm chứng
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kiem-tra:
+    name: Python ${{ matrix.python }}, ${{ matrix.pandas }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { python: "3.11", pandas: "pandas<3" }    # như lúc huấn luyện mô hình
+          - { python: "3.12", pandas: "pandas>=3" }   # như khi cài mới hôm nay
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Cài gói
+        run: python -m pip install -e ".[web,dev]" "${{ matrix.pandas }}"
+      - name: Bộ kiểm thử
+        run: python -m pytest -q
+      - name: Tính lại các con số đã công bố
+        run: stroke-advisor verify

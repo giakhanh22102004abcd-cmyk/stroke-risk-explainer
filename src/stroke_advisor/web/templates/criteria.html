@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "_ui.html" import threshold_ruler, rule %}
+{% from "_ui.html" import fold, threshold_ruler, rule %}
+{% from "_charts.html" import capacity_chart %}
 {% block title %}Tiêu chí và bằng chứng{% endblock %}
 {% macro threshold_table(rows) %}
 <div class="table-wrap">
@@ -28,25 +29,44 @@
 {% set t_high = thresholds['high'] %}
 <div class="page-head">
   <div class="page-head__text">
-    <h1>Tiêu chí và bằng chứng</h1>
-    <p class="muted">Mỗi bước của một đợt khám có một tiêu chí viết sẵn. Trang này ghi các tiêu chí đó và những con số kiểm định đứng sau chúng; mọi số lấy từ kết quả kiểm định đi kèm phần mềm.</p>
+    <h1>{% if goal['criteria'] %}Đạt {{ goal['met'] }} trên {{ goal['criteria']|length }} tiêu chí. Chưa thử ở Việt Nam.{% else %}Tiêu chí và bằng chứng{% endif %}</h1>
+    <p class="lead-line">Câu hỏi phải trả lời: {{ goal['question'][0]|lower }}{{ goal['question'][1:] }}</p>
   </div>
 </div>
 
-<nav aria-label="Các phần của trang">
-  <ul class="toc">
-    <li><a href="#cac-buoc">Năm bước và tiêu chí</a></li>
-    <li><a href="#nguong">Hai ngưỡng</a></li>
-    {% if ev['external'] or ev['bands'] %}<li><a href="#kiem-dinh">Kiểm định{% if ev['test_year'] %} năm {{ ev['test_year'] }}{% endif %}</a></li>{% endif %}
-    {% if ev['baselines'] %}<li><a href="#so-voi-tuoi">So với xếp theo tuổi</a></li>{% endif %}
-    {% if ev['environment'] %}<li><a href="#moi-truong">Yếu tố môi trường</a></li>{% endif %}
-    {% if ev['comparison'] or ev['selection'] %}<li><a href="#mo-hinh">So sánh mô hình và luật chọn</a></li>{% endif %}
-    <li><a href="#gioi-han">Giới hạn và nguồn</a></li>
-  </ul>
-</nav>
+{% if goal['criteria'] %}
+<section class="box" id="muc-tieu" aria-label="Mục tiêu đạt tới đâu">
+  <ul class="score">{{ goal['score'] }}</ul>
+</section>
+<section class="box" aria-label="Tìm ra bao nhiêu ca ở từng mức mời">
+  <div class="cols">
+    {{ capacity_chart(goal['chart']) }}
+    <div class="stack">
+      <h2>Mời càng ít, phần mềm càng hơn cách xếp cũ</h2>
+      <p>{{ goal['headline'] }}</p>
+      <h3>Không dùng để</h3>
+      <ul>{% for text in goal['not_for'] %}<li>{{ text }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+</section>
+{% call fold('bay-tieu-chi', 'Bảy tiêu chí, từng mốc và số đo được', 'Khi nào hơn, khi nào không cần phần mềm này') %}
+  <div class="table-wrap">
+    <table class="table table--goal">
+      <thead><tr><th>Câu hỏi</th><th>Mốc</th><th>Đo được</th><th>Kết luận</th></tr></thead>
+      <tbody>
+        {% for item in goal['criteria'] %}
+        <tr><td><strong>{{ item.question }}</strong></td><td>{{ item.target }}</td><td>{{ item.result }}</td><td class="nowrap"><span class="chip chip--{{ {'met': 'low', 'missed': 'high', 'open': 'error'}[item.verdict] }}">{{ item.verdict_label }}</span></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p>{{ goal['where'] }}</p>
+  <h3>Khi nào không cần phần mềm này</h3>
+  <p>{{ goal['boundary'] }}</p>
+{% endcall %}
+{% endif %}
 
-<section class="box box--flush" id="cac-buoc" aria-labelledby="cac-buoc-h">
-  <div class="box__head"><h2 id="cac-buoc-h">Năm bước và tiêu chí của từng bước</h2></div>
+{% call fold('cac-buoc', 'Năm bước, mỗi bước một tiêu chí', 'Việc làm, tiêu chí, và khi không đạt thì sao') %}
   <div class="table-wrap">
     <table class="table">
       <thead><tr><th class="col-num">Bước</th><th>Việc làm</th><th>Tiêu chí</th><th>Khi không đạt</th></tr></thead>
@@ -54,30 +74,28 @@
         <tr><td class="col-num">1</td><td><strong>Chuẩn bị tệp</strong><div class="small muted">Điền danh sách sau khám định kỳ theo tệp mẫu, mỗi người một dòng.</div></td>
           <td>Có cột Tuổi và Giới tính; tối đa {{ vi_number(max_rows, 0) }} dòng và 20 MB. Tuổi từ 18.</td>
           <td>Tệp thiếu một trong hai cột thì không được nhận. Dòng thiếu tuổi hoặc giới tính bị đánh dấu lỗi kèm lý do; các dòng khác vẫn được chấm.</td></tr>
-        <tr><td class="col-num">2</td><td><strong>Tạo đợt khám</strong><div class="small muted">Tải tệp lên, khai số đo không khí của địa bàn một lần cho cả đợt.</div></td>
-          <td>Số đo môi trường nằm trong khoảng phần mềm đã học:
-            {% for feature in environment_fields %}{{ feature.label }} {{ '%g'|format(feature.train_min) }} đến {{ '%g'|format(feature.train_max) }} {{ feature.unit }}{{ '; ' if not loop.last else '.' }}{% endfor %}</td>
+        <tr><td class="col-num">2</td><td><strong>Tạo đợt khám</strong><div class="small muted">Tải tệp lên, nhập số suất khám chuyên sâu nếu đã biết. Số đo không khí của địa bàn không bắt buộc.</div></td>
+          <td>Số suất là một số nguyên từ 1. Số đo môi trường, nếu khai, nằm trong khoảng phần mềm đã học:
+            {% for feature in environment_fields %}{{ feature.label }} {{ ('%g'|format(feature.train_min))|replace('.', ',') }} đến {{ ('%g'|format(feature.train_max))|replace('.', ',') }} {{ feature.unit }}{{ '; ' if not loop.last else '.' }}{% endfor %}</td>
           <td>Số đo ngoài khoảng vẫn được chấm, kèm cảnh báo là kết quả kém tin cậy hơn. Ô để trống dùng mức ở giữa của dữ liệu đã học.</td></tr>
-        <tr><td class="col-num">3</td><td><strong>Xếp ưu tiên</strong><div class="small muted">Cả danh sách xếp theo con số, cao nhất ở đầu.</div></td>
-          <td>Mời khám chuyên sâu khi con số từ <strong>{{ pct(t_screen) }}</strong> (ngưỡng sàng lọc). Nhóm Cao, mời trước nhất, từ <strong>{{ pct(t_high) }}</strong>.{% if ev['populations'] %} Đợt khám dùng bộ cho người đang đi làm: mời từ <strong>{{ ev['populations']['rows'][0]['screening_text'] }}</strong>, nhóm Cao từ <strong>{{ ev['populations']['rows'][0]['high_text'] }}</strong> (<a href="#nguong-di-lam">vì sao</a>).{% endif %}</td>
-          <td>Dưới ngưỡng: chưa ưu tiên mời trong đợt này. Ai có từ 2 yếu tố cá nhân cần xử lý (bệnh nền, lối sống, BMI) thì vào nhóm Nên tư vấn; số đo không khí của địa bàn không tính vào số này.</td></tr>
+        <tr><td class="col-num">3</td><td><strong>Chọn người mời</strong><div class="small muted">Cả danh sách xếp theo con số, cao nhất ở đầu; người tệp ghi đã từng đột quỵ đứng trước, không xét theo con số.</div></td>
+          <td>Có số suất khám thì mời đúng chừng ấy người, từ trên xuống. Chưa có số suất thì mời khi con số từ <strong>{{ pct(t_screen) }}</strong> (ngưỡng sàng lọc). Nhóm Cao, mời trước nhất, từ <strong>{{ pct(t_high) }}</strong>.{% if ev['populations'] %} Đợt khám dùng bộ cho người đang đi làm: mời từ <strong>{{ ev['populations']['rows'][0]['screening_text'] }}</strong>, nhóm Cao từ <strong>{{ ev['populations']['rows'][0]['high_text'] }}</strong> (<a href="#nguong-di-lam">vì sao</a>).{% endif %}</td>
+          <td>Vượt ngưỡng mà hết suất: trang đợt khám ghi rõ còn bao nhiêu người chưa có suất. Dưới ngưỡng: chưa ưu tiên mời trong đợt này. Ai có từ 2 yếu tố cá nhân cần xử lý (bệnh nền, lối sống, BMI) thì vào nhóm Nên tư vấn; số đo không khí của địa bàn không tính vào số này.</td></tr>
         <tr><td class="col-num">4</td><td><strong>Giải thích từng người</strong><div class="small muted">Mỗi người có danh sách yếu tố đẩy con số lên, kéo xuống.</div></td>
           <td>Một yếu tố chỉ được nêu là lý do khi chiều tác động của nó khớp với khuyến cáo y khoa và giá trị không bị bỏ trống.</td>
           <td>Yếu tố không khớp vẫn hiện trong bảng thông tin đầu vào nhưng không được nêu là lý do. Ozone và nhiệt độ luôn chỉ là bối cảnh.</td></tr>
         <tr><td class="col-num">5</td><td><strong>Theo dõi và báo cáo</strong><div class="small muted">Ghi trạng thái từng người, xuất danh sách, xem phân tích.</div></td>
-          <td>Mọi người vượt ngưỡng đã được liên hệ; người đã khám có kết quả ghi lại để đối chiếu nhóm Cao với nhóm Thấp.</td>
-          <td>Trang đợt khám và trang Phân tích chỉ ra ai chưa được liên hệ và việc nên làm tiếp.</td></tr>
+          <td>Mọi người được mời đã được liên hệ; người đã khám có kết quả ghi lại để đối chiếu nhóm Cao với nhóm Thấp.</td>
+          <td>Ai không tham gia thì suất sang người kế tiếp. Trang đợt khám và trang Phân tích chỉ ra ai chưa được liên hệ và việc nên làm tiếp.</td></tr>
       </tbody>
     </table>
   </div>
-  <div class="box__foot stack-sm">
-    <p class="small muted">{{ ev['meaning'] }}</p>
-    <p class="small muted">{{ ev['origin'] }} {{ ev['time_frame'] }}</p>
-  </div>
-</section>
+  <p class="small muted">{{ ev['meaning'] }}</p>
+  <p class="small muted">{{ ev['origin'] }} {{ ev['time_frame'] }}</p>
+{% endcall %}
 
-<section class="box" id="nguong" aria-labelledby="nguong-h">
-  <div class="box__head"><h2 id="nguong-h">Hai ngưỡng được đặt như thế nào</h2></div>
+{% set working = ev['populations']['rows'][0] if ev['populations'] else none %}
+{% call fold('nguong', 'Mời từ ' ~ (working['screening_text'] if working else pct(t_screen)) ~ ', nhóm Cao từ ' ~ (working['high_text'] if working else pct(t_high)), 'Hai ngưỡng được đặt như thế nào') %}
   {{ threshold_ruler(t_screen, t_high) }}
   {% call rule() %}Hai ngưỡng được ấn định trên dữ liệu để học, trước khi mở dữ liệu kiểm định{% if ev['test_year'] %} năm {{ ev['test_year'] }}{% endif %}{% if ev['target_recall_text'] %}: ngưỡng sàng lọc là mức con số tìm ra khoảng {{ ev['target_recall_text'] }} số người từng đột quỵ, ngưỡng nhóm Cao là mức tìm ra khoảng một nửa{% endif %}. Sau đó không chỉnh lại.{% endcall %}
   {% if ev['screening'] or ev['high'] %}
@@ -116,13 +134,12 @@
       </tbody>
     </table>
   </div>
-  <p class="small muted">Người đang đi làm khỏe hơn mặt bằng chung, nên với bộ chung phần lớn họ rơi vào nhóm Thấp và nhiều ca bị bỏ sót. Bộ chung hợp khi danh sách gồm cả người đã nghỉ hưu hoặc không đi làm. Mọi trang của một đợt khám (danh sách, phân tích, phòng khám, báo cáo, tệp xuất) dùng bộ của đợt đó; Chấm nhanh và API mặc định dùng bộ chung.</p>
+  <p class="small muted">Người đang đi làm khỏe hơn mặt bằng chung, nên với bộ chung phần lớn họ rơi vào nhóm Thấp và nhiều ca bị bỏ sót. Bộ chung hợp khi danh sách gồm cả người đã nghỉ hưu hoặc không đi làm. Mọi trang của một đợt khám (danh sách, phân tích, phòng khám, báo cáo, tệp xuất) dùng bộ của đợt đó; xem thử một hồ sơ và API mặc định dùng bộ chung.</p>
   {% endif %}
-</section>
+{% endcall %}
 
 {% if ev['external'] or ev['ages'] or ev['priority'] or ev['gains'] or ev['calibration'] %}
-<section class="box" id="kiem-dinh" aria-labelledby="kiem-dinh-h">
-  <div class="box__head"><h2 id="kiem-dinh-h">Thử lại trên dữ liệu phần mềm chưa từng thấy</h2></div>
+{% call fold('kiem-dinh', ('Thử lại trên ' ~ ev['n_test'] ~ ' hồ sơ chưa từng thấy') if ev['n_test'] else 'Thử lại trên dữ liệu chưa từng thấy', 'Kiểm định' ~ ((' năm ' ~ ev['test_year']) if ev['test_year'] else '') ~ ', theo tuổi, và con số có khớp thực tế không') %}
   {% if ev['external'] %}
   <h3>Kiểm định ngoài theo thời gian{% if ev['test_year'] %}: năm {{ ev['test_year'] }}{% endif %}</h3>
   <p class="small muted">Mô hình học từ các năm trước rồi được chấm một lần trên dữ liệu của năm sau đó.</p>
@@ -186,12 +203,12 @@
     </table>
   </div>
   {% endif %}
-</section>
+{% endcall %}
 {% endif %}
 
 {% if ev['baselines'] %}
-<section class="box" id="so-voi-tuoi" aria-labelledby="so-voi-tuoi-h">
-  <div class="box__head"><h2 id="so-voi-tuoi-h">So với cách xếp đơn giản hơn</h2></div>
+{% set by_age = ev['baselines'][0]['rows']|rejectattr('key', 'equalto', 'model')|selectattr('behind_text')|list|last %}
+{% call fold('so-voi-tuoi', ('Cùng số người mời, tìm ra thêm ' ~ by_age['behind_text'] ~ ' người so với xếp theo tuổi') if by_age else 'So với xếp theo tuổi', 'So với cách xếp đơn giản hơn') %}
   <p class="muted">Cùng một dữ liệu kiểm định, cùng số người được mời: mỗi cách xếp tìm ra bao nhiêu người từng đột quỵ. Xếp theo tuổi là cách nhiều nơi đang làm.</p>
   {% for block in ev['baselines'] %}
   <h3>{{ block['population'] }}</h3>
@@ -216,13 +233,12 @@
     </table>
   </div>
   {% endfor %}
-</section>
+{% endcall %}
 {% endif %}
 
 {% if ev['environment'] %}
 {% set env = ev['environment'] %}
-<section class="box" id="moi-truong" aria-labelledby="moi-truong-h">
-  <div class="box__head"><h2 id="moi-truong-h">Yếu tố môi trường: dùng để làm gì và không dùng để làm gì</h2></div>
+{% call fold('moi-truong', env['verdict'].split(':')[0].rstrip('.'), 'Yếu tố môi trường: dùng để làm gì, không dùng để làm gì') %}
   <h3>Có giúp xếp thứ tự chính xác hơn không</h3>
   <p>{{ env['verdict'] }}{% if env['delta_text'] %} Chênh AUC-PR trên dữ liệu kiểm định khi thêm nhóm biến môi trường: {{ env['delta_text'] }} (khoảng tin cậy 95%: {{ env['delta_ci_text'] }}).{% endif %}</p>
   <h3>Có liên hệ với đột quỵ không, và phần mềm phản ứng thế nào</h3>
@@ -245,12 +261,11 @@
     </table>
   </div>
   {% call rule() %}Số đo môi trường là thông tin về nơi sống, không phải về một cá nhân. Phần mềm dùng chúng như bối cảnh có bằng chứng dịch tễ; chúng không được dùng để hứa rằng dự đoán chính xác hơn.{% endcall %}
-</section>
+{% endcall %}
 {% endif %}
 
 {% if ev['comparison'] or ev['selection'] or ev['cv'] %}
-<section class="box" id="mo-hinh" aria-labelledby="mo-hinh-h">
-  <div class="box__head"><h2 id="mo-hinh-h">{% if ev['comparison'] or ev['selection'] %}So sánh mô hình và luật chọn{% else %}Kiểm định chéo{% endif %}</h2></div>
+{% call fold('mo-hinh', ('So ' ~ ev['comparison']|length ~ ' mô hình, luật chọn đặt trước khi xem kết quả') if ev['comparison'] else 'Kiểm định chéo', 'So sánh mô hình và luật chọn') %}
   {% if ev['selection'] %}
   {% set sel = ev['selection'] %}
   <p class="small muted">Luật chọn được ấn định trước khi xem kết quả:</p>
@@ -336,11 +351,10 @@
   {% endif %}
   {% if ev['cv']['at_screening'] %}{{ threshold_table([ev['cv']['at_screening']]) }}{% endif %}
   {% endif %}
-</section>
+{% endcall %}
 {% endif %}
 
-<section class="box" id="gioi-han" aria-labelledby="gioi-han-h">
-  <div class="box__head"><h2 id="gioi-han-h">Giới hạn và nguồn</h2></div>
+{% call fold('gioi-han', 'Học từ khảo sát ở Hoa Kỳ, chưa kiểm định ở Việt Nam', 'Giới hạn và nguồn') %}
   {% if ev['data'] %}
   <h3>Dữ liệu</h3>
   <dl class="dl">{% for label, text in ev['data'] %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}</dl>
@@ -363,5 +377,5 @@
   </ul>
   {% endfor %}
   <p class="small muted">{{ ev['time_frame'] }} Các con số kiểm định lấy từ dữ liệu khảo sát của Hoa Kỳ, không phải của doanh nghiệp bạn; phần mềm không dự đoán số ca sẽ xảy ra trong danh sách này.</p>
-</section>
+{% endcall %}
 {% endblock %}

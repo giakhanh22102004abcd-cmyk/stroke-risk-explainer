@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import getpass
 import os
+import socket
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -49,15 +50,22 @@ def _create_admin(args: argparse.Namespace) -> int:
     return 0
 
 
-def _demo(args: argparse.Namespace) -> int:
-    """Cơ sở dữ liệu để xem thử: hai tài khoản (mật khẩu ngẫu nhiên) và một đợt khám 50 hồ sơ mẫu."""
-    from ..prediction_engine import PredictionEngine
+DEMO_DB = config.PROJECT_ROOT / "instance" / "demo.db"
+
+
+def demo_credentials(path: Path) -> Path:
+    """Tệp ghi tên đăng nhập và mật khẩu thử, nằm cạnh cơ sở dữ liệu thử."""
+    return path.with_name(path.stem + "-tai-khoan.txt")
+
+
+def create_demo(path: Path) -> Path:
+    """Cơ sở dữ liệu để xem thử: hai tài khoản (mật khẩu ngẫu nhiên) và một đợt khám 50 hồ sơ mẫu, 10 suất khám.
+
+    Đợt thử dùng bộ ngưỡng cho người đang đi làm, như một đợt mới tạo trên trang web. Trả về tệp ghi tài khoản.
+    """
+    from ..prediction_engine import POPULATION_EMPLOYED, PredictionEngine
     from . import service
 
-    path = Path(args.db or config.PROJECT_ROOT / "instance" / "demo.db")
-    if path.exists():
-        print(f"{path} đã có; xoá tệp này nếu muốn tạo lại.", file=sys.stderr)
-        return 1
     database = storage.Database(path)
     accounts = [("quantri", "Quản trị thử", storage.ROLE_ADMIN), ("ytecongty", "Phòng y tế (thử)", storage.ROLE_STAFF)]
     lines = []
@@ -65,17 +73,36 @@ def _demo(args: argparse.Namespace) -> int:
         password = security.temporary_password()
         database.create_user(username, full_name, role, password, must_change=False)
         lines.append(f"{username}\t{password}\t{storage.ROLE_LABELS[role]}")
-    engine = PredictionEngine.load()
-    filename, data = service.demo_upload(engine)
-    admin = database.user_by_name("quantri")
-    service.import_campaign(database, engine, user=admin, name="Khám định kỳ thử - 50 hồ sơ mẫu",
-                            exam_date="", note="Dữ liệu thử: hồ sơ mẫu lấy từ dữ liệu phần mềm đã học, không phải người thật của công ty.",
-                            filename=filename, data=data)
-    credentials = path.with_name(path.stem + "-tai-khoan.txt")
+    credentials = demo_credentials(path)
     credentials.write_text("Tài khoản thử (chỉ dùng trên máy phát triển)\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    engine = PredictionEngine.load().for_population(POPULATION_EMPLOYED)
+    filename, data = service.demo_upload(engine)
+    service.import_campaign(database, engine, user=database.user_by_name("quantri"),
+                            name="Khám định kỳ thử - 50 hồ sơ mẫu", exam_date="",
+                            note="Dữ liệu thử: hồ sơ mẫu lấy từ dữ liệu phần mềm đã học, không phải người thật của công ty.",
+                            filename=filename, data=data, slots=service.DEMO_SLOTS)
+    return credentials
+
+
+def _demo(args: argparse.Namespace) -> int:
+    path = Path(args.db or DEMO_DB)
+    if path.exists():
+        print(f"{path} đã có; xoá tệp này nếu muốn tạo lại.", file=sys.stderr)
+        return 1
+    credentials = create_demo(path)
     print(f"Đã tạo {path}. Tên đăng nhập và mật khẩu thử: {credentials}")
     print(f"Chạy: python -m stroke_advisor.web serve --db {path}")
     return 0
+
+
+def network_address() -> str:
+    """Địa chỉ của máy này trong mạng nội bộ, để điện thoại cùng Wi-Fi mở được trang; rỗng khi không nối mạng."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        try:
+            probe.connect(("10.255.255.255", 1))        # không gửi gì đi, chỉ hỏi hệ điều hành sẽ đi từ địa chỉ nào
+            return str(probe.getsockname()[0])
+        except OSError:
+            return ""
 
 
 def _serve(args: argparse.Namespace) -> int:
@@ -89,6 +116,8 @@ def _serve(args: argparse.Namespace) -> int:
     if not has_users:
         print("Chưa có tài khoản nào. Tạo tài khoản quản trị trước:\n"
               "  python -m stroke_advisor.web create-admin --username quantri --full-name \"Họ tên\"", file=sys.stderr)
+    if args.host == "0.0.0.0" and (address := network_address()):
+        print(f"Máy khác và điện thoại trong cùng mạng mở: http://{address}:{args.port}")
     # Chỉ tin tiêu đề X-Forwarded-For từ proxy được khai: nếu không, mọi người dùng sau proxy (hoặc sau cổng Docker)
     # mang chung một địa chỉ IP, và việc khoá tạm theo IP sau nhiều lần đăng nhập sai sẽ chặn tất cả họ cùng lúc.
     trusted = args.forwarded_allow_ips or os.environ.get("STROKE_WEB_FORWARDED_ALLOW_IPS", "") or "127.0.0.1"

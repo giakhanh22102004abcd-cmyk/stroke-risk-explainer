@@ -12,6 +12,10 @@ Muốn chạy từng bước thì dùng các script đánh số, theo đúng th�
     python scripts/04_train.py             # huấn luyện, chọn mô hình, kiểm định ngoài 2025, lưu Prediction Engine
     python scripts/05_sensitivity.py       # phân tích độ nhạy của các yếu tố môi trường
     python scripts/06_explain.py           # giải thích mô hình (SHAP)
+    python scripts/07_goal.py              # đo mục tiêu: cùng số suất, mô hình hơn cách xếp đơn giản bao nhiêu
+    python scripts/08_demo_page.py         # dựng trang xem thử docs/index.html từ mô hình vừa đo
+
+Lưới của hình 3D (scripts/09_anatomy.py) không phụ thuộc mô hình nên không nằm trong pipeline.
 
 Các bước 02-06 nhận ``--fast`` để chạy thử trên mẫu con. Khi đã có mô hình, mở ứng dụng web bằng:
 

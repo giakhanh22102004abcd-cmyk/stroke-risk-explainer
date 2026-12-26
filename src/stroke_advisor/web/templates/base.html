@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Stroke Risk Explainer{% endblock %} · Stroke Risk Explainer</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="/static/site/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#063c44">
 {% if settings.webfonts %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,7 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap&subset=vietnamese" rel="stylesheet">
 {% endif %}
 <link rel="stylesheet" href="/static/app.css?v={{ version }}">
+<link rel="stylesheet" href="/static/capacity.css?v={{ version }}">
+<script src="/static/goal.js?v={{ version }}" defer></script>
 <script src="/static/app.js?v={{ version }}" defer></script>
+{% block head %}{% endblock %}
 </head>
 <body>
 <a class="skip-link" href="#noi-dung">Tới nội dung</a>
@@ -28,8 +31,9 @@
       <a href="/tong-quan" {% if not in_exam and (here == '/tong-quan' or here.startswith('/dot-kham/') and here != '/dot-kham/moi' or here.startswith('/nguoi/')) %}aria-current="page"{% endif %}>Đợt khám</a>
       <a href="/kham" {% if in_exam %}aria-current="page"{% endif %}>Phòng khám</a>
       <a href="/dot-kham/moi" {% if here == '/dot-kham/moi' %}aria-current="page"{% endif %}>Tải danh sách</a>
-      <a href="/cham-nhanh" {% if here == '/cham-nhanh' %}aria-current="page"{% endif %}>Phân tích hồ sơ</a>
+      <a href="/cham-nhanh" {% if here == '/cham-nhanh' %}aria-current="page"{% endif %}>Nhập bệnh nhân</a>
       <a href="/tieu-chi" {% if here == '/tieu-chi' %}aria-current="page"{% endif %}>Tiêu chí</a>
+      <a href="/co-che" {% if here == '/co-che' %}aria-current="page"{% endif %}>Cơ thể 3D</a>
       {% if user['role'] == 'admin' %}
       <a href="/quan-tri/nguoi-dung" {% if here == '/quan-tri/nguoi-dung' %}aria-current="page"{% endif %}>Người dùng</a>
       <a href="/quan-tri/nhat-ky" {% if here == '/quan-tri/nhat-ky' %}aria-current="page"{% endif %}>Nhật ký</a>

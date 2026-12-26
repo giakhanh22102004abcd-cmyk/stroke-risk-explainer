@@ -34,6 +34,8 @@ DEEMPHASIS = "#c2c2c2"     # các chuỗi làm nền khi cần nhấn mạnh m�
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 NO_STROKE, STROKE = SERIES[0], SERIES[1]
 ACCENT = SERIES[0]
+# Ba cách xếp hạng của mục tiêu (goal.py): mô hình là chuỗi chính, hai cách đơn giản lùi lại. Cùng màu với ứng dụng web.
+GOAL_MODEL, GOAL_COUNT, GOAL_AGE = "#06525c", "#a85d00", "#5f6f73"
 
 SEQUENTIAL_BLUE = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
 DIVERGING_NEG, DIVERGING_MID, DIVERGING_POS = "#257de0", "#efefef", "#ec4647"
@@ -49,6 +51,19 @@ BAR_THICKNESS_PX = 20      # thanh mảnh, không lấp đầy ô
 DPI = 150
 
 
+FONTS = ("Segoe UI", "Inter", "DejaVu Sans")      # phông đầu tiên có trên máy; cả ba đều đủ dấu tiếng Việt
+
+
+def _installed_fonts() -> list[str]:
+    import logging
+
+    from matplotlib import font_manager
+
+    logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)   # phông dự phòng thiếu cỡ đậm: không cần báo
+    present = {font.name for font in font_manager.fontManager.ttflist}
+    return [name for name in FONTS if name in present] or ["sans-serif"]
+
+
 def apply_style() -> None:
     """Thiết lập matplotlib: lưới mảnh và chìm, chữ dùng mực trung tính, không viền thừa."""
     plt.rcParams.update(
@@ -58,7 +73,7 @@ def apply_style() -> None:
             "savefig.facecolor": SURFACE,
             "figure.dpi": DPI,
             "savefig.dpi": DPI,
-            "font.family": ["Segoe UI", "DejaVu Sans", "sans-serif"],
+            "font.family": _installed_fonts(),
             "font.size": 10,
             "text.color": INK,
             "axes.titlesize": 11,

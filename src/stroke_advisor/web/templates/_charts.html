@@ -131,3 +131,31 @@
 </div>
 <p class="small muted">Mỗi dòng thử riêng một mục, mọi mục khác giữ nguyên: con số là mức mô hình chấm cho hồ sơ khác đi đúng mục đó, chênh tính bằng điểm phần trăm so với con số hiện tại. Đây không phải khoảng tin cậy. Số đo môi trường của nơi sống không nằm trong bảng vì không thuộc bệnh án của một người.</p>
 {% endmacro %}
+
+{# Đường sức khám: bằng chứng của mục tiêu. Bảng bên dưới vừa là chú thích màu vừa là số liệu của hình. #}
+{% macro capacity_chart(c) %}
+<figure class="cap">
+  <div class="cap__y" aria-hidden="true">{% for tick in c['y_ticks'] %}<span style="top: {{ tick['at'] }}%">{{ tick['text'] }}</span>{% endfor %}</div>
+  <div class="cap__plot" role="img" aria-label="{{ c['summary'] }}">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      {% for tick in c['y_ticks'][1:] %}<line class="cap__grid" x1="0" x2="100" y1="{{ tick['at'] }}" y2="{{ tick['at'] }}" vector-effect="non-scaling-stroke"/>{% endfor %}
+      {% for guide in c['guides'] %}<line class="cap__guide" y1="0" y2="100" x1="{{ guide['at'] }}" x2="{{ guide['at'] }}" vector-effect="non-scaling-stroke"/>{% endfor %}
+      <polygon class="cap__band" points="{{ c['band'] }}"/>
+      {% for line in c['lines']|reverse %}<polyline class="cap__line cap__line--{{ line['key'] }}" points="{{ line['points'] }}" vector-effect="non-scaling-stroke"/>{% endfor %}
+    </svg>
+  </div>
+  <div class="cap__x" aria-hidden="true">{% for tick in c['x_ticks'] %}<span style="left: {{ tick['at'] }}%">{{ tick['text'] }}</span>{% endfor %}<em>Phần danh sách mời được</em></div>
+  <div class="cap__table">
+    <table>
+      <caption>Phần số người từng đột quỵ gặp được</caption>
+      <thead><tr><th scope="col">Khi mời</th>{% for head in c['heads'] %}<th scope="col">{{ head['text'] }}{% if head['is_threshold'] %}<small>tại ngưỡng mời</small>{% endif %}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in c['rows'] %}
+        <tr class="cap__row--{{ row['key'] }}"><th scope="row"><i aria-hidden="true"></i>{{ row['label'] }}</th>{% for cell in row['cells'] %}<td>{{ cell }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <figcaption>Thử lại trên {{ c['n_text'] }} {{ c['people'] }} ở Hoa Kỳ năm {{ c['year'] }}, trong đó {{ c['strokes_text'] }} người từng đột quỵ; phần mềm chưa từng thấy các hồ sơ này. Dải mờ là khoảng tin cậy 95% của mô hình.</figcaption>
+</figure>
+{% endmacro %}

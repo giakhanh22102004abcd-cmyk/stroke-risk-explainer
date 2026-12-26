@@ -11,6 +11,11 @@ từ dự đoán đã lưu đệm trong `models/cache/` (không huấn luyện l
 Mọi thước đo trong tài liệu này tính **trên mẫu khảo sát**, mỗi người trả lời được tính như nhau, trừ khi ghi rõ là
 có trọng số khảo sát.
 
+**Thước đo của mục tiêu.** Câu hỏi của dự án là "khi số suất khám có hạn, nên mời ai trước", nên thước đo trả lời trực
+tiếp là *đường sức khám*: mời X% danh sách thì gặp bao nhiêu phần số người từng đột quỵ, so với hai cách xếp đơn giản.
+Nó có mục riêng (mục 8.1) và báo cáo riêng (`reports/goal_report.md`). Các thước đo khác trong tài liệu dùng để chọn và
+soi mô hình.
+
 ## 1. Bài toán và thước đo
 
 Đầu vào là 19 đặc trưng của một người (xem `01_du_lieu_va_dac_trung.md`), đầu ra là xác suất ước tính rằng một
@@ -378,6 +383,22 @@ tuổi: ở đó, cùng mời 10,3% số người, mô hình tìm được 369 c
 trong 833 ca của nhóm (mục 6, "Người đang đi làm"). Khoảng tin cậy của các chênh lệch ROC-AUC và AUC-PR ở mục này
 (`reports/tables/baseline_comparison.csv`) lấy mẫu lại từng hồ sơ, không theo vùng.
 
+### 8.1. Đường sức khám: thước đo của mục tiêu
+
+Bảng trên cố định số người mời ở ngưỡng chung. Một doanh nghiệp thì ngược lại: số suất có trước, thường chỉ vài phần
+trăm tới vài chục phần trăm danh sách. `goal.py` vì thế so ba cách xếp ở mọi mức mời từ 1% đến 100%, trên người đang đi
+làm. Bảy tiêu chí, mốc và kết quả nằm trong `reports/goal_report.md`; ứng dụng, README và trang xem thử đọc cùng một tệp
+bằng chứng (`models/goal_evidence.json`).
+
+- **Khoảng tin cậy lấy mẫu lại theo vùng đô thị** (1.000 lần), kể cả của phần chênh lệch giữa hai cách xếp.
+- **Đếm yếu tố nguy cơ** là việc một bảng tính làm được, nên nó là đối thủ thật của mô hình. Mô hình hơn rõ khi suất ít
+  (5% danh sách: 32,7% so với 25,5%) và gần như ngang khi mời nhiều (37%: 79,4% so với 77,6%).
+- **Phần hơn nằm ở người dưới 60 tuổi.** Cùng 5% suất, mô hình gặp 155 trên 667 ca ở nhóm này, đếm yếu tố nguy cơ gặp
+  58, xếp theo tuổi không gặp ca nào.
+- **Khi nào phép so được nghĩ ra.** Mốc 80% số ca và luật chọn ngưỡng có trước khi xem năm 2025. Hai phép so với cách xếp
+  đơn giản ở từng mức mời được thêm sau, khi năm 2025 đã được xem. Để bù lại, chúng được lặp lại trên dự đoán ngoài fold
+  của dữ liệu phát triển (344.224 người đang đi làm, 145 vùng): kết quả cùng chiều và cùng cỡ.
+
 ## 9. Yếu tố môi trường đóng góp bao nhiêu
 
 Ba câu hỏi, ba câu trả lời đo được:
@@ -523,6 +544,14 @@ Vì vậy mô hình triển khai không đổi. Các phép thử chạy bằng k
 | `python scripts/04_train.py` | Mô hình, ngưỡng, `reports/model_card.md` |
 | `python scripts/05_sensitivity.py` | `reports/sensitivity_report.md` |
 | `python scripts/06_explain.py` | `reports/explanation_report.md` |
-| `pytest tests -q` | 342 bài kiểm thử |
+| `python scripts/07_goal.py` | `models/goal_evidence.json`, `reports/goal_report.md`, các bảng của README |
+| `python scripts/08_demo_page.py` | Trang xem thử `docs/index.html` |
+| `python scripts/run_pipeline.py` | Các bước từ 02 đến 08 theo đúng thứ tự |
+| `stroke-advisor verify` | Tính lại các con số đã công bố rồi so với README, báo cáo và trang xem thử (khoảng 10 giây) |
+| `stroke-advisor verify --full` | Thêm: huấn luyện lại 5 lượt kiểm định chéo, chọn lại bốn ngưỡng |
+| `pytest tests -q` | Toàn bộ bộ kiểm thử (hơn 400 bài) |
+
+`scripts/09_anatomy.py` dựng lại lưới giải phẫu của hình 3D từ tệp gốc của Z-Anatomy. Nó không thuộc phần mô hình và chỉ
+cần chạy khi muốn đổi hình.
 
 Kết quả từng mô hình được lưu đệm trong `models/cache/`, nên chạy lại `04_train.py` chỉ huấn luyện phần còn thiếu.

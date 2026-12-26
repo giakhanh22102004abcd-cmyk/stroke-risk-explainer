@@ -55,7 +55,7 @@ def answer(**entries) -> dict:
 
 
 def reply(data: dict | str, stop_reason: str = "end_turn", before: list[dict] | None = None,
-          model: str = "claude-opus-5-5") -> dict:
+          model: str = "claude-opus-5-6") -> dict:
     text = data if isinstance(data, str) else json.dumps(data, ensure_ascii=False)
     return {"id": "msg_test", "type": "message", "role": "assistant", "model": model,
             "content": [*(before or []), {"type": "text", "text": text}],
@@ -200,7 +200,7 @@ def test_request_carries_the_photos_first_and_pins_the_answer_to_the_schema(serv
     assert reading.values() == {"age": 62, "gender": "Female"} and reading.pages == 2
 
     body = server.body()
-    assert body["model"] == config.LLM_MODEL == "claude-opus-5-5"
+    assert body["model"] == config.LLM_MODEL == "claude-opus-5-6"
     assert body["max_tokens"] == rr.READ_MAX_TOKENS and body["system"] == rr.SYSTEM_PROMPT
     content = body["messages"][0]["content"]
     assert [block["type"] for block in content] == ["image", "image", "text"]          # ảnh đứng trước câu hỏi
@@ -276,6 +276,13 @@ def test_refusals_cut_off_answers_and_wrong_documents_become_plain_messages(serv
         with pytest.raises(rr.ReaderError, match=words):
             rr.read_record([photo()], client=server.client(), today=TODAY)
 
+    # Câu trả lời lệch khuôn (hiếm, từ Opus 5.6): đọc lại đúng một lần, không dùng nội dung của lần sai.
+    server.queue(reply(answer(age=("99", "99 tuổi")), stop_reason=rr.WRONG_SHAPE), reply(answer(age=("41", "41 tuổi"))))
+    assert rr.read_record([photo()], client=server.client(), today=TODAY).values() == {"age": 41}
+    server.queue(reply(answer(), stop_reason=rr.WRONG_SHAPE), reply(answer(), stop_reason=rr.WRONG_SHAPE))
+    with pytest.raises(rr.ReaderError, match="định dạng"):
+        rr.read_record([photo()], client=server.client(), today=TODAY)
+
     # Chữ mờ nhưng vẫn đọc được vài mục: trả kết quả kèm lời nhắc, không báo lỗi.
     server.queue(reply(answer(legibility="unreadable", age=("70", "70 tuổi"))))
     reading = rr.read_record([photo()], client=server.client(), today=TODAY)
@@ -283,12 +290,12 @@ def test_refusals_cut_off_answers_and_wrong_documents_become_plain_messages(serv
 
 
 def test_when_the_fallback_model_takes_over_only_its_text_counts(server):
-    handoff = {"type": "fallback", "from": {"model": "claude-opus-5-5"}, "to": {"model": "claude-sonnet-5-5"},
+    handoff = {"type": "fallback", "from": {"model": "claude-opus-5-6"}, "to": {"model": "claude-opus-5-5"},
                "trigger": {"type": "refusal", "category": None}}
     server.queue(reply(answer(gender=("male", "Nam")), before=[{"type": "text", "text": '{"document": "med'}, handoff],
-                       model="claude-sonnet-5-5"))
+                       model="claude-opus-5-5"))
     reading = rr.read_record([photo()], client=server.client(), today=TODAY)
-    assert reading.values() == {"gender": "Male"} and reading.model == "claude-sonnet-5-5"
+    assert reading.values() == {"gender": "Male"} and reading.model == "claude-opus-5-5"
 
 
 # --- Có được dùng hay không -----------------------------------------------------------------------

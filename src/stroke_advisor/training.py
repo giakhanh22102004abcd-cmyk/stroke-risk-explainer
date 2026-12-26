@@ -28,7 +28,7 @@ import pandas as pd
 import sklearn
 from sklearn.linear_model import LogisticRegression
 
-from . import __version__, config, evaluation, support
+from . import __version__, config, evaluation, goal, support
 from .data import Split, load_splits
 from .formatting import pct, vi_number
 from .modeling import (
@@ -691,6 +691,14 @@ def write_model_card(engine: PredictionEngine) -> None:
         "",
         f"*Sinh tự động ngày {m['trained_on']} bởi `stroke_advisor.training`"
         + (" - **CHẾ ĐỘ CHẠY THỬ (mẫu con, không tinh chỉnh)**" if m.get("fast") else "") + ".*",
+        "",
+        "## Mục đích sử dụng",
+        "",
+        f"- **Câu hỏi được trả lời.** {goal.QUESTION}",
+        f"- **Người dùng.** {goal.AUDIENCE}",
+        f"- **Quyết định được hỗ trợ.** {goal.DECISION}",
+        "- **Không dùng để làm gì.** " + " ".join(goal.NOT_FOR),
+        "- Mô hình đạt mục tiêu đó tới đâu, theo từng tiêu chí: `reports/goal_report.md`.",
         "",
         "## 1. Mô hình và dữ liệu",
         "",

@@ -1,9 +1,13 @@
 {# Thành phần dùng chung của các trang ứng dụng. Đây là macro, không phải một trang.
 
-   flow(current, through, cid, screening, high, progress)
+   flow(current, through, cid, screening, high, progress, slots)
      Thanh quy trình 5 bước. Bước từ ``current`` tới ``through`` là bước đang làm; các bước trước đó đã xong.
      ``cid`` là mã đợt khám (có thì bước 3-5 thành liên kết); ``screening``/``high`` là hai ngưỡng của đợt;
-     ``progress`` là câu tiến độ thay cho tiêu chí của bước 5.
+     ``slots`` là số suất khám đã đặt; ``progress`` là câu tiến độ thay cho tiêu chí của bước 5.
+
+   reach_bars(rows)
+     Ba cách xếp hạng ở cùng số suất: mỗi cách gặp bao nhiêu phần số người từng đột quỵ (mỗi dòng có key, label,
+     share, text). Thanh số suất trên trang đợt khám cập nhật các dòng này tại chỗ.
 
    threshold_ruler(screening, high, risk, band, before, counts, label)
      Thước ngưỡng: ba đoạn Thấp / Cần lưu ý / Cao rộng cố định, hai vạch là hai ngưỡng. ``risk`` (và ``band``)
@@ -11,17 +15,30 @@
      người của từng nhóm.
 
    mini_ruler(risk, screening, high, band)   bản nhỏ cho một dòng của bảng (trang trí, con số đã ở cột bên cạnh).
-   rule()                                   dòng "Tiêu chí" của một bước; nội dung đặt trong khối call. #}
+   rule()                                   dòng "Tiêu chí" của một bước; nội dung đặt trong khối call.
 
-{% macro flow(current, through=none, cid=none, screening=none, high=none, progress='') %}
+   fold(id, say, about, open)
+     Một phần của trang dài, gập lại: ``say`` là câu chốt đọc được ngay, ``about`` là tên phần; bảng số nằm trong khối call.
+     Liên kết tới #id thì phần đó tự mở (app.js). #}
+
+{% macro fold(id, say, about='', open=false) %}
+<details class="box box--say" id="{{ id }}"{% if open %} open{% endif %}>
+  <summary><h2>{{ say }}</h2>{% if about %}<p>{{ about }}</p>{% endif %}</summary>
+  <div class="say__body">{{ caller() }}</div>
+</details>
+{% endmacro %}
+
+{% macro flow(current, through=none, cid=none, screening=none, high=none, progress='', slots=none) %}
 {% set last = through if through else current %}
-{% set invite = 'Mời từ ' ~ pct(screening) ~ ', nhóm Cao từ ' ~ pct(high) if screening and high else 'Theo hai ngưỡng đặt trước' %}
+{% if slots %}{% set invite = vi_number(slots, 0) ~ ' suất khám' %}
+{% elif screening and high %}{% set invite = 'Con số từ ' ~ pct(screening) %}
+{% else %}{% set invite = 'Theo số suất khám' %}{% endif %}
 {% set steps = [
   ('Chuẩn bị tệp', 'Có cột Tuổi và Giới tính', '/dot-kham/moi#cot'),
-  ('Tạo đợt khám', 'Khai môi trường của địa bàn', '/dot-kham/moi'),
-  ('Xếp ưu tiên', invite, '/dot-kham/' ~ cid if cid else ''),
-  ('Giải thích từng người', 'Lý do khớp khuyến cáo y khoa', '/dot-kham/' ~ cid ~ '?nhom=flagged' if cid else ''),
-  ('Theo dõi và báo cáo', progress or 'Liên hệ đủ người vượt ngưỡng', '/dot-kham/' ~ cid ~ '/phan-tich' if cid else ''),
+  ('Tạo đợt khám', 'Tải tệp, nhập số suất', '/dot-kham/moi'),
+  ('Chọn người mời', invite, '/dot-kham/' ~ cid if cid else ''),
+  ('Giải thích từng người', 'Lý do khớp y khoa', '/dot-kham/' ~ cid ~ '?nhom=plan' if cid else ''),
+  ('Theo dõi và báo cáo', progress or 'Liên hệ đủ người', '/dot-kham/' ~ cid ~ '/phan-tich' if cid else ''),
 ] %}
 <nav class="flow" aria-label="Quy trình một đợt khám">
   <ol>
@@ -32,7 +49,7 @@
       {% if href and not here %}<a class="flow__step" href="{{ href }}">{% else %}<span class="flow__step">{% endif %}
         <span class="flow__n">{{ n }}</span>
         <span class="flow__t">{{ title }}{% if n < current %}<span class="sr-only"> (đã xong)</span>{% endif %}</span>
-        <span class="flow__c">{{ criterion }}</span>
+        {% if here %}<span class="flow__c">{{ criterion }}</span>{% endif %}
       {% if href and not here %}</a>{% else %}</span>{% endif %}
     </li>
     {% endfor %}
@@ -67,3 +84,15 @@
 {%- endmacro %}
 
 {% macro rule() %}<p class="rule"><b>Tiêu chí</b><span>{{ caller() }}</span></p>{% endmacro %}
+
+{% macro reach_bars(rows) %}
+<div class="versus versus--reach">
+  {% for row in rows %}
+  <div class="versus__row{% if row['key'] == 'model' %} is-model{% endif %}" data-reach="{{ row['key'] }}">
+    <span>{{ row['label'] }}</span>
+    <span class="versus__bar" aria-hidden="true"><span style="width: {{ (row['share'] * 100)|round(1) }}%"></span></span>
+    <span class="num" data-reach-text>{{ row['text'] }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}

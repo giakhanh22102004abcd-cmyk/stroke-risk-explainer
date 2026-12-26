@@ -1,0 +1,60 @@
+{# Trang một bệnh nhân tự xem, mở bằng đường dẫn riêng, không cần tài khoản. Viết cho người không học y: mỗi phần một câu, một
+   hình. Không nêu con số nguy cơ (con số chỉ để xếp thứ tự, dễ bị hiểu là xác suất đột quỵ). #}
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hồ sơ của {{ person['label'] }}</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+{% if settings.webfonts %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&display=swap&subset=vietnamese">
+{% endif %}
+<link rel="stylesheet" href="/static/page/page.css?v={{ version }}">
+<link rel="stylesheet" href="/static/patient.css?v={{ version }}">
+<link rel="stylesheet" href="/static/mechanism/mechanism.css?v={{ version }}">
+<script src="/static/mechanism/vessel.js?v={{ version }}" defer></script>
+<script src="/static/mechanism/mechanism.js?v={{ version }}" defer></script>
+<script src="/static/mechanism/player.js?v={{ version }}" defer data-auto></script>
+<script src="/static/app.js?v={{ version }}" defer></script>
+</head>
+<body class="mine">
+{% if not until %}<p class="mine__staff"><a href="/nguoi/{{ person['id'] }}">Về hồ sơ làm việc</a></p>{% endif %}
+<section class="night mine__top"><div class="wrap wrap--wide">
+  <p class="mine__who">{{ person['label'] }}{% if person['gender_text'] %}, {{ person['gender_text']|lower }}{% endif %}, {{ person['age_text'] }} tuổi</p>
+  {% if count %}
+  <h1>{{ count }} điều làm bạn dễ bị đột quỵ.</h1>
+  <p class="one">Bấm từng điều để xem nó làm gì trong cơ thể, và cách chặn lại.</p>
+  {% else %}
+  <h1>Chưa thấy điều gì làm bạn dễ bị đột quỵ.</h1>
+  <p class="one">Bấm một bệnh để xem vì sao nên phòng từ sớm.</p>
+  {% endif %}
+  <div class="living living--one">{{ mechanism_html }}</div>
+  <div class="m3-credit">{{ mechanism_sources }}</div>
+</div></section>
+
+<main>
+{% if person['in_plan'] or person['prior_stroke'] %}<p class="invited"><span class="wrap">Bạn được mời khám chuyên sâu. Hãy hỏi nơi khám để đặt lịch.</span></p>{% endif %}
+{% if actions %}
+<section class="wrap" aria-labelledby="viec">
+  <h2 id="viec">Việc nên làm.</h2>
+  <p class="one">Hỏi bác sĩ trước khi bắt đầu, đổi hoặc ngưng thuốc.</p>
+  <ul class="tasks">{% for _, state, advice in actions %}<li><b>{{ state }}</b><span>{{ advice }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+<section class="wash" aria-labelledby="dau-hieu"><div class="wrap">
+  <h2 id="dau-hieu">Một trong ba dấu hiệu này: gọi 115 ngay.</h2>
+  {{ signs }}
+</div></section>
+</main>
+
+<footer class="teal mine__foot"><div class="wrap">
+  <p>Trang này giúp bạn hiểu bệnh của mình. Nó không phải chẩn đoán, và hình 3D không phải ảnh chụp cơ thể bạn.</p>
+  {% if until %}<p>Trang riêng của bạn, mở được tới {{ until }}. Ai có đường dẫn đều xem được, nên đừng gửi cho người lạ.</p>{% endif %}
+  <p><button type="button" class="link" data-print>In trang này</button></p>
+</div></footer>
+</body>
+</html>

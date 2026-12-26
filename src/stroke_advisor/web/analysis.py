@@ -96,14 +96,16 @@ def _share(part: int, whole: int) -> float:
 
 def _load(conn: sqlite3.Connection, campaign_id: int) -> list[dict[str, Any]]:
     rows = conn.execute(
-        "SELECT profile, extra, band, flagged, status, outcome, sbp, dbp FROM people WHERE campaign_id = ? AND ok = 1", (campaign_id,)
+        "SELECT profile, extra, band, flagged, in_plan, status, outcome, sbp, dbp FROM people"
+        " WHERE campaign_id = ? AND ok = 1", (campaign_id,)
     ).fetchall()
     people = []
     for row in rows:
         profile = json.loads(row["profile"])
         people.append({
             "profile": profile, "extra": json.loads(row["extra"]), "band": row["band"],
-            "flagged": bool(row["flagged"]), "status": row["status"], "outcome": row["outcome"],
+            "flagged": bool(row["flagged"]), "in_plan": bool(row["in_plan"]), "status": row["status"],
+            "outcome": row["outcome"],
             "bp_known": row["sbp"] is not None or row["dbp"] is not None,
             "bp_high": batch.bp_is_high(row["sbp"], row["dbp"]),
             "actions": len(guidelines.personal_action_items(service.profile_for_model(profile))),
@@ -443,6 +445,12 @@ _ENVIRONMENT_VERDICTS = {
 }
 
 
+def environment_verdict(meta: dict[str, Any]) -> str:
+    """Số đo môi trường có làm thứ tự mời khám chính xác hơn không: một câu, rỗng nếu mô hình chưa ghi."""
+    gain = (meta.get("environment_evidence") or {}).get("predictive_gain") or {}
+    return _ENVIRONMENT_VERDICTS.get(gain.get("verdict"), "")
+
+
 def _environment_evidence(meta: dict[str, Any]) -> dict[str, Any] | None:
     """Ba câu hỏi về môi trường, trả lời bằng số đã ghi: có giúp xếp thứ tự không, có liên hệ với đột quỵ không,
     và phần mềm phản ứng thế nào khi không khí xấu đi."""
@@ -471,7 +479,7 @@ def _environment_evidence(meta: dict[str, Any]) -> dict[str, Any] | None:
             "ratio_text": vi_number(seen["ratio"], 2) if seen else "",
         })
     return {
-        "verdict": _ENVIRONMENT_VERDICTS.get(gain.get("verdict"), ""),
+        "verdict": environment_verdict(meta),
         "delta_text": _signed(gain["test_delta_auc_pr"], 4) if "test_delta_auc_pr" in gain else "",
         "delta_ci_text": (f"{_signed(gain['test_delta_auc_pr_lower'], 4)} đến "
                           f"{_signed(gain['test_delta_auc_pr_upper'], 4)}"
@@ -549,7 +557,7 @@ def _evidence(engine: PredictionEngine) -> dict[str, Any]:
         _calibration_row("Kiểm định chéo theo vùng đô thị", meta.get("cv_calibration")),
         _calibration_row(f"Kiểm định ngoài{suffix}", meta.get("test_calibration"))) if row]
     return {
-        "effect": content.plain_effect(meta).get("detail", ""),
+        "effect": content.plain_effect(meta),
         "n_test": vi_number(int(meta["n_test"]), 0) if meta.get("n_test") else "",
         "test_year": year or "",
         "target_recall_text": pct(meta["target_recall"], 0) if meta.get("target_recall") else "",
@@ -614,11 +622,18 @@ def _previous(conn: sqlite3.Connection, campaign_id: int, current: dict[str, Any
 
 def _next_steps(data: dict[str, Any]) -> list[str]:
     steps = []
-    waiting = data["flagged"] - data["contacted"]
-    if data["flagged"]:
-        steps.append(
-            f"Mời khám chuyên sâu {data['flagged']} người vượt ngưỡng sàng lọc, nhóm Cao ({data['bands'][BAND_HIGH]} người) "
-            f"trước. " + (f"Còn {waiting} người chưa được liên hệ." if waiting else "Tất cả đã được liên hệ."))
+    waiting = data["planned"] - data["contacted"]
+    if data["planned"]:
+        contacted = f"Còn {waiting} người chưa được liên hệ." if waiting else "Tất cả đã được liên hệ."
+        if data["slots"]:
+            steps.append(f"Mời khám chuyên sâu {data['planned']} người đứng đầu danh sách, đủ {data['slots']} suất. "
+                         f"{contacted}")
+        else:
+            steps.append(f"Mời khám chuyên sâu {data['planned']} người vượt ngưỡng sàng lọc, nhóm Cao "
+                         f"({data['bands'][BAND_HIGH]} người) trước. {contacted}")
+    if data["left_out"]:
+        steps.append(f"Còn {data['left_out']} người vượt ngưỡng chưa có suất: xin thêm suất, hoặc xếp vào đợt sau. Chưa "
+                     "có suất không có nghĩa là an toàn.")
     if data["advise"]:
         steps.append(
             f"Tư vấn {data['advise']} người không vượt ngưỡng nhưng có từ 2 yếu tố cần xử lý theo khuyến cáo "
@@ -644,9 +659,14 @@ def campaign_analysis(conn: sqlite3.Connection, campaign_id: int, engine: Predic
     people = _load(conn, campaign_id)
     scored = len(people)
     flagged = [person for person in people if person["flagged"]]
+    planned = [person for person in people if person["in_plan"]]
+    # Có số suất thì người không tham gia đã nhường suất, nhưng bảng tiến độ vẫn phải kể họ.
+    followed = [person for person in people
+                if person["in_plan"] or (row is not None and row["slots"] and person["status"] == service.STATUS_DECLINED)]
     data: dict[str, Any] = {
         "scored": scored, "total": counts["total"], "errors": counts["total"] - counts["scored"],
-        "flagged": len(flagged), "contacted": counts["contacted"], "examined": counts["examined"],
+        "flagged": len(flagged), "planned": len(planned), "slots": row["slots"] if row is not None else None,
+        "left_out": counts["left_out"], "contacted": counts["contacted"], "examined": counts["examined"],
         "bands": {key: counts[key] for key in BAND_LABELS},
         "band_share": {key: _share(counts[key], scored) for key in BAND_LABELS},
         "issues": _issues(people),
@@ -661,8 +681,8 @@ def campaign_analysis(conn: sqlite3.Connection, campaign_id: int, engine: Predic
             for value in sorted({person["profile"]["gender"] for person in people})]),
         "by_unit": _by_unit(people),
         "follow": [
-            {"key": key, "label": label, "n": sum(person["status"] == key for person in flagged),
-             "share": _share(sum(person["status"] == key for person in flagged), len(flagged))}
+            {"key": key, "label": label, "n": sum(person["status"] == key for person in followed),
+             "share": _share(sum(person["status"] == key for person in followed), len(followed))}
             for key, label in service.STATUS_LABELS.items()],
         "environment": _environment(people, row, service.stored_notices(row) if row is not None else []),
         "evidence": _evidence(engine),
@@ -680,6 +700,8 @@ def sheet_rows(data: dict[str, Any]) -> list[tuple[str, str, Any, str, str]]:
     scored = data["scored"]
     rows.append(("Tổng quan", "Người đã chấm", scored, "", ""))
     rows.append(("Tổng quan", "Vượt ngưỡng sàng lọc", data["flagged"], pct(_share(data["flagged"], scored), 0), ""))
+    rows.append(("Tổng quan", "Được mời khám chuyên sâu", data["planned"], pct(_share(data["planned"], scored), 0),
+                 f"Theo {data['slots']} suất khám" if data["slots"] else "Theo ngưỡng sàng lọc"))
     for key in (BAND_HIGH, BAND_MODERATE, BAND_LOW):
         rows.append(("Tổng quan", f"Nhóm {BAND_LABELS[key]}", data["bands"][key], pct(data["band_share"][key], 0), ""))
     rows.append(("Tổng quan", "Có ít nhất một yếu tố cần xử lý", data["with_actions"],
@@ -698,7 +720,7 @@ def sheet_rows(data: dict[str, Any]) -> list[tuple[str, str, Any, str, str]]:
                          f"{row['flagged']} người vượt ngưỡng, trong đó {row['high']} người nhóm Cao"
                          + ("; nhóm dưới 10 người, tỷ lệ dễ dao động" if row["small"] else "")))
     for item in data["follow"]:
-        rows.append(("Tiến độ mời khám (người vượt ngưỡng)", item["label"], item["n"], pct(item["share"], 0), ""))
+        rows.append(("Tiến độ mời khám", item["label"], item["n"], pct(item["share"], 0), ""))
     if data["bp"]:
         rows.append(("Huyết áp đo được", "Có số đo trong tệp", data["bp"]["known"], "", ""))
         rows.append(("Huyết áp đo được", "Số đo từ 140/90 mmHg", data["bp"]["high"], pct(data["bp"]["share"], 0), ""))

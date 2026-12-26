@@ -76,14 +76,14 @@
 <section class="box" aria-labelledby="campaigns">
   <h2 id="campaigns">Đọc đợt khám</h2>
   <dl class="dl">
-    <dt><code>GET /api/v1/campaigns</code></dt><dd>Mọi đợt khám, kèm số đã chấm, số mỗi nhóm, số vượt ngưỡng, đã liên hệ, đã khám.</dd>
-    <dt><code>GET /api/v1/campaigns/{id}/people</code></dt><dd>Người trong một đợt, con số cao nhất trước, 50 người một trang. Tham số: <code>flagged_only=true</code>, <code>status=da_moi</code>, <code>page=2</code>.</dd>
+    <dt><code>GET /api/v1/campaigns</code></dt><dd>Mọi đợt khám, kèm số đã chấm, số mỗi nhóm, số vượt ngưỡng, số suất khám (<code>slots</code>), số người được mời (<code>planned</code>), đã liên hệ, đã khám.</dd>
+    <dt><code>GET /api/v1/campaigns/{id}/people</code></dt><dd>Người trong một đợt theo thứ tự mời, 50 người một trang. Tham số: <code>planned_only=true</code> (chỉ người được mời), <code>flagged_only=true</code> (chỉ người vượt ngưỡng), <code>status=da_moi</code>, <code>page=2</code>.</dd>
     <dt><code>PATCH /api/v1/people/{id}</code></dt><dd>Cập nhật trạng thái theo dõi: <code>{"status": "da_kham", "note": "Khám ngày 12/1"}</code>.</dd>
     <dt><code>GET /api/v1/health</code></dt><dd>Máy chủ và mô hình đang chạy (không cần khoá).</dd>
   </dl>
   <p class="small">Trạng thái hợp lệ:
     {% for key, label in statuses.items() %}<code>{{ key }}</code> ({{ label }}){{ ', ' if not loop.last else '.' }}{% endfor %}</p>
-  <pre class="code">curl {{ base_url }}/api/v1/campaigns/1/people?flagged_only=true \
+  <pre class="code">curl {{ base_url }}/api/v1/campaigns/1/people?planned_only=true \
   -H "Authorization: Bearer sa_..."</pre>
 </section>
 

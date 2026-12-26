@@ -39,7 +39,8 @@ MAX_SENT_BYTES = 3_500_000           # mỗi ảnh sau khi nén (giới hạn c�
 MAX_PIXELS = 25_000_000              # chặn ảnh "bom giải nén" với PNG, WebP (giải mã ở cỡ đầy đủ)
 MAX_PIXELS_JPEG = 60_000_000         # JPEG được giải mã thẳng ở cỡ thu nhỏ nên nhận được ảnh 48-50 triệu điểm ảnh
 READ_TIMEOUT = 120.0                 # giây; người khám đang chờ trước màn hình
-READ_MAX_TOKENS = 8000
+READ_MAX_TOKENS = 12_000              # gồm cả phần suy luận của mô hình; chỉ tính phí theo số token thật dùng
+WRONG_SHAPE = "schema_enforcement_failed"   # lý do dừng khi câu trả lời lệch khuôn JSON đã yêu cầu (từ Opus 5.6)
 QUOTE_LENGTH = 160
 
 # Những mục đọc từ bệnh án: mọi đặc trưng cá nhân của lược đồ. Số đo môi trường là của nơi sống, không nằm trong bệnh án.
@@ -305,6 +306,8 @@ def _answer(message: Any) -> dict[str, Any]:
         raise ReaderError("Mô hình từ chối đọc ảnh này. Hãy nhập thông tin bằng tay ở biểu mẫu bên dưới.")
     if reason == "max_tokens":
         raise ReaderError("Bệnh án quá dài nên kết quả đọc bị cắt. Hãy chụp từng trang riêng rồi đọc lại.")
+    if reason == WRONG_SHAPE:                # nội dung kèm theo không đáng tin, kể cả khi trông như JSON
+        raise ReaderError("Kết quả đọc ảnh không đúng định dạng. Hãy thử lại hoặc nhập bằng tay.")
     blocks = list(getattr(message, "content", None) or [])
     last = max((index for index, block in enumerate(blocks) if block.type == "fallback"), default=-1)
     text = "".join(block.text for block in blocks[last + 1:] if block.type == "text" and getattr(block, "text", None))
@@ -418,7 +421,11 @@ def read_record(images: Sequence[bytes], *, client: Any | None = None, model: st
         raise ReaderError(f"Mỗi lần đọc tối đa {MAX_IMAGES} ảnh của cùng một bệnh án.")
     prepared = [prepare_image(data) for data in images]
     try:
-        message = _call(client if client is not None else agent.new_client(), prepared, model, effort, fallbacks)
+        client = client if client is not None else agent.new_client()
+        message = _call(client, prepared, model, effort, fallbacks)
+        if getattr(message, "stop_reason", None) == WRONG_SHAPE:      # hiếm: hỏi lại đúng một lần
+            logger.warning("Câu trả lời đọc ảnh sai khuôn; đang đọc lại một lần.")
+            message = _call(client, prepared, model, effort, fallbacks)
     except ReaderError:
         raise
     except Exception as error:   # lỗi của SDK: đổi thành lời nhắn tiếng Việt nêu nguyên nhân có khả năng nhất

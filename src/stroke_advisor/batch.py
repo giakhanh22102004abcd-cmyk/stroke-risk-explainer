@@ -15,6 +15,8 @@ Tệp đầu vào là phiếu khám sức khỏe định kỳ như doanh nghiệ
 * Các bệnh nền khác để trống hoặc không có cột: coi là "Không" và báo một lần ở mức tệp (``notices``).
 * Môi trường sống: cột riêng từng dòng nếu có, nếu không thì số khai chung cho cả đợt (``environment``),
   nếu không nữa thì để trống.
+* Tiền sử đột quỵ: không phải đầu vào của mô hình. Ai được tệp ghi là đã từng đột quỵ thì đứng đầu danh sách mời,
+  không xét theo con số (con số chỉ đo mức *giống* người từng đột quỵ, nên không nói thêm gì cho họ).
 
 Mọi dòng của tệp gốc đều có mặt trong kết quả, đúng thứ tự: dòng hợp lệ có nguy cơ,
 nhóm nguy cơ và các yếu tố ảnh hưởng chính; dòng lỗi có ghi chú nói rõ cần sửa gì.
@@ -27,7 +29,7 @@ import io
 import math
 import re
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -35,6 +37,7 @@ from typing import Any, Iterable, Mapping
 
 import numpy as np
 import pandas as pd
+from pandas.api.types import is_datetime64_any_dtype, is_numeric_dtype
 
 from . import __version__, config, guidelines
 from .formatting import pct, signed_pp, vi_number
@@ -77,6 +80,8 @@ VI_HEADERS = {
     "band": "Nhóm nguy cơ",
     "flagged": "Vượt ngưỡng sàng lọc",
     "percentile": "Cao hơn (% hồ sơ tham chiếu)",
+    "prior_stroke": "Đã từng đột quỵ",
+    "in_plan": "Trong diện mời khám",
     "top_increase": "Yếu tố làm tăng nguy cơ (điểm %)",
     "top_decrease": "Yếu tố làm giảm nguy cơ (điểm %)",
     "status": "Trạng thái",
@@ -211,13 +216,32 @@ class BatchResult:
             raise ValueError("headers phải là 'vi' hoặc 'en'.")
         frame = self.table.copy()
         if sort:
-            frame = frame.sort_values("risk_percent", ascending=False, na_position="last", kind="stable")
+            frame = frame.loc[self.priority_order()]
         if headers == "vi":
             frame["band"] = frame["band"].map(BAND_LABELS)
-            frame["flagged"] = frame["flagged"].map(_VI_FLAG)
+            for column in ("flagged", "prior_stroke", "in_plan"):
+                if column in frame.columns:
+                    frame[column] = frame[column].map(_VI_FLAG)
             frame["status"] = frame["status"].map(_VI_STATUS)
             frame = frame.rename(columns=VI_HEADERS)
         return frame.reset_index(drop=True)
+
+    def priority_order(self) -> pd.Index:
+        """Thứ tự mời khám: người đã từng đột quỵ, rồi con số từ cao xuống thấp; dòng lỗi ở cuối."""
+        keys = pd.DataFrame({"risk": self.table["risk_percent"]}, index=self.table.index)
+        keys["prior"] = self.table["prior_stroke"].eq(True) if "prior_stroke" in self.table.columns else False
+        return keys.sort_values(["prior", "risk"], ascending=[False, False], na_position="last", kind="stable").index
+
+    def with_slots(self, slots: int) -> "BatchResult":
+        """Bản sao có thêm cột ``in_plan``: ai được mời khi chỉ có ``slots`` suất khám chuyên sâu."""
+        if slots < 1:
+            raise BatchError("Số suất khám phải là một số nguyên từ 1 trở lên.")
+        scored = [index for index in self.priority_order() if self.table.at[index, "status"] == STATUS_OK]
+        chosen = set(scored[:slots])
+        table = self.table.copy()
+        flags = [index in chosen if table.at[index, "status"] == STATUS_OK else None for index in table.index]
+        table.insert(table.columns.get_loc("flagged") + 1, "in_plan", pd.Series(flags, index=table.index, dtype=object))
+        return replace(self, table=table)
 
     def headline_lines(self) -> list[str]:
         """Số hồ sơ đã chấm, số hồ sơ theo nhóm, nguy cơ trung bình, số dòng lỗi."""
@@ -230,6 +254,11 @@ class BatchResult:
                 + f". Vượt ngưỡng sàng lọc: {self.n_flagged} hồ sơ."
             )
             lines.append(f"Nguy cơ ước tính trung bình: {pct(self.mean_risk)}.")
+        if "in_plan" in self.table.columns:
+            planned = self.table["in_plan"].eq(True)
+            waiting = int((self.table["flagged"].eq(True) & ~planned).sum())
+            lines.append(f"{int(planned.sum())} người được mời khám chuyên sâu, từ trên xuống theo thứ tự ưu tiên."
+                         + (f" Còn {waiting} người vượt ngưỡng chưa có suất." if waiting else ""))
         if self.n_errors:
             lines.append(f"{self.n_errors} dòng không chấm được - xem cột \"{VI_HEADERS['note']}\".")
         return lines
@@ -545,6 +574,45 @@ def _bp_text(systolic: float | None, diastolic: float | None) -> str:
     return f"tâm thu {_short(systolic)} mmHg" if systolic is not None else f"tâm trương {_short(diastolic)} mmHg"
 
 
+# --- Tiền sử đột quỵ (không bắt buộc) --------------------------------------------
+_STROKE_COLUMNS = {
+    "dot quy", "dot qui", "tung dot quy", "da tung dot quy", "tien su dot quy", "tien su dot qui", "benh su dot quy",
+    "tai bien", "tien su tai bien", "tai bien mach mau nao", "tien su tai bien mach mau nao", "tbmmn", "tbmmn cu",
+    "tia", "thieu mau nao thoang qua", "con thieu mau nao thoang qua", "tien su dot quy hoac tia", "dot quy hoac tia",
+    "stroke", "prior stroke", "previous stroke", "history of stroke", "stroke history",
+}
+_NO_STROKE = {"n", "no", "false", "am tinh", "binh thuong"}
+_NO_STROKE_START = ("khong", "chua")          # "Không", "Không có tiền sử", "Chưa ghi nhận"...
+
+
+def _is_stroke_column(column: Any) -> bool:
+    return _plain_name(column) in _STROKE_COLUMNS
+
+
+def had_stroke(row: Mapping[Any, Any]) -> bool:
+    """Tệp có ghi người này đã từng đột quỵ (hoặc thiếu máu não thoáng qua) không.
+
+    Ô trống, "Không", "Chưa", 0 là không. Mọi nội dung khác ("Có", "x", "2019", "nhồi máu não 2021") được hiểu là có:
+    thà để bác sĩ xem thừa một người còn hơn xếp nhầm người từng đột quỵ xuống cuối danh sách.
+    """
+    for column, value in row.items():
+        if not _is_stroke_column(column) or is_blank(value):
+            continue
+        if isinstance(value, (bool, np.bool_)):
+            if value:
+                return True
+            continue
+        text = fold_text(value)
+        if _number(value) == 0 or text in _NO_STROKE or text.startswith(_NO_STROKE_START):
+            continue
+        return True
+    return False
+
+
+STROKE_NOTE = "Tệp ghi đã từng đột quỵ: đứng đầu danh sách mời, không xét theo con số."
+STROKE_TEMPLATE_HEADER = "Tiền sử đột quỵ"
+
+
 # --- Xét nghiệm của phiếu khám (không bắt buộc) ----------------------------------
 # Đường huyết và cholesterol cũng không phải đầu vào của mô hình: chỉ dùng để suy ra Đái tháo đường / Mỡ máu
 # cao khi ô chẩn đoán để trống. Mốc phân loại: ADA (đường huyết lúc đói, HbA1c) và NCEP ATP III (cholesterol).
@@ -777,11 +845,15 @@ def _missing_effect_text(absent: Iterable[str], effect: Mapping[str, Any] | None
 
 def _file_notices(profiles: list[dict[str, Any]], origins: list[dict[str, str]], outside: list[list[str]],
                   mapping: Mapping[str, Any], campaign: Mapping[str, float],
-                  effect: Mapping[str, Any] | None = None) -> tuple[str, ...]:
+                  effect: Mapping[str, Any] | None = None, prior: int = 0) -> tuple[str, ...]:
     """Những điều phần mềm đã tự quy ước khi đọc tệp, đếm trên các hồ sơ đã chấm. Viết cho người không chuyên."""
     if not profiles:
         return ()
     notices: list[str] = []
+    if prior:
+        notices.append(f"{prior} hồ sơ được tệp ghi là đã từng đột quỵ: những người này đứng đầu danh sách mời, không "
+                       "xét theo con số. Con số chỉ đo mức giống người từng đột quỵ nên không nói thêm gì cho họ; họ "
+                       "cần được bác sĩ theo dõi để phòng tái phát.")
 
     assumed = _count(origins, ASSUMED_NO_FEATURES, _ASSUMED)
     absent = {name: count for name, count in assumed.items() if name not in mapping}
@@ -947,10 +1019,13 @@ def score_frame(
     origins: list[dict[str, str]] = []
     outside: list[list[str]] = []
     notes: list[str] = []
-    for record in records:
+    asks_stroke = any(_is_stroke_column(column) for column in extra)
+    prior = [asks_stroke and had_stroke(record) for record in records]
+    for record, stroke in zip(records, prior):
         profile, problems, remarks, origin = reader.read(record)
         if not problems:                                            # lời nhắc đi kèm dòng, không chặn việc chấm
-            remarks = [*filter(None, [rare_note(profile, engine.support_table, short=True)]), *remarks,
+            remarks = [*filter(None, [STROKE_NOTE if stroke else "",
+                                      rare_note(profile, engine.support_table, short=True)]), *remarks,
                        *consistency_issues(profile)]
         if require_bmi and _blank_bmi(profile):
             problems.append(MISSING_BMI)
@@ -993,9 +1068,13 @@ def score_frame(
                 increase[index], decrease[index] = _factor_text(profiles[index], row, top_k)
 
     table["risk_percent"] = risk
-    table["band"] = band
-    table["flagged"] = flagged
+    # Kiểu object nói rõ ra: để pandas 3 tự đoán thì cột nhóm thành kiểu chữ và None của dòng lỗi bị đổi thành NaN.
+    table["band"] = pd.Series(band, index=table.index, dtype=object)
+    table["flagged"] = pd.Series(flagged, index=table.index, dtype=object)
     table["percentile"] = percentile
+    if asks_stroke:                      # chỉ có cột này khi tệp có hỏi; tệp khác giữ nguyên dạng kết quả cũ
+        table["prior_stroke"] = pd.Series([bool(value) if profile is not None else None
+                                           for value, profile in zip(prior, profiles)], index=table.index, dtype=object)
     if explain:
         table["top_increase"] = increase
         table["top_decrease"] = decrease
@@ -1004,7 +1083,8 @@ def score_frame(
     scored = [profiles[i] for i in valid]
     return BatchResult(table=table, explained=explain,
                        notices=_file_notices(scored, origins, outside, mapping, campaign,
-                                             engine.metadata.get("missing_columns")))
+                                             engine.metadata.get("missing_columns"),
+                                             prior=sum(prior[i] for i in valid)))
 
 
 # --- Ghi tệp -----------------------------------------------------------------
@@ -1014,13 +1094,19 @@ FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
 def csv_safe(frame: pd.DataFrame) -> pd.DataFrame:
-    """Bản sao của bảng mà mọi ô chữ trông như công thức được thêm dấu ' ở đầu (cách Excel hiểu là chữ thường)."""
+    """Bản sao của bảng mà mọi ô chữ trông như công thức được thêm dấu ' ở đầu (cách Excel hiểu là chữ thường).
+
+    Tên cột cũng được chặn: tệp gốc do người khác soạn, một tiêu đề "=HYPERLINK(...)" chạy được y như một ô.
+    """
     def guard(value: Any) -> Any:
         return "'" + value if isinstance(value, str) and value.startswith(FORMULA_START) else value
 
-    frame = frame.copy()
+    frame = frame.rename(columns=guard)
     for column in frame.columns:
-        if frame[column].dtype == object:
+        # Không hỏi "dtype có phải object không": từ pandas 3, cột chữ mang kiểu ``str`` riêng nên phép hỏi đó bỏ sót
+        # đúng những cột cần chặn. Chỉ bỏ qua những cột chắc chắn không chứa chữ.
+        kind = frame[column].dtype
+        if not (is_numeric_dtype(kind) or is_datetime64_any_dtype(kind)):
             frame[column] = frame[column].map(guard)
     return frame
 
@@ -1140,8 +1226,8 @@ _READING_KEYS = ("systolic", "diastolic", "glucose", "cholesterol")
 
 
 def template_frame() -> pd.DataFrame:
-    """Tệp mẫu dùng tên cột của lược đồ: mã hồ sơ, 14 thông tin cá nhân và các số đo thường có trong phiếu khám
-    (huyết áp, đường huyết, cholesterol), điền sẵn ba hồ sơ ví dụ."""
+    """Tệp mẫu dùng tên cột của lược đồ: mã hồ sơ, 14 thông tin cá nhân, các số đo thường có trong phiếu khám (huyết
+    áp, đường huyết, cholesterol) và tiền sử đột quỵ, điền sẵn ba hồ sơ ví dụ."""
     rows = []
     for index, (profile, readings) in enumerate(zip(SAMPLE_PROFILES.values(), _TEMPLATE_READINGS), start=1):
         row: dict[str, Any] = {ID_TEMPLATE_COLUMN: f"HS{index:03d}"}
@@ -1149,6 +1235,7 @@ def template_frame() -> pd.DataFrame:
             row[name] = profile[name]
             if name == "bmi":
                 row.update({TEMPLATE_KEYS[key]: readings[key] for key in _READING_KEYS})
+        row["prior_stroke"] = 0
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -1167,6 +1254,7 @@ def template_frame_vi(id_header: str = "Mã nhân viên") -> pd.DataFrame:
                 row.update({VI_TEMPLATE_HEADERS[key]: readings[key] for key in _READING_KEYS})
             else:
                 row[feature.label] = profile[name] if feature.kind == "numeric" else format_value(name, profile[name])
+        row[STROKE_TEMPLATE_HEADER] = "Không"
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -1243,6 +1331,8 @@ _HELPER_GUIDE = (
     ("total_cholesterol", "Cholesterol toàn phần",
      "Ghi theo mmol/L hoặc mg/dL (giá trị dưới 15 được hiểu là mmol/L). Chỉ dùng để suy ra Mỡ máu cao khi ô chẩn "
      "đoán để trống."),
+    ("prior_stroke", "Tiền sử đột quỵ",
+     "Có hoặc Không. Không phải đầu vào của mô hình: người ghi Có đứng đầu danh sách mời khám, không xét theo con số."),
 )
 
 
@@ -1273,6 +1363,7 @@ def _template_guide(frame: pd.DataFrame, id_header: str) -> pd.DataFrame:
         VI_TEMPLATE_HEADERS["diastolic"]: _HELPER_GUIDE[2][2],
         VI_TEMPLATE_HEADERS["glucose"]: _HELPER_GUIDE[3][2] + " Có HbA1c thì thêm cột HbA1c (%).",
         VI_TEMPLATE_HEADERS["cholesterol"]: _HELPER_GUIDE[5][2],
+        STROKE_TEMPLATE_HEADER: "Chọn trong ô: " + _HELPER_GUIDE[6][2],
     }
     rows = [{"Cột": f"{id_header}, Họ tên",
              "Cách ghi": "Tuỳ ý; được giữ nguyên khi xuất kết quả. Có thể thêm cột khác (Phòng ban, Ghi chú...)."}]
@@ -1312,8 +1403,10 @@ def template_excel_bytes(id_header: str = "Mã nhân viên") -> bytes:
             letter = get_column_letter(index)
             sheet.column_dimensions[letter].width = max(len(str(column)) + 4, 16)
             name = resolve_column(column)
-            if name and FEATURES[name].kind != "numeric":
-                rule = DataValidation(type="list", formula1='"' + ",".join(_choices(name)) + '"', allow_blank=True)
+            stroke = _is_stroke_column(column)
+            if stroke or (name and FEATURES[name].kind != "numeric"):
+                choices = ["Không", "Có"] if stroke else _choices(name)
+                rule = DataValidation(type="list", formula1='"' + ",".join(choices) + '"', allow_blank=True)
                 rule.error, rule.errorTitle = "Hãy chọn một giá trị trong danh sách.", "Giá trị chưa đúng"
                 sheet.add_data_validation(rule)
                 rule.add(f"{letter}2:{letter}{MAX_ROWS + 1}")

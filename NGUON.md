@@ -1,8 +1,10 @@
-# Stroke Risk Explainer 2.0 · Nguồn dữ liệu và cách kiểm tra kết quả
+# Stroke Risk Explainer · Nguồn dữ liệu và cách kiểm tra kết quả
 
-[Tổng quan dự án](README.md) · [Hồ sơ mô hình](reports/model_card.md) · [Portfolio của Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/#du-an-health)
+[Tổng quan dự án](README.md) · [Báo cáo mục tiêu](reports/goal_report.md) · [Hồ sơ mô hình](reports/model_card.md) · [Portfolio của Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/#du-an-health)
 
-**Câu hỏi nghiên cứu** · Trong khảo sát sức khỏe người trưởng thành tại Hoa Kỳ, mô hình xếp hạng được bao nhiêu người tự khai từng bị đột quỵ vào nhóm có điểm cao? Kết quả thay đổi thế nào nếu chỉ xét người đang đi làm?
+**Câu hỏi của dự án** · Khi số suất khám chuyên sâu có hạn, nên mời ai trước và vì sao?
+
+**Đo bằng gì** · Trong khảo sát sức khỏe người trưởng thành tại Hoa Kỳ, mời một phần danh sách theo thứ tự của mô hình thì gặp bao nhiêu người tự khai từng đột quỵ, so với xếp theo tuổi và đếm yếu tố nguy cơ. Trang này cho biết dữ liệu lấy từ đâu và cách tự kiểm tra từng con số.
 
 > Khảo sát ghi nhận **tiền sử tự khai** tại thời điểm phỏng vấn. Nghiên cứu không theo dõi các ca đột quỵ mới trong tương lai. Đây chỉ là mô hình nghiên cứu, không thay thế cho bác sĩ chuyên khoa. Mọi chẩn đoán y khoa phải được thực hiện bởi nhân viên y tế có chuyên môn.
 
@@ -122,6 +124,8 @@ for group in ("Tất cả người trưởng thành", "Đang đi làm (1-2)"):
     found = round(prior * float(row["recall"]))
     print(group, selected, found, f"{selected/n:.1%}", f"{found/prior:.1%}", f"{found/selected:.1%}")
 ```
+
+Muốn tính lại từ gốc thay vì đọc bảng đã lưu, chạy `stroke-advisor verify`: lệnh này chấm lại toàn bộ hồ sơ năm 2025 bằng mô hình trong repo rồi so với những con số trên và với [bảng theo số suất khám](reports/tables/goal_capacity.csv).
 
 [Bảng đối chứng](reports/tables/baseline_comparison.csv) ghi trực tiếp hai số đếm 56.803 và 5.125 trên toàn mẫu. [Khoảng tin cậy 95% theo vùng](reports/tables/test_2025_ci_clustered.csv) của độ nhạy toàn mẫu là 78,7–81,6%. Khi dùng [trọng số khảo sát](reports/tables/test_2025_weighted.csv), độ nhạy là 77,4%. Mỗi cách tính trả lời một câu hỏi khác nhau về mẫu khảo sát.
 
