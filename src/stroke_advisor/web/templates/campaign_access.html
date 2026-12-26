@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Ai xem được, giữ tới khi nào{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / <a href="/dot-kham/{{ campaign['id'] }}">{{ campaign['name'] }}</a> / Ai xem được</p>
+    <h1>Ai xem được, giữ tới khi nào</h1>
+  </div>
+</div>
+<form class="box form access" method="post" action="/dot-kham/{{ campaign['id'] }}/quyen">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <fieldset>
+    <legend>Ai xem được đợt này</legend>
+    <div class="choice">
+      <label><input type="radio" name="ai" value="moi"{% if not campaign['restricted'] %} checked{% endif %}>Mọi nhân viên</label>
+      <label><input type="radio" name="ai" value="chon"{% if campaign['restricted'] %} checked{% endif %}>Chỉ những người này</label>
+    </div>
+    <div class="access__picks">
+      {% for one in staff %}<label class="check"><input type="checkbox" name="nguoi" value="{{ one['id'] }}"{% if one['id'] in chosen %} checked{% endif %}><span>{{ one['full_name'] }} <span class="muted">({{ one['username'] }})</span></span></label>
+      {% else %}<p class="small muted">Chưa có tài khoản nhân viên nào. <a href="/quan-tri/nguoi-dung">Tạo tài khoản</a></p>{% endfor %}
+      <p class="small muted">Người không được chọn sẽ không thấy đợt này ở bất kỳ trang nào. Quản trị luôn xem được.</p>
+    </div>
+  </fieldset>
+  <div class="field">
+    <label for="giu">{% if single %}Giữ hồ sơ mỗi người trong{% else %}Giữ hồ sơ trong{% endif %}</label>
+    <select id="giu" name="giu" aria-describedby="giu-hint">
+      {% for months, words in keep_choices.items() %}<option value="{{ months }}"{% if campaign['keep_months'] == months %} selected{% endif %}>{{ words }}</option>{% endfor %}
+      <option value=""{% if not campaign['keep_months'] %} selected{% endif %}>Chưa đặt hạn</option>
+    </select>
+    <span class="field__hint" id="giu-hint">{% if single %}Tính từ lần cuối có ghi nhận trong hồ sơ của người đó.{% else %}Tính từ ngày tải danh sách.{% endif %} Hết hạn thì trang Đợt khám nhắc xoá, phần mềm không tự xoá.</span>
+  </div>
+  <div class="actions"><button class="btn btn--primary" type="submit">Lưu</button><a class="btn btn--secondary" href="/dot-kham/{{ campaign['id'] }}">Huỷ</a></div>
+</form>
+{% endblock %}

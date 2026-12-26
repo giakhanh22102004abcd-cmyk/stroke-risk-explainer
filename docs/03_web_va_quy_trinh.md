@@ -415,6 +415,8 @@ nếu có sẽ đưa con số lên 10,6%. Đây là phép thử từng mục, kh
 | `/tong-quan` | Các đợt khám và việc đang dở | Đăng nhập |
 | `/dot-kham/moi` | Bước 1 và 2: tệp mẫu, tải tệp, số suất khám, số đo môi trường | Đăng nhập |
 | `/dot-kham/{id}` | Bước 3: số suất và diện mời, bảng theo thứ tự mời, bộ lọc, cập nhật trạng thái hàng loạt | Đăng nhập |
+| `/dot-kham/{id}/quyen` | Ai xem được đợt này, và giữ hồ sơ tới khi nào | Quản trị |
+| `/dot-kham/{id}/het-han` | Bệnh nhân nhập tay đã hết hạn giữ hồ sơ | Quản trị |
 | `/nguoi/{id}` | Bước 4: bệnh trên cơ thể 3D, việc nên xử lý, giải thích, mô phỏng, ghi theo dõi, báo cáo in được | Đăng nhập |
 | `/nguoi/{id}/trang-benh-nhan` | Trang của bệnh nhân, mở tại chỗ cho họ xem | Đăng nhập |
 | `/nguoi/{id}/sua` | Sửa một bệnh nhân nhập tay | Đăng nhập |
@@ -429,8 +431,8 @@ nếu có sẽ đưa con số lên 10,6%. Đây là phép thử từng mục, kh
 | `/tai-khoan`, `/tai-lieu-api` | Đổi mật khẩu, khoá API, tài liệu API | Đăng nhập |
 | `/quan-tri/nguoi-dung`, `/quan-tri/du-lieu`, `/quan-tri/nhat-ky` | Tài khoản, bản sao lưu và nhật ký thao tác | Quản trị |
 
-Hai vai trò: **Quản trị** (thêm, khoá, đặt lại tài khoản; xoá đợt khám, xoá một người; tải bản sao lưu; xem nhật ký) và **Nhân viên y tế, nhân
-sự** (mọi việc còn lại).
+Hai vai trò: **Quản trị** (thêm, khoá, đặt lại tài khoản; giao đợt khám cho đúng người và đặt hạn giữ; xoá đợt khám, xoá
+một người; tải bản sao lưu; xem nhật ký) và **Nhân viên y tế, nhân sự** (mọi việc còn lại, trong những đợt họ được xem).
 
 ## 9. API
 
@@ -440,13 +442,13 @@ Năm điểm cuối, xác thực bằng tiêu đề `Authorization: Bearer <kho�
 |---|---|
 | `GET /api/v1/health` | Máy chủ và mô hình đang chạy |
 | `POST /api/v1/score` | Chấm một hoặc nhiều hồ sơ, không lưu. Trường `population` chọn bộ ngưỡng (`all` mặc định, `employed` cho người đang đi làm); kết quả trả lại bộ đã dùng và hai ngưỡng (`thresholds_percent`). Hồ sơ có `prior_stroke` hay `atrial_fibrillation` bằng 1 thì con số không đổi, nhưng `invite_first` nói vì sao người đó được mời trước |
-| `GET /api/v1/campaigns` | Danh sách đợt khám và số liệu tổng hợp, kèm bộ ngưỡng (`population`), số suất (`slots`) và số người trong diện mời (`planned`) của từng đợt |
+| `GET /api/v1/campaigns` | Các đợt khám mà chủ khoá được xem và số liệu tổng hợp, kèm bộ ngưỡng (`population`), số suất (`slots`) và số người trong diện mời (`planned`) của từng đợt |
 | `GET /api/v1/campaigns/{id}/people` | Từng người trong một đợt khám, theo thứ tự mời. `planned_only=true` chỉ lấy diện mời; mỗi người kèm `in_plan`, `prior_stroke`, `atrial_fibrillation`, việc họ chọn (`first_step`, `asked`) và việc đã làm (`done_steps`) |
 | `PATCH /api/v1/people/{id}` | Cập nhật trạng thái theo dõi của một người |
 
 ## 10. Dữ liệu và bảo mật
 
-- **Lưu trữ:** một tệp SQLite với các bảng tài khoản, phiên, khoá API, đợt khám, người, huyết áp họ tự đo, đường dẫn của bệnh nhân và
+- **Lưu trữ:** một tệp SQLite với các bảng tài khoản, phiên, khoá API, đợt khám và ai được giao, người, huyết áp họ tự đo, đường dẫn của bệnh nhân và
   nhật ký. Mỗi đợt khám ghi lại tên mô hình, ngày huấn luyện, bộ ngưỡng và hai ngưỡng tại thời điểm chấm, nên kết quả cũ vẫn đọc đúng
   khi mô hình được thay.
 - **Sao lưu:** máy chủ tự chép mỗi ngày một bản vào thư mục `sao-luu` cạnh cơ sở dữ liệu và giữ 14 bản (`--backup-dir` đổi nơi để, nên là
@@ -493,9 +495,14 @@ Năm điểm cuối, xác thực bằng tiêu đề `Authorization: Bearer <kho�
   kèm người làm, thời điểm và địa chỉ IP. Lần đăng nhập sai chỉ ghi tên đăng nhập có tồn tại hay không, không ghi
   chữ đã gõ (người dùng hay gõ nhầm mật khẩu vào ô tên). Nhật ký truy cập của uvicorn tắt, vì đường dẫn mô phỏng
   "nếu ... thì sao" mang số đo sức khỏe trong chuỗi truy vấn.
-- **Còn để ngỏ:** mọi tài khoản nhân viên làm việc được với mọi đợt khám (chưa phân quyền theo đợt); cookie chỉ
-  đặt `Secure` khi bật `STROKE_WEB_SECURE_COOKIES=1`, cần bật khi chạy sau HTTPS; tài liệu API
-  (`/api/v1/openapi.json`) mở công khai để bên tích hợp đọc.
+- **Ai xem được đợt nào:** mặc định mọi nhân viên. Quản trị giao riêng một đợt cho vài người, hoặc người tải tệp đánh dấu "Chỉ tôi và quản
+  trị xem được" ngay lúc tải. Với người không được giao, đợt đó như không có: mọi đường dẫn có mã đợt hay mã người, kể cả API, trả lời
+  "Không tìm thấy" (một cửa duy nhất, `gate` trong `app.py`), và các trang gộp nhiều đợt cũng không đếm nó. `tests/test_access.py` duyệt mọi
+  đường dẫn đang có của ứng dụng, nên đường dẫn thêm sau này cũng được thử.
+- **Giữ tới khi nào:** mỗi đợt có hạn giữ, mặc định 1 năm từ ngày tải danh sách; bệnh nhân nhập tay thì tính từ lần ghi nhận cuối của chính
+  người đó. Hết hạn thì trang Đợt khám nhắc, quản trị bấm xoá hoặc giữ thêm. Phần mềm không tự xoá, vì xoá nhầm thì không lấy lại được.
+- **Cookie:** vào bằng HTTPS thì cookie cũng chỉ đi qua HTTPS (`Secure`). `STROKE_WEB_SECURE_COOKIES=1` để luôn đòi HTTPS.
+- **Còn để ngỏ:** tài liệu API (`/api/v1/openapi.json`) mở công khai để bên tích hợp đọc.
 
 ### Theo Luật Bảo vệ dữ liệu cá nhân
 
@@ -507,8 +514,8 @@ một phần; phần còn lại là việc của nơi khám. Bảng này do ngư
 |---|---|---|
 | Phải có sự đồng ý trước, chứng minh được ai đồng ý, lúc nào; không mặc định đồng ý; nói rõ đây là dữ liệu nhạy cảm (Luật, Điều 9 và 26; Nghị định, Điều 6) | Ô đồng ý không đánh dấu sẵn, thiếu thì không lưu; ghi ngày giờ và người ghi nhận; có phiếu in, mỗi mục đích một ô riêng | Hỏi thật, giữ phiếu đã ký |
 | Họ được xem, sửa, xoá, rút lại đồng ý. Trả lời trong 2 ngày làm việc; sửa trong 10 ngày, xoá trong 20 ngày (Luật, Điều 4 và 10; Nghị định, Điều 5) | Hai nút trên trang của họ; trang Hỏi thăm nhắc từng yêu cầu kèm hai hạn; xoá được từng người, bản sao lưu cũng hết sau 14 ngày | Gọi trả lời, xoá cả trong tệp gốc |
-| Phân quyền, quy trình, biện pháp bảo mật cho dữ liệu nhạy cảm (Nghị định, Điều 4) | Hai vai trò, mật khẩu băm, nhật ký ai xem gì, chặn đoán mật khẩu | Chạy sau HTTPS, cấp tài khoản cho từng người |
-| Xong mục đích hoặc hết hạn thì xoá (Luật, Điều 14) | Xoá cả đợt khám hoặc từng người | Định trước giữ bao lâu |
+| Phân quyền, quy trình, biện pháp bảo mật cho dữ liệu nhạy cảm (Nghị định, Điều 4) | Hai vai trò, giao từng đợt cho đúng người, mật khẩu băm, nhật ký ai xem gì, chặn đoán mật khẩu | Chạy sau HTTPS, cấp tài khoản cho từng người |
+| Xong mục đích hoặc hết hạn thì xoá (Luật, Điều 14) | Mỗi đợt có hạn giữ, hết hạn thì nhắc; xoá cả đợt khám hoặc từng người | Chọn hạn giữ, bấm xoá khi được nhắc |
 | Đánh giá tác động gửi cơ quan chuyên trách trong 60 ngày, có người phụ trách dữ liệu, báo vi phạm trong 72 giờ (Luật, Điều 21, 23, 33) | Nhật ký giúp tra lại chuyện đã xảy ra | Tự làm |
 
 ## 11. Giao diện
