@@ -535,7 +535,7 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
 <!-- Trang riêng của bệnh nhân vừa nhập: mở từ phần hồ sơ thì che mọi phần khác. Trong ứng dụng, mỗi người có trang thật mở bằng
      đường dẫn riêng (web/templates/patient.html). Khối 3D được chuyển từ phần danh sách sang đây rồi trả lại khi đóng. -->
 <div class="mine" id="mine" hidden>
-<p class="mine__staff"><span>Trang bệnh nhân nhìn thấy</span><a href="#ho-so">Quay lại</a></p>
+<p class="mine__staff"><span>Trang bệnh nhân nhìn thấy</span><a href="#ho-so" id="mine-back">Quay lại</a></p>
 <section id="benh-nhan" class="night mine__top"><div class="wrap wrap--wide">
   <p class="mine__who" id="mine-who"></p>
   <h1 id="mine-say" tabindex="-1">Điều làm bạn dễ bị đột quỵ.</h1>
@@ -555,7 +555,7 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
 </div>
 
 <!-- Phiếu duyệt cho bác sĩ, mở bằng #duyet: mechanism/review.js dựng câu và hình từ chính dữ liệu của phần 3D. -->
-<div class="rv" id="duyet" data-version="2.5.0" hidden></div>
+<div class="rv" id="duyet" data-version="2.5.1" hidden></div>
 
 <noscript><p class="noscript">Hãy bật JavaScript để dùng thử, hoặc xem kết quả trong <a href="https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer">mã nguồn</a>.</p></noscript>
 
@@ -922,20 +922,21 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
   // --- Trang riêng của bệnh nhân vừa nhập ------------------------------------------------------------------------------------
   // Mở ra thì che cả trang này, để thấy đúng những gì bệnh nhân thấy. Địa chỉ đổi thành #benh-nhan nên nút Back đóng được trang.
   const body3d = document.querySelector('.m3'), credit = document.querySelector('.m3-credit'), OWN = '#benh-nhan';
-  let wanted = '';
+  let wanted = '', film = null;                   // film: bác sĩ xem phim của một thẻ trong phiếu duyệt, {title, own: [khoá bệnh]}; khi đó "Quay lại" là về phiếu
   function openOwn() {
-    const {profile, name} = state, found = illnesses(profile), count = found.filter(([key]) => key !== 'bleeding').length;
+    const {profile, name} = state, found = film ? film.own.map(key => [key, 0]) : illnesses(profile), count = found.filter(([key]) => key !== 'bleeding').length;
     const gender = fields.gender.options[profile.gender];
-    $('mine-who').textContent = `${name ? `${name}, ${gender.toLowerCase()}` : gender}, ${profile.age} tuổi`;
-    $('mine-say').textContent = count ? `${count} điều làm bạn dễ bị đột quỵ.` : 'Chưa thấy điều gì làm bạn dễ bị đột quỵ.';
-    $('mine-one').textContent = count ? `Xem ${count > 1 ? 'chúng' : 'nó'} làm gì trong cơ thể bạn, và cách chặn lại.` : 'Bấm một bệnh để xem vì sao nên phòng từ sớm.';
-    showTasks();
+    $('mine-who').textContent = film ? 'Phim bệnh nhân sẽ xem' : `${name ? `${name}, ${gender.toLowerCase()}` : gender}, ${profile.age} tuổi`;
+    $('mine-say').textContent = film ? `${film.title}.` : count ? `${count} điều làm bạn dễ bị đột quỵ.` : 'Chưa thấy điều gì làm bạn dễ bị đột quỵ.';
+    $('mine-one').textContent = film ? 'Xem xong, bấm Quay lại để về phiếu.' : count ? `Xem ${count > 1 ? 'chúng' : 'nó'} làm gì trong cơ thể bạn, và cách chặn lại.` : 'Bấm một bệnh để xem vì sao nên phòng từ sớm.';
+    $('mine-back').setAttribute('href', film ? '#duyet' : '#ho-so');
+    showTasks(); if (film) $('viec').hidden = true;
     $('mine-body').append(body3d); $('mine-body').after(credit);
     mechanism.person(found, false, build(profile));
     window.scrollTo({top: 0, behavior: 'instant'});
     $('mine-say').focus({preventScroll: true});
     if (wanted) mechanism.play(wanted);
-    wanted = '';
+    wanted = ''; film = null;
   }
   // Mỗi điều có một việc cụ thể cho tuần này; bệnh nhân chọn một việc làm trước, và nhân viên thấy lựa chọn đó cạnh kết quả.
   function showTasks() {
@@ -979,8 +980,9 @@ footer { padding-block: clamp(60px, 8vw, 112px) clamp(36px, 5vw, 64px); }
   document.addEventListener('click', event => {
     const link = event.target.closest('[data-show], a[href="#duyet"]');
     if (!link) return;
-    const to = link.dataset.show === undefined ? '#duyet' : OWN;
-    if (to === OWN) wanted = link.dataset.show;
+    event.preventDefault();                       // không để trình duyệt cuộn về đầu phiếu: mở lại đúng chỗ đang xem
+    const {show, own} = link.dataset, to = show === undefined ? '#duyet' : OWN;
+    if (to === OWN) { wanted = show; film = own ? {title: link.closest('.rv-card').querySelector('h2').textContent, own: own.split(' ')} : null; }
     location.hash = to; route();                   // địa chỉ không đổi được (trang nhúng) hay đã đúng sẵn thì vẫn mở
     if (opened !== PAGES[to][0]) turnPage(to);
   });

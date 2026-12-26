@@ -85,7 +85,7 @@
   function mount(box, {data, base, anatomy, clock, Mechanism, THREE}, steps) {
     const signs = [...document.querySelectorAll('.signs li')].map(li => ({where: li.querySelector('b').textContent, say: li.querySelector('span').textContent, icon: li.querySelector('svg').outerHTML, scenes: []}));
     const list = cards(data, steps, [{key: '', title: 'Gọi 115', sources: [], units: [...signs, ...[60, 300].map(minutes => ({where: 'Thanh thời gian ở cảnh não', say: clock(minutes), scenes: []}))]}]);
-    const units = list.flatMap(card => card.units), old = saved(), marks = old.marks || {}, person = {who: '', field: '', general: '', ...old.person, day: today()}, version = box.dataset.version;
+    const units = list.flatMap(card => card.units), old = saved(), marks = old.marks || {}, begun = !!Object.keys(marks).length || !!(old.person && old.person.who), person = {who: '', field: '', general: '', ...old.person, day: begun ? today() : ''}, version = box.dataset.version;
     let n = 0, making = null;
     box.innerHTML = `<p class="mine__staff"><span>Phiếu dành cho bác sĩ</span><a href="#tieu-chi">Quay lại</a></p>
       <div class="wrap rv-top"><h1 tabindex="-1">Nhờ bác sĩ đọc và sửa giúp.</h1>
@@ -97,12 +97,14 @@
         <p class="rv-end">Stroke Risk Explainer, bản ${safe(version)}. Hình dựng từ mô hình giải phẫu Z-Anatomy, là khung cuối của mỗi cảnh; bệnh nhân thấy hình chuyển động.</p></div>
       <div class="rv-bar"><div class="wrap"><p role="status"></p><button type="button" class="btn btn--line" data-do="copy">Chép kết quả</button><button type="button" class="btn btn--hot" data-do="print">In phiếu</button></div>
         <div class="wrap rv-out" hidden><label>Kết quả<textarea rows="8" readonly></textarea></label></div></div>`;
-    function stories(card) { return data.stories[card.key] ? `<button type="button" class="rv-film" data-show="${card.key}">Xem phim 3D</button>` : ''; }
+    // Mở trang của bệnh nhân với đúng phim của thẻ này; data-own là các bệnh có trong phim.
+    function stories({key}) { return data.stories[key] || key === 'together' ? `<button type="button" class="rv-film" data-show="${key}" data-own="${key === 'together' ? MANY.join(' ') : key}">Xem phim 3D</button>` : ''; }
     const $ = selector => box.querySelector(selector), form = $('.rv-who'), told = $('.rv-bar p'), out = $('.rv-out');
     for (const name of ['who', 'field', 'day']) form.elements[name].value = person[name];
     $('[data-general]').value = person.general;
 
-    const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({marks, person: {who: person.who, field: person.field, general: person.general}})); } catch (error) { /* trình duyệt chặn lưu: phiếu vẫn dùng được tới khi đóng trang */ } };
+    let dated = begun;                                 // ngày chỉ điền khi bác sĩ bắt đầu ghi: phiếu in ra giấy thì để trống cho họ viết
+    const keep = () => { if (!dated) { dated = true; form.elements.day.value = person.day = today(); } try { localStorage.setItem(KEY, JSON.stringify({marks, person: {who: person.who, field: person.field, general: person.general}})); } catch (error) { /* trình duyệt chặn lưu: phiếu vẫn dùng được tới khi đóng trang */ } };
     function show(message = '') {
       const {all, good, fix, left} = tally(list, marks), seen = list.map(card => card.units.every(unit => (marks[idOf(unit)] || {}).ok !== undefined)), rest = seen.filter(done => !done).length, wrong = fix.length ? `, <b>${fix.length}</b> câu cần sửa` : '';
       told.innerHTML = message ? safe(message) : !rest ? `Đã xem đủ ${list.length} phần${wrong}` : left.length === all.length ? `<b>${list.length}</b> phần cần xem` : `Còn <b>${rest}</b> trên ${list.length} phần${wrong}`;
@@ -118,7 +120,7 @@
     box.querySelectorAll('[data-unit]').forEach(draw); show();
 
     form.addEventListener('submit', event => event.preventDefault());
-    form.addEventListener('input', event => { person[event.target.name] = event.target.value.trim(); keep(); });
+    form.addEventListener('input', event => { person[event.target.name] = event.target.value.trim(); dated = dated || event.target.name === 'day'; keep(); });
     box.addEventListener('change', event => {
       const el = event.target.closest('[data-unit]');
       if (!el || event.target.type !== 'radio') return;
@@ -138,8 +140,13 @@
         const card = all.closest('.rv-card');
         for (const unit of list[card.dataset.card].units) if (!marks[idOf(unit)] || marks[idOf(unit)].ok === undefined) marks[idOf(unit)] = {ok: true};         // câu đã đánh dấu cần sửa thì giữ nguyên
         card.querySelectorAll('[data-unit]').forEach(draw); show(); keep();
-      } else if (act && act.dataset.do === 'print') { if (making) { show('Đang vẽ nốt hình, xong sẽ in.'); await making; } show(); root.print(); }
-      else if (act) {
+      } else if (act && act.dataset.do === 'print') {
+        if (making) { show('Đang vẽ nốt hình, xong sẽ in.'); await making; }
+        let opened = root.top === root;                                                // nằm trong khung của trang khác thì trình duyệt có thể chặn in mà không báo gì
+        const seen = () => { opened = true; };
+        show(); root.addEventListener('beforeprint', seen); root.print(); root.removeEventListener('beforeprint', seen);
+        if (!opened) show('Ở đây không in được. Đánh dấu trên màn hình rồi bấm Chép kết quả.');
+      } else if (act) {
         const words = report(list, marks, person, version), area = out.querySelector('textarea');
         const done = await (navigator.clipboard ? navigator.clipboard.writeText(words).then(() => true, () => false) : Promise.resolve(false));
         area.value = words; out.hidden = done;

@@ -89,3 +89,4 @@ def test_the_sheet_travels_with_the_page():
     code = (MECHANISM_DIR / "review.js").read_text(encoding="utf-8")
     assert "fetch(" not in code and "XMLHttpRequest" not in code and "http" not in code.replace("https?", "")          # dấu của bác sĩ ở lại trên máy, không gửi đi đâu
     assert "@page duyet { size: A4 landscape;" in (MECHANISM_DIR / "review.css").read_text(encoding="utf-8")
+    assert "addEventListener('beforeprint'" in code and "không in được" in code                 # trang nằm trong khung bị chặn in thì phải nói ra, không im lặng
