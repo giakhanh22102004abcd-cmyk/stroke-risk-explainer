@@ -93,6 +93,9 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Austin và cộng sự, Clin Sci 2016;130:1039-1050](https://doi.org/10.1042/CS20160043) | Phổi tắc nghẽn mạn và đột quỵ: nghi do viêm toàn thân, cơ chế còn đang nghiên cứu. | Phổi tắc nghẽn mạn |
 | [Tanimoto và cộng sự, Stroke 2005;36:2094-2098](https://doi.org/10.1161/01.STR.0000185337.82019.9e) | 25,4% người bệnh mạch vành cũng hẹp động mạch cảnh. | Bệnh mạch vành |
 | [Hội Tim Hoa Kỳ, Circulation 2022;146:e205-e223](https://doi.org/10.1161/CIR.0000000000001092) | Cục máu đông trong tâm thất trái sau nhồi máu cơ tim. | Từng nhồi máu cơ tim |
+| [Khuyến cáo ACC/AHA 2023, Circulation 2024;149:e1-e156](https://doi.org/10.1161/CIR.0000000000001193) | Rung nhĩ: cục máu đông hay hình thành nhất ở tiểu nhĩ trái; thuốc chống đông khi nguy cơ đột quỵ từ 2% một năm. | Rung nhĩ |
+| [Phong và cộng sự, J Clin Med 2023;12:5516](https://doi.org/10.3390/jcm12175516) | Bệnh viện Bạch Mai: 369 trong 2.038 người đột quỵ thiếu máu não hoặc thiếu máu não thoáng qua có rung nhĩ (18,1%). | Rung nhĩ |
+| [Hart và cộng sự, Ann Intern Med 2007;146:857-867](https://doi.org/10.7326/0003-4819-146-12-200706190-00007) | Người rung nhĩ uống warfarin chỉnh liều: đột quỵ giảm 64%. | Rung nhĩ |
 | [Penninx, Neurosci Biobehav Rev 2017;74:277-286](https://doi.org/10.1016/j.neubiorev.2016.07.003) | Trầm cảm và tim mạch: hormone căng thẳng, viêm và lối sống. | Trầm cảm |
 | [Pan và cộng sự, JAMA 2011;306:1241-1249](https://doi.org/10.1001/jama.2011.1282) | Người trầm cảm bị đột quỵ nhiều hơn 45%. | Trầm cảm |
 | [Nghiên cứu INTERSTROKE, Neurology 2023;100:e142-e153](https://doi.org/10.1212/WNL.0000000000201388) | Uống nhiều rượu bia làm tăng cả tắc mạch lẫn vỡ mạch não. | Uống nhiều rượu bia |
@@ -112,8 +115,8 @@ không đo thẳng số ca đột quỵ thì không vẽ chấm, và chỗ chưa
 của nhóm người trong nghiên cứu, không phải lời hứa cho một người.
 
 Tiêu đề, tóm tắt và DOI đã đối chiếu trên PubMed và Crossref ngày 26/12/2026, không bài nào bị rút. Phần phương pháp và kết quả trong
-bản đầy đủ đã đọc với mười nguồn: CTT, ATT, SHARP, Roerecke, Walzer, Emdin, Lee, SUMMIT, Gilsanz và Kulshreshtha. Sáu nguồn mới đọc
-tóm tắt vì chưa mở được bản đầy đủ: Ettehad, Jeong, Neter, Dagenais, INTERSTROKE và PROGRESS. KTC là khoảng tin cậy.
+bản đầy đủ đã đọc với mười nguồn: CTT, ATT, SHARP, Roerecke, Walzer, Emdin, Lee, SUMMIT, Gilsanz và Kulshreshtha. Bảy nguồn mới đọc
+tóm tắt vì chưa mở được bản đầy đủ: Ettehad, Jeong, Neter, Dagenais, INTERSTROKE, PROGRESS và Hart. KTC là khoảng tin cậy.
 
 | Câu chuyện | Câu trên hình | Con số gốc | Nguồn |
 |---|---|---|---|
@@ -127,6 +130,7 @@ tóm tắt vì chưa mở được bản đầy đủ: Ettehad, Jeong, Neter, Da
 | Phổi tắc nghẽn mạn | Thuốc hít giúp phổi, chưa thấy làm giảm đột quỵ; bỏ thuốc lá và hạ huyết áp thì có. | Biến cố tim mạch gộp: HR 0,93 (KTC 95%: 0,75-1,14); riêng đột quỵ 31 ca so với 33 ca giả dược; thử nghiệm SUMMIT, 16.485 người | [Thử nghiệm SUMMIT, Heart 2017;103:1536-1542](https://doi.org/10.1136/heartjnl-2016-310897) |
 | Bệnh mạch vành | Uống đều thuốc ức chế men chuyển theo đơn: cứ 100 ca đột quỵ tránh được khoảng 21. | Đột quỵ 2,2% so với 2,8% (p = 0,0004); gộp HOPE, EUROPA và PEACE, 29.805 người bệnh mạch máu ổn định | [Dagenais và cộng sự, Lancet 2006;368:581-588](https://doi.org/10.1016/S0140-6736(06)69201-5) |
 | Từng nhồi máu cơ tim | Aspirin liều thấp theo đơn: cứ 100 ca đột quỵ tránh được khoảng 19. | RR 0,81 (KTC 95%: 0,71-0,92); 16 thử nghiệm, 17.000 người từng nhồi máu cơ tim, đột quỵ hoặc thiếu máu não thoáng qua | [Antithrombotic Trialists, Lancet 2009;373:1849-1860](https://doi.org/10.1016/S0140-6736(09)60503-1) |
+| Rung nhĩ | Uống thuốc chống đông theo đơn: cứ 100 ca đột quỵ tránh được khoảng 64. | Giảm 64% (KTC 95%: 49-74), warfarin chỉnh liều so với không dùng; gộp 6 thử nghiệm, 2.900 người rung nhĩ không do bệnh van tim | [Hart và cộng sự, Ann Intern Med 2007;146:857-867](https://doi.org/10.7326/0003-4819-146-12-200706190-00007) |
 | Trầm cảm | Chữa trầm cảm giúp bạn khoẻ lên; có giảm đột quỵ hay không thì chưa rõ. | Hết triệu chứng trong 2 năm, nguy cơ vẫn cao: aHR 1,66 (KTC 95%: 1,22-2,26); nghiên cứu theo dõi HRS, 16.178 người | [Gilsanz và cộng sự, J Am Heart Assoc 2015;4:e001923](https://doi.org/10.1161/JAHA.115.001923) |
 | Uống nhiều rượu bia | Người uống nhiều bớt đi một nửa: huyết áp hạ khoảng 5,5 mmHg. | -5,50 mmHg tâm thu (KTC 95%: -6,70 đến -4,30) ở người uống từ 6 ly mỗi ngày, mỗi ly 12 g cồn; gộp 36 thử nghiệm | [Roerecke và cộng sự, Lancet Public Health 2017;2:e108-e120](https://doi.org/10.1016/S2468-2667(17)30003-8) |
 | Tuổi từ 55 | Khoảng 90 trong 100 ca đột quỵ gắn với những điều thay đổi được. | PAR 90,0% ở người trên 55 tuổi, 10 yếu tố (riêng Đông Nam Á, mọi tuổi: 97,4%); nghiên cứu bệnh chứng INTERSTROKE, 26.919 người ở 32 nước | [Nghiên cứu INTERSTROKE, Lancet 2016;388:761-775](https://doi.org/10.1016/S0140-6736(16)30506-2) |
@@ -140,6 +144,9 @@ tóm tắt vì chưa mở được bản đầy đủ: Ettehad, Jeong, Neter, Da
   nói được phải tập đúng bao nhiêu phút.
 - **Đái tháo đường (Emdin).** Lợi ích với đột quỵ không phụ thuộc huyết áp ban đầu cao hay thấp; các thử nghiệm theo dõi khá ngắn.
 - **Phổi tắc nghẽn mạn (SUMMIT).** Đột quỵ là biến cố đầu tiên ở 31 người dùng thuốc phối hợp và 33 người dùng giả dược, mỗi nhóm hơn 4.100 người.
+- **Rung nhĩ (Hart, và khuyến cáo ACC/AHA 2023).** Con số 64% là của warfarin chỉnh liều, so với giả dược hoặc không dùng thuốc. Không phải
+  ai rung nhĩ cũng cần uống: khuyến cáo xét nguy cơ của từng người và khuyên dùng khi nguy cơ từ 2% một năm; aspirin không thay được. Đã đọc
+  phần chọn thuốc của khuyến cáo; ba thông báo đính chính của nó (số 1207, 1218 và 1263) thì chưa mở được.
 - **Trầm cảm (Gilsanz).** Đo bằng bảng hỏi triệu chứng, không phải đo việc điều trị.
 - **Nhiều điều cùng lúc (Kulshreshtha).** Điểm sức khoẻ chỉ đo một lần, nên nghiên cứu cho thấy người điểm cao ít bị đột quỵ hơn, chưa
   chứng minh được rằng nâng điểm lên thì nguy cơ giảm theo.
@@ -153,6 +160,7 @@ liều thuốc hay bảo đổi thuốc. Các trang nguồn đọc ngày 26/12/2
 
 | Điều cần xử lý | Việc cho tuần này | Khi nào phải cẩn thận | Nguồn |
 |---|---|---|---|
+| Rung nhĩ | Hỏi bác sĩ: tôi có cần thuốc chống đông không? Đang uống rồi thì hẹn chuông, uống đúng giờ mỗi ngày. | Đừng tự ngưng. Chảy máu quá 10 phút không cầm, hoặc đi ngoài phân đen: đi khám ngay. | [Bệnh viện Vinmec](https://www.vinmec.com/vi/tin-tuc/thong-tin-suc-khoe/nhung-dieu-can-ghi-nho-voi-benh-nhan-su-dung-thuoc-chong-dong/) |
 | Tăng huyết áp | Đo huyết áp 7 ngày liền: sáng 2 lần trước khi uống thuốc, tối 2 lần trước khi ngủ. Ghi lại, đưa bác sĩ xem. | Cao hơn 180/120 mà đau ngực, khó thở, nhìn mờ, nói khó hay yếu tay chân: gọi 115. | [Hiệp hội Tim mạch Hoa Kỳ, bảng theo dõi huyết áp tiếng Việt](https://www.goredforwomen.org/-/media/Files/Health-Topics/High-Blood-Pressure/My-BP-Log-Vietnamese.pdf?sc_lang=en) |
 | Từng nhồi máu cơ tim, bệnh mạch vành | Đếm lại thuốc tim: còn đủ tới ngày tái khám không? Thiếu thì xin thêm trước khi hết. | Đừng tự ngưng viên nào, kể cả aspirin. | [Hiệp hội Tim mạch Hoa Kỳ](https://www.heart.org/en/around-the-aha/how-to-help-reduce-your-risk-of-another-heart-attack) |
 | Đái tháo đường, tiền đái tháo đường | Hỏi bác sĩ hai số: HbA1c của bạn là bao nhiêu, và cần giữ dưới mức nào. | | [Cẩm nang đái tháo đường, Trung tâm Kiểm soát bệnh tật TP.HCM](https://hcdc.vn/public/img/02bf8460bf0d6384849ca010eda38cf8e9dbc4c7/images/mod1/images/cam-nang-huong-dan-kiem-soat-tot-benh-dai-thao-duong-tai-nha/files/Cam%20nang%20dai%20thao%20duong%2014-11.pdf) |

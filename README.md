@@ -26,7 +26,8 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 ![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và khung hình chia đôi, bên trái để yên, bên phải đã hạ huyết áp](docs/anh/15_yeu_liet_va_cach_chan.jpg)
 
 - **Một phim cho cả người.** Có năm điều thì không phải xem năm đoạn gần giống nhau: một phim khoảng một phút rưỡi đi qua từng cơ quan có bệnh của chính người đó.
-- **15 câu chuyện, mỗi câu chuyện năm đoạn.** Từ cơ quan bị bệnh, theo dòng máu tới mạch cổ, cục máu đông, não, rồi cách chặn. Mỗi câu chuyện kèm [nguồn y khoa](docs/04_tai_lieu_tham_khao.md#5-hình-3d-bệnh-này-dẫn-tới-đột-quỵ-thế-nào) của riêng nó.
+- **16 câu chuyện, mỗi câu chuyện năm đoạn.** Từ cơ quan bị bệnh, theo dòng máu tới mạch cổ, cục máu đông, não, rồi cách chặn. Mỗi câu chuyện kèm [nguồn y khoa](docs/04_tai_lieu_tham_khao.md#5-hình-3d-bệnh-này-dẫn-tới-đột-quỵ-thế-nào) của riêng nó.
+- **Rung nhĩ, từ tim lên não.** Hai tâm nhĩ rung loạn, đường điện tim chạy đúng nhịp của quả tim trong hình, máu đọng thành cục trong tiểu nhĩ trái rồi đi qua van hai lá lên não.
 - **Giải phẫu người thật.** Lưới từ [Z-Anatomy](https://www.z-anatomy.com/) (CC BY-SA 4.0), kích thước trong khoảng của người lớn: động mạch chủ 24,9 mm, động mạch cảnh chung 6,8 mm, gan 1,5 lít. Bộ kiểm thử giữ đúng vị trí, bên trái phải, kích thước và vùng não bị ảnh hưởng.
 - **Thấy vì sao tay rơi, miệng méo.** Não trái hỏng thì tín hiệu xuống tay phải tắt dần, theo đúng đường đi của dây thần kinh, bắt chéo ở hành não. Tay trái vẫn giơ được.
 - **Để yên hay chặn lại, thấy ngay.** Đoạn cuối chia đôi khung hình: hai bên bắt đầu giống hệt nhau, rồi khác dần trước mắt.
@@ -44,7 +45,7 @@ Chi tiết: [nhập một bệnh nhân, và trang riêng của họ](docs/03_web
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
 
-**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Đánh dấu trên máy, hoặc in ra 10 trang A4.
+**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Đánh dấu trên máy, hoặc in ra 11 trang A4.
 
 ## Càng ít suất, mô hình càng đáng dùng
 
@@ -106,7 +107,7 @@ Mốc của từng tiêu chí và khoảng tin cậy: [báo cáo mục tiêu](re
 
 1. **Chuẩn bị tệp.** Điền danh sách theo tệp mẫu Excel. Chỉ Tuổi và Giới tính là bắt buộc.
 2. **Tạo đợt khám.** Tải tệp lên và nhập số suất khám chuyên sâu.
-3. **Chọn người mời.** Phần mềm lấy vừa đủ số suất từ trên xuống. Ai đã từng đột quỵ thì được mời trước, không xét theo con số.
+3. **Chọn người mời.** Phần mềm lấy vừa đủ số suất từ trên xuống. Ai đã từng đột quỵ hoặc có rung nhĩ thì được mời trước, không xét theo con số.
 4. **Giải thích từng người.** Bác sĩ thấy người này có bệnh gì, vì sao được mời và nên xử lý gì.
 5. **Theo dõi.** Ghi ai đã mời, ai đã khám. Người không tham gia thì suất sang người kế tiếp.
 
@@ -222,7 +223,7 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 <summary>Giải thích từng giới hạn</summary>
 
 - Khảo sát chỉ gặp người còn sống, trả lời được điện thoại. Dự án dùng "giống người từng đột quỵ" để xếp thứ tự mời khám; việc mời theo thứ tự này có làm giảm đột quỵ hay không thì chưa ai đo.
-- Khảo sát không hỏi rung nhĩ, một nguyên nhân lớn của đột quỵ do cục máu đông từ tim. Người có rung nhĩ cần bác sĩ xem ngay, đừng chờ thứ tự của phần mềm.
+- Khảo sát không hỏi rung nhĩ, một nguyên nhân lớn của đột quỵ do cục máu đông từ tim, nên mô hình không biết bệnh này. Phần mềm hỏi riêng, nhận ra cả chữ "rung nhĩ" trong cột Điện tim, và mời những người đó trước. Ai chưa từng đo điện tim thì phần mềm không biết được.
 - Ở người đang đi làm, con số cao hơn tỉ lệ thật khoảng 1,4 lần.
 - Không khí gần như không giúp xếp hạng: thêm năm số đo môi trường chỉ đổi AUC-PR năm 2025 +0,0002, khoảng tin cậy 95% từ −0,0025 đến +0,0028 ([phân tích](reports/sensitivity_report.md)).
 - Năm 2025 không hoàn toàn kín. Một lượt chạy đã in kết quả năm này trước lần sửa cuối của luật chọn mô hình; mô hình được chọn không đổi. Chi tiết ở [quy trình kiểm định](docs/02_huan_luyen_va_kiem_dinh.md), mục 2.
@@ -243,4 +244,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.5 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.6 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

@@ -32,6 +32,7 @@
     {% for name, (label, present, _) in chips.items() %}<label><input type="checkbox" name="co" value="{{ name }}"{% if form.get(name)|string == present|string %} checked{% endif %}><span>{{ label[0]|upper }}{{ label[1:] }}</span></label>
     {% endfor %}
     <label><input type="checkbox" name="prior_stroke" value="1"{% if form.get('prior_stroke') == '1' %} checked{% endif %}><span>Đã từng đột quỵ</span></label>
+    <label><input type="checkbox" name="atrial_fibrillation" value="1"{% if form.get('atrial_fibrillation') == '1' %} checked{% endif %}><span>Rung nhĩ</span></label>
   </fieldset>
   <details class="fold"{% if (error or editing) and ((form.get('bmi') and not form.get('height')) or form.get('pm25')) %} open{% endif %}><summary>Ghi kỹ hơn, nếu biết</summary>
     <div class="form-row">
@@ -163,7 +164,7 @@
   <div class="page-head__text">
     <p class="crumbs"><a href="/cham-nhanh">Nhập một bệnh nhân</a> / Xem thử, chưa lưu</p>
     <h1>{{ result['label'] or 'Hồ sơ vừa nhập' }}</h1>
-    <p class="lead-line"><strong>{% if result['flagged'] %}Nên mời khám chuyên sâu{% else %}Chưa cần ưu tiên khám chuyên sâu{% endif %}</strong>. {{ result['facts']|join(', ') }}.</p>
+    <p class="lead-line"><strong>{% if result['afib'] %}Có rung nhĩ: mời khám trước{% elif result['flagged'] %}Nên mời khám chuyên sâu{% else %}Chưa cần ưu tiên khám chuyên sâu{% endif %}</strong>. {{ result['facts']|join(', ') }}.</p>
   </div>
   <div class="actions"><a class="btn btn--primary btn--lg" href="#sua">Sửa hoặc lưu</a><a class="btn btn--secondary btn--lg" href="/cham-nhanh">Hồ sơ mới</a></div>
 </div>

@@ -29,9 +29,9 @@
   <div class="stack">
     <section class="box" aria-labelledby="vi-sao">
       <h2 id="vi-sao">{% if person['in_plan'] %}Vì sao được mời{% else %}Chưa được mời trong đợt này{% endif %}</h2>
-      {% if person['prior_stroke'] %}<p class="answer__lead">Đã từng đột quỵ.</p>
-      {% elif reasons_up %}<ul class="factors factors--up">{% for item in reasons_up %}<li><span>{{ item['short'] }}</span></li>{% endfor %}</ul>
-      {% else %}<p class="muted">Không có yếu tố nổi bật.</p>{% endif %}
+      {% if person['ahead'] %}<p class="answer__lead">{{ person['ahead'] }}.</p>{% endif %}
+      {% if person['prior_stroke'] %}{% elif reasons_up %}<ul class="factors factors--up">{% for item in reasons_up %}<li><span>{{ item['short'] }}</span></li>{% endfor %}</ul>
+      {% elif not person['ahead'] %}<p class="muted">Không có yếu tố nổi bật.</p>{% endif %}
       {% if person['bp_unrecorded'] %}<p class="notice notice--warn">Huyết áp trong tệp {{ person['bp_text'] }} (từ 140/90) nhưng hồ sơ ghi không tăng huyết áp: nên đo lại trong buổi khám này.</p>{% endif %}
       {% if not person['legacy'] %}<p class="actions"><a class="btn btn--secondary" href="/nguoi/{{ person['id'] }}/trang-benh-nhan">Cho bệnh nhân xem trên cơ thể 3D</a></p>{% endif %}
     </section>

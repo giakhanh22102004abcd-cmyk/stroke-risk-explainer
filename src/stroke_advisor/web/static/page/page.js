@@ -69,7 +69,7 @@
 
   // Bệnh của một hồ sơ có câu chuyện để xem trên cơ thể 3D: [khoá, phần góp vào con số], mạnh trước yếu sau (cùng luật với
   // mechanism.present_stories). Huyết áp cao còn làm vỡ mạch nhỏ trong não, nên có thêm một đường nữa.
-  const order = Object.keys(mechanism.stories);
+  const order = Object.keys(mechanism.stories), AFIB = 'atrial_fibrillation';          // rung nhĩ: mô hình không biết, nên không có phần góp và luôn đứng đầu
   function illnesses(profile) {
     const {parts} = model.explain(profile), weight = {};
     for (const [name, value] of Object.entries(profile)) {
@@ -77,7 +77,8 @@
       if (key && expected(rules.features[name], value) > 0) weight[key] = (weight[key] || 0) + Math.max(0, parts[name] || 0);
     }
     const found = Object.entries(weight).sort((a, b) => b[1] - a[1] || order.indexOf(a[0]) - order.indexOf(b[0]));
-    return 'hypertension' in weight ? [...found, ['bleeding', 0]] : found;
+    if ('hypertension' in weight) found.push(['bleeding', 0]);
+    return profile[AFIB] ? [[AFIB, 0], ...found] : found;
   }
   const build = ({gender, bmi}) => ({female: gender === 'Female', bmi});          // vóc người, cùng cách tính với mechanism.build_of
   const calculation = profile => {
@@ -92,7 +93,8 @@
       const key = mechanism.storyOf(name), inner = `<span>${safe(reasonName(name, profile[name]))}</span><u style="--w:${(part / top[0][1] * 100).toFixed(1)}"></u>`;
       return `<li>${key ? `<button type="button" data-show="${key}">${inner}</button>` : inner}</li>`;
     };
-    return (top.length ? `<div><h3>Vì sao</h3><ul class="why">${top.map(line).join('')}</ul></div>` : '<p>Không có yếu tố nguy cơ nào nổi bật.</p>')
+    const lines = (profile[AFIB] ? `<li><button type="button" data-show="${AFIB}"><span>Rung nhĩ, mô hình không biết</span></button></li>` : '') + top.map(line).join('');
+    return (lines ? `<div><h3>Vì sao</h3><ul class="why">${lines}</ul></div>` : '<p>Không có yếu tố nguy cơ nào nổi bật.</p>')
       + '<button type="button" class="btn btn--hot" data-show>Mở trang của bệnh nhân</button>'
       + (first ? `<div class="todo"><h3>Bệnh nhân chọn làm trước</h3><p>${safe(first[1])}. ${safe(data.steps[first[0]].do)}</p></div>` : '')
       + (todo.length ? `<div class="todo"><h3>Cần xử lý</h3><p>${upper(safe(todo.join(', ')))}.</p></div>` : '') + calculation(profile);
@@ -116,7 +118,7 @@
 
   // --- 2. Danh sách mẫu ------------------------------------------------------------------------------------------------
   const {slots: SLOTS} = data.start, ROWS = SLOTS + 3;
-  const ranked = data.people.map((profile, index) => ({index, profile, risk: model.risk(profile), who: `${fields.gender.options[profile.gender]}, ${profile.age} tuổi`}))
+  const ranked = data.people.map(row => Object.fromEntries(data.model.features.map((name, i) => [name, row[i]]))).map((profile, index) => ({index, profile, risk: model.risk(profile), who: `${fields.gender.options[profile.gender]}, ${profile.age} tuổi`}))
     .sort((a, b) => b.risk - a.risk);
 
   $('people').innerHTML = ranked.slice(0, ROWS).map(({index, profile, risk, who}, i) => {
@@ -222,7 +224,8 @@
     pm25: null, ozone: null, no2: null, unhealthy_days: null, temperature: null};
   const PRESETS = [
     ['Nữ 42, bệnh thận', {age: 42, hypertension: 1, kidney_disease: 1, depression: 1}, {height: 160, weight: 79}],
-    ['Nữ 63, khỏe mạnh', {age: 63}, {height: 158, weight: 56}],
+    ['Nữ 63, khỏe', {age: 63}, {height: 158, weight: 56}],
+    ['Nam 65, rung nhĩ', {age: 65, gender: 'Male', hypertension: 1, [AFIB]: 1}, {height: 166, weight: 61}],
     ['Nam 58, hút thuốc', {age: 58, gender: 'Male', hypertension: 1, diabetes: 'yes', high_cholesterol: 'yes', smoking_status: 'smokes'}, {height: 168, weight: 82}],
   ];
   const bmi = ({height, weight}) => Math.round(weight / (height / 100) ** 2 * 10) / 10;
@@ -263,7 +266,7 @@
     const {profile} = state, turn = place(data.places, model.risk(profile));
     $('result').innerHTML = `<p class="rank">Thứ <b>${vi(turn)}</b><small>trong 1.000 người đi làm</small></p>
       <div><div class="ruler"><i style="--at:${(turn / 10).toFixed(1)}"></i></div></div><p class="ends"><span>Mời trước</span><span>Mời sau</span></p>
-      ${isRare(profile) ? '<p class="warn">Hồ sơ hiếm gặp, thứ tự này kém tin cậy.</p>' : ''}${why(profile)}
+      ${profile[AFIB] ? '<p class="warn">Có rung nhĩ: mời trước, không xét theo thứ tự này.</p>' : ''}${isRare(profile) ? '<p class="warn">Hồ sơ hiếm gặp, thứ tự này kém tin cậy.</p>' : ''}${why(profile)}
       <p class="quiet">Đây là thứ tự mời khám, không phải chẩn đoán.</p>`;
     document.querySelectorAll('[data-preset]').forEach((button, i) => button.setAttribute('aria-pressed', i === state.preset));
   }

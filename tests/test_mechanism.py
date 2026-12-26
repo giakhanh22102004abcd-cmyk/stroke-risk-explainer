@@ -147,11 +147,11 @@ def test_the_last_scene_puts_both_futures_side_by_side():
     for key, story in ALL.items():
         assert [bool(beat.pair) for beat in story.beats] == [False] * (len(story.beats) - 1) + [True] and words(story.beats[-1].pair) <= 4, key
         assert f"{{key: '{story.beats[-1].scenes}'" in SCENE and "tránh được" not in story.beats[-1].pair, key
-    split = {key: SCENE[SCENE.index(f"{{key: '{key}'"):SCENE.index(f"{{key: '{after}'")] for key, after in (("chan-lai", "tim-khoe"), ("tim-khoe", "mach-yen"), ("mach-yen", "kham-pha"))}
+    split = {key: SCENE[SCENE.index(f"{{key: '{key}'"):SCENE.index(f"{{key: '{after}'")] for key, after in (("chan-lai", "tim-khoe"), ("tim-khoe", "nhi-yen"), ("nhi-yen", "mach-yen"), ("mach-yen", "kham-pha"))}
     assert {story.beats[-1].scenes for story in ALL.values()} == set(split) and all("pair: {w:" in text for text in split.values())
     assert "play: t => ({grow: mix(.4, .45," in split["chan-lai"] and "look: t => ({grow: mix(.4, 1," in split["chan-lai"]
     for text in split.values():                                                                                  # mỗi thứ xấu đi đều bắt đầu sau khi khung đã chia xong (3 giây)
-        assert all(float(start) >= 3 for start in re.findall(r"(?:grow: mix\(.4, 1, |crack: |thrombus: |pool: |bleed: .62 \* )span\(t, ([\d.]+)", text)), text
+        assert all(float(start) >= 3 for start in re.findall(r"(?:grow: mix\(.4, 1, |crack: |thrombus: |pool: |pocket: |bleed: .62 \* )span\(t, ([\d.]+)", text)), text
     data = json.loads(mechanism.stories_json().replace("<\\/", "</"))
     assert data["leave"] == mechanism.LEFT_ALONE and all(story["beats"][-1]["pair"] for story in data["stories"].values())
     assert "this.split = left ? span(t, 1.8, 3) : 0" in SCENE and "for (const side of split ? [0, 1] : [1])" in SCENE
@@ -249,7 +249,7 @@ def test_everything_that_meets_goes_up_the_left_carotid():
     routes = SCENE[SCENE.index("this.routes = {"):SCENE.index("};", SCENE.index("this.routes = {"))]
     ends = {name: end for name, end in re.findall(r"(\w+): (?:\[[^\n]*?)?(toBrain|fromLiver)\b\]?,", routes)}
     trails = "".join(re.findall(r"trails: \[((?:\['[^\]]+\](?:, )?)+)\]", SCENE))
-    used = {route for route in re.findall(r"\['([\w-]+)'", trails) if not re.match("air|stress|swirl", route)}
+    used = {route for route in re.findall(r"\['([\w-]+)'", trails) if not re.match("air|stress|swirl|pocket", route)}
     assert used and used <= set(ends), used - set(ends)
     assert "filter(([route]) => !/^(air|stress)/.test(route))" in SCENE                                         # khói trong khí quản, tín hiệu của não: không phải thứ trôi trong máu
 

@@ -106,7 +106,13 @@
   const CLOUD = `float cloud(vec3 p) { float v = texture2D(uCloud, p.xy * .5).r + texture2D(uCloud, p.yz * .5 + .37).r + texture2D(uCloud, p.zx * .5 + .71).r;
     return clamp((v / 3. - .5) * 1.75 + .5, 0., 1.); }`;
   const BEAT = `float beatAt(float far) { float w = fract(uBeat - far * .3); return exp(-w * 4.6) * smoothstep(0., .05, w); }
-    float squeeze() { float p = fract(uBeat); return p < .4 ? pow(sin(3.14159 * p / .4), 1.4) : 0.; }`;
+    float squeeze() { float p = fract(uBeat); return p < .4 ? pow(sin(3.14159 * p / .4), 1.4) : 0.; }
+    float kick() { float p = fract(uBeat); return p > .76 ? pow(sin(3.14159 * (p - .76) / .24), 2.) : 0.; }`;      // tâm nhĩ bóp ngay trước tâm thất
+  // Rung nhĩ: nhiều sóng điện nhỏ chạy loạn trên thành tâm nhĩ. shiver() là độ run của thành; wander() là vệt sáng của các sóng đó,
+  // trôi chậm chứ không nhấp nháy.
+  const FIBRILLATE = `float shiver(vec3 p) { float t = uTime * 44.; return (sin(dot(p, vec3(31., 19., -14.)) - t + sin(p.y * 11. + uTime * 3.1) * 2.) + sin(dot(p, vec3(-17., 33., 21.)) + t * .83 + sin(p.z * 9. - uTime * 2.3) * 2.)) * .5; }
+    float wander(vec3 p) { float t = uTime * 2.2; float w = sin(dot(p, vec3(15., 9., -7.)) - t * 1.7 + sin(p.y * 7. + t * .6) * 2.) + sin(dot(p, vec3(-8., 17., 11.)) + t * 1.3 + sin(p.z * 8. - t * .5) * 2.2) + sin(dot(p, vec3(11., -6., 18.)) - t * 1.9 + sin(p.x * 9. + t * .4) * 1.8);
+      return exp(-pow((w - 1.15) / .26, 2.)) + .35 * smoothstep(1.3, 2.4, w); }`;
 
   // Lưới vách giữa các tiểu thùy phổi, chiếu từ ba phía để không bị kéo giãn. .r: gần vách tới đâu; .g: mỗi tiểu thùy đậm nhạt một khác.
   const NET = `vec2 net(vec3 p) { vec3 w = pow(abs(v_out), vec3(4.)); w /= w.x + w.y + w.z + 1e-4; return texture2D(uNet, p.yz).rg * w.x + texture2D(uNet, p.zx).rg * w.y + texture2D(uNet, p.xy).rg * w.z; }`;
@@ -120,7 +126,7 @@
     material.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, uniforms);
       const sizes = {1: 'float', 3: 'vec3', 4: 'vec4'}, all = Object.entries(attributes), kind = u => typeof u.value === 'number' ? 'float' : u.value.isTexture ? 'sampler2D' : u.value.isColor || u.value.isVector3 ? 'vec3' : 'vec4';
-      const declare = Object.entries(uniforms).map(([n, u]) => `uniform ${kind(u)} ${n};`).join('\n') + '\n' + GRAIN + (uniforms.uBeat ? BEAT : '') + (uniforms.uCloud ? CLOUD : '') + '\n';
+      const declare = Object.entries(uniforms).map(([n, u]) => `uniform ${kind(u)} ${n};`).join('\n') + '\n' + GRAIN + (uniforms.uBeat ? BEAT : '') + (uniforms.uCloud ? CLOUD : '') + (uniforms.uQuiver ? FIBRILLATE : '') + '\n';
       const pass = all.map(([n, size]) => `varying ${sizes[size]} v_${n};`).join('\n') + '\nvarying vec3 v_at, v_out;\n' + (uniforms.uNet ? NET + '\n' : '');
       shader.vertexShader = declare + all.map(([n, size]) => `attribute ${sizes[size]} ${n};`).join('\n') + '\n' + pass + shader.vertexShader
         .replace('#include <begin_vertex>', `#include <begin_vertex>\n${all.map(([n]) => `v_${n} = ${n};`).join(' ')} v_at = position; v_out = normal;\n${move}`);
@@ -539,14 +545,126 @@
     }
   }
 
+  // Chia nhỏ và làm mịn một mảnh lưới thô (phép chia Loop): mỗi tam giác thành bốn, mép hở giữ nguyên đường mép.
+  function refine({position, index}, rounds) {
+    for (; rounds > 0; rounds -= 1) {
+      const n = position.length / 3, edges = new Map(), near = Array.from({length: n}, () => new Set()), rim = Array.from({length: n}, () => []), made = [], faces = [];
+      const key = (a, b) => a < b ? a * n + b : b * n + a, at = (i, k) => position[i * 3 + k];
+      for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k += 1) {
+        const a = index[i + k], b = index[i + (k + 1) % 3], c = index[i + (k + 2) % 3], id = key(a, b);
+        near[a].add(b); near[b].add(a);
+        if (!edges.has(id)) edges.set(id, {a, b, far: []});
+        edges.get(id).far.push(c);
+      }
+      for (const {a, b, far} of edges.values()) if (far.length === 1) { rim[a].push(b); rim[b].push(a); }
+      for (let i = 0; i < n; i += 1) {
+        const [ring, own] = rim[i].length === 2 ? [rim[i], 1 / 8] : rim[i].length ? [[], 0] : [[...near[i]], near[i].size === 3 ? 3 / 16 : 3 / (8 * (near[i].size || 1))];
+        for (let k = 0; k < 3; k += 1) made.push(at(i, k) * (1 - own * ring.length) + own * ring.reduce((sum, j) => sum + at(j, k), 0));
+      }
+      let next = n;
+      for (const edge of edges.values()) {
+        const {a, b, far} = edge; edge.id = next; next += 1;
+        for (let k = 0; k < 3; k += 1) made.push(far.length === 2 ? (at(a, k) + at(b, k)) * 3 / 8 + (at(far[0], k) + at(far[1], k)) / 8 : (at(a, k) + at(b, k)) / 2);
+      }
+      for (let i = 0; i < index.length; i += 3) {
+        const [a, b, c] = [index[i], index[i + 1], index[i + 2]], [p, q, r] = [key(a, b), key(b, c), key(c, a)].map(id => edges.get(id).id);
+        faces.push(a, p, r, p, b, q, r, q, c, p, q, r);
+      }
+      position = Float32Array.from(made); index = Uint32Array.from(faces);
+    }
+    return {position, index};
+  }
+
+  // Các mép hở của một mảnh lưới, mép dài đứng trước.
+  function rims(index) {
+    const next = new Map(), loops = [];
+    for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k += 1) next.set(`${index[i + k]}>${index[i + (k + 1) % 3]}`, [index[i + k], index[i + (k + 1) % 3]]);
+    const open = new Map([...next.values()].filter(([a, b]) => !next.has(`${b}>${a}`)));
+    while (open.size) { const loop = []; let at = open.keys().next().value; while (open.has(at)) { loop.push(at); const to = open.get(at); open.delete(at); at = to; } loops.push(loop); }
+    return loops.sort((a, b) => b.length - a.length);
+  }
+
+  // Lưới gốc của tâm nhĩ trái có hai lớp, mặt ngoài và mặt trong, nối nhau ở miệng các tĩnh mạch phổi. Giữ mặt ngoài (đỉnh nào đi theo
+  // mặt lưới tới mép ngoài gần hơn tới mép trong), rồi nối mép ngoài với vòng van hai lá bằng một dải tam giác: được một cái túi rỗng.
+  function sac({position, index}) {
+    const [outer, ring] = rims(index), far = (a, b) => Math.hypot(...[0, 1, 2].map(k => position[a * 3 + k] - position[b * 3 + k])), made = [];
+    const reach = loop => {
+      const away = new Float32Array(position.length / 3).fill(1e9);
+      for (const v of loop) away[v] = 0;
+      for (let moved = true; moved;) {
+        moved = false;
+        for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k += 1) { const a = index[i + k], b = index[i + (k + 1) % 3], long = far(a, b); if (away[a] + long < away[b] - 1e-6) { away[b] = away[a] + long; moved = true; } if (away[b] + long < away[a] - 1e-6) { away[a] = away[b] + long; moved = true; } }
+      }
+      return away;
+    };
+    const out = reach(outer), into = reach(ring);
+    for (let i = 0; i < index.length; i += 3) if ([0, 1, 2].every(k => out[index[i + k]] <= into[index[i + k]])) made.push(index[i], index[i + 1], index[i + 2]);
+    const p = [...outer].reverse(), from = ring.reduce((best, v, i) => far(v, p[0]) < far(ring[best], p[0]) ? i : best, 0), q = [...ring.slice(from), ...ring.slice(0, from)];
+    for (let i = 0, j = 0; i < p.length || j < q.length;) {
+      const a = p[i % p.length], b = q[j % q.length], a2 = p[(i + 1) % p.length], b2 = q[(j + 1) % q.length];
+      if (j >= q.length || (i < p.length && i / p.length <= j / q.length)) { made.push(a, a2, b); i += 1; } else { made.push(b2, b, a); j += 1; }
+    }
+    return {position, index: made, ring: ring[0]};
+  }
+
+  // Van hai lá trên một vòng van cho trước: lá trước (phía van động mạch chủ, front) cao, lá sau thấp và ôm phần vòng còn lại.
+  // turn(0) là khép, turn(1) là mở vào tâm thất theo hướng down.
+  class Valve {
+    constructor(T, ring, down, front) {
+      const mid = ring.reduce((sum, p) => sum.add(p), new T.Vector3()).divideScalar(ring.length), x = front.clone().sub(mid); x.addScaledVector(down, -x.dot(down)).normalize();
+      const y = down.clone().cross(x), around = ring.map(p => { const d = p.clone().sub(mid); return [Math.atan2(d.dot(y), d.dot(x)), p]; }).sort((a, b) => a[0] - b[0]), size = ring.reduce((sum, p) => sum + p.distanceTo(mid), 0) / ring.length;
+      const on = angle => { const w = Math.atan2(Math.sin(angle), Math.cos(angle)), i = around.findIndex(([a]) => a > w), [b, q] = around[(i < 0 ? 0 : i)], [a, p] = around[(i <= 0 ? around.length : i) - 1], turn = v => (v + Math.PI * 4) % (Math.PI * 2); return p.clone().lerp(q, clamp(turn(w - a) / (turn(b - a) || 1))); };
+      const horn = 62 * Math.PI / 180, K = [on(-horn), on(horn)].map(p => p.clone().sub(mid));
+      const meet = s => { const end = K[s < 0 ? 0 : 1], w = 1 - s * s; return mid.clone().addScaledVector(x, mix(end.dot(x), -.34 * size, w)).addScaledVector(y, mix(0, end.dot(y), Math.abs(s))).addScaledVector(down, mix(end.dot(down), .2 * size, w)); };
+      this.leaves = [[t => mix(-horn, horn, t), t => mix(-1, 1, t), 16], [t => mix(horn, Math.PI * 2 - horn, t), t => mix(1, -1, t), 26]].map(([angle, s, many]) => Array.from({length: many + 1}, (_, i) => {
+        const root = on(angle(i / many)), shut = meet(s(i / many)).sub(root), tall = shut.length(), inward = mid.clone().sub(root).normalize();
+        return {root, tall, inward, shut: shut.divideScalar(tall || 1), wide: down.clone().addScaledVector(inward, .22).normalize()};
+      }));
+      this.down = down; this.rows = 7;
+      const count = this.leaves.reduce((sum, leaf) => sum + leaf.length * (this.rows + 1), 0), faces = []; let base = 0;
+      for (const leaf of this.leaves) { for (let i = 0; i < leaf.length - 1; i += 1) for (let j = 0; j < this.rows; j += 1) { const a = base + i * (this.rows + 1) + j, b = a + this.rows + 1; faces.push(a, b, a + 1, b, b + 1, a + 1); } base += leaf.length * (this.rows + 1); }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(count * 3), 3)); g.setIndex(faces);
+      this.mesh = new T.Mesh(g, new T.MeshPhysicalMaterial({color: '#e9c8ae', roughness: .45, clearcoat: .4, side: T.DoubleSide, transparent: true}));
+      this.mesh.frustumCulled = false; this.point = new T.Vector3(); this.turn(0);
+    }
+
+    turn(open) {
+      const {position} = this.mesh.geometry.attributes, p = this.point; let i = 0;
+      for (const leaf of this.leaves) for (const {root, tall, inward, shut, wide} of leaf) for (let j = 0; j <= this.rows; j += 1) {
+        const r = j / this.rows, belly = Math.sin(Math.PI * r) * tall;
+        p.copy(shut).lerp(wide, open).normalize().multiplyScalar(r * tall).add(root).addScaledVector(this.down, -.12 * belly * (1 - open)).addScaledVector(inward, -.10 * belly * open);
+        position.setXYZ(i, p.x, p.y, p.z); i += 1;
+      }
+      position.needsUpdate = true; this.mesh.geometry.computeVertexNormals();
+    }
+  }
+
+  // Rung nhĩ làm tâm thất đập không đều: nhịp thứ i dài ngắn khác nhau, nhưng lần nào xem cũng như nhau. 1 là nhịp thường.
+  const uneven = i => .62 + .95 * Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453 % 1);
+  // Đường điện tim đi đúng theo nhịp của quả tim trong hình. beat: số nhịp đã qua; rate: nhịp mỗi giây; wild: 0 đều, 1 rung nhĩ
+  // (không còn sóng P, đường nền lăn tăn, khoảng cách giữa các nhịp dài ngắn khác nhau).
+  function heartline(ink, width, height, {beat, rate, wild, time, seconds = 5.2}) {
+    const wave = (x, at, wide) => Math.exp(-(((x - at) / wide) ** 2)), length = i => mix(1, 1 / uneven(i), wild) / rate, spots = [];
+    let i = Math.floor(beat), when = (beat - i) * length(i);                                     // giây đã trôi từ đầu mỗi nhịp tới bây giờ
+    for (; when < seconds + 1.2; i -= 1, when += length(i)) spots.push(when);
+    ink.clearRect(0, 0, width, height); ink.beginPath();
+    for (let x = 0; x <= width; x += 1) {
+      const ago = (1 - x / width) * seconds, base = wild * (.055 * Math.sin((time - ago) * 41) + .045 * Math.sin((time - ago) * 57 + 1.3) + .03 * Math.sin((time - ago) * 33 + 4));
+      let y = base;
+      for (const w of spots) { const t = w - ago; if (t > -.3 && t < .62) y += (1 - wild) * .13 * wave(t, -.16, .034) - .10 * wave(t, -.022, .011) + wave(t, 0, .013) - .22 * wave(t, .026, .012) + .20 * wave(t, .27, .058); }
+      ink.lineTo(x, height * (.72 - .60 * y));
+    }
+    ink.stroke();
+  }
+
   // Máu quẩn trong buồng tim cạnh vùng cơ đã chết: hồng cầu xoay chậm, càng vào giữa càng gần như đứng yên.
   class Swirl {
-    constructor(T, centre, across, along, count = 190) {
+    constructor(T, centre, across, along, deep = .15, count = 190) {
       const random = lots(53);
       Object.assign(this, {front: 0, alpha: 0, centre, across, along, over: across.clone().cross(along).normalize()});
       this.group = new T.InstancedMesh(redcell(T, .0135), new T.MeshPhysicalMaterial({color: '#d2201c', roughness: .38, clearcoat: .4, emissive: '#6a120c'}), count);
       this.group.frustumCulled = false; this.group.visible = false;
-      this.items = Array.from({length: count}, () => ({angle: random() * TAU, ring: Math.sqrt(.04 + .96 * random()) * 1.12, lift: (random() - .5) * .15, spin: random() * TAU, turn: random() * 2 - 1, pace: .7 + random() * .6}));
+      this.items = Array.from({length: count}, () => ({angle: random() * TAU, ring: Math.sqrt(.04 + .96 * random()) * 1.12, lift: (random() - .5) * deep, spin: random() * TAU, turn: random() * 2 - 1, pace: .7 + random() * .6}));
       this.tools = {at: new T.Vector3(), m: new T.Matrix4(), q: new T.Quaternion(), axis: new T.Vector3(), one: new T.Vector3()};
     }
     step(time, front, alpha) {
@@ -578,5 +696,5 @@
     return new T.Mesh(g, new T.MeshPhysicalMaterial({vertexColors: true, roughness: .45, clearcoat: .55, clearcoatRoughness: .35, transparent: true}));
   }
 
-  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
+  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, rims, sac, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
 })(window);

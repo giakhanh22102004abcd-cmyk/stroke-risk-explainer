@@ -1302,7 +1302,7 @@ def test_photo_of_a_medical_record_is_read_checked_and_answered_in_three_lines(a
     assert response.status_code == 200, response.text[:400]
     text = response.text
     assert len(seen) == 1 and len(seen[0]) == 2                                  # cả hai trang tới được bộ đọc
-    for words in ("Nên mời khám chuyên sâu", "Hồ sơ còn thiếu gì", service.SCORE_MEANING,          # kết luận, việc phải hỏi thêm
+    for words in ("Có rung nhĩ: mời khám trước", "Hồ sơ còn thiếu gì", service.SCORE_MEANING,      # kết luận, việc phải hỏi thêm
                   "Đọc được từ ảnh bệnh án", "5/14 mục", "Chữ trong bệnh án",                       # bảng đối chiếu
                   "Sinh năm 1958", "Tính từ năm sinh 1958, đến năm 2026.", "Tính từ chiều cao 168 cm",
                   "Bệnh án không ghi:", "Đái tháo đường",
@@ -1317,7 +1317,8 @@ def test_photo_of_a_medical_record_is_read_checked_and_answered_in_three_lines(a
 
     # bệnh mà bệnh án không ghi chỉ là "Không" do phần mềm tạm coi: không được vẽ lên cơ thể như bệnh của người này,
     # và ở danh sách lý do thì phải nói rõ là tạm coi
-    assert {"hypertension", "smoking"} <= set(own_illnesses(text)) <= {"hypertension", "smoking", "age", "bleeding"}
+    assert {"hypertension", "smoking"} <= set(own_illnesses(text)) <= {"hypertension", "smoking", "age", "bleeding", "atrial_fibrillation"}
+    assert own_illnesses(text)[0] == "atrial_fibrillation" and re.search(r'name="atrial_fibrillation" value="1" checked', text)      # điều ngoài mô hình cũng vào biểu mẫu
     assert "(Không, tạm coi vì hồ sơ không ghi)" in text
 
     log_page = admin.get("/quan-tri/nhat-ky").text
@@ -1371,6 +1372,7 @@ def test_photo_reading_asks_for_what_it_must_have_and_fails_in_plain_words(app, 
     stroke = _photo_post(admin)
     assert stroke.status_code == 200 and "đã từng đột quỵ hoặc thiếu máu não thoáng qua" in stroke.text
     assert "Tiền sử TBMMN 2021" in stroke.text and 'role="alert"' in stroke.text
+    assert re.search(r'name="prior_stroke" value="1" checked', stroke.text)
 
     # Ứng dụng chưa có khoá riêng: ô tải ảnh tắt, lời giải thích hiện ra, đường nhập tay vẫn dùng được.
     app.state.reader_status = lambda: (False, "Chưa bật đọc ảnh: cần khoá riêng trong tệp .env.")

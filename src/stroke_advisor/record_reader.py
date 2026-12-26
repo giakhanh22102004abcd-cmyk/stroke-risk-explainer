@@ -74,8 +74,8 @@ OUTSIDE: dict[str, tuple[str, str]] = {
     "prior_stroke": ("Đã từng đột quỵ hoặc thiếu máu não thoáng qua",
                      "Người đã từng đột quỵ thuộc diện dự phòng tái phát; con số sàng lọc không dùng cho họ."),
     "atrial_fibrillation": ("Rung nhĩ",
-                            "Rung nhĩ là yếu tố nguy cơ lớn của đột quỵ nhưng dữ liệu huấn luyện không có mục này, "
-                            "nên con số chưa tính tới."),
+                            "Mô hình không biết bệnh này nên con số chưa tính tới. Ô Rung nhĩ đã được đánh dấu: lưu lại thì "
+                            "người này được mời trước."),
     "blood_pressure": ("Số đo huyết áp",
                        "Mô hình chỉ nhận chẩn đoán tăng huyết áp, không nhận số đo. Nếu số đo đủ để chẩn đoán, hãy "
                        "chọn Có ở mục Tăng huyết áp rồi phân tích lại."),
@@ -221,6 +221,10 @@ class Reading:
     @property
     def prior_stroke(self) -> bool:
         return any(finding.kind == "prior_stroke" for finding in self.outside)
+
+    @property
+    def atrial_fibrillation(self) -> bool:
+        return any(finding.kind == "atrial_fibrillation" for finding in self.outside)
 
 
 # --- Ảnh --------------------------------------------------------------------------------------

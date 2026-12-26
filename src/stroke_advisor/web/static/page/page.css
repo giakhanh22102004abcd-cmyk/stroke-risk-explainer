@@ -155,9 +155,9 @@ summary { cursor: pointer; }
 .wf details p { padding: 0 0 12px; font-size: .875rem; color: var(--soft); }
 
 form { display: grid; gap: 28px; }
-.presets { display: flex; flex-wrap: wrap; gap: 10px; }
+.presets { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .presets button { min-height: 44px; padding: 0 18px; border: 0; border-bottom: 2px solid var(--line); background: none; font-weight: 500; }
-.presets button { padding: 0 2px; margin-right: 14px; } .presets button[aria-pressed="true"] { border-color: var(--bar); color: var(--head); }
+.presets button { padding: 0 2px; } .presets button[aria-pressed="true"] { border-color: var(--bar); color: var(--head); }
 .body { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 16px; align-items: end; }
 @media (max-width: 560px) { .body { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .named, .body > label, .body legend, .chips legend { font-size: 1rem; color: var(--soft); }

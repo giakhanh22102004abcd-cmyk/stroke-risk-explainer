@@ -2,7 +2,7 @@
 // .m3__data; cảnh do mechanism.js dựng. Máy không chạy được 3D thì vẫn bấm từng bệnh và đọc được từng đoạn.
 (function (root) {
   'use strict';
-  const {unpack, clamp} = root.StrokeMechanismParts, {Mechanism, still} = root.StrokeMechanism;
+  const {unpack, clamp, heartline} = root.StrokeMechanismParts, {Mechanism, still} = root.StrokeMechanism;
   const load = src => new Promise((done, fail) => {
     const css = src.endsWith('.css'), el = document.createElement(css ? 'link' : 'script');
     if (css) { el.rel = 'stylesheet'; el.href = src; } else el.src = src;
@@ -35,7 +35,9 @@
   function mount(host) {
     const $ = selector => host.querySelector(selector), $$ = selector => [...host.querySelectorAll(selector)];
     const data = JSON.parse($('.m3__data').textContent), {stories} = data, base = host.dataset.assets;
-    const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), proof = $('.m3__proof'), after = $('.m3__next'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), go = $('.m3__go'), source = $('.m3__source'), pair = $('.m3__pair'), todo = $('.m3__todo');
+    for (const story of [...Object.values(stories), data.together]) story.sources = story.sources.map(key => data.sources[key]);          // mỗi nguồn ghi một lần, dùng ở nhiều bệnh
+    const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), proof = $('.m3__proof'), after = $('.m3__next'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), go = $('.m3__go'), source = $('.m3__source'), pair = $('.m3__pair'), todo = $('.m3__todo'), trace = $('.m3__ecg'), paper = trace.firstChild, ink = paper.getContext('2d');
+    Object.assign(ink, {lineWidth: 3.2, lineJoin: 'round', strokeStyle: '#8ff0c0'}); trace.lastChild.textContent = data.trace;
     let scene = null, disease = null, beat = 0, part = 0, running = false, done = false, free = false, own = [], look = null, timer = 0, bars = [], spoken = '', whole = null;
 
     // Máy yếu, máy không có 3D, hoặc người xem đã tắt chuyển động: không chạy phim, mỗi lần bấm nút là sang hình (hay câu) kế tiếp.
@@ -141,6 +143,9 @@
 
     function frame(it) {
       if (it.step.key === 'thieu-mau' && it.minutes === null && it.shown !== undefined) { slider.value = it.shown; tell(it.shown); }
+      const beating = !!(disease && it.step.ecg);
+      if (trace.hidden === beating) trace.hidden = !beating;
+      if (beating) heartline(ink, paper.width, paper.height, {beat: it.beat, rate: it.state.rate, wild: it.state.uneven, time: it.u.uTime.value});
       if (!disease || done) return;
       if (running && it.calm) { running = false; mark(); }
       const {scenes} = beatsOf()[beat], t = it.seconds(), long = it.secondsOf(scenes[part], disease), sum = list => list.reduce((all, key) => all + it.secondsOf(key, disease), 0);
