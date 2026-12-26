@@ -15,8 +15,11 @@
   function mount(host) {
     const $ = selector => host.querySelector(selector), $$ = selector => [...host.querySelectorAll(selector)];
     const data = JSON.parse($('.m3__data').textContent), {stories} = data, base = host.dataset.assets;
-    const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), after = $('.m3__next'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), source = $('.m3__source');
+    const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), proof = $('.m3__proof'), after = $('.m3__next'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), source = $('.m3__source');
     let scene = null, disease = null, beat = 0, part = 0, running = false, done = false, free = false, own = [], look = null, timer = 0, bars = [];
+
+    // Máy yếu, hoặc người xem đã tắt chuyển động: không chạy phim, mỗi lần bấm nút là sang hình kế tiếp.
+    const stepwise = () => still.matches || !!(scene && scene.calm);
 
     // Nghe: máy đọc lời kể. Chỉ dùng giọng tiếng Việt chạy ngay trên máy (localService), nên lời kể về bệnh của người xem không bị gửi đi đâu.
     const synth = root.speechSynthesis, listen = $('.m3__voice'), aloud = () => listen.getAttribute('aria-pressed') === 'true';
@@ -25,8 +28,9 @@
     function hush() { if (synth && reading) { reading = null; synth.cancel(); } }
     function speak() {
       hush();
-      if (!voice || !aloud() || (disease && !running && !still.matches)) return;
-      const words = new root.SpeechSynthesisUtterance([say.textContent, tag.hidden ? '' : tag.textContent].join(' ').trim());
+      if (!voice || !aloud() || (disease && !running && !stepwise())) return;
+      const words = new root.SpeechSynthesisUtterance([say.textContent, tag.hidden ? '' : tag.textContent, proof.hidden ? '' : proof.querySelector('p').textContent].join(' ').trim()
+        .replace(/mmHg/g, 'mi li mét thủy ngân').replace(/mmol\/L/g, 'mi li mon trên lít').replace(/%/g, ' phần trăm'));
       Object.assign(words, {voice, lang: voice.lang, rate: .95});
       words.onend = words.onerror = () => { if (reading === words) reading = null; };
       reading = words; synth.speak(words);
@@ -39,7 +43,14 @@
     }
 
     const beatsOf = () => stories[disease].beats;
-    function text(line, note = '') { say.textContent = line; tag.textContent = note; tag.hidden = !note; }
+    // it: {say, exact, dots}: chặn được bao nhiêu. 100 chấm cam là 100 ca đột quỵ; ca tránh được thì tắt dần, chỉ còn vòng xanh.
+    function text(line, note = '', it = null) {
+      say.textContent = line; tag.textContent = note; tag.hidden = !note; proof.hidden = !it;
+      const [dots, words, exact] = proof.children, count = it && it.dots;
+      dots.toggleAttribute('hidden', !count);
+      dots.innerHTML = count ? Array.from({length: 100}, (_, i) => `<circle cx="${5 + i % 25 * 10}" cy="${5 + Math.floor(i / 25) * 10}" r="3.6"${i < count ? ` class="off" style="--i:${i}"` : ''}/>`).join('') : '';
+      words.innerHTML = it ? safe(it.say).replace(count ? new RegExp(`\\b${count}\\b%?`) : /[\d,]+ mmHg(?=\.$)/, '<b>$&</b>') : ''; exact.textContent = it ? it.exact : '';
+    }
     // Lời kể nằm đè lên phần dưới khung hình, nên báo cho cảnh biết nó cao bao nhiêu để căn giữa phần còn lại.
     function fit() { if (scene) scene.resize(film.offsetHeight - 26); }
     function mark() {
@@ -63,9 +74,11 @@
     function show(b, p) {
       beat = b; part = p;
       const it = beatsOf()[b];
-      text(it.say, it.note); time.hidden = it.scenes[p] !== 'thieu-mau'; mark();
+      done = stepwise() && b + 1 === beatsOf().length && p + 1 === it.scenes.length;
+      text(p && it.then ? it.then : it.say, it.note, it.proof); time.hidden = it.scenes[p] !== 'thieu-mau'; mark();
+      if (done) bars[b].style.setProperty('--p', 1);
       if (scene) { scene.paused = false; scene.go(it.scenes[p], disease); }
-      fit(); if (!p) speak();
+      fit(); if (!p || it.then) speak();
     }
 
     // Bấm ở đâu thì khung hình cũng phải nằm trọn trong màn hình, để thấy cả hình lẫn lời kể.
@@ -77,7 +90,7 @@
     function play(key, b = 0) {
       clearTimeout(timer);
       if (!stories[key]) return;
-      disease = key; done = free = false; running = !still.matches;
+      disease = key; done = free = false; running = !stepwise();
       $('.m3__free').open = false;
       $('.m3__beats').innerHTML = beatsOf().map((it, i) => `<li><button type="button" data-beat="${i}">${safe(it.title)}</button></li>`).join('');
       bars = $$('.m3__beats li');
@@ -99,6 +112,7 @@
     function frame(it) {
       if (it.step.key === 'thieu-mau' && it.minutes === null && it.shown !== undefined) { slider.value = it.shown; tell(it.shown); }
       if (!disease || done) return;
+      if (running && it.calm) { running = false; mark(); }
       const {scenes} = beatsOf()[beat], t = it.seconds(), long = it.secondsOf(scenes[part]), sum = list => list.reduce((all, key) => all + it.secondsOf(key), 0);
       bars[beat].style.setProperty('--p', clamp((sum(scenes.slice(0, part)) + Math.min(t, long)) / sum(scenes)).toFixed(3));
       if (running && !it.jump && t >= long && !(reading && t < long + 15)) next();          // đang đọc dở thì chờ đọc hết câu
@@ -127,11 +141,12 @@
     host.addEventListener('click', event => {
       const pick = event.target.closest('[data-disease]'), step = event.target.closest('[data-beat]');
       if (pick) { play(pick.dataset.disease); reveal(); }
-      else if (step) { done = false; running = !still.matches; show(Number(step.dataset.beat), 0); }
+      else if (step) { done = false; running = !stepwise(); show(Number(step.dataset.beat), 0); }
     });
     button.addEventListener('click', () => {
       if (!disease) play(own.length ? own[0][0] : 'hypertension');
       else if (done) play(disease);
+      else if (stepwise()) next();
       else { running = !running; if (scene) { scene.paused = !running; scene.dirty = true; } mark(); if (running) speak(); else hush(); }
     });
     slider.addEventListener('input', () => { running = false; hush(); if (scene) { scene.paused = false; scene.minutes = Number(slider.value); scene.dirty = true; } tell(Number(slider.value)); mark(); });

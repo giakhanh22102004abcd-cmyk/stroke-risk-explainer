@@ -1,7 +1,7 @@
 """Dựng lưới giải phẫu của phần 3D "Bệnh này dẫn tới đột quỵ thế nào" từ bộ Z-Anatomy.
 
 Hai tệp trong web/static/mechanism: anatomy.js (não, sọ, tim và các động mạch lên não) và body.js (phổi, gan, tụy, thận, tuyến
-thượng thận, mạch lớn trong bụng và lớp da của cả người).
+thượng thận, mạch lớn trong bụng, đường thần kinh vận động tới bàn tay và khoé miệng, và lớp da từ đầu tới hông, có cả hai tay).
 
 Không cần chạy để dùng dự án: tệp kết quả đã có sẵn trong repo. Script này để ai cũng xem được lưới từ đâu ra và đã bị sửa
 những gì, và để dựng lại khi muốn thêm bộ phận.
@@ -22,7 +22,9 @@ Các bước: chọn bộ phận -> hàn đỉnh trùng -> giảm số tam giác
 
 Hai chỗ lưới gốc lệch so với người thật và được chỉnh lại:
   * động mạch cảnh chung (đường kính 8,4 mm) và cảnh ngoài (5,8 mm, to hơn cả cảnh trong) quá lớn; thu về cỡ đo bằng siêu âm;
-  * lớp da gồm nhiều mảnh rời, hở ở nách; dựng lại thành một mặt liền.
+  * lớp da gồm nhiều mảnh rời, hở ở nách; dựng lại thành một mặt liền, chỉ lưu nửa trái vì hai nửa là ảnh gương của nhau.
+Bộ dữ liệu không có bó vỏ gai trong não. Khúc đó nối qua những mốc đo trên lưới: hồi trước trung tâm, khe giữa đồi thị và nhân đậu
+(bao trong), cuống não, tháp hành não, chỗ bắt chéo; từ tuỷ sống trở đi là đường giữa của chính bó vỏ gai bên và các dây thần kinh.
 """
 from __future__ import annotations
 
@@ -38,7 +40,7 @@ import numpy as np
 
 FOLDER = Path(__file__).resolve().parents[1] / "src/stroke_advisor/web/static/mechanism"
 FILES = {"cardio": "CardioVascular41.fbx", "nervous": "NervousSystem100.fbx", "skeletal": "SkeletalSystem100.fbx"}
-BODY_FILES = {"cardio": FILES["cardio"], "regions": "Regions of human body100.fbx", "visceral": "VisceralSystem100.fbx"}
+BODY_FILES = {"cardio": FILES["cardio"], "regions": "Regions of human body100.fbx", "visceral": "VisceralSystem100.fbx", "nervous": FILES["nervous"]}
 STARTED = time.time()
 
 # --- Chọn và đặt tên --------------------------------------------------------------------------------------------------
@@ -179,7 +181,7 @@ BELLY = {"Abdominal aorta": ("Động mạch chủ bụng", 826), "Coeliac trunk
          "Proper hepatic artery": ("Động mạch gan riêng", 700), "Splenic artery": ("Động mạch lách", 1100), "Superior mesenteric artery": ("Động mạch mạc treo tràng trên", 900),
          "Left renal artery": ("Động mạch thận trái", 118), "Right renal artery": ("Động mạch thận phải", 354),
          "Common iliac artery.l": ("Động mạch chậu chung trái", 118), "Common iliac artery.r": ("Động mạch chậu chung phải", 236)}
-SKIN_LOW = -7.4                               # dưới mức này hình đã mờ hết
+SKIN_LOW, HAND_LOW, ARM_OUT = -7.4, -9.3, 2.05    # thân người cắt ở hông; cánh tay (xa trục giữa hơn 20,5 cm) giữ tới đầu ngón
 
 M1 = "Middle cerebral artery (M1-segment).l"
 CAROTID = ("Left common carotid artery", "Internal carotid artery.l")
@@ -479,7 +481,7 @@ class Pack:
     def __init__(self):
         self.chunks, self.groups = [], {}
 
-    def add(self, name, v, f, fields=(), parts=None, bits=12):
+    def add(self, name, v, f, fields=(), parts=None, bits=12, mirror=False):
         import meshoptimizer
 
         pieces = [f[at:at + n] for _, at, n, _ in parts] if parts else [f]
@@ -504,7 +506,7 @@ class Pack:
         top = np.maximum.accumulate(np.r_[-1, index])[:-1] + 1
         back = (top - index).astype(np.uint32)
         self.chunks += [(back >> 16).astype(np.uint8), ((back >> 8) & 255).astype(np.uint8), (back & 255).astype(np.uint8)]
-        info = {"v": len(v), "t": len(index) // 3, "lo": [round(float(x), 5) for x in low], "size": round(size, 6), "bits": bits, "fields": []}
+        info = {"v": len(v), "t": len(index) // 3, "lo": [round(float(x), 5) for x in low], "size": round(size, 6), "bits": bits, "fields": [], **({"mirror": 1} if mirror else {})}
         for key, value, scale in fields:
             level = np.clip(np.round(np.asarray(value)[old] / scale * 255), 0, 255).astype(np.int64)
             self.chunks.append((np.diff(level, prepend=0) & 255).astype(np.uint8))
@@ -627,8 +629,92 @@ def axis(meshes, names, start, count=14):
     return np.array(line)
 
 
+def thread(meshes, name, start, end, step=.12, gap=.012, reach=.035):
+    """Đường giữa của một dây thần kinh từ ``start`` tới ``end``: theo đường ngắn nhất trên lưới (nên bỏ qua các nhánh khác), rồi lấy
+    tâm của những đỉnh quanh đó. ``gap``: nối các mảnh rời cách nhau không quá chừng này."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    from scipy.spatial import cKDTree
+
+    v, f = weld(*meshes[name], 1e-4)
+    tree = cKDTree(v)
+    e = np.concatenate([np.unique(np.sort(edges(f), axis=1), axis=0), tree.query_pairs(gap, output_type="ndarray")])
+    w = np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1) + 1e-6
+    graph = coo_matrix((np.r_[w, w], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(len(v), len(v))).tocsr()
+    first, last = (int(tree.query(point)[1]) for point in (start, end))
+    far, back = dijkstra(graph, indices=first, return_predecessors=True)
+    if not np.isfinite(far[last]):
+        raise ValueError(f"{name}: hai đầu không nối liền")
+    way = [last]
+    while way[-1] != first:
+        way.append(back[way[-1]])
+    way = v[way[::-1]]
+    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))]
+    line = np.stack([np.interp(np.linspace(0, along[-1], max(2, round(along[-1] / step) + 1)), along, way[:, k]) for k in range(3)], axis=1)
+    return np.array([v[tree.query_ball_point(p, reach)].mean(0) for p in line])
+
+
+def join(*parts):
+    line = []
+    for point in np.concatenate([np.atleast_2d(part) for part in parts]):
+        if not line or np.linalg.norm(point - line[-1]) > .05:
+            line.append(point)
+    return np.array(line)
+
+
+def motor(meshes):
+    """Đường vận động của bàn tay TRÁI và khoé miệng TRÁI, xuất phát từ vỏ não PHẢI. Bên kia là ảnh gương (bộ dữ liệu đối xứng).
+
+    drive: vỏ não -> bao trong -> cuống não -> cầu não -> tháp hành não -> bắt chéo -> bó vỏ gai bên tới đốt C7;
+    median, ulnar, radial: từ tuỷ cổ qua đám rối cánh tay tới ngón tay; smile: vỏ não -> gối bao trong -> nhân dây VII bên kia -> miệng.
+    """
+    points = lambda *names: np.concatenate([weld(*meshes[name], 1e-4)[0] for name in names])  # noqa: E731
+    gyrus, thalamus, lentiform = points("Precentral gyrus.r"), points("Thalamus.r"), points("Putamen.r", "Globus pallidus.r")
+    tract, medulla, pons = points("Lateral corticospinal tract"), points("Medulla oblongata.r"), points("Pons.r")
+
+    def crest(part):                                    # mặt ngoài hồi trước trung tâm: 0 là chân hồi, 1 là đỉnh đầu
+        low, high = gyrus[:, 1].min(), gyrus[:, 1].max()
+        near = gyrus[np.abs(gyrus[:, 1] - low - part * (high - low)) < .04]
+        return near[np.argsort(-np.hypot(near[:, 0], near[:, 1] - .2))[:12]].mean(0)
+
+    def capsule(z):                                     # giữa khe đồi thị và nhân đậu
+        a, b = (p[np.abs(p[:, 2] - z) < .025] for p in (thalamus, lentiform))
+        gap = np.linalg.norm(a[:, None] - b[None], axis=2)
+        i, j = np.unravel_index(gap.argmin(), gap.shape)
+        return (a[i] + b[j]) / 2
+
+    def front(y, x):                                    # mặt trước hành não, nơi có tháp
+        near = medulla[np.abs(medulla[:, 1] - y) < .03]
+        return np.array([x, y, near[:, 2].max() - .03])
+
+    cord = lambda y: tract[(np.abs(tract[:, 1] - y) < .06) & (tract[:, 0] > 0)].mean(0)  # noqa: E731
+    peduncle, pyramid = points("Base of peduncle.r").mean(0), points("Pyramid of medulla oblongata.r").mean(0)
+    bridge = lambda y: np.array([-.055, y, np.quantile(pons[:, 2], .75)])  # noqa: E731
+    hand, inner = crest(.62), capsule(-.07)
+    drive = join(hand, (hand + inner) / 2, inner, peduncle, bridge(-.03), bridge(-.16), pyramid, front(-.43, -.024), front(-.53, .004),
+                 cord(-.64), *(cord(y) for y in (-.8, -.95, -1.1, -1.25, -1.36)))
+    mouth, genu = crest(.28), capsule(.07)
+    smile = join(mouth, (mouth + genu) / 2, genu, peduncle + [.02, 0, .03], bridge(-.05), [0, -.14, -.05],
+                 thread(meshes, "Facial nerve (VII).l", points("Motor nucleus of facial nerve.l").mean(0), [.25, -.65, .87], .1, .02, .03))
+    plexus = lambda part, start, end: thread(meshes, f"{part} of brachial plexus.l", start, end)  # noqa: E731
+    median = join(plexus("Roots", [.15, -1.42, -.23], [.53, -1.57, -.26]), plexus("Middle trunk", [.52, -1.59, -.26], [.85, -1.8, -.24]),
+                  plexus("Anterior division of middle trunk", [.84, -1.81, -.23], [1.11, -2, -.15]), thread(meshes, "Median nerve.l", [1.11, -2.11, -.26], [2.64, -7.64, .34], .3),
+                  thread(meshes, "Common palmar digital branches of median nerve.l", [2.64, -7.64, .34], [2.86, -8.15, .41]),
+                  thread(meshes, "Proper palmar digital branches of median nerve.l", [2.86, -8.15, .41], [3.14, -8.89, .86], .2))
+    ulnar = join(plexus("Roots", [.14, -1.52, -.28], [.56, -1.63, -.13]), plexus("Inferior trunk", [.55, -1.65, -.13], [.84, -1.82, -.16]),
+                 plexus("Anterior division of inferior trunk", [.83, -1.84, -.16], [1.01, -2.01, -.1]), thread(meshes, "Ulnar nerve.l", [1, -2.01, -.1], [2.37, -7.17, .19], .3),
+                 thread(meshes, "Superficial branch of ulnar nerve.l", [2.37, -7.17, .19], [2.5, -7.56, .35]),
+                 thread(meshes, "Proper palmar digital branches of ulnar nerve.l", [2.5, -7.58, .35], [2.26, -8.72, .81], .2))
+    radial = join(plexus("Roots", [.13, -1.11, -.16], [.55, -1.46, -.13]), plexus("Superior trunk", [.53, -1.47, -.13], [.88, -1.81, -.27]),
+                  plexus("Posterior division of superior trunk", [.87, -1.82, -.27], [1.01, -2, -.26]), plexus("Posterior cord", [1, -2.01, -.26], [1.22, -2.2, -.26]),
+                  thread(meshes, "Radial nerve.l", [1.21, -2.21, -.26], [2.34, -5.08, -.17], .3), thread(meshes, "Superficial branch of radial nerve.l", [2.33, -5.09, -.16], [3.02, -7.63, .45], .3))
+    white = points("White matter of spinal cord")
+    spine = np.array([white[np.abs(white[:, 1] - y) < .08].mean(0) for y in np.arange(-.6, -5.45, -.3)])
+    return {"drive": drive, "median": median, "ulnar": ulnar, "radial": radial, "smile": smile, "spine": spine}
+
+
 def one_skin(regions, target):
-    """Lớp da liền một mảnh từ đầu tới hông: rải điểm trên mọi mảnh da rồi dựng lại mặt (screened Poisson)."""
+    """Lớp da liền một mảnh từ đầu tới hông, có hai bàn tay: rải điểm trên mọi mảnh da rồi dựng lại mặt (screened Poisson)."""
     import pymeshlab
     import trimesh
 
@@ -636,7 +722,7 @@ def one_skin(regions, target):
     a, b, c = (v[f[:, i]] for i in range(3))
     cross = np.cross(b - a, c - a)
     area = np.linalg.norm(cross, axis=1)
-    use = np.flatnonzero((area > 1e-12) & (a[:, 1] > SKIN_LOW - 1.5))
+    use = np.flatnonzero((area > 1e-12) & (a[:, 1] > HAND_LOW - .5))
     rng = np.random.default_rng(5)
     # Mỗi mảnh da trong bộ dữ liệu dày hai mặt. Chỉ giữ mặt ngoài: tam giác mà từ đó còn nhìn thấy khoảng không quanh người.
     body_ray, sky = trimesh.ray.ray_pyembree.RayMeshIntersector(trimesh.Trimesh(v, f, process=False)), np.zeros(len(use))
@@ -648,7 +734,7 @@ def one_skin(regions, target):
         sky += ~body_ray.intersects_any(spot + normal * 1e-3, ray)
     use = use[sky >= 3]
     say(f"da: giữ {len(use)} trên {len(sky)} tam giác, là mặt ngoài")
-    pick, w = rng.choice(use, 900_000, p=area[use] / area[use].sum()), rng.dirichlet([1, 1, 1], 900_000)
+    pick, w = rng.choice(use, 1_100_000, p=area[use] / area[use].sum()), rng.dirichlet([1, 1, 1], 1_100_000)
     points = w[:, :1] * a[pick] + w[:, 1:2] * b[pick] + w[:, 2:] * c[pick]
     cloud = pymeshlab.MeshSet(verbose=False)
     cloud.add_mesh(pymeshlab.Mesh(vertex_matrix=points, v_normals_matrix=cross[pick] / area[pick, None]))
@@ -657,19 +743,48 @@ def one_skin(regions, target):
     whole = max(trimesh.Trimesh(v, f, process=False).split(only_watertight=False), key=lambda part: len(part.faces))
     v, f = np.asarray(whole.vertices), np.asarray(whole.faces, dtype=np.int64)
     say(f"da: {len(f)} tam giác trước khi giảm")
-    v, f = compact(v, f[v[f][:, :, 1].min(1) > SKIN_LOW])
-    return shrink_wrap(v, f, target)
+    low, out = v[f][:, :, 1].min(1), np.abs(v[f][:, :, 0]).min(1)
+    v, f = compact(v, f[(low > SKIN_LOW) | ((out > ARM_OUT) & (low > HAND_LOW))])
+    # Da của Z-Anatomy là ảnh gương qua mặt phẳng giữa người (lệch trung vị dưới 1 mm), nên chỉ giữ nửa trái; vessel.js soi gương ra nửa kia.
+    v, f = left_half(v, f)
+    face = lambda p: (np.abs(p[:, 1] + .55) < .70) & (p[:, 2] > .35) & (np.abs(p[:, 0]) < .62)  # noqa: E731
+    here = int(face(v[f].mean(1)).sum())
+    v, f = shrink_wrap(v, f, len(f) - here + 2400, face)                    # khuôn mặt giữ nhiều chi tiết hơn, để thấy miệng méo
+    v, f = shrink_wrap(v, f, target, lambda p: ~face(p))
+    a, b = np.unique(np.sort(edges(f), axis=1), axis=0, return_counts=True)
+    rim = np.unique(a[b == 1])                                              # mép cắt giữa người: đặt đúng lên mặt phẳng, để hai nửa khít nhau
+    rim = rim[v[rim, 0] < .02]
+    say(f"da: {len(rim)} đỉnh trên đường giữa, lệch nhiều nhất {v[rim, 0].max() * 100:.2f} mm trước khi đặt lại")
+    v[rim, 0] = 0
+    v[:, 0] = np.maximum(v[:, 0], 0)
+    return compact(v, f[(v[f][:, :, 0] > 0).any(1)])
 
 
-def shrink_wrap(v, f, target):
-    """Giảm tam giác bằng Blender: chậm hơn nhưng mặt da mỏng không bị thủng."""
+def left_half(v, f):
+    """Cắt lưới bằng mặt phẳng giữa người (x = 0), giữ nửa trái."""
+    import bmesh
+
+    cut = bmesh.new()
+    corners = [cut.verts.new(p) for p in v.tolist()]
+    for a, b, c in f.tolist():
+        cut.faces.new((corners[a], corners[b], corners[c]))
+    bmesh.ops.bisect_plane(cut, geom=[*cut.verts, *cut.edges, *cut.faces], dist=1e-5, plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
+    bmesh.ops.triangulate(cut, faces=cut.faces)
+    cut.verts.index_update()
+    return np.array([p.co[:] for p in cut.verts], dtype=float), np.array([[p.index for p in face.verts] for face in cut.faces], dtype=np.int64)
+
+
+def shrink_wrap(v, f, target, where):
+    """Giảm tam giác bằng Blender: chậm hơn nhưng mặt da mỏng không bị thủng. Chỉ giảm ở những đỉnh mà ``where`` chọn."""
     import bpy
 
     mesh = bpy.data.meshes.new("da")
     mesh.from_pydata(v.tolist(), [], f.tolist())
     thing = bpy.data.objects.new("da", mesh)
     bpy.context.scene.collection.objects.link(thing)
-    thing.modifiers.new("giam", "DECIMATE").ratio = target / len(f)
+    thing.vertex_groups.new(name="giam").add(np.flatnonzero(where(v)).tolist(), 1., "REPLACE")
+    less = thing.modifiers.new("giam", "DECIMATE")
+    less.ratio, less.vertex_group = target / len(f), "giam"
     out = thing.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
     out.calc_loop_triangles()
     return (np.array([p.co[:] for p in out.vertices], dtype=float), np.array([t.vertices[:] for t in out.loop_triangles], dtype=np.int64))
@@ -678,10 +793,10 @@ def shrink_wrap(v, f, target):
 def body(folder: Path) -> None:
     data = {key: read_fbx(folder / name) for key, name in BODY_FILES.items()}
     say("đã đọc", {key: len(meshes) for key, (meshes, _) in data.items()})
-    (cardio, _), (regions, _), (visceral, _) = (data[key] for key in BODY_FILES)
+    (cardio, _), (regions, _), (visceral, _), (nervous, _) = (data[key] for key in BODY_FILES)
     pack = Pack()
 
-    pack.add("skin", *one_skin(regions, 26_000))
+    pack.add("skin", *one_skin(regions, 15_600), mirror=True)
 
     bronchi = {**AIRWAY, **{k: ("Phế quản " + ("trái" if "left lung" in k else "phải"), 300) for k in sorted(visceral) if SEGMENTAL.search(k)}}
     built = {"lung": organ(visceral, LUNGS), "airway": organ(visceral, bronchi, 3), "liver": organ(visceral, LIVER), "pancreas": organ(visceral, PANCREAS),
@@ -705,6 +820,7 @@ def body(folder: Path) -> None:
         "lungvein": axis(cardio, ["Left superior pulmonary vein"], [.9, -2.7, -.1], 6),
         "lungartery": axis(cardio, ["Pulmonary trunk", "Left pulmonary artery"], [.2, -2.76, .5], 8),
         "belly": axis(cardio, ["Abdominal aorta"], [.1, -3.89, -.1]),
+        **motor(nervous),
     }
     pack.write(FOLDER / "body.js", "STROKE_BODY", lines={key: [[round(float(x), 4) for x in p] for p in line] for key, line in lines.items()})
 

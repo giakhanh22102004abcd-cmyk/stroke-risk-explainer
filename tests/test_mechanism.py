@@ -49,6 +49,11 @@ def unpack(name: str, key: str) -> dict:
             pro.setdefault(title, []).append(english)
             start += count
         assert start == (t if "parts" in info and info["parts"] else 0), layer
+        if info.get("mirror"):                                              # chỉ lưu nửa trái, nửa phải là ảnh gương
+            other = np.flatnonzero(p[:, 0] > 0)
+            twin = np.arange(v)
+            twin[other] = v + np.arange(len(other))
+            p, faces = np.vstack([p, p[other] * [-1, 1, 1]]), np.vstack([faces, twin[faces][:, [0, 2, 1]]])
         layers[layer] = {"p": p, "f": faces, "fields": fields, "parts": {k: np.concatenate(x) for k, x in parts.items()}, "pro": pro}
     assert at == len(raw)
     return {"layers": layers, "lines": packed["meta"]["lines"]}
@@ -66,6 +71,14 @@ def middle(body):
     return lambda layer, title: body["layers"][layer]["p"][body["layers"][layer]["parts"][title].ravel()].mean(axis=0)
 
 
+def within(points: np.ndarray, p: np.ndarray, f: np.ndarray) -> np.ndarray:
+    """Điểm nào nằm trong lưới (đỉnh p, tam giác f), đếm bằng số vòng quấn của lưới quanh điểm."""
+    a, b, c = (p[f[:, k]][None] - points[:, None] for k in range(3))
+    x, y, z = (np.linalg.norm(side, axis=2) for side in (a, b, c))
+    dot = lambda u, v: np.einsum("ijk,ijk->ij", u, v)  # noqa: E731
+    return np.abs(2 * np.arctan2(dot(a, np.cross(b, c)), x * y * z + dot(a, b) * z + dot(b, c) * x + dot(c, a) * y).sum(axis=1)) > 2 * np.pi
+
+
 # --- Chữ và câu chuyện của từng bệnh -----------------------------------------------------------------------------------
 def test_every_story_is_told_by_scenes_that_exist():
     for key, story in mechanism.STORIES.items():
@@ -81,8 +94,47 @@ def test_every_caption_is_one_short_line():
         assert words(story.name) <= 6, key
         for beat in story.beats:
             assert words(beat.title) <= 4 and words(beat.say) <= 19 and beat.say.count(". ") <= 1, (key, beat.say)
-            assert words(beat.note) <= 12, (key, beat.note)
+            assert words(beat.note) <= 12 and words(beat.then) <= 12, (key, beat.note, beat.then)
     assert words(mechanism.START) <= 19 and words(mechanism.START_ONE) <= 19
+
+
+def test_every_story_ends_with_one_honest_number():
+    """"Cách chặn" nói chặn được bao nhiêu. Số trên hình phải tính lại được từ con số gốc, và chỉ thử nghiệm điều trị mới được nói "tránh được"."""
+    observed = {"jeong", "lee", "interstroke"}                                # người ta tự chọn, không phải được chia ngẫu nhiên
+    def of_100(exact: str) -> float:
+        if found := re.search(r"Đột quỵ ([\d,]+)% so với ([\d,]+)%", exact):
+            low, high = (float(x.replace(",", ".")) for x in found.groups())
+            return 100 * (1 - low / high)
+        kind, value = re.search(r"(Giảm |PAR |RR )([\d,]+)", exact).groups()
+        value = float(value.replace(",", "."))
+        return 100 * (1 - value) if kind == "RR " else value
+
+    document = (config.PROJECT_ROOT / "docs" / "04_tai_lieu_tham_khao.md").read_text(encoding="utf-8")
+    for key, story in mechanism.STORIES.items():
+        proof = story.beats[-1].proof
+        assert proof and words(proof.say) <= 19 and proof.source in story.sources and all(beat.proof is None for beat in story.beats[:-1]), key
+        assert ("tránh được" in proof.say) == (proof.dots is not None and proof.source not in observed), key
+        if proof.dots is not None:
+            assert re.search(rf"\b{proof.dots}\b", proof.say) and round(of_100(proof.exact.replace("aHR", "RR"))) == proof.dots, (key, proof.exact)
+        assert f"| {story.name} | {proof.say} | {proof.exact} |" in document, key
+    for key in ("copd", "depression"):                                       # chưa có bằng chứng thì phải nói là chưa có
+        assert "chưa" in mechanism.STORIES[key].beats[-1].proof.say and mechanism.STORIES[key].beats[-1].proof.dots is None
+    player = (MECHANISM_DIR / "player.js").read_text(encoding="utf-8")
+    assert "Array.from({length: 100}" in player and "i < count" in player and 'class="m3__proof" hidden' in mechanism.section_html("/a/")
+
+
+def test_every_story_shows_what_the_dead_area_did():
+    """Não trái hỏng thì nửa người bên phải yếu: đoạn "Não" của mọi câu chuyện cho thấy điều đó, đúng bên."""
+    for key, story in mechanism.STORIES.items():
+        brain = [beat for beat in story.beats if "yeu-liet" in beat.scenes.split()]
+        assert len(brain) == 1 and brain[0].title == "Não" and brain[0].scenes.split()[1] == "yeu-liet", key
+        assert brain[0].then == mechanism.WEAK and "trái" in mechanism.WEAK and "bên phải" in mechanism.WEAK and brain[0].note == mechanism.CALL, key
+    scene = SCENE[SCENE.index("{key: 'yeu-liet'"):SCENE.index("{key: 'chan-lai'")]
+    for label in ("Vỏ vận động trái đã hỏng", "Khối máu chặn đường thần kinh", "Miệng méo: khoé phải trễ xuống", "Tay phải rơi xuống"):
+        assert label in scene
+    parts = (MECHANISM_DIR / "vessel.js").read_text(encoding="utf-8")
+    assert "uCut.value = side < 0 && cut > block ? cut : -1" in parts and "up = side < 0. ? uLift.x : uLift.y" in parts          # x < 0 là bên phải cơ thể
+    assert "uLift.value.set(s.liftR, s.liftL)" in SCENE and re.search(r"liftR: 1 - ease\(span\(t, 7, 8\.5\)\)", scene)
 
 
 def test_every_model_input_has_a_story_or_an_honest_none():
@@ -230,12 +282,8 @@ def test_what_comes_from_the_gut_takes_the_portal_vein(body):
 
 def test_blood_spreads_inside_the_liver_and_the_lung(body):
     """Qua gan và phổi, hạt toả ra như vào mao mạch: chỗ toả phải nằm gọn trong chính cơ quan đó."""
-    def inside(points: np.ndarray, layer: str, *titles: str) -> np.ndarray:                                     # số vòng quấn của lưới quanh từng điểm
-        p, f = body["layers"][layer]["p"], np.concatenate([body["layers"][layer]["parts"][title] for title in titles])
-        a, b, c = (p[f[:, k]][None] - points[:, None] for k in range(3))
-        x, y, z = (np.linalg.norm(side, axis=2) for side in (a, b, c))
-        dot = lambda u, v: np.einsum("ijk,ijk->ij", u, v)  # noqa: E731
-        return np.abs(2 * np.arctan2(dot(a, np.cross(b, c)), x * y * z + dot(a, b) * z + dot(b, c) * x + dot(c, a) * y).sum(axis=1)) > 2 * np.pi
+    def inside(points: np.ndarray, layer: str, *titles: str) -> np.ndarray:
+        return within(points, body["layers"][layer]["p"], np.concatenate([body["layers"][layer]["parts"][title] for title in titles]))
 
     where = {name: [float(v) for v in re.search(rf"\b{name} = V\(([^)]*)\)", SCENE).group(1).split(",")] for name in ("liver", "lung")}
     reach = dict(re.findall(r"new T\.Vector4\(\.\.\.(\w+), ([.\d]+)\)", SCENE))
@@ -260,6 +308,27 @@ def test_the_dead_area_is_the_left_middle_cerebral_territory(body):
     for title in ("Cực chẩm trái", "Rãnh cựa trái", "Hồi chêm trái", "Hồi lưỡi trái", "Tiểu thùy cạnh trung tâm trái", "Hồi trước chêm trái",
                   "Hồi trán trên trái", "Hồi thẳng trái"):                                                # não sau và não trước nuôi
         assert share[title] < .15, title
+
+
+def test_the_movement_path_crosses_in_the_medulla(body):
+    """Não phải điều khiển tay trái (và ngược lại): đường vận động rời vỏ vận động phải, bắt chéo một lần ở phần thấp của hành não, xuống tuỷ cổ bên trái.
+    Đường tới mặt bắt chéo sớm hơn, ở cầu não, rồi theo dây mặt tới khoé miệng trái."""
+    lines = {name: np.array(body["lines"][name]) for name in ("drive", "median", "ulnar", "radial", "smile", "spine")}
+    points = lambda layer, title: body["layers"][layer]["p"][np.unique(body["layers"][layer]["parts"][title])]  # noqa: E731
+    motor, medulla, pons = points("cortex", "Hồi trước trung tâm (vỏ vận động), phải"), points("stem", "Hành não"), points("stem", "Cầu não")
+    for name in ("drive", "smile"):
+        path = lines[name]
+        assert path[0, 0] < 0 and np.linalg.norm(motor - path[0], axis=1).min() < .15, name                     # bắt đầu ở vỏ vận động bên phải
+        side = path[:, 0] >= 0
+        assert not side[0] and side[-1] and (np.diff(side.astype(int)) != 0).sum() == 1, name                   # qua đường giữa đúng một lần
+    cross = lambda path: path[np.argmax(path[:, 0] >= 0), 1]  # noqa: E731
+    assert medulla[:, 1].min() - .05 < cross(lines["drive"]) < medulla[:, 1].mean()
+    assert pons[:, 1].min() < cross(lines["smile"]) < pons[:, 1].max() and cross(lines["smile"]) > cross(lines["drive"]) + .2
+    assert lines["smile"][-1, 2] > .7 and .15 < lines["smile"][-1, 0] < .4                                     # khoé miệng: phía trước, bên trái
+    for name in ("median", "ulnar", "radial"):
+        assert (lines[name][:, 0] > 0).all() and np.linalg.norm(lines["drive"] - lines[name][0], axis=1).min() < .3, name       # nối tiếp tuỷ cổ cùng bên
+        assert np.linalg.norm(np.diff(lines[name], axis=0), axis=1).max() < .6, name                          # không đứt quãng
+    assert np.abs(lines["spine"][:, 0]).max() < .05 and -5.9 < lines["spine"][:, 1].min() < -4.9               # tuỷ sống dừng ở ngang thắt lưng, không xuống hết ống sống
 
 
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="cần Node để chạy mã dựng hình")
@@ -318,6 +387,39 @@ def test_organs_stay_inside_the_skin_in_every_build(body, figures):
             wall[level, side] = min(wall.get((level, side), 9), radius)
         both = [(wall[spot] - far[spot], spot) for spot in far if spot in wall]
         assert len(both) > 200 and min(both)[0] > .02, (build, min(both))
+
+
+@needs_node
+def test_nerves_stay_inside_the_arm_when_it_is_raised(body):
+    """Giơ tay lên thì da và dây thần kinh phải quay cùng nhau: ở mọi dáng người, tay buông hay tay giơ, dây không được lòi ra ngoài cánh tay."""
+    parts = (MECHANISM_DIR / "vessel.js").read_text(encoding="utf-8")
+    joint = re.search(r"const JOINT = \{shoulder: \[([^\]]+)\], elbow: \[([^\]]+)\], spread: ([.\d]+), bend: ([.\d]+)\}", parts).groups()
+    joints, spread, bend = np.array([[float(v) for v in x.split(",")] for x in joint[:2]]), float(joint[2]), float(joint[3])
+    script = ("global.window = global; require('vm').runInThisContext(require('fs').readFileSync(process.argv[1], 'utf8'));"
+              "const {points, builds} = JSON.parse(require('fs').readFileSync(0, 'utf8')), {figure, limbOf} = window.StrokeMechanismParts;"
+              "process.stdout.write(JSON.stringify([points.map(p => limbOf(p[0], p[1])), builds.map(([female, bmi]) => { const bend = figure({female, bmi}); return points.map(p => bend(...p)); })]));")
+    skin, faces = body["layers"]["skin"]["p"], body["layers"]["skin"]["f"]
+    nerve = np.vstack([np.array(body["lines"][name]) for name in ("median", "ulnar", "radial")])
+    nerve = nerve[nerve[:, 0] > 1.9]
+    keep = skin[:, 0] > .9                                                                                     # một bên là đủ: bên kia là ảnh gương
+    faces = faces[keep[faces].all(axis=1)]
+    done = subprocess.run(["node", "-e", script, str(MECHANISM_DIR / "vessel.js")], capture_output=True, text=True, encoding="utf-8",
+                          input=json.dumps({"points": np.vstack([skin, nerve, joints]).tolist(), "builds": BUILDS}))
+    assert done.returncode == 0, done.stderr[-2000:]
+    share, bent = (np.array(x) for x in json.loads(done.stdout))
+
+    def raised(rows: slice, points: np.ndarray, up: float) -> np.ndarray:                                     # như hàm raise trong vessel.js
+        out, (shoulder, elbow) = points[rows].copy(), points[-2:, :2]
+        for centre, angle in ((elbow, up * bend * share[rows, 1]), (shoulder, up * spread * share[rows, 0])):
+            x, y = (out[:, :2] - centre).T
+            out[:, 0], out[:, 1] = centre[0] + np.cos(angle) * x - np.sin(angle) * y, centre[1] + np.sin(angle) * x + np.cos(angle) * y
+        return out
+
+    arm, wire = slice(0, len(skin)), slice(len(skin), len(skin) + len(nerve))
+    for build, points in zip(BUILDS, bent):
+        for up in (0, .5, 1):
+            assert within(raised(wire, points, up), raised(arm, points, up), faces).mean() > .98, (build, up)
+        assert raised(wire, points, 1)[:, 1].max() > -3 > raised(wire, points, 0)[:, 1].max(), build          # giơ lên thì bàn tay cao ngang vai
 
 
 def test_a_person_sees_their_own_build():

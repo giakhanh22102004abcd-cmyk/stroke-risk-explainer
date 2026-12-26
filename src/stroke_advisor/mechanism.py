@@ -24,6 +24,17 @@ ASSETS = ("three.slim.min.js", "anatomy.js", "body.js", "vessel.js", "mechanism.
 
 CALL = "Đột ngột méo miệng, yếu tay chân, nói khó: gọi 115 ngay."
 EARLY = "Chưa thấy khó chịu gì. Khám lúc này có ích nhất."
+WEAK = "Não trái hỏng thì nửa người bên phải yếu đi."
+
+
+@dataclass(frozen=True)
+class Proof:
+    """Chặn được bao nhiêu: một con số, đọc từ đúng một nghiên cứu. Chưa có bằng chứng thì câu chữ phải nói là chưa có."""
+
+    say: str                    # cho người được khám. "tránh được" chỉ dùng khi con số đến từ thử nghiệm điều trị
+    exact: str                  # con số gốc cho người đọc chuyên môn, hiện khi bật "Tên chuyên môn"
+    source: str                 # khoá của SOURCES
+    dots: int | None = None     # số ca trong 100, vẽ thành 100 chấm; để trống khi nghiên cứu không đo thẳng số ca đột quỵ
 
 
 @dataclass(frozen=True)
@@ -34,6 +45,8 @@ class Beat:
     title: str          # tên đoạn: nơi đang xem
     say: str            # một câu
     note: str = ""      # điều cần nhớ
+    then: str = ""      # câu của cảnh thứ hai, khi nó cho thấy một điều khác
+    proof: Proof | None = None
 
 
 @dataclass(frozen=True)
@@ -45,15 +58,15 @@ class Story:
     sources: tuple[str, ...]        # khoá của SOURCES
 
 
-def _clogged(first: Beat, artery: str, stop: str, *sources: str, name: str, inputs: tuple[str, ...], organ: str) -> Story:
+def _clogged(first: Beat, artery: str, stop: str, proof: Proof, *sources: str, name: str, inputs: tuple[str, ...], organ: str) -> Story:
     """Đường thường gặp nhất: cơ quan bệnh -> mảng xơ vữa ở động mạch cảnh -> cục máu đông -> não thiếu máu -> cách chặn."""
     return Story(name, inputs, organ, (
         first,
         Beat("xo-vua", "Mạch cổ", artery, EARLY),
         Beat("cuc-mau tac-mach", "Cục máu đông", "Mảng xơ vữa nứt, máu đông lại. Một mẩu trôi lên, làm tắc mạch não."),
-        Beat("thieu-mau", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL),
-        Beat("chan-lai", "Cách chặn", stop),
-    ), sources)
+        Beat("thieu-mau yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
+        Beat("chan-lai", "Cách chặn", stop, proof=proof),
+    ), (*sources, proof.source))
 
 
 # Thứ tự hiện khi không có hồ sơ nào: từ yếu tố góp nhiều ca đột quỵ nhất.
@@ -61,84 +74,112 @@ STORIES: dict[str, Story] = {
     "hypertension": _clogged(
         Beat("hypertension", "Tim", "Tim phải đẩy máu đi với áp lực cao, suốt ngày đêm."),
         "Thành mạch bị ép mỗi nhịp đập, tổn thương dần rồi đóng mảng xơ vữa.",
-        "Uống thuốc đều, ăn nhạt. Huyết áp hạ 10 mmHg, cứ 100 ca đột quỵ tránh được khoảng 27.",
-        "cipolla", "ettehad", name="Tăng huyết áp", inputs=("hypertension",), organ="heart"),
+        "Uống thuốc đều, ăn nhạt, đo huyết áp ở nhà.",
+        Proof("Huyết áp hạ 10 mmHg: cứ 100 ca đột quỵ tránh được khoảng 27.",
+              "RR 0,73 (KTC 95%: 0,68-0,77) cho mỗi 10 mmHg tâm thu; gộp 123 thử nghiệm, 613.815 người", "ettehad", 27),
+        "cipolla", name="Tăng huyết áp", inputs=("hypertension",), organ="heart"),
     "high_cholesterol": _clogged(
         Beat("high_cholesterol", "Gan", "Máu có nhiều mỡ xấu hơn mức gan dọn được."),
         "Mỡ xấu chui vào thành mạch, tích lại thành mảng xơ vữa.",
         "Ăn ít mỡ, uống thuốc theo đơn: mỡ xấu giảm thì mảng xơ vữa chậm lớn.",
+        Proof("Mỡ xấu (LDL) hạ 1 mmol/L: cứ 100 ca đột quỵ tránh được khoảng 16.",
+              "Giảm 16% (KTC 95%: 11-21) cho mỗi 1 mmol/L LDL, riêng tắc mạch RR 0,79; gộp 26 thử nghiệm statin", "ctt", 16),
         "ference", name="Mỡ máu cao", inputs=("high_cholesterol",), organ="liver"),
     "diabetes": _clogged(
         Beat("diabetes", "Tụy", "Insulin thiếu hoặc kém tác dụng, đường ở lại trong máu."),
         "Đường cao lâu ngày làm hỏng lớp lót mạch, mảng xơ vữa lớn nhanh hơn.",
         "Giữ đường huyết, huyết áp và mỡ máu trong mức bác sĩ đặt ra.",
+        Proof("Huyết áp hạ 10 mmHg: cứ 100 ca đột quỵ ở người đái tháo đường tránh được khoảng 27.",
+              "RR 0,73 (KTC 95%: 0,64-0,83) cho mỗi 10 mmHg tâm thu; 40 thử nghiệm, 100.354 người đái tháo đường típ 2", "emdin", 27),
         "beckman", name="Đái tháo đường", inputs=("diabetes",), organ="pancreas"),
     "smoking": _clogged(
         Beat("smoking", "Phổi", "Khói vào tận phổi, chất độc ngấm sang máu."),
         "Chất độc làm hỏng lớp lót mạch và khiến máu dễ đông.",
         "Bỏ thuốc là cách hiệu quả nhất để mạch máu hồi phục.",
+        Proof("Người bỏ hẳn ít bị đột quỵ hơn khoảng 23%. Hút bớt thì chưa thấy giảm.",
+              "aHR 0,77 (KTC 95%: 0,74-0,81) so với người vẫn hút; hút bớt từ nửa trở lên: 1,02 (0,97-1,08); 897.975 người Hàn Quốc", "jeong", 23),
         "messner", name="Hút thuốc", inputs=("smoking_status",), organ="lung"),
     "physical_activity": _clogged(
         Beat("physical_activity", "Cơ thể", "Ít vận động, cơ thể dùng ít đường và mỡ; huyết áp cũng dễ tăng."),
         "Mỡ và đường thừa trong máu nuôi mảng xơ vữa lớn dần.",
-        "Đi bộ nhanh 30 phút mỗi ngày. Người vận động vừa phải ít bị đột quỵ hơn khoảng 20%.",
-        "lee", name="Ít vận động", inputs=("physical_activity",), organ="artery"),
+        "Đi bộ nhanh 30 phút mỗi ngày.",
+        Proof("Người vận động vừa phải ít bị đột quỵ hơn khoảng 20%.", "RR 0,80 so với người ít vận động; gộp 23 nghiên cứu theo dõi và bệnh chứng", "lee", 20),
+        name="Ít vận động", inputs=("physical_activity",), organ="artery"),
     "bmi": _clogged(
         Beat("bmi", "Bụng", "Mỡ thừa kéo huyết áp, đường và mỡ máu cùng tăng."),
         "Ba thứ đó cùng làm hại thành mạch, mảng xơ vữa lớn dần.",
         "Giảm cân từ từ, và chữa huyết áp, đường, mỡ máu ngay từ bây giờ.",
+        Proof("Giảm 5 kg: huyết áp hạ khoảng 4 mmHg.", "-4,44 mmHg tâm thu (KTC 95%: -5,93 đến -2,95) khi giảm 5,1 kg; 25 thử nghiệm, 4.874 người", "neter"),
         "mediators", name="Béo phì", inputs=("bmi",), organ="belly"),
     "kidney_disease": _clogged(
         Beat("kidney_disease", "Thận", "Thận lọc kém, muối và nước ở lại trong máu, huyết áp tăng."),
         "Thành mạch cứng lại, mảng xơ vữa dễ hình thành hơn.",
         "Ăn nhạt, giữ huyết áp, khám thận định kỳ.",
+        Proof("Uống thuốc hạ mỡ máu theo đơn: cứ 100 ca tắc mạch não tránh được khoảng 25.",
+              "Đột quỵ không do chảy máu: RR 0,75 (KTC 95%: 0,60-0,94); thử nghiệm SHARP, 9.270 người bệnh thận mạn", "sharp", 25),
         "toyoda", "gansevoort", name="Bệnh thận mạn", inputs=("kidney_disease",), organ="kidney"),
     "copd": _clogged(
         Beat("copd", "Phổi", "Đường thở viêm và hẹp lâu ngày, máu nhận ít oxy hơn."),
         "Chất gây viêm theo máu đi khắp nơi, có thể làm hại mạch máu.",
         "Bỏ thuốc lá, dùng thuốc phổi đều, và đo huyết áp thường xuyên.",
+        Proof("Thuốc hít giúp phổi, chưa thấy làm giảm đột quỵ; bỏ thuốc lá và hạ huyết áp thì có.",
+              "Biến cố tim mạch gộp, có cả đột quỵ: HR 0,93 (KTC 95%: 0,75-1,14); thử nghiệm SUMMIT, 16.485 người", "summit"),
         "austin", name="Phổi tắc nghẽn mạn", inputs=("copd",), organ="lung"),
     "coronary_disease": _clogged(
         Beat("coronary_disease", "Tim", "Mạch nuôi tim đã bị mảng xơ vữa làm hẹp."),
         "Mạch cổ cũng hay bị: cứ 4 người bệnh này thì 1 người hẹp cả mạch cổ.",
         "Uống thuốc tim đều, và hỏi bác sĩ về siêu âm động mạch cảnh.",
+        Proof("Uống đều thuốc ức chế men chuyển theo đơn: cứ 100 ca đột quỵ tránh được khoảng 21.",
+              "Đột quỵ 2,2% so với 2,8% (p = 0,0004); gộp HOPE, EUROPA và PEACE, 29.805 người bệnh mạch máu ổn định", "dagenais", 21),
         "tanimoto", name="Bệnh mạch vành", inputs=("coronary_disease",), organ="heart"),
     "heart_attack": Story("Từng nhồi máu cơ tim", ("heart_attack",), "heart", (
         Beat("heart_attack", "Tim", "Một vùng cơ tim đã chết, không còn co bóp."),
         Beat("buong-tim", "Buồng tim", "Máu đọng lại ở đó và có thể đông thành cục.", "Siêu âm tim có thể thấy cục máu đông này."),
         Beat("tu-tim tac-mach", "Cục máu đông", "Cục máu đông theo dòng máu lên não rồi kẹt lại."),
-        Beat("thieu-mau", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL),
-        Beat("tim-khoe", "Cách chặn", "Uống thuốc đúng đơn, khám tim định kỳ."),
-    ), ("levine",)),
+        Beat("thieu-mau yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
+        Beat("tim-khoe", "Cách chặn", "Uống thuốc đúng đơn, khám tim định kỳ.", proof=Proof(
+            "Aspirin liều thấp theo đơn: cứ 100 ca đột quỵ tránh được khoảng 19.",
+            "RR 0,81 (KTC 95%: 0,71-0,92); 16 thử nghiệm, 17.000 người từng nhồi máu cơ tim, đột quỵ hoặc thiếu máu não thoáng qua", "att", 19)),
+    ), ("levine", "att")),
     "depression": _clogged(
         Beat("depression", "Não", "Căng thẳng kéo dài, não báo tuyến thượng thận tiết hormone."),
         "Huyết áp và phản ứng viêm có thể tăng, mạch máu chịu hại dần.",
         "Chữa trầm cảm, ngủ đủ, vận động; nhớ đo cả huyết áp.",
+        Proof("Chữa trầm cảm giúp bạn khoẻ lên; có giảm đột quỵ hay không thì chưa rõ.",
+              "Hết triệu chứng trong 2 năm, nguy cơ vẫn cao: aHR 1,66 (KTC 95%: 1,22-2,26); nghiên cứu theo dõi HRS, 16.178 người", "gilsanz"),
         "penninx", "pan", name="Trầm cảm", inputs=("depression",), organ="adrenal"),
     "heavy_drinking": Story("Uống nhiều rượu bia", ("heavy_drinking",), "liver", (
         Beat("heavy_drinking", "Gan", "Uống nhiều lâu ngày làm huyết áp tăng."),
         Beat("mach-nho", "Mạch nhỏ", "Những mạch nhỏ nằm sâu trong não yếu dần vì áp lực cao.", EARLY),
         Beat("vo-mach", "Mạch vỡ", "Một mạch vỡ ra, máu tràn vào mô não."),
-        Beat("chen-ep", "Não", "Khối máu chèn ép não. Cách chữa ngược với tắc mạch, nên phải chụp phim.", CALL),
-        Beat("mach-yen", "Cách chặn", "Bớt rượu bia, huyết áp hạ, mạch nhỏ được nghỉ."),
-    ), ("smyth", "pantoni")),
+        Beat("chen-ep yeu-liet", "Não", "Khối máu chèn ép não. Cách chữa ngược với tắc mạch, nên phải chụp phim.", CALL, WEAK),
+        Beat("mach-yen", "Cách chặn", "Bớt rượu bia, huyết áp hạ, mạch nhỏ được nghỉ.", proof=Proof(
+            "Người uống nhiều bớt đi một nửa: huyết áp hạ khoảng 5,5 mmHg.",
+            "-5,50 mmHg tâm thu (KTC 95%: -6,70 đến -4,30) ở người uống từ 6 ly mỗi ngày, mỗi ly 12 g cồn; gộp 36 thử nghiệm", "roerecke")),
+    ), ("smyth", "pantoni", "roerecke")),
     "age": _clogged(
         Beat("age", "Động mạch", "Theo năm tháng, động mạch cứng dần và huyết áp tăng theo."),
         "Mảng xơ vữa có nhiều thời gian để lớn lên.",
         "Tuổi không đổi được, nhưng huyết áp, mỡ máu và đường huyết thì được.",
+        Proof("Khoảng 90 trong 100 ca đột quỵ gắn với những điều thay đổi được.",
+              "PAR 90,0% ở người trên 55 tuổi, 10 yếu tố; nghiên cứu bệnh chứng INTERSTROKE, 26.919 người ở 32 nước", "interstroke", 90),
         "lakatta", name="Tuổi từ 55", inputs=("age",), organ="artery"),
     "air": _clogged(
         Beat("air", "Phổi", "Bụi mịn vào sâu trong phổi, gây viêm."),
         "Phản ứng viêm lan theo máu, làm hại lớp lót mạch.",
         "Đeo khẩu trang lọc bụi mịn, tránh vận động ngoài trời khi không khí xấu.",
+        Proof("Dùng máy lọc không khí trong nhà: huyết áp hạ khoảng 4 mmHg.",
+              "-3,94 mmHg tâm thu (KTC 95%: -7,00 đến -0,89) sau trung vị 13,5 ngày; 10 thử nghiệm, 604 người không hút thuốc", "walzer"),
         "brook", name="Không khí ô nhiễm", inputs=("pm25", "no2", "unhealthy_days"), organ="lung"),
 }
 # Huyết áp cao còn gây đột quỵ theo đường thứ hai; hiện như một nút riêng, chỉ khi người đó có tăng huyết áp hoặc khi xem hết các bệnh.
 STORIES["bleeding"] = Story("Huyết áp cao làm vỡ mạch", (), "brain", (
     Beat("hypertension", "Tim", "Tim phải đẩy máu đi với áp lực cao, suốt ngày đêm."),
     *STORIES["heavy_drinking"].beats[1:4],
-    Beat("mach-yen", "Cách chặn", "Uống thuốc huyết áp đều, đừng tự ngưng khi thấy khoẻ."),
-), ("pantoni", "ich"))
+    Beat("mach-yen", "Cách chặn", "Uống thuốc huyết áp đều, đừng tự ngưng khi thấy khoẻ.", proof=Proof(
+        "Người từng đột quỵ uống thuốc huyết áp: cứ 100 ca chảy máu não tránh được khoảng 50.",
+        "Giảm 50% (KTC 95%: 26-67); thử nghiệm PROGRESS, 6.105 người từng đột quỵ hoặc thiếu máu não thoáng qua, 3,9 năm", "progress", 50)),
+), ("pantoni", "ich", "progress"))
 
 # Mỗi thông tin của mô hình -> câu chuyện của nó, hoặc None khi mối liên quan là gián tiếp và không có chỗ nào để chỉ.
 STORY_OF: dict[str, str | None] = {name: next((key for key, story in STORIES.items() if name in story.inputs), None) for name in FEATURE_NAMES}
@@ -153,6 +194,20 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "cipolla": ("Tăng huyết áp làm tổn thương lớp lót, làm cứng động mạch lớn và hại mạch nhỏ trong não", "Cipolla và cộng sự, J Cereb Blood Flow Metab 2018;38:2129-2149",
                 "https://doi.org/10.1177/0271678X18800589"),
     "ettehad": ("Hạ huyết áp tâm thu 10 mmHg: nguy cơ đột quỵ còn 0,73 lần", "Ettehad và cộng sự, Lancet 2016;387:957-967", "https://doi.org/10.1016/S0140-6736(15)01225-8"),
+    "progress": ("Hạ huyết áp ở người từng đột quỵ: chảy máu não giảm 50%, tắc mạch não giảm 24%", "Thử nghiệm PROGRESS, Stroke 2004;35:116-121",
+                 "https://doi.org/10.1161/01.STR.0000106480.76217.6F"),
+    "ctt": ("Mỡ xấu (LDL) hạ 1 mmol/L: đột quỵ giảm 16%", "Cholesterol Treatment Trialists, Lancet 2010;376:1670-1681", "https://doi.org/10.1016/S0140-6736(10)61350-5"),
+    "emdin": ("Người đái tháo đường típ 2, huyết áp tâm thu hạ 10 mmHg: nguy cơ đột quỵ còn 0,73 lần", "Emdin và cộng sự, JAMA 2015;313:603-615", "https://doi.org/10.1001/jama.2014.18574"),
+    "jeong": ("Bỏ hẳn thuốc lá: nguy cơ đột quỵ còn 0,77 lần; chỉ hút bớt thì chưa thấy giảm", "Jeong và cộng sự, Eur Heart J 2021;42:4141-4153", "https://doi.org/10.1093/eurheartj/ehab578"),
+    "neter": ("Giảm 5,1 kg: huyết áp tâm thu hạ 4,4 mmHg", "Neter và cộng sự, Hypertension 2003;42:878-884", "https://doi.org/10.1161/01.HYP.0000094221.86888.AE"),
+    "sharp": ("Người bệnh thận mạn uống thuốc hạ mỡ máu: đột quỵ không do chảy máu còn 0,75 lần", "Thử nghiệm SHARP, Lancet 2011;377:2181-2192", "https://doi.org/10.1016/S0140-6736(11)60739-3"),
+    "summit": ("Thuốc hít cho người phổi tắc nghẽn mạn chưa làm giảm biến cố tim mạch, kể cả đột quỵ", "Thử nghiệm SUMMIT, Heart 2017;103:1536-1542", "https://doi.org/10.1136/heartjnl-2016-310897"),
+    "dagenais": ("Thuốc ức chế men chuyển ở người bệnh mạch máu ổn định: đột quỵ 2,2% so với 2,8%", "Dagenais và cộng sự, Lancet 2006;368:581-588", "https://doi.org/10.1016/S0140-6736(06)69201-5"),
+    "att": ("Aspirin ở người từng nhồi máu cơ tim hoặc đột quỵ: nguy cơ đột quỵ còn 0,81 lần", "Antithrombotic Trialists, Lancet 2009;373:1849-1860", "https://doi.org/10.1016/S0140-6736(09)60503-1"),
+    "gilsanz": ("Hết triệu chứng trầm cảm trong 2 năm, nguy cơ đột quỵ vẫn cao hơn", "Gilsanz và cộng sự, J Am Heart Assoc 2015;4:e001923", "https://doi.org/10.1161/JAHA.115.001923"),
+    "roerecke": ("Người uống từ 6 ly mỗi ngày bớt một nửa: huyết áp tâm thu hạ 5,5 mmHg", "Roerecke và cộng sự, Lancet Public Health 2017;2:e108-e120", "https://doi.org/10.1016/S2468-2667(17)30003-8"),
+    "interstroke": ("Mười yếu tố thay đổi được gắn với 90,0% nguy cơ đột quỵ ở người trên 55 tuổi", "Nghiên cứu INTERSTROKE, Lancet 2016;388:761-775", "https://doi.org/10.1016/S0140-6736(16)30506-2"),
+    "walzer": ("Lọc không khí trong nhà: huyết áp tâm thu hạ khoảng 4 mmHg", "Walzer và cộng sự, Hypertension 2020;76:44-50", "https://doi.org/10.1161/HYPERTENSIONAHA.119.14456"),
     "ference": ("Mỡ xấu (LDL) gây ra xơ vữa động mạch", "Hội Xơ vữa động mạch châu Âu, Eur Heart J 2017;38:2459-2472", "https://doi.org/10.1093/eurheartj/ehx144"),
     "beckman": ("Đái tháo đường làm hỏng mạch máu và thúc đẩy xơ vữa", "Beckman và cộng sự, JAMA 2002;287:2570-2581", "https://doi.org/10.1001/jama.287.19.2570"),
     "messner": ("Thuốc lá làm hỏng lớp lót mạch, khiến máu dễ đông; bỏ thuốc hiệu quả nhất", "Messner và Bernhard, Arterioscler Thromb Vasc Biol 2014;34:509-515",
@@ -217,7 +272,8 @@ def stories_json() -> str:
     """Dữ liệu cho player.js. Dấu "</" được thoát để không đóng sớm thẻ script."""
     data = {"start": START, "startOne": START_ONE, "of": {name: key for name, key in STORY_OF.items() if key}, "stories": {key: {
         "name": story.name, "organ": story.organ,
-        "beats": [{"scenes": beat.scenes.split(), "title": beat.title, "say": beat.say, **({"note": beat.note} if beat.note else {})} for beat in story.beats],
+        "beats": [{"scenes": beat.scenes.split(), "title": beat.title, "say": beat.say, **{key: text for key, text in (("note", beat.note), ("then", beat.then)) if text}, **({"proof": {
+            "say": beat.proof.say, "exact": beat.proof.exact, "dots": beat.proof.dots}} if beat.proof else {})} for beat in story.beats],
         "sources": [{"what": SOURCES[s][0], "cite": SOURCES[s][1], "url": SOURCES[s][2]} for s in story.sources]} for key, story in STORIES.items()}}
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
@@ -247,7 +303,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 <p class="m3__note" role="status">Đang tải hình 3D, khoảng 2,5 MB</p>
 <div class="m3__view"><label class="m3__pro"><input type="checkbox"><span>Tên chuyên môn</span></label><button type="button" data-m3-view="in" aria-label="Phóng to">+</button><button type="button" data-m3-view="out" aria-label="Thu nhỏ">−</button><button type="button" data-m3-view="home" aria-label="Về góc nhìn ban đầu">{_REPLAY}</button></div>
 <div class="m3__film">
-<div class="m3__line"><p class="m3__say" aria-live="polite">{html.escape(START)}</p><button type="button" class="m3__voice" aria-pressed="false" hidden>{_SPEAKER}<span>Nghe</span></button><p class="m3__tag" hidden></p><button type="button" class="m3__next" hidden></button></div>
+<div class="m3__line"><p class="m3__say" aria-live="polite">{html.escape(START)}</p><button type="button" class="m3__voice" aria-pressed="false" hidden>{_SPEAKER}<span>Nghe</span></button><p class="m3__tag" hidden></p><div class="m3__proof" hidden><svg viewBox="0 0 250 40" aria-hidden="true"></svg><p></p><small></small></div><button type="button" class="m3__next" hidden></button></div>
 <label class="m3__time" hidden><span class="m3__clock">Vừa tắc mạch.</span><input type="range" min="0" max="600" step="5" value="0" aria-label="Thời gian từ lúc tắc mạch"></label>
 <div class="m3__bar"><button type="button" class="m3__play" aria-label="Xem"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="on" d="M6 3.6v12.8L16.4 10z"/><path class="off" d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"/></svg></button><ol class="m3__beats"></ol></div>
 </div>
