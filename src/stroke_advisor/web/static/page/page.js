@@ -152,20 +152,21 @@
   // --- Trang riêng của bệnh nhân vừa nhập ------------------------------------------------------------------------------------
   // Mở ra thì che cả trang này, để thấy đúng những gì bệnh nhân thấy. Địa chỉ đổi thành #benh-nhan nên nút Back đóng được trang.
   const body3d = document.querySelector('.m3'), credit = document.querySelector('.m3-credit'), OWN = '#benh-nhan';
-  let wanted = '';
+  let wanted = '', film = null;                   // film: bác sĩ xem phim của một thẻ trong phiếu duyệt, {title, own: [khoá bệnh]}; khi đó "Quay lại" là về phiếu
   function openOwn() {
-    const {profile, name} = state, found = illnesses(profile), count = found.filter(([key]) => key !== 'bleeding').length;
+    const {profile, name} = state, found = film ? film.own.map(key => [key, 0]) : illnesses(profile), count = found.filter(([key]) => key !== 'bleeding').length;
     const gender = fields.gender.options[profile.gender];
-    $('mine-who').textContent = `${name ? `${name}, ${gender.toLowerCase()}` : gender}, ${profile.age} tuổi`;
-    $('mine-say').textContent = count ? `${count} điều làm bạn dễ bị đột quỵ.` : 'Chưa thấy điều gì làm bạn dễ bị đột quỵ.';
-    $('mine-one').textContent = count ? `Xem ${count > 1 ? 'chúng' : 'nó'} làm gì trong cơ thể bạn, và cách chặn lại.` : 'Bấm một bệnh để xem vì sao nên phòng từ sớm.';
-    showTasks();
+    $('mine-who').textContent = film ? 'Phim bệnh nhân sẽ xem' : `${name ? `${name}, ${gender.toLowerCase()}` : gender}, ${profile.age} tuổi`;
+    $('mine-say').textContent = film ? `${film.title}.` : count ? `${count} điều làm bạn dễ bị đột quỵ.` : 'Chưa thấy điều gì làm bạn dễ bị đột quỵ.';
+    $('mine-one').textContent = film ? 'Xem xong, bấm Quay lại để về phiếu.' : count ? `Xem ${count > 1 ? 'chúng' : 'nó'} làm gì trong cơ thể bạn, và cách chặn lại.` : 'Bấm một bệnh để xem vì sao nên phòng từ sớm.';
+    $('mine-back').setAttribute('href', film ? '#duyet' : '#ho-so');
+    showTasks(); if (film) $('viec').hidden = true;
     $('mine-body').append(body3d); $('mine-body').after(credit);
     mechanism.person(found, false, build(profile));
     window.scrollTo({top: 0, behavior: 'instant'});
     $('mine-say').focus({preventScroll: true});
     if (wanted) mechanism.play(wanted);
-    wanted = '';
+    wanted = ''; film = null;
   }
   // Mỗi điều có một việc cụ thể cho tuần này; bệnh nhân chọn một việc làm trước, và nhân viên thấy lựa chọn đó cạnh kết quả.
   function showTasks() {
@@ -209,8 +210,9 @@
   document.addEventListener('click', event => {
     const link = event.target.closest('[data-show], a[href="#duyet"]');
     if (!link) return;
-    const to = link.dataset.show === undefined ? '#duyet' : OWN;
-    if (to === OWN) wanted = link.dataset.show;
+    event.preventDefault();                       // không để trình duyệt cuộn về đầu phiếu: mở lại đúng chỗ đang xem
+    const {show, own} = link.dataset, to = show === undefined ? '#duyet' : OWN;
+    if (to === OWN) { wanted = show; film = own ? {title: link.closest('.rv-card').querySelector('h2').textContent, own: own.split(' ')} : null; }
     location.hash = to; route();                   // địa chỉ không đổi được (trang nhúng) hay đã đúng sẵn thì vẫn mở
     if (opened !== PAGES[to][0]) turnPage(to);
   });
