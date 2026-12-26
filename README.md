@@ -109,7 +109,7 @@ Mốc của từng tiêu chí và khoảng tin cậy: [báo cáo mục tiêu](re
 
 ![Bên trái là tệp Excel có quốc hiệu, tiêu đề hai tầng, bệnh viết tắt và chữ ký; bên phải là bốn người được mời trước, xếp từ chính tệp ấy](reports/figures/25_real_list.svg)
 
-Không cần dọn tệp trước. Chỗ nào viết chưa rõ, phần mềm không tự đoán mà nhắc bác sĩ xem lại.
+Không cần dọn tệp trước. Chỗ nào viết chưa rõ, phần mềm không tự đoán mà nhắc bác sĩ xem lại. Số phần trăm: khả năng người giống vậy đã từng đột quỵ, không phải dự báo.
 
 ## Nhập số suất, có ngay danh sách kèm lý do
 
