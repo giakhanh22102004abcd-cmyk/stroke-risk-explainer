@@ -3,7 +3,7 @@
 // player.js; chữ ở mechanism.py. Dùng chung cho ứng dụng web và trang xem thử (docs/index.html).
 (function (root) {
   'use strict';
-  const {cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, Trail, Swirl, figure, clot, clamp, mix, ease, span} = root.StrokeMechanismParts;
+  const {cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, Trail, Swirl, Nerves, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span} = root.StrokeMechanismParts;
   const RAD = Math.PI / 180, still = matchMedia('(prefers-reduced-motion: reduce)');
 
   // Cơ quan trong thân người (body.js). Mỗi cơ quan có ba mức: hiện, lùi thành bóng (Dim), sáng lên (Hot).
@@ -13,8 +13,9 @@
   const REST = {skin: 0, trunk: 0, skull: 0, cortex: 0, ghost: 0, brainHot: 0, stem: 0, heart: 0, heartGhost: 0, heartHot: 0, deep: 0, artery: 1, face: 0, twin: 0, quiet: 0, focus: 1,
     ...Object.fromEntries(ORGANS.flatMap(name => [[name, 0], [name + 'Dim', 0], [name + 'Hot', 0]])), adrenalHot: 0,
     rate: 1, force: 1, breath: 1, press: .02, harm: 0, hard: 0, dose: 0, tar: 0, swollen: 0, fatty: 0, worn: 0, fat: 0, dead: 0, coronary: 0, aged: 0,
-    window: 0, grow: 0, crack: 0, thrombus: 0, embolus: -1, ride: -1, emboluslit: 0, m1: 0, front: 0, pen: 0, core: 0, bleed: 0, strain: 0, pool: 0};
-  const EXACT = new Set(['embolus', 'ride']);          // vị trí của mẩu máu đông: không trộn với cảnh trước
+    window: 0, grow: 0, crack: 0, thrombus: 0, embolus: -1, ride: -1, emboluslit: 0, m1: 0, front: 0, pen: 0, core: 0, bleed: 0, strain: 0, pool: 0,
+    nerve: 0, cut: 0, block: 0, arms: 0, liftR: 0, liftL: 0, solid: 0, droop: 0};          // đường vận động, tín hiệu mất từ đâu (block) tới đâu (cut), hai tay, mặt
+  const EXACT = new Set(['embolus', 'ride', 'cut', 'block', 'liftR', 'liftL', 'droop']);          // không trộn với cảnh trước
   // Cả cơ thể: cơ quan được nhắc tới thì rõ và sáng lên, phần còn lại lùi thành bóng, mạch máu vẫn thấy.
   function body(focus = [], more = {}) {
     const look = {skin: .75, trunk: 1, cortex: 1, stem: 1, heart: 1, face: .35, heartHot: focus.includes('heart') ? 1 : 0, brainHot: focus.includes('brain') ? 1 : 0, adrenalHot: focus.includes('adrenal') ? 1 : 0};
@@ -25,6 +26,8 @@
     }
     return {...look, ...more};
   }
+
+  const HAND = [-2.5, -6.5, 0];          // cẳng tay phải, chỗ nhãn chỉ vào
 
   // Vị trí theo chiều dài trên một đường gấp khúc, kèm bán kính và giá trị "dòng máu" tại đó.
   function track(T, points, radii, flows) {
@@ -61,6 +64,7 @@
       this.user = {az: 0, el: 0, zoom: 0};
       this.time = 0; this.entered = 0; this.beat = 0; this.air = 0; this.minutes = null; this.paused = false;
       this.trails = new Map(); this.agents = new Map();
+      this.hand = new T.Vector3(...HAND); this.palm = this.hand.clone();
       this.steps = this.script();
       this.labels = [];
       this.bind();
@@ -211,15 +215,19 @@
       for (let i = 0; i < far.length; i += 1) if (spots[i * 3 + 1] < -3.85) down = Math.max(down, far[i]);
       this.organ.belly.uDown.value = down;
 
-      const shell = (name, color, power, floor, order) => {
-        const mesh = add(name, glass(T, color, power, floor));
-        const depth = new T.Mesh(mesh.geometry, new T.MeshBasicMaterial({colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 4}));
+      this.lift = limbs(T);          // góc giơ hai tay, dùng chung cho lớp da và dây thần kinh
+      const shell = (name, color, power, floor, order, lift) => {
+        const mesh = add(name, glass(T, color, power, floor, lift)), depth = new T.Mesh(mesh.geometry, mesh.material.userData.depth);
         mesh.renderOrder = order + 1; depth.renderOrder = order; depth.userData.skip = true;
         mesh.add(depth);
         return mesh;
       };
       this.skull = shell('skull', '#f3ead6', 1.7, .12, 5);
-      this.skin = shell('skin', '#bfe4e8', 2.1, .035, 7);
+      this.skin = shell('skin', '#bfe4e8', 2.1, .035, 7, this.lift);
+      const {position: skinAt} = groups.skin, limb = new Float32Array(skinAt.length / 3 * 2);
+      for (let i = 0; i < limb.length / 2; i += 1) limb.set(limbOf(skinAt[i * 3], skinAt[i * 3 + 1]), i * 2);
+      this.skin.geometry.setAttribute('limb', new T.BufferAttribute(limb, 2));
+      this.nerves = new Nerves(T, lines, this.lift); scene.add(this.nerves.group);
       this.skull.material.uniforms.uLow.value = -2.6;
 
       // Trục động mạch cảnh trái: cảnh chung -> chỗ chia đôi -> cảnh trong
@@ -544,12 +552,21 @@
           play: t => ({bleed: mix(1, 1.5, span(t, .5, 6))}),
           labels: [['Khối máu chèn ép não', nucleus.clone().add(V(.12, .1, .06)), 'r', 'Intracerebral haematoma, mass effect'], ['Yếu nửa người bên phải', at('cortex', 'Hồi trước trung tâm (vỏ vận động), trái', [1, .3, 0]), 'l', 'Right hemiparesis']]},
 
+        // --- Não trái điều khiển nửa người bên phải: tín hiệu mất thì miệng méo, tay phải rơi xuống ---
+        {key: 'yeu-liet', seconds: 11.5, keys: [[0, {x: 0, y: -.32, z: 0, az: 17, el: 3, w: 2.9, h: 3.2}], [4.6, {x: .06, y: -2.4, z: 0, az: 8, el: 2, w: 9.8, h: 9.3}], [7.2, {x: .42, y: -2.4, z: 0, az: 8, el: 2, w: 9.6, h: 9.3}]],
+          look: {skin: .62, trunk: 1, cortex: 1, stem: 1, front: 4.2, embolus: 1, pen: .93, core: .55, nerve: 1, arms: 1, liftL: 1},
+          play: t => ({artery: .16 * (1 - span(t, .6, 1.6)), cut: 14 * span(t, .8, 5.2) ** 1.7, solid: span(t, 1.8, 3), droop: span(t, 2.6, 4), liftR: 1 - ease(span(t, 7, 8.5)) * .97, liftL: 1 - .03 * Math.sin(t * 1.7) ** 2}),
+          labels: [['Dây thần kinh bắt chéo ở đây', V(0, -.55, -.2), 'r', 'Pyramidal decussation', 1], ['Miệng méo: khoé phải trễ xuống', V(-.3, -.8, .86), 'l', 'Right central facial palsy', 3.2], ['Tay phải rơi xuống', this.palm, 'l', 'Right arm drift (hemiparesis)', 7.6],
+            ['Vỏ vận động trái đã hỏng', at('cortex', 'Hồi trước trung tâm (vỏ vận động), trái', [1, .3, .4]), 'r', 'Left precentral gyrus', 1]],
+          by: Object.fromEntries(['bleeding', 'heavy_drinking'].map(key => [key, {look: {pen: 0, core: 0, front: 0, embolus: -1, bleed: 1.5, cortex: .62, ghost: .9, deep: .5, block: .5}, keep: 3,
+            labels: [['Khối máu chặn đường thần kinh', nucleus.clone().add(V(.06, .04, .06)), 'r', 'Haematoma compressing the left internal capsule', 1]]}]))},
+
         // --- Chặn lại, và tự xem ---
-        {key: 'chan-lai', seconds: 9, pose: {x: fork.x, y: fork.y + .02, z: fork.z, az: 68, el: 4, w: .36, h: .56}, look: {skull: .2, window: 1, quiet: 1, twin: 1, grow: .4, press: .02},
+        {key: 'chan-lai', seconds: 12, pose: {x: fork.x, y: fork.y + .02, z: fork.z, az: 68, el: 4, w: .36, h: .56}, look: {skull: .2, window: 1, quiet: 1, twin: 1, grow: .4, press: .02},
           labels: [['Máu chảy thông lên não', line(this.neck, this.fork + .27), 'r', 'Internal carotid artery (ICA)'], ['Mảng xơ vữa chậm lớn lại', inside(q.at + .02, q.angle, 1).lerp(line(this.neck, q.at + .02), -.35), 'r', 'Atheroma']]},
-        {key: 'tim-khoe', seconds: 9, pose: {x: .25, y: -2.7, z: .2, az: 24, el: 4, w: 2.4, h: 3}, look: body(['heart'], {heartHot: 0, dead: .5}), trails: [['heart', 'blood', .4, 4]],
+        {key: 'tim-khoe', seconds: 12, pose: {x: .25, y: -2.7, z: .2, az: 24, el: 4, w: 2.4, h: 3}, look: body(['heart'], {heartHot: 0, dead: .5}), trails: [['heart', 'blood', .4, 4]],
           labels: [['Máu không đọng lại trong tim', a.heart, 'r', 'Left ventricle'], ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery']]},
-        {key: 'mach-yen', seconds: 9, pose: deep, look: {skin: .4, cortex: .42, ghost: 1, stem: .8, deep: .5, quiet: .85, focus: 2, press: .015},
+        {key: 'mach-yen', seconds: 12, pose: deep, look: {skin: .4, cortex: .42, ghost: 1, stem: .8, deep: .5, quiet: .85, focus: 2, press: .015},
           labels: [['Áp lực giảm, mạch nhỏ được nghỉ', this.leak.clone(), 'l', 'Lenticulostriate arteries']]},
         {key: 'kham-pha', seconds: 1e9, pose: {...whole}, look: body(), labels: [], free: true},
       ];
@@ -559,7 +576,7 @@
     // Cảnh của một bệnh: phần chung, cộng phần riêng của bệnh đó.
     stepOf(key, disease) {
       const step = this.steps[key], own = step.by && step.by[disease];
-      return own ? {...step, ...own, look: {...step.look, ...own.look}, labels: [...(own.labels || []), ...step.labels]} : step;
+      return own ? {...step, ...own, look: {...step.look, ...own.look}, labels: [...(own.labels || []), ...step.labels.slice(0, own.keep)]} : step;          // keep: giữ mấy nhãn chung
     },
 
     // Mở một cảnh. people: cơ quan cần sáng lên ở cảnh cả cơ thể, kèm chữ của nó.
@@ -600,7 +617,11 @@
       const {skin, belly} = this.bare;
       for (let i = 0; i < skin.length; i += 3) spots.array.set(bend ? bend(skin[i], skin[i + 1], skin[i + 2]) : skin.subarray(i, i + 3), i);
       this.anchor.belly.set(...(bend ? bend(belly.x, belly.y, belly.z) : belly.toArray()));
-      spots.needsUpdate = true; g.computeVertexNormals(); this.dirty = true;
+      spots.needsUpdate = true; g.computeVertexNormals();
+      this.nerves.wear(bend);
+      const plain = limbs(this.T);
+      for (const joint of ['uShoulder', 'uElbow']) { const v = plain[joint].value; this.lift[joint].value.set(...(bend ? bend(v.x, v.y, v.z) : v.toArray())); }
+      this.hand.set(...(bend ? bend(...HAND) : HAND)); this.dirty = true;
     },
 
     secondsOf(key) { return this.steps[key].seconds; },
@@ -658,7 +679,7 @@
       u.uQuiet.value = s.quiet; u.uFocus.value = s.focus; u.uFace.value = s.face; u.uFork.value.w = .5 * s.twin;
       const show = (mesh, value) => { mesh.visible = value > .012; };
       show(this.cortex, s.cortex); show(this.stem, s.cortex * s.stem); show(this.heart, s.heart); show(this.deep, s.deep); show(this.artery, s.artery);
-      this.striate.visible = s.deep > .3; this.deep.material.depthWrite = s.deep > .9;
+      this.striate.visible = s.deep > .3; this.deep.material.depthWrite = s.deep > .9; this.artery.material.depthWrite = s.artery > .5;
       for (const name of ORGANS) {
         const own = this.organ[name];
         show(this[name], s[name]); own.uShow.value = s[name]; own.uDim.value = s[name + 'Dim']; own.uHot.value = s[name + 'Hot'];
@@ -669,7 +690,11 @@
       this.cortex.material.depthWrite = s.ghost < .5; this.stem.material.depthWrite = s.ghost < .5; this.heart.material.depthWrite = s.heartGhost < .5;
       this.cortex.material.side = s.ghost < .5 ? T.DoubleSide : T.FrontSide;
       for (const [name, value] of [['skin', s.skin], ['skull', s.skull]]) { show(this[name], value); const own = this[name].material.uniforms; own.uAlpha.value = value; own.uBreath.value = breath; own.uBelly.value = s.fat; }
-      this.skin.material.uniforms.uLow.value = mix(-3.2, -6.9, whole);
+      const {uLow, uArms, uSolid, uDroop} = this.skin.material.uniforms;
+      uArms.value = s.arms; uSolid.value = s.solid; uDroop.value = s.droop; this.lift.uLift.value.set(s.liftR, s.liftL);
+      this.nerves.step(u.uTime.value, s.nerve, s.block, s.cut);
+      raised(this.palm.copy(this.hand), s.liftR, this.lift);
+      uLow.value = mix(-3.2, -6.9, whole);
 
       // Lòng mạch mở ra khi máy quay đã tới gần; máu chạy nhanh lên ở mỗi nhịp tim
       const neckOpen = s.window > .5, midOpen = s.m1 > .5, wave = this.beat - this.neckFlow * .3, surge = .55 + 1.1 * Math.exp(-(wave - Math.floor(wave)) * 3.4);

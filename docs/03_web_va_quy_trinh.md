@@ -138,12 +138,30 @@ Bệnh có trong hồ sơ của một người (`mechanism.present_stories`) th�
 Cùng một khối này dùng ở bốn nơi: trang của từng người, trang riêng của bệnh nhân, mục **Cơ thể 3D** (`/co-che`) và trang
 xem thử.
 
+![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và cách chặn với 100 chấm, 27 chấm đã tắt](anh/15_yeu_liet_va_cach_chan.jpg)
+
+**Não hỏng thì cơ thể ra sao.** Đoạn "Não" nào cũng có thêm cảnh `yeu-liet`: hai tay giơ ngang, tín hiệu từ vỏ vận động hai bên chạy
+xuống, bắt chéo ở phần thấp của hành não, qua tuỷ cổ và đám rối cánh tay tới ngón tay. Vỏ vận động trái đã hỏng nên tín hiệu bên
+đó tắt dần từ trên xuống: khoé miệng phải trễ, trán vẫn nhăn được (liệt mặt trung ương), tay phải rơi, tay trái vẫn giơ. Ở câu
+chuyện vỡ mạch, tín hiệu tắt từ chỗ khối máu ép vào bao trong, không phải từ vỏ não. Từ tuỷ cổ trở đi là đường tâm của chính dây giữa, dây trụ, dây quay và dây mặt trong
+Z-Anatomy; khúc trong não nối qua các mốc đo trên lưới (bao trong, cuống não, tháp hành não). Bộ kiểm thử giữ chỗ bắt chéo, bên bị
+yếu, và dây luôn nằm trong cánh tay ở 12 dáng người, tay buông hay tay giơ.
+
+**Chặn được bao nhiêu.** Đoạn "Cách chặn" nói một con số, đọc từ đúng một nghiên cứu (`Proof` trong `mechanism.py`). Nghiên cứu đo số
+ca đột quỵ thì hình vẽ 100 chấm, ca tránh được tắt đi còn vòng xanh. Thử nghiệm chia nhóm ngẫu nhiên mới được viết "tránh được";
+nghiên cứu quan sát viết "ít bị hơn"; chưa có bằng chứng, như thuốc hít cho phổi tắc nghẽn mạn hay chữa trầm cảm, thì hình nói
+thẳng là chưa thấy, chưa rõ. Bật "Tên chuyên môn" thì hiện con số gốc kèm khoảng tin cậy. Bảng đủ 15 con số ở
+[tài liệu tham khảo](04_tai_lieu_tham_khao.md#chặn-được-bao-nhiêu-con-số-ở-đoạn-cách-chặn).
+
 **Dáng người của chính họ.** Lưới da gốc là một người nam vóc trung bình. Có giới tính và BMI thì hàm `figure` (`vessel.js`) nắn
 lại: nữ có vai, eo hẹp hơn, hông rộng hơn và có ngực; càng thừa cân thì bụng, hông, cổ và cánh tay càng đầy. Chỉ lớp da đổi, nội
 tạng là mẫu chung; bộ kiểm thử kiểm 12 dáng người, từ BMI 16 tới 45, để chắc da luôn bao trọn nội tạng.
 
 **Nghe thay vì đọc.** Máy có giọng tiếng Việt thì cạnh lời kể hiện nút Nghe. Lời kể nói rõ bệnh của người xem, nên trang chỉ dùng
 giọng chạy ngay trên máy (`localService`), không dùng giọng phải gửi chữ lên mạng. Đang đọc dở câu thì cảnh chờ đọc xong mới đi tiếp.
+
+**Máy yếu, hoặc người xem đã tắt chuyển động** trong máy: hình đứng yên, mỗi lần bấm nút ở góc trái là sang cảnh kế tiếp, không bỏ
+sót cảnh nào.
 
 **Đúng tới đâu.** Lưới giải phẫu lấy từ [Z-Anatomy](https://www.z-anatomy.com/), dựng trên
 [BodyParts3D](https://lifesciencedb.jp/bp3d/) (CC BY-SA 4.0), rút gọn bằng `scripts/09_anatomy.py`. Kích thước đo lại trên chính

@@ -41,9 +41,19 @@
         for (let i = 0, value = 0; i < info.v; i += 1) { value = value + codes[i] & 255; values[i] = value / 255 * scale; }
         fields[key] = values;
       }
-      groups[name] = {position, index, fields, parts: info.parts};
+      groups[name] = info.mirror ? mirrored(position, index) : {position, index, fields, parts: info.parts};
     }
     return {groups, lines: packed.meta.lines, stop: packed.meta.stop};
+  }
+
+  // Tệp chỉ giữ nửa trái của lớp da; nửa phải là ảnh gương. Đỉnh trên đường giữa (x = 0) dùng chung.
+  function mirrored(position, index) {
+    const count = position.length / 3, twin = new Uint32Array(count), extra = [];
+    for (let i = 0; i < count; i += 1) { twin[i] = i; if (position[i * 3] > 0) { twin[i] = count + extra.length / 3; extra.push(-position[i * 3], position[i * 3 + 1], position[i * 3 + 2]); } }
+    const whole = new Float32Array(position.length + extra.length), both = new Uint32Array(index.length * 2);
+    whole.set(position); whole.set(extra, position.length); both.set(index);
+    for (let i = 0; i < index.length; i += 3) both.set([twin[index[i]], twin[index[i + 2]], twin[index[i + 1]]], index.length + i);
+    return {position: whole, index: both, fields: {}, parts: undefined};
   }
 
   // Nhiễu mượt, dùng cho bề mặt cục máu đông và lõi mỡ của mảng xơ vữa.
@@ -124,21 +134,96 @@
   }
 
   // Lớp vỏ "kính": chỉ rõ ở viền, để thấy hình dáng đầu, sọ mà vẫn nhìn được mạch máu bên trong.
-  function glass(T, color, power, floor) {
-    return new T.ShaderMaterial({
-      transparent: true, depthWrite: false, side: T.FrontSide,
-      uniforms: {uColor: {value: new T.Color(color)}, uAlpha: {value: 0}, uPower: {value: power}, uFloor: {value: floor}, uLow: {value: -3.2}, uBreath: {value: 0}, uBelly: {value: 0}},
-      vertexShader: `attribute float ao; uniform float uBreath, uBelly; varying vec3 vN, vV; varying float vY, vAo, vBelly;
-        void main() { vec3 at = position; float front = smoothstep(-.7, .7, position.z), near = 1. - smoothstep(1.3, 1.75, abs(position.x));
-          vBelly = exp(-pow((position.y + 5.25) / .95, 2.)) * smoothstep(-.5, .9, position.z) * near;
-          at += normal * (uBreath * .055 * exp(-pow((position.y + 3.) / 1.1, 2.)) * front * near + uBelly * .34 * vBelly);
-          vec4 p = modelViewMatrix * vec4(at, 1.); vN = normalMatrix * normal; vV = -p.xyz; vY = position.y; vAo = ao; gl_Position = projectionMatrix * p; }`,
-      fragmentShader: `uniform vec3 uColor; uniform float uAlpha, uPower, uFloor, uLow, uBelly; varying vec3 vN, vV; varying float vY, vAo, vBelly;
-        void main() { vec3 n = normalize(vN), v = normalize(vV); float face = abs(dot(n, v)), rim = pow(1. - face, uPower);
-          float light = .55 + .45 * clamp(dot(n, normalize(vec3(-.35, .7, .6))), 0., 1.), fat = uBelly * vBelly;
-          float a = (uFloor + (1. - uFloor) * rim) * uAlpha * smoothstep(uLow, uLow + .9, vY) + fat * .3 * uAlpha;
-          gl_FragColor = vec4(mix(uColor, vec3(1., .74, .3), fat * .85) * light * (1. - .55 * vAo), a); }`,
-    });
+  function glass(T, color, power, floor, lift = limbs(T)) {
+    const uniforms = {...lift, uColor: {value: new T.Color(color)}, uAlpha: {value: 0}, uPower: {value: power}, uFloor: {value: floor}, uLow: {value: -3.2}, uBreath: {value: 0}, uBelly: {value: 0}, uArms: {value: 0}, uSolid: {value: 0}, uDroop: {value: 0}};
+    // Yếu mặt do não: chỉ nửa dưới mặt bên phải trễ xuống, trán vẫn cử động; khoé miệng bên lành bị kéo lên.
+    const vertexShader = `${LIMB} attribute float ao; uniform float uBreath, uBelly, uDroop; varying vec3 vN, vV, vAt; varying float vAo, vBelly, vArm;
+      float around(vec2 c, float r) { vec2 d = position.xy - c; return exp(-dot(d, d) / (r * r)) * smoothstep(.35, .70, position.z); }
+      void main() { vec3 at = position, n = normal; float front = smoothstep(-.7, .7, position.z), near = 1. - smoothstep(1.3, 1.75, abs(position.x));
+        vBelly = exp(-pow((position.y + 5.25) / .95, 2.)) * smoothstep(-.5, .9, position.z) * near;
+        at += normal * (uBreath * .055 * exp(-pow((position.y + 3.) / 1.1, 2.)) * front * near + uBelly * .34 * vBelly);
+        if (uDroop > 0.) { at.xy += uDroop * (vec2(.045, -.15) * around(vec2(-.30, -.73), .17) + vec2(.01, -.06) * around(vec2(-.40, -.55), .24) + vec2(.04, .06) * around(vec2(.31, -.72), .16)); }
+        raise(at, n);
+        vec4 p = modelViewMatrix * vec4(at, 1.); vN = normalMatrix * n; vV = -p.xyz; vAt = position; vAo = ao; vArm = limb.x; gl_Position = projectionMatrix * p; }`;
+    const skin = new T.ShaderMaterial({transparent: true, depthWrite: false, side: T.FrontSide, uniforms, vertexShader,
+      fragmentShader: `uniform vec3 uColor; uniform float uAlpha, uPower, uFloor, uLow, uBelly, uArms, uSolid; varying vec3 vN, vV, vAt; varying float vAo, vBelly, vArm;
+        void main() { vec3 n = normalize(vN), v = normalize(vV); float face = abs(dot(n, v)), rim = pow(1. - face, uPower), key = dot(n, normalize(vec3(-.35, .7, .6)));
+          float light = .55 + .45 * clamp(key, 0., 1.), fat = uBelly * vBelly, low = mix(smoothstep(uLow, uLow + .9, vAt.y), 1., uArms * smoothstep(.5, .9, vArm));
+          float a = (uFloor + (1. - uFloor) * rim) * uAlpha * low + fat * .3 * uAlpha;
+          vec3 tone = mix(uColor, vec3(1., .74, .3), fat * .85) * light * (1. - .55 * vAo);
+          // Nửa dưới khuôn mặt đặc lại như tượng, mờ dần lên phía mắt để vẫn thấy não
+          float clay = uSolid * smoothstep(-.02, -.34, vAt.y) * smoothstep(-1.75, -1.15, vAt.y) * smoothstep(-.35, .5, vAt.z);
+          vec3 stone = uColor * (.10 + .62 * clamp(key * .75 + .25, 0., 1.) + .20 * pow(1. - face, 3.)) * (1. - .5 * vAo);
+          gl_FragColor = vec4(mix(tone, stone, clay), mix(a, .94, clay)); }`});
+    // Ghi độ sâu trước, để chỉ thấy lớp da ngoài cùng
+    skin.userData.depth = new T.ShaderMaterial({uniforms, vertexShader, fragmentShader: 'void main() { gl_FragColor = vec4(0.); }', colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 4});
+    return skin;
+  }
+
+  // --- Cánh tay và đường thần kinh vận động ----------------------------------------------------------------------------------
+  // Giơ tay: gập khuỷu rồi dang vai, quay quanh trục trước sau. limb của mỗi đỉnh: quay theo vai bao nhiêu (x), theo khuỷu bao nhiêu (y).
+  const JOINT = {shoulder: [1.72, -2.52, -.25], elbow: [2.33, -5.15, -.2], spread: .30, bend: 2.36};
+  const LIMB = `attribute vec2 limb; uniform vec2 uLift; uniform vec3 uShoulder, uElbow;
+    vec2 spin(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
+    void raise(inout vec3 p, inout vec3 n) { float side = p.x < 0. ? -1. : 1., up = side < 0. ? uLift.x : uLift.y, a = up * ${JOINT.bend} * limb.y, b = up * ${JOINT.spread} * limb.x;
+      if (b == 0.) return;
+      p.x *= side; n.x *= side; p.xy = uElbow.xy + spin(p.xy - uElbow.xy, a); p.xy = uShoulder.xy + spin(p.xy - uShoulder.xy, b); n.xy = spin(n.xy, a + b); p.x *= side; n.x *= side; }`;
+  const limbs = T => ({uLift: {value: new T.Vector2()}, uShoulder: {value: new T.Vector3(...JOINT.shoulder)}, uElbow: {value: new T.Vector3(...JOINT.elbow)}});
+  // Phần cánh tay của một điểm trên người vóc trung bình: [theo vai, theo khuỷu]
+  function limbOf(x, y) {
+    const far = Math.abs(x), soft = mix(.34, .10, ease((-2.4 - y) / 1.2)), arm = ease((far - SHAPE.side(y) + soft) / (2 * soft)) * ease((-1.7 - y) / .9), {elbow: [ex, ey]} = JOINT;
+    return [arm, arm * ease(((far - ex) * .17 - (y - ey) * .985 + .26) / .52)];
+  }
+  // Cùng phép quay ở phía JavaScript, để nhãn đi theo bàn tay
+  function raised(p, up, {uShoulder: {value: s}, uElbow: {value: e}}) {
+    const side = p.x < 0 ? -1 : 1, spin = (c, a) => { const x = p.x * side - c.x, y = p.y - c.y; p.x = side * (c.x + Math.cos(a) * x - Math.sin(a) * y); p.y = c.y + Math.sin(a) * x + Math.cos(a) * y; };
+    spin(e, up * JOINT.bend); spin(s, up * JOINT.spread);
+    return p;
+  }
+
+  // Tín hiệu vận động: vỏ não -> bao trong -> cuống não -> bắt chéo ở hành não -> tuỷ cổ -> đám rối cánh tay -> ngón tay; và tới khoé miệng.
+  // lines là đường của tay TRÁI, do não PHẢI điều khiển; tay phải là ảnh gương. Tín hiệu mất từ block tới cut, tính theo chiều dài từ vỏ não.
+  class Nerves {
+    constructor(T, lines, lift) {
+      const {drive, median, ulnar, radial, smile, spine} = lines, size = line => line.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, k) => v - line[i][k])), 0), last = drive[drive.length - 1], long = size(drive);
+      this.T = T; this.group = new T.Group(); this.group.visible = false;
+      this.routes = [{points: [...drive, ...median], from: 0, r: .021}, {points: [last, ...ulnar], from: long, r: .016}, {points: [drive[drive.length - 4], ...radial], from: long - .4, r: .016}, {points: smile, from: 0, r: .013}];
+      this.sides = [-1, 1].map(side => {          // -1: tay phải, bên bị yếu
+        const uniforms = {...lift, uAlpha: {value: 0}, uTime: {value: 0}, uBlock: {value: 0}, uCut: {value: -1}};
+        const material = new T.ShaderMaterial({transparent: true, depthTest: false, depthWrite: false, uniforms,
+          vertexShader: `${LIMB} attribute float along; varying float vAlong; varying vec3 vN, vV; void main() { vec3 at = position, n = normal; raise(at, n); vec4 p = modelViewMatrix * vec4(at, 1.); vN = normalMatrix * n; vV = -p.xyz; vAlong = along; gl_Position = projectionMatrix * p; }`,
+          fragmentShader: `uniform float uAlpha, uTime, uBlock, uCut; varying float vAlong; varying vec3 vN, vV;
+            void main() { float edge = abs(dot(normalize(vN), normalize(vV))), alive = max(smoothstep(uCut - .02, uCut + .22, vAlong), 1. - smoothstep(uBlock - .06, uBlock, vAlong)), pulse = exp(-pow((fract(vAlong * .5 - uTime * 1.5) - .5) * 6.5, 2.));
+              vec3 live = vec3(1., .74, .26) * (.42 + .75 * pulse) + vec3(.75, .72, .6) * pow(pulse, 3.), dead = vec3(.23, .24, .30);
+              gl_FragColor = vec4(mix(dead, live, alive) * (.55 + .45 * edge), uAlpha * smoothstep(.05, .5, edge) * mix(.80, .72 + .28 * pulse, alive)); }`});
+        const meshes = this.routes.map(() => { const mesh = new T.Mesh(new T.BufferGeometry(), material); mesh.renderOrder = 12; mesh.frustumCulled = false; this.group.add(mesh); return mesh; });
+        return {side, uniforms, meshes};
+      });
+      this.cord = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(spine.map(p => new T.Vector3(...p))), 70, .062, 14), new T.MeshPhysicalMaterial({color: '#cdb29c', roughness: .6, clearcoat: .2, transparent: true}));
+      const g = this.cord.geometry, at = g.getAttribute('position'), axis = g.parameters.path;          // thon lại thành nón tuỷ ở ngang thắt lưng
+      for (let i = 0; i <= 70; i += 1) { const c = axis.getPointAt(i / 70), k = i > 60 ? 1 - ((i - 60) / 10) ** 1.5 * .94 : 1; for (let j = 0; j < 15; j += 1) { const q = i * 15 + j; at.setXYZ(q, c.x + (at.getX(q) - c.x) * k, c.y + (at.getY(q) - c.y) * k, c.z + (at.getZ(q) - c.z) * k); } }
+      this.cord.renderOrder = 2; this.group.add(this.cord);
+      this.wear(null);
+    }
+
+    // Dựng ống theo dáng người: bend là phép nắn của figure(), để dây luôn nằm trong cánh tay.
+    wear(bend) {
+      const {T} = this, curve = points => new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), false, 'centripetal');
+      for (const {side, meshes} of this.sides) this.routes.forEach(({points, from, r}, k) => {
+        const plain = points.map(([x, y, z]) => [x * side, y, z]), rest = curve(plain), way = curve(bend ? plain.map(p => bend(...p)) : plain), length = way.getLength(), n = Math.round(length * 26), g = new T.TubeGeometry(way, n, r, 7), at = new T.Vector3();
+        const along = new Float32Array((n + 1) * 8), limb = new Float32Array((n + 1) * 16);
+        for (let i = 0; i <= n; i += 1) { rest.getPointAt(i / n, at); const [a, b] = limbOf(at.x, at.y); for (let j = 0; j < 8; j += 1) { along[i * 8 + j] = from + length * i / n; limb.set([a, b], (i * 8 + j) * 2); } }
+        g.setAttribute('along', new T.BufferAttribute(along, 1)); g.setAttribute('limb', new T.BufferAttribute(limb, 2));
+        meshes[k].geometry.dispose(); meshes[k].geometry = g;
+      });
+    }
+
+    step(time, alpha, block, cut) {
+      this.group.visible = alpha > .01;
+      if (!this.group.visible) return;
+      this.cord.material.opacity = alpha;
+      for (const {side, uniforms: u} of this.sides) { u.uAlpha.value = alpha; u.uTime.value = time; u.uBlock.value = block; u.uCut.value = side < 0 && cut > block ? cut : -1; }
+    }
   }
 
   // --- Thân người của chính bệnh nhân -------------------------------------------------------------------------------------
@@ -151,7 +236,7 @@
   };
   const SHAPE = {
     side: table([-2.2, 1.95], [-3, 1.74], [-3.8, 1.68], [-5, 1.64], [-6, 1.76], [-7, 1.95], [-7.4, 2.02]),          // ranh giới thân và cánh tay
-    arm: table([-2, 1.78], [-2.6, 1.9], [-3.4, 2], [-4.4, 2.1], [-5.2, 2.28], [-6.2, 2.4], [-7.4, 2.63]),            // trục cánh tay
+    arm: table([-2, 1.78], [-2.6, 1.9], [-3.4, 2], [-4.4, 2.1], [-5.2, 2.28], [-6.2, 2.4], [-7.4, 2.63], [-8.2, 2.8], [-9, 2.86]),            // trục cánh tay
     her: {wide: table([-.2, 1], [-.75, .94], [-1.15, .85], [-1.7, .89], [-2.4, .90], [-3.4, .935], [-4.35, .935], [-5.15, .87], [-5.9, .95], [-6.5, 1.05], [-7.4, 1.08]),
       deep: table([-.2, 1], [-1.15, .88], [-2.4, .94], [-3.4, .955], [-4.35, .95], [-5.15, .90], [-5.9, .95], [-6.6, 1.03], [-7.4, 1.05])},
     fat: {wide: table([-.1, 0], [-.7, .11], [-1.15, .22], [-1.7, .12], [-2.4, .12], [-3.4, .19], [-4.3, .33], [-5.2, .44], [-6.2, .36], [-7.4, .31]),
@@ -492,5 +577,5 @@
     return new T.Mesh(g, new T.MeshPhysicalMaterial({vertexColors: true, roughness: .45, clearcoat: .55, clearcoatRoughness: .35, transparent: true}));
   }
 
-  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, figure, clot, clamp, mix, ease, span, TAU, rough};
+  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
 })(window);
