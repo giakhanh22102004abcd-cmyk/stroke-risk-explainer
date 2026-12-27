@@ -160,7 +160,7 @@ STORIES: dict[str, Story] = {
         "Chữa trầm cảm, ngủ đủ, vận động; nhớ đo cả huyết áp.", "Giữ huyết áp",
         Proof("Chữa trầm cảm giúp bạn khoẻ lên; có giảm đột quỵ hay không thì chưa rõ.",
               "Hết triệu chứng trong 2 năm, nguy cơ vẫn cao: aHR 1,66 (KTC 95%: 1,22-2,26); nghiên cứu theo dõi HRS, 16.178 người", "gilsanz"),
-        "penninx", "pan", name="Trầm cảm", inputs=("depression",), organ="adrenal"),
+        "penninx", "pan", name="Trầm cảm", inputs=("depression",), organ="brain"),
     "heavy_drinking": Story("Uống nhiều rượu bia", ("heavy_drinking",), "liver", (
         Beat("heavy_drinking", "Gan", "Uống nhiều lâu ngày làm huyết áp tăng."),
         Beat("mach-nho", "Mạch nhỏ", "Những mạch nhỏ nằm sâu trong não yếu dần vì áp lực cao.", EARLY),

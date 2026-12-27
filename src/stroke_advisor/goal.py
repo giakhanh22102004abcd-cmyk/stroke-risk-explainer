@@ -395,6 +395,12 @@ def _of_hundred(item: Mapping[str, Any]) -> str:
     return vi_number(item["recall"] * 100, 0)
 
 
+def _asian(evidence: Mapping[str, Any]) -> dict[str, int]:
+    from . import nhanes
+
+    return nhanes.nearest(evidence["model"])
+
+
 def criteria(evidence: Mapping[str, Any], here: str = "") -> list[Criterion]:
     """Bảy tiêu chí của mục tiêu và kết quả. Hai tiêu chí cuối cần dữ liệu mà dự án chưa có, nên để ngỏ.
 
@@ -405,6 +411,7 @@ def criteria(evidence: Mapping[str, Any], here: str = "") -> list[Criterion]:
     audit, target = evidence["explanations"], config.TARGET_RECALL
     recall, (low, high) = third[MODEL]["recall"], third[MODEL]["ci"]
     claim = f"Hơn ở mọi mức mời từ {pct(CLAIM_SHARES[0], 0)} đến {pct(CLAIM_SHARES[-1], 0)} danh sách"
+    asian = _asian(evidence)
     return [
         Criterion(
             "beats_age", "Cùng số suất, có gặp nhiều người từng đột quỵ hơn cách xếp theo tuổi không?", claim,
@@ -439,7 +446,8 @@ def criteria(evidence: Mapping[str, Any], here: str = "") -> list[Criterion]:
             "Không nêu lý do trái y khoa", f"{vi_number(audit['reasons_against'], 0)} trên {vi_number(audit['reasons_shown'], 0)} lý do"),
         Criterion(
             "vietnam", "Có đúng với người lao động Việt Nam không?", "Kiểm định lại trên dữ liệu trong nước",
-            "Dữ liệu hiện có là người trưởng thành ở Hoa Kỳ.", OPEN,
+            "Dữ liệu hiện có là người trưởng thành ở Hoa Kỳ." + (f" Gần nhất là người gốc Á ở đó: mời 10% gặp {asian[MODEL]} trên 100 ca, "
+                                                                 f"xếp theo tuổi gặp {asian[AGE_ONLY]}." if asian else ""), OPEN,
             "Đúng với người Việt Nam", here or "chưa có dữ liệu"),
         Criterion(
             "future", "Người được mời trước có thật sự bớt đột quỵ về sau không?", "Theo dõi sau khi mời khám",
@@ -474,7 +482,10 @@ def in_short_english(evidence: Mapping[str, Any]) -> str:
 
 def checked_english(evidence: Mapping[str, Any]) -> str:
     """Bảng "đã kiểm, chưa kiểm" của README.en.md. Cả bảng là một khối, vì một dòng ghi chú chen giữa làm vỡ bảng trên GitHub."""
+    asian = _asian(evidence)
     rows = [("Checked", f"Tested on {evidence['populations'][EMPLOYED]['n']:,} working adults surveyed in {evidence['test_year']}, a year the model never saw"),
+            *([("Checked", "Still ahead of inviting by age on a second survey, done in person, and among Asian Americans: "
+                           f"{asian[MODEL]} against {asian[AGE_ONLY]} of every 100, with 10% invited")] if asian else []),
             ("Checked", "Every published number is worked out again on each change to the code"),
             ("Checked", "The 3D scenes draw in Chrome, Firefox and Safari's engine"),
             ("Not yet", "Nothing has been measured on people in Vietnam"),
@@ -560,15 +571,30 @@ def common_threshold_markdown(evidence: Mapping[str, Any]) -> str:
     ])
 
 
+def second_survey(evidence: Mapping[str, Any]) -> str:
+    """Mục "đổi sang khảo sát khác" của README: đọc từ bằng chứng riêng của nó (``scripts/11_nhanes.py``)."""
+    from . import nhanes
+
+    return nhanes.readme_section(nhanes.stored())
+
+
+def second_survey_table(evidence: Mapping[str, Any]) -> str:
+    from . import nhanes
+
+    return nhanes.table_markdown(nhanes.stored())
+
+
 # Mọi con số của mục tiêu trong README nằm giữa cặp dấu <!-- tên:bat-dau --> ... <!-- tên:ket-thuc --> và luôn được sinh
 # lại từ bằng chứng; bộ kiểm thử và lệnh ``verify`` báo lỗi khi README lệch với kết quả.
 README_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {
     "ket-qua": in_short, "suat-kham": capacity_markdown, "phan-hon": where_it_helps, "ranh-gioi": boundary,
-    "tieu-chi": scorecard_markdown, "nguong-chung": common_threshold_markdown,
+    "khao-sat-khac": second_survey, "tieu-chi": scorecard_markdown, "nguong-chung": common_threshold_markdown,
 }
 ENGLISH_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {"ket-qua": in_short_english, "da-kiem": checked_english}
+TRAINING_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {"khao-sat-khac": second_survey_table}
 README_PATH, ENGLISH_PATH = config.PROJECT_ROOT / "README.md", config.PROJECT_ROOT / "README.en.md"
-PAGES = {README_PATH: README_BLOCKS, ENGLISH_PATH: ENGLISH_BLOCKS}
+TRAINING_PATH = config.PROJECT_ROOT / "docs" / "02_huan_luyen_va_kiem_dinh.md"
+PAGES = {README_PATH: README_BLOCKS, ENGLISH_PATH: ENGLISH_BLOCKS, TRAINING_PATH: TRAINING_BLOCKS}
 
 
 def _marks(name: str) -> tuple[str, str]:

@@ -436,6 +436,56 @@ và báo cho WHO trước khi công bố. Câu h17 hỏi gộp đau tim, đau th
 tim và bệnh mạch vành để trống trong hồ sơ để mô hình không biết trước đáp án. Đừng đưa tệp dữ liệu lên GitHub (`data/steps/` đã
 nằm trong `.gitignore`).
 
+### 8.3. Thử trên khảo sát khác, và riêng người gốc Á
+
+BRFSS năm 2025 vẫn là khảo sát mà mô hình đã học, chỉ khác năm. [NHANES](https://wwwn.cdc.gov/nchs/nhanes/) thì khác hẳn: CDC gặp từng
+người, cân đo tại chỗ, hỏi bằng bộ câu hỏi khác, và từ năm 2011 cố ý mời nhiều người gốc Á hơn. `nhanes.py` đưa bốn đợt (2011 đến
+tháng 3/2020) qua đúng mô hình đang dùng, không dạy lại, không chỉnh lại gì.
+
+**Kế hoạch viết trước khi chạy** (nguyên văn ở đầu `src/stroke_advisor/nhanes.py`): dùng đúng luật của mục 8.2, mỗi đợt khảo sát là một
+danh sách, mời 10%; phép thử chính là người đang đi làm; các nhóm khác được báo thêm dù đẹp hay xấu. Người gốc Á trong NHANES chỉ có
+51 ca, chưa đủ 100, nên có phép thử thứ hai, cũng viết trước khi chạy: gộp họ với người gốc Á của BRFSS. Ba năm 2019, 2021, 2023 là dữ
+liệu đã học, nên ở đó dùng con số của lượt kiểm định chéo, lúc mô hình chưa thấy vùng của người đó.
+
+<!-- khao-sat-khac:bat-dau -->
+| Nhóm | Số người | Từng đột quỵ | Con số trung bình / thật | AUC: mô hình, đếm, tuổi | Gặp khi mời 10%: mô hình, đếm, tuổi | Hơn xếp theo tuổi (điểm phần trăm) | Theo luật |
+|---|---:|---:|---:|---:|---:|---:|---|
+| NHANES: người đang đi làm | 14.606 | 181 | 1,89% / 1,24% | 0,827, 0,786, 0,728 | 79, 70, 49 | 16,6 (8,0 đến 24,8) | hơn |
+| NHANES: mọi người từ 20 tuổi | 25.977 | 1.091 | 3,58% / 4,20% | 0,835, 0,811, 0,765 | 470, 422, 343 | 11,6 (8,1 đến 15,1) | hơn |
+| NHANES: người gốc Á đang đi làm | 2.091 | 5 | 1,48% / 0,24% | 0,857, 0,767, 0,754 | 2, 2, 2 | 0,0 (-48,5 đến 48,5) | quá ít ca |
+| NHANES: người gốc Á từ 20 tuổi | 3.241 | 51 | 2,28% / 1,57% | 0,906, 0,884, 0,847 | 38, 32, 29 | 17,6 (2,9 đến 31,0) | quá ít ca |
+| Cả hai khảo sát: người gốc Á | 25.734 | 328 | 1,70% / 1,27% | 0,866, 0,849, 0,777 | 220, 202, 154 | 20,1 (14,2 đến 25,8) | hơn |
+| Cả hai khảo sát: người gốc Á đang đi làm | 16.786 | 103 | 1,28% / 0,61% | 0,814, 0,782, 0,647 | 58, 54, 26 | 31,1 (20,7 đến 40,2) | hơn |
+<!-- khao-sat-khac:ket-thuc -->
+
+"Đếm" là đếm yếu tố nguy cơ. Khoảng trong ngoặc là khoảng tin cậy 95% của phần hơn.
+
+- **Đứng được.** Ở cả sáu nhóm, AUC của mô hình cao hơn hai cách đơn giản. Ba nhóm chính (người đang đi làm trong NHANES, người gốc Á,
+  người gốc Á đang đi làm) đều "hơn xếp theo tuổi" theo luật đã chốt.
+- **Phần hơn so với đếm yếu tố nguy cơ thì mỏng.** Ở người đang đi làm trong NHANES và người gốc Á đang đi làm, mời 10% thì khoảng tin
+  cậy của phần hơn này có chứa số 0. Đếm bằng bảng tính vẫn là đối thủ thật.
+- **Con số phần trăm thì lệch.** Ở người đang đi làm trong NHANES, nó cao hơn tỉ lệ thật khoảng 1,5 lần; ở người gốc Á đang đi làm,
+  khoảng 2,1 lần. Thứ tự dùng được, con số thì không đọc như xác suất.
+- **Chưa phải người Việt Nam.** Đây là người gốc Á sống ở Hoa Kỳ, CDC không tách riêng người gốc Việt. Ô "Đúng với người Việt Nam" vẫn là chưa đo.
+
+Tính lại theo cụm khảo sát (người cùng một nơi không độc lập với nhau) và theo trọng số khảo sát cho kết quả cùng chiều; cả hai nằm
+trong `models/nhanes_evidence.json`.
+
+**Hai khảo sát hỏi khác nhau ở đâu.** Những chỗ này làm phép thử khó hơn, không dễ hơn:
+
+| Thông tin | NHANES | BRFSS |
+|---|---|---|
+| Từng bị đột quỵ | được bác sĩ hoặc nhân viên y tế báo (MCQ160F) | cùng câu hỏi |
+| Bệnh mạch vành | hai câu: bệnh mạch vành, đau thắt ngực; có một là có | một câu hỏi gộp |
+| Bệnh phổi | ba câu (khí phế thũng, viêm phế quản mạn, COPD); từ 2017 còn một câu | một câu hỏi gộp |
+| Trầm cảm | không hỏi "từng được chẩn đoán"; dùng thang PHQ-9 của hai tuần gần nhất, từ 10 điểm | từng được chẩn đoán |
+| Vận động | tập vừa hoặc nặng trong một tuần thường | có vận động ngoài giờ làm trong 30 ngày |
+| Uống nhiều rượu bia | tính từ số ngày uống và số ly, nam trên 14, nữ trên 7 ly mỗi tuần | cùng mốc, CDC tính sẵn |
+| Năm số đo không khí | để trống, vì không cho biết nơi ở | theo vùng đô thị |
+
+Bảng của NHANES đọc từ [bản sao trên GitHub](https://github.com/ccb-hms/nhanes-data) của Trường Y Harvard, ghim đúng một lần chụp và kiểm
+bằng SHA-256. Số người trả lời "có" ở câu đột quỵ của hai đợt cuối khớp với sổ mã CDC (209 và 487).
+
 ## 9. Yếu tố môi trường đóng góp bao nhiêu
 
 Ba câu hỏi, ba câu trả lời đo được:
@@ -558,7 +608,7 @@ Vì vậy mô hình triển khai không đổi. Các phép thử chạy bằng k
   công cụ thu hẹp danh sách, không phải công cụ khẳng định.
 - Recall 80% là của toàn bộ người trưởng thành. Với lực lượng lao động của một doanh nghiệp, cùng ngưỡng tìm được
   khoảng một nửa số ca (55,2%; 44,3% ở người đang đi làm 18 đến 64 tuổi) và con số hiển thị cao hơn tỉ lệ thật
-  khoảng 1,4 lần (mục 6, "Người đang đi làm").
+  khoảng 1,4 lần (mục 6, "Người đang đi làm"); riêng người gốc Á đang đi làm thì khoảng 2,1 lần (mục 8.3).
 - Mức xác suất lệch theo nhóm mà mô hình không dùng: ước tính thấp hơn thực tế ở người da đen (quan sát / kỳ vọng
   1,28) và người chưa tốt nghiệp trung học (1,27), cao hơn thực tế ở người châu Á (0,74) (mục 6).
 - Mọi thước đo chính tính trên mẫu, không trọng số khảo sát; con số có trọng số ở mục 6.
@@ -584,6 +634,7 @@ Vì vậy mô hình triển khai không đổi. Các phép thử chạy bằng k
 | `python scripts/07_goal.py` | `models/goal_evidence.json`, `reports/goal_report.md`, các bảng của README |
 | `python scripts/08_demo_page.py` | Trang xem thử `docs/index.html` |
 | `python scripts/10_real_list.py` | Hình "danh sách phòng nhân sự" của README, vẽ từ câu trả lời của ứng dụng |
+| `python scripts/11_nhanes.py` | Phép thử trên NHANES và người gốc Á (mục 8.3): tải 4 MB, khoảng hai phút |
 | `python scripts/run_pipeline.py` | Các bước từ 02 đến 08 theo đúng thứ tự |
 | `stroke-advisor verify` | Tính lại các con số đã công bố rồi so với README, báo cáo và trang xem thử (khoảng 10 giây) |
 | `stroke-advisor verify --full` | Thêm: huấn luyện lại 5 lượt kiểm định chéo, chọn lại bốn ngưỡng |

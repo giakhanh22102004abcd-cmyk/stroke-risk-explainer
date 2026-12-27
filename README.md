@@ -89,6 +89,14 @@ Phần hơn nằm ở người dưới 60 tuổi, nơi có 667 trên 1.224 ca: c
 
 </details>
 
+<!-- khao-sat-khac:bat-dau -->
+## Đổi khảo sát, xét riêng người gốc Á: vẫn hơn
+
+![Mời 10% thì cứ 100 người từng đột quỵ gặp được mấy người. NHANES: phần mềm 44, đếm yếu tố nguy cơ 39, xếp theo tuổi 27; người gốc Á: phần mềm 56, đếm yếu tố nguy cơ 52, xếp theo tuổi 25](reports/figures/26_second_survey.svg)
+
+Mời 10% vẫn gặp nhiều người từng đột quỵ hơn xếp theo tuổi: ở khảo sát gặp mặt NHANES, và ở riêng người gốc Á tại Hoa Kỳ. Vẫn chưa phải người ở Việt Nam. [Cách thử](docs/02_huan_luyen_va_kiem_dinh.md#83-thử-trên-khảo-sát-khác-và-riêng-người-gốc-á)
+<!-- khao-sat-khac:ket-thuc -->
+
 <!-- tieu-chi:bat-dau -->
 ## Đạt 4 trên 7 tiêu chí, chưa thử ở Việt Nam
 
@@ -238,7 +246,7 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 - Khảo sát chỉ gặp người còn sống, trả lời được điện thoại. Dự án dùng "giống người từng đột quỵ" để xếp thứ tự mời khám; việc mời theo thứ tự này có làm giảm đột quỵ hay không thì chưa ai đo.
 - Khảo sát không hỏi rung nhĩ, một nguyên nhân lớn của đột quỵ do cục máu đông từ tim, nên mô hình không biết bệnh này. Phần mềm hỏi riêng, nhận ra cả chữ "rung nhĩ" trong cột Điện tim, và mời những người đó trước. Ai chưa từng đo điện tim thì phần mềm không biết được.
-- Ở người đang đi làm, con số cao hơn tỉ lệ thật khoảng 1,4 lần.
+- Ở người đang đi làm, con số cao hơn tỉ lệ thật khoảng 1,4 lần; riêng người gốc Á đang đi làm thì khoảng 2,1 lần.
 - Không khí gần như không giúp xếp hạng: thêm năm số đo môi trường chỉ đổi AUC-PR năm 2025 +0,0002, khoảng tin cậy 95% từ −0,0025 đến +0,0028 ([phân tích](reports/sensitivity_report.md)).
 - Năm 2025 không hoàn toàn kín. Một lượt chạy đã in kết quả năm này trước lần sửa cuối của luật chọn mô hình; mô hình được chọn không đổi. Chi tiết ở [quy trình kiểm định](docs/02_huan_luyen_va_kiem_dinh.md), mục 2.
 - Mốc 80% và cách chọn ngưỡng được đặt trước khi xem kết quả năm 2025. Hai phép so với cách xếp đơn giản được thêm sau, nên chúng được lặp lại trên dữ liệu 2019–2023 và cho kết quả cùng chiều.
@@ -258,4 +266,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.17 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.18 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 560" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" fill="#bcd5d7">
+<title>Mời 10% người đang đi làm thì cứ 100 người từng đột quỵ gặp được mấy người. BRFSS 2025: phần mềm này 45, đếm yếu tố nguy cơ 40, xếp theo tuổi 30; NHANES 2011–2020: phần mềm này 44, đếm yếu tố nguy cơ 39, xếp theo tuổi 27; Riêng người gốc Á: phần mềm này 56, đếm yếu tố nguy cơ 52, xếp theo tuổi 25.</title>
+<rect width="1290" height="560" fill="#06525c"/>
+<text x="56" y="68" font-size="28">Mời 10% người đang đi làm, cứ 100 người từng đột quỵ thì gặp được:</text>
+<text x="56" y="281" font-size="25" font-weight="600" fill="#fff">Phần mềm này</text>
+<text x="56" y="369" font-size="25" font-weight="600">Đếm yếu tố nguy cơ</text>
+<text x="56" y="457" font-size="25" font-weight="600">Xếp theo tuổi</text>
+<text x="330" y="136" font-size="25" font-weight="600" fill="#fff">BRFSS 2025</text>
+<text x="330" y="169" font-size="20">hỏi qua điện thoại</text>
+<text x="330" y="198" font-size="20">83.382 người, 1.224 ca</text>
+<path d="M330 245H470.8V299H330Z" fill="#ff9b76"/>
+<path d="M462.1 272H470.8" stroke="#06525c" stroke-width="3"/>
+<path d="M470.8 272H479.7" stroke="#ff9b76" stroke-width="3"/>
+<text x="492" y="283" font-size="33" font-weight="600" fill="#ff9b76">45</text>
+<path d="M330 333H452.8V387H330Z" fill="#bcd5d7"/>
+<path d="M444.2 360H452.8" stroke="#06525c" stroke-width="3"/>
+<path d="M452.8 360H460.4" stroke="#bcd5d7" stroke-width="3"/>
+<text x="472" y="371" font-size="33" font-weight="600" fill="#bcd5d7">40</text>
+<path d="M330 421H421.9V475H330Z" fill="#bcd5d7"/>
+<path d="M412.9 448H421.9" stroke="#06525c" stroke-width="3"/>
+<path d="M421.9 448H428.5" stroke="#bcd5d7" stroke-width="3"/>
+<text x="441" y="459" font-size="33" font-weight="600" fill="#bcd5d7">30</text>
+<text x="652" y="136" font-size="25" font-weight="600" fill="#fff">NHANES 2011–2020</text>
+<text x="652" y="169" font-size="20">gặp mặt, cân đo</text>
+<text x="652" y="198" font-size="20">14.606 người, 181 ca</text>
+<path d="M652 245H787.3V299H652Z" fill="#ff9b76"/>
+<path d="M766.7 272H787.3" stroke="#06525c" stroke-width="3"/>
+<path d="M787.3 272H809.1" stroke="#ff9b76" stroke-width="3"/>
+<text x="821" y="283" font-size="33" font-weight="600" fill="#ff9b76">44</text>
+<path d="M652 333H771.9V387H652Z" fill="#bcd5d7"/>
+<path d="M750.0 360H771.9" stroke="#06525c" stroke-width="3"/>
+<path d="M771.9 360H792.9" stroke="#bcd5d7" stroke-width="3"/>
+<text x="805" y="371" font-size="33" font-weight="600" fill="#bcd5d7">39</text>
+<path d="M652 421H735.9V475H652Z" fill="#bcd5d7"/>
+<path d="M717.0 448H735.9" stroke="#06525c" stroke-width="3"/>
+<path d="M735.9 448H756.0" stroke="#bcd5d7" stroke-width="3"/>
+<text x="768" y="459" font-size="33" font-weight="600" fill="#bcd5d7">27</text>
+<text x="974" y="136" font-size="25" font-weight="600" fill="#fff">Riêng người gốc Á</text>
+<text x="974" y="169" font-size="20">gộp cả hai khảo sát</text>
+<text x="974" y="198" font-size="20">16.786 người, 103 ca</text>
+<path d="M974 245H1148.6V299H974Z" fill="#ff9b76"/>
+<path d="M1123.4 272H1148.6" stroke="#06525c" stroke-width="3"/>
+<path d="M1148.6 272H1180.7" stroke="#ff9b76" stroke-width="3"/>
+<text x="1193" y="283" font-size="33" font-weight="600" fill="#ff9b76">56</text>
+<path d="M974 333H1136.5V387H974Z" fill="#bcd5d7"/>
+<path d="M1105.8 360H1136.5" stroke="#06525c" stroke-width="3"/>
+<path d="M1136.5 360H1166.3" stroke="#bcd5d7" stroke-width="3"/>
+<text x="1178" y="371" font-size="33" font-weight="600" fill="#bcd5d7">52</text>
+<path d="M974 421H1052.3V475H974Z" fill="#bcd5d7"/>
+<path d="M1025.2 448H1052.3" stroke="#06525c" stroke-width="3"/>
+<path d="M1052.3 448H1076.4" stroke="#bcd5d7" stroke-width="3"/>
+<text x="1088" y="459" font-size="33" font-weight="600" fill="#bcd5d7">25</text>
+<text x="56" y="526" font-size="20">Vạch mảnh: khoảng tin cậy 95%. Ca: người từng đột quỵ. Cả ba phép thử đều ở Hoa Kỳ.</text>
+</svg>

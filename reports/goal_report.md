@@ -17,7 +17,7 @@
 | Ngưỡng mời khám có gặp đủ 80% số ca ở người đang đi làm không? | Từ 80% số ca | 79,4% (khoảng tin cậy 95%: 77,2% đến 81,5%) khi mời 37% danh sách. | **Chưa đạt** |
 | Các lý do cộng lại có đúng bằng con số không? | Lệch dưới 0,0001 điểm phần trăm | Lệch lớn nhất dưới 0,0001 điểm phần trăm trên 5.000 hồ sơ. | **Đạt** |
 | Lý do nêu cho bác sĩ có trái khuyến cáo y khoa không? | Không có lý do nào trái khuyến cáo | 0 trên 37.473 lý do. Phần mềm có 1.134 đóng góp trái khuyến cáo; chúng bị giữ lại, không nêu làm lý do. | **Đạt** |
-| Có đúng với người lao động Việt Nam không? | Kiểm định lại trên dữ liệu trong nước | Dữ liệu hiện có là người trưởng thành ở Hoa Kỳ. | **Chưa đo** |
+| Có đúng với người lao động Việt Nam không? | Kiểm định lại trên dữ liệu trong nước | Dữ liệu hiện có là người trưởng thành ở Hoa Kỳ. Gần nhất là người gốc Á ở đó: mời 10% gặp 56 trên 100 ca, xếp theo tuổi gặp 25. | **Chưa đo** |
 | Người được mời trước có thật sự bớt đột quỵ về sau không? | Theo dõi sau khi mời khám | Khảo sát chỉ hỏi tiền sử, không theo dõi ai sau đó. | **Chưa đo** |
 
 Trên 83.382 người đang đi làm năm 2025, chỉ mời 5% danh sách thì phần mềm gặp 32,7% số người từng đột quỵ; đếm yếu tố nguy cơ gặp 25,5%, xếp theo tuổi gặp 17,3%.
