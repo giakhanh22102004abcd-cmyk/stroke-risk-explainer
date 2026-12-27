@@ -61,6 +61,10 @@ class Story:
     sources: tuple[str, ...]        # khoá của SOURCES
 
 
+# Bản phim ngắn bỏ các cảnh này: cảnh phóng to, lát cắt não, và cảnh thuốc làm gì ở bên trong. Mỗi đoạn vẫn còn cảnh chính của nó.
+CLOSER = ("mach-co", "gan-don", "cua-duong", "phe-nang", "mo-phinh", "cau-than", "dan-hoi", "trong-thanh", "dong-mau", "mau-dung", "te-bao", "vung-chet",
+          "gan-mo", "co-chay", "dong-mau-it", "chong-dong", "te-bao-ve")
+
 # Đoạn "Não" khi tắc mạch lớn: nhìn cả bán cầu, nhìn vào từng tế bào phóng to 2.000 lần, bổ đôi não, rồi tới nửa người bị yếu.
 _DYING = Beat("thieu-mau te-bao vung-chet yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần: mỗi phút mất khoảng 2 triệu tế bào.", CALL, WEAK)
 
@@ -159,14 +163,14 @@ STORIES: dict[str, Story] = {
     # Rung nhĩ không phải đầu vào của mô hình nên không có con số nào đi kèm; hồ sơ nào ghi rung nhĩ thì người đó thấy nó đầu tiên.
     AFIB: Story("Rung nhĩ", (), "heart", (
         Beat("atrial_fibrillation", "Tim", "Hai tâm nhĩ rung loạn, không bóp đều được nữa.", "Bắt mạch thấy lúc nhanh lúc chậm: đi đo điện tim."),
-        Beat("tieu-nhi", "Tiểu nhĩ", "Máu đọng trong một túi nhỏ của tâm nhĩ trái và có thể đông thành cục.",
-             "Bệnh viện Bạch Mai: 18% người tắc mạch não có rung nhĩ."),
+        Beat("tieu-nhi mau-dung", "Tiểu nhĩ", "Máu đọng trong một túi nhỏ của tâm nhĩ trái và có thể đông thành cục.",
+             "Bệnh viện Bạch Mai: 18% người tắc mạch não có rung nhĩ.", "Máu đứng yên, sợi tơ dệt thành lưới giữ hồng cầu lại."),
         Beat("tu-nhi tac-mach", "Cục máu đông", "Cục máu đông rời tim, theo dòng máu lên não rồi kẹt lại."),
         _DYING,
-        Beat("nhi-yen", "Cách chặn", "Hỏi bác sĩ về thuốc chống đông. Đang uống thì đừng tự ngưng.", pair="Thuốc chống đông", proof=Proof(
+        Beat("nhi-yen chong-dong", "Cách chặn", "Hỏi bác sĩ về thuốc chống đông. Đang uống thì đừng tự ngưng.", then="Có thuốc thì sợi tơ khó dệt thành lưới, máu khó đông.", pair="Thuốc chống đông", proof=Proof(
             "Uống thuốc chống đông theo đơn: cứ 100 ca đột quỵ tránh được khoảng 64.",
             "Giảm 64% (KTC 95%: 49-74), warfarin chỉnh liều so với không dùng; gộp 6 thử nghiệm, 2.900 người rung nhĩ không do bệnh van tim", "hart", 64)),
-    ), ("joglar", "phong", "hart")),
+    ), ("joglar", "phong", "wysokinski", "hart")),
     "depression": _clogged(
         Beat("depression mach-co", "Não và mạch", "Căng thẳng kéo dài, não báo tuyến thượng thận tiết hormone.", then="Mạch nhỏ có thể co lại, huyết áp tăng."),
         "Huyết áp và phản ứng viêm có thể tăng, mạch máu chịu hại dần.",
@@ -326,6 +330,7 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "joglar": ("Rung nhĩ: cục máu đông hay hình thành nhất ở tiểu nhĩ trái; thuốc chống đông khi nguy cơ đột quỵ từ 2% một năm", "Khuyến cáo ACC/AHA 2023, Circulation 2024;149:e1-e156",
                "https://doi.org/10.1161/CIR.0000000000001193"),
     "phong": ("Bệnh viện Bạch Mai: 369 trong 2.038 người đột quỵ thiếu máu não hoặc thiếu máu não thoáng qua có rung nhĩ (18,1%)", "Phong và cộng sự, J Clin Med 2023;12:5516", "https://doi.org/10.3390/jcm12175516"),
+    "wysokinski": ("Cục máu của 22 người rung nhĩ: phần sợi tơ (fibrin) nhiều hơn phần tiểu cầu", "Wysokinski và cộng sự, J Thromb Haemost 2004;2:1637-1644", "https://doi.org/10.1111/j.1538-7836.2004.00899.x"),
     "hart": ("Người rung nhĩ uống warfarin chỉnh liều: đột quỵ giảm 64%", "Hart và cộng sự, Ann Intern Med 2007;146:857-867", "https://doi.org/10.7326/0003-4819-146-12-200706190-00007"),
     "penninx": ("Trầm cảm và tim mạch: hormone căng thẳng, viêm và lối sống", "Penninx, Neurosci Biobehav Rev 2017;74:277-286", "https://doi.org/10.1016/j.neubiorev.2016.07.003"),
     "ulrich": ("Não báo tuyến thượng thận qua tuỷ sống khi căng thẳng", "Ulrich-Lai và Herman, Nat Rev Neurosci 2009;10:397-409", "https://doi.org/10.1038/nrn2647"),
@@ -362,6 +367,8 @@ COMMON_SOURCES: tuple[tuple[str, str, str], ...] = (
     ("Đường kính động mạch cảnh", "Krejza và cộng sự, Stroke 2006;37:1103-1105", "https://doi.org/10.1161/01.STR.0000206440.48756.f7"),
     ("Vùng não của từng động mạch, và nó khác nhau ở mỗi người", "van der Zwan và cộng sự, J Neurosurg 1992;77:927-940", "https://doi.org/10.3171/jns.1992.77.6.0927"),
     ("Cục máu trong động mạch người gồm 43% sợi tơ (fibrin), 31% tiểu cầu, 17% hồng cầu, phần lớn bị ép méo", "Chernysh và cộng sự, Sci Rep 2020;10:5112", "https://doi.org/10.1038/s41598-020-59526-x"),
+    ("Máu người chảy thật chậm thì hồng cầu dính thành chồng; aspirin, heparin hay warfarin không đổi được điều đó", "Fatkin và cộng sự, Circulation 1997;96:889-896", "https://doi.org/10.1161/01.cir.96.3.889"),
+    ("Thuốc chống đông làm sợi tơ (fibrin) bắt đầu dệt chậm hơn, lưới thưa hơn", "Gauer và cộng sự, Res Pract Thromb Haemost 2020;4:1269-1281", "https://doi.org/10.1002/rth2.12443"),
     ("1,9 triệu tế bào thần kinh mỗi phút", "Saver, Stroke 2006;37:263-266", "https://doi.org/10.1161/01.STR.0000196957.55928.ab"),
     ("Mốc 4,5 giờ của thuốc tan cục máu đông", "Khuyến cáo AHA/ASA 2026", "https://doi.org/10.1161/STR.0000000000000513"),
     ("Dự phòng đột quỵ lần đầu", "Khuyến cáo AHA/ASA 2024", guidelines.GUIDELINES["hypertension"].url),
@@ -428,7 +435,7 @@ def stories_data() -> dict[str, Any]:
             **({"proof": {"say": beat.proof.say, "exact": beat.proof.exact, **({"dots": beat.proof.dots} if beat.proof.dots else {})}} if beat.proof else {})} for beat in story.beats],
             "sources": list(story.sources)}
 
-    return {"start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
+    return {"start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "closer": [*CLOSER], "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
             "stories": {key: told(story) for key, story in STORIES.items()}, "together": told(TOGETHER), "rescue": told(RESCUE),
             "sources": {key: {"cite": cite, "url": url, "what": what} for key, (what, cite, url) in SOURCES.items()}, "common": [{"cite": cite, "url": url, "what": what} for what, cite, url in COMMON_SOURCES]}
 
@@ -477,7 +484,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 <p class="m3__ecg" hidden><canvas width="680" height="104" aria-hidden="true"></canvas><span></span></p>
 <div class="m3__line"><p class="m3__say" aria-live="polite">{html.escape(START)}</p><button type="button" class="m3__voice" aria-pressed="false" hidden>{_SPEAKER}<span>Nghe</span></button><p class="m3__tag" hidden></p><div class="m3__proof" hidden><svg viewBox="0 0 250 40" aria-hidden="true"></svg><p></p><small></small></div><button type="button" class="m3__todo" hidden></button><button type="button" class="m3__next" hidden></button></div>
 <label class="m3__time" hidden><span class="m3__clock">Vừa tắc mạch.</span><input type="range" min="0" max="600" step="5" value="0" aria-label="Thời gian từ lúc tắc mạch"></label>
-<div class="m3__bar"><button type="button" class="m3__play" aria-label="Xem"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="on" d="M6 3.6v12.8L16.4 10z"/><path class="off" d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"/></svg></button><button type="button" class="m3__go" hidden></button><ol class="m3__beats"></ol></div>
+<div class="m3__bar"><button type="button" class="m3__play" aria-label="Xem"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="on" d="M6 3.6v12.8L16.4 10z"/><path class="off" d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"/></svg></button><button type="button" class="m3__go" hidden></button><button type="button" class="m3__quick" hidden></button><ol class="m3__beats"></ol></div>
 </div>
 </div>
 <div class="m3__side">

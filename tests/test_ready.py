@@ -21,7 +21,7 @@ const waiting = []; global.requestIdleCallback = run => waiting.push(run);
 const watch = stories => {
   const made = [], turns = [], told = [], skin = {}, meshes = ['a', 'b', 'c'].map(name => ({isMesh: true, name, material: {}, traverse(run) { run(this); }})); meshes.push({isMesh: true, name: 'a2', material: meshes[0].material, traverse(run) { run(this); }});
   const me = Object.assign(Object.create(StrokeMechanism.Mechanism.prototype), {renderer: {compileAsync(list) { list.traverse(it => it.name && told.push(it.name)); }}, scene: {add() {}, traverse(run) { meshes.forEach(run); }}});
-  for (const name of ['lungSlice', 'kidneySlice', 'brainSlice', 'snare', 'openHeart', 'muscle', 'wallUp', 'smallArtery', 'liverCell', 'lungSacs', 'fatCells', 'kidneyFilter', 'nerveCells', 'clotUp']) me[name] = () => { made.push(name); return {traverse() {}}; };
+  for (const name of ['lungSlice', 'kidneySlice', 'brainSlice', 'snare', 'openHeart', 'muscle', 'wallUp', 'smallArtery', 'liverCell', 'lungSacs', 'fatCells', 'kidneyFilter', 'nerveCells', 'clotUp', 'poolUp']) me[name] = () => { made.push(name); return {traverse() {}}; };
   me.ready(stories); while (waiting.length) { const before = made.length; waiting.shift()(); turns.push(made.length - before); }
   me.ready(stories); while (waiting.length) waiting.shift()();
   return {made, turns, told};
@@ -38,6 +38,7 @@ def test_every_cut_surface_is_ready_before_the_tap():
         needs[key] = {make for state, make in CUTS.items() if re.search(rf"\b{state}: 1", look)}
     assert needs["smoking"] == needs["copd"] == {"lungSlice"} and needs["kidney_disease"] == {"kidneySlice"} and set(needs) <= set(mechanism.STORIES)
     needs |= {key: {"openHeart"} for key in ("atrial_fibrillation", "heart_attack")}
+    needs["atrial_fibrillation"] = {"openHeart", "poolUp"}                                      # máu đứng yên trong tiểu nhĩ, phóng to
     needs |= {key: {"muscle"} for key in ("diabetes", "physical_activity")}                    # sợi cơ phóng to: cửa cho đường vào
     for key, story in mechanism.STORIES.items():                                                # thành mạch, động mạch nhỏ, tế bào gan, túi phổi, mô mỡ, cầu thận phóng to
         for name, make in (("trong-thanh", "wallUp"), ("dan-hoi", "wallUp"), ("mach-co", "smallArtery"), ("gan-don", "liverCell"), ("phe-nang", "lungSacs"), ("mo-phinh", "fatCells"), ("cau-than", "kidneyFilter")):

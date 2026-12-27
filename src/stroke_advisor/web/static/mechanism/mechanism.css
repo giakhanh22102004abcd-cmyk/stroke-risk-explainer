@@ -58,6 +58,7 @@
 .m3 .m3__play { color: #0b252d; } .m3__play:hover { background: #fff; } .m3__play path { fill: currentColor; } .m3__play .off, .is-running .m3__play .on { display: none; } .is-running .m3__play .off { display: inline; }
 .m3__go { min-height: 52px; padding: 0; border: 0; background: none; text-align: left; font-size: 1.0625rem; font-weight: 600; line-height: 1.25; } .m3__go small { display: block; font-size: .875rem; font-weight: 400; color: var(--m-soft); }
 .m3__go:hover { text-decoration: underline; text-underline-offset: 4px; }
+.m3__quick { margin-left: auto; min-height: 48px; padding: 5px 16px; border: 1px solid var(--m-line); border-radius: 26px; background: rgb(8 26 32 / .5); text-align: left; font-size: .9375rem; font-weight: 500; line-height: 1.2; white-space: nowrap; } .m3__quick small { display: block; font-size: .8125rem; font-weight: 400; color: var(--m-soft); } .m3__quick:hover { border-color: var(--m-ink); }
 .m3__beats { flex: 1; display: flex; gap: 8px; }
 .m3__beats li { flex: 1 1 0; } .m3__beats button { position: relative; width: 100%; min-height: 48px; padding: 12px 0 4px; border: 0; background: none; text-align: left; font-size: 1rem; line-height: 1.2; color: var(--m-soft); }
 .m3__beats button::before, .m3__beats button::after { content: ""; position: absolute; left: 0; top: 0; height: 5px; border-radius: 3px; width: 100%; background: rgb(255 255 255 / .22); }
@@ -98,7 +99,7 @@
   .m3__labels span { max-width: 8.8rem; font-size: .875rem; padding: 2px 7px; }
   .m3__pair span { font-size: 1rem; padding: 3px 9px; }
   .m3__say { flex-basis: calc(100% - 64px); } .m3__voice { width: 44px; padding: 0; } .m3__voice span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .m3__film { padding: 40px 14px 14px; } .m3__beats { gap: 6px; } .m3__beats button { font-size: .8125rem; } .m3__bar { gap: 10px; align-items: flex-start; } .m3__play { width: 48px; height: 48px; }
+  .m3__film { padding: 40px 14px 14px; } .m3__beats { gap: 6px; } .m3__beats button { font-size: .8125rem; } .m3__bar { gap: 10px; align-items: flex-start; } .m3__play { width: 48px; height: 48px; } .m3__quick { padding: 5px 13px; }
   .m3__tag { padding: 6px 12px; font-size: .9375rem; }
 }
 @media (min-width: 900px) {
