@@ -829,6 +829,7 @@ def person_view(row: sqlite3.Row, rank: int | None = None) -> dict[str, Any]:
         actions=actions,
         chosen=chosen_step(known, row["first_step"]) if ok else None,
         done=[(step_name(name), at) for name, at in json.loads(row["done_steps"]).items()],
+        recall=mechanism.recalled(json.loads(row["recall"])),
     )
     return item
 
@@ -1193,6 +1194,7 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_plan: bool = F
             "Yếu tố làm giảm nguy cơ": factor_names(visible_factors(row["top_decrease"], profile)) if row["ok"] else "",
             "Nên xử lý theo khuyến cáo": actions_text(known) if row["ok"] else "",
             "Bệnh nhân chọn làm trước": (chosen_step(known, row["first_step"]) or ("",))[0] if row["ok"] else "",
+            "Nên nói lại với bệnh nhân": "; ".join((mechanism.recalled(json.loads(row["recall"])) or {"again": []})["again"]),
             "Việc bệnh nhân đã làm": "; ".join(step_name(name) for name in json.loads(row["done_steps"])),
             "Huyết áp đo ở nhà": home.get(row["id"], ""),
             "Trạng thái theo dõi": STATUS_LABELS.get(row["status"], row["status"]) if row["ok"] else "",

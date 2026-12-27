@@ -43,6 +43,8 @@ def test_every_line_a_patient_can_see_is_on_the_sheet_once(cards):
         for beat in story.beats:
             lines = [beat.say.replace("{n}", "3"), beat.then, beat.note] + ([beat.proof.say, beat.proof.exact] if beat.proof else [])
             assert all(line in printed for line in lines), (key, beat.title)
+    for key, it in mechanism.ASKS.items():
+        assert f"{it.ask} {it.picks[it.right]}." in said and it.why in printed and all(line in printed for line in it.picks if it.picks != mechanism.PLACES), key
     for name, step in guidelines.FIRST_STEPS.items():
         assert step.do in said and step.careful in printed, name
 
@@ -51,7 +53,7 @@ def test_every_picture_on_the_sheet_is_a_real_scene(cards):
     scenes = set(re.findall(r"(?:\{key: |organ\()'([a-z_-]+)'", SCENE))
     shots = [tuple(shot) for card in cards for unit in card["units"] for shot in unit["scenes"]]
     assert {scene for scene, _ in shots} == {scene for story in (*mechanism.STORIES.values(), mechanism.TOGETHER, mechanism.RESCUE) for beat in story.beats for scene in beat.scenes.split()} <= scenes
-    assert all(bool(unit["scenes"]) != bool(unit.get("stack")) for card in cards for unit in card["units"])          # câu nào cũng có hình, trừ con số và việc cho tuần này
+    assert all(bool(unit["scenes"]) != bool(unit.get("stack")) for card in cards if card["key"] != "recall" for unit in card["units"])          # câu nào cũng có hình, trừ con số, việc cho tuần này và câu hỏi sau phim
     guide = (config.PROJECT_ROOT / "docs" / "03_web_va_quy_trinh.md").read_text(encoding="utf-8")
     signs, log = 3, 8                                                                          # trang thêm vào: ba ô của thẻ "Gọi 115" (ba dấu hiệu, lúc chờ xe, thanh thời gian) và thẻ "Sổ huyết áp" (test_pressure.py)
     assert f"{sum(len(card['units']) for card in cards) + signs + log} câu, {len(shots)} hình, chia\n{len(cards) + 1} phần" in guide

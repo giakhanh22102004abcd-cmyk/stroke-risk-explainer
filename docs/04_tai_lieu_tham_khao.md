@@ -265,6 +265,8 @@ Ai chọn đo huyết áp 7 ngày thì lưu số ngay trên trang của mình (`
 | [Khuyến cáo AHA/ASA 2024](https://www.ahajournals.org/doi/10.1161/STR.0000000000000475) | Dự phòng đột quỵ lần đầu. |
 | [Thứ trưởng Bộ Y tế, hội nghị đột quỵ quốc tế, 5/11/2022](https://daibieunhandan.vn/moi-nam-viet-nam-khoang-200-000-ca-dot-quy-10296621.html) | Khoảng 200.000 ca mỗi năm ở Việt Nam. |
 | [Truong và cộng sự, Cureus 2024;16:e73361](https://doi.org/10.7759/cureus.73361) | Thanh Hóa: 55,4% trong 328 người đột quỵ tới viện sau 4,5 giờ, 2,4% đi xe cấp cứu, 91,4% chưa từng nghe về ba dấu hiệu. |
+| [Herttua và cộng sự, Eur Heart J 2013;34:2933-2939](https://doi.org/10.1093/eurheartj/eht219) | Người tăng huyết áp uống thuốc không đều: tử vong vì đột quỵ cao gấp 3,8 lần sau 2 năm, 3,0 lần sau 10 năm. |
+| [Talevski và cộng sự, PLoS One 2020;15:e0231350](https://doi.org/10.1371/journal.pone.0231350) | Nhờ người bệnh nói lại điều vừa nghe: 19 trong 20 nghiên cứu thấy có ích; người hỏi là nhân viên y tế. |
 | [Tran và cộng sự, Global Epidemiology 2025;9:100199](https://doi.org/10.1016/j.gloepi.2025.100199) | 222 ca mới trên 100.000 người Việt trong năm 2019. |
 
 ### Mặt cắt của mảng xơ vữa
@@ -479,6 +481,17 @@ Ba dòng cho lúc chờ xe theo lời khuyên của Trung tâm Đột quỵ, B�
 nằm nghiêng khi rối loạn ý thức còn có trong hướng dẫn của Bộ Y tế. Chúng nhắm đúng việc người nhà hay làm. Truong và cộng sự (đọc bản đầy đủ) hỏi 328
 người đột quỵ hoặc người nhà ở Bệnh viện Đa khoa tỉnh Thanh Hóa năm 2022: 8 người đi xe cấp cứu, 183 đi taxi, 90 đi ô tô riêng, 34 đi xe máy; 62 lần cho uống
 thuốc, 29 lần cho ăn hoặc uống; có người xoa bóp, chích máu đầu ngón tay. Trung vị là 324 phút mới tới viện. Đây là một bệnh viện, chưa phải cả nước.
+
+### Hỏi lại sau phim
+
+Hết phim, trang hỏi lại hai hoặc ba câu. Cách này gọi là "teach-back": không phải kiểm tra người bệnh, mà kiểm tra xem mình nói đã rõ chưa. Talevski và cộng sự
+(đọc bản đầy đủ) gom 20 nghiên cứu, 19 nghiên cứu thấy có ích, từ nhớ lâu hơn tới ít phải nhập viện lại. Trong 20 nghiên cứu đó người hỏi là điều dưỡng, bác sĩ hay
+nhân viên nghiên cứu; **một trang web tự hỏi thì chưa ai đo**. Vì vậy phần này chỉ giúp nhân viên biết nên nói lại điều gì, không thay việc nói chuyện với người bệnh.
+
+- **Khi nào gọi 115.** Hai lựa chọn sai, "cho nằm nghỉ" và "chích máu đầu ngón tay", là việc người nhà đã làm trong nghiên cứu ở Thanh Hóa (Truong và cộng sự).
+- **Thuốc.** Herttua và cộng sự theo dõi 73.527 người tăng huyết áp ở Phần Lan: uống thuốc càng không đều thì càng hay nhập viện và tử vong vì đột quỵ. Đây là nghiên
+  cứu theo dõi, nên một phần khác biệt có thể do người uống đều vốn sống lành mạnh hơn; mới đọc phần tóm tắt, tra qua PubMed.
+- **Hút bớt.** Lấy từ nghiên cứu của Jeong và cộng sự, đã dẫn ở phần "Chặn được bao nhiêu".
 
 ### Phần "Phần lớn nguy cơ sửa được" của trang giới thiệu
 

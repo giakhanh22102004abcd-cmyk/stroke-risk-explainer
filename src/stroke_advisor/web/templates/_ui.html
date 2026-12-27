@@ -101,6 +101,11 @@
 <div class="notice"><p><strong>{{ home['text'] }}</strong></p><div class="measured" data-bp='{{ home['rows']|json_vi }}' data-say="{{ home['words']['chart'] }}" data-open></div></div>
 {% endif %}{% endmacro %}
 
+{# Hỏi lại sau phim: bệnh nhân nhớ đúng mấy câu, và nên nói lại với họ điều gì. #}
+{% macro recalled(person) %}{% if person['recall'] %}{% set it = person['recall'] %}
+<div class="notice{% if it['again'] %} notice--warn{% endif %}"><p>{% if it['again'] %}<strong>Nên nói lại: {{ it['again']|join('; ') }}.</strong> Xem phim xong, bệnh nhân nhớ đúng {{ it['clear'] }} trong {{ it['of'] }} điều.{% else %}<strong>Xem phim xong, bệnh nhân nhớ đúng cả {{ it['of'] }} điều.</strong>{% endif %} <span class="small">({{ local_text(person['recall_at']) }})</span></p></div>
+{% endif %}{% endmacro %}
+
 {# Việc chính bệnh nhân đã bấm chọn trên trang của họ: để lần gọi hay lần khám sau hỏi đúng việc đó. #}
 {% macro chosen_step(person, csrf, back) %}{% if person['chosen'] %}
 <div class="notice{% if person['asked'] == 'can-giup' %} notice--warn{% endif %}"><p><strong>Bệnh nhân chọn làm trước: {{ person['chosen'][0] }}</strong> <span class="small">({{ local_text(person['first_step_at']) }})</span></p><p>{{ person['chosen'][1].do }}</p>

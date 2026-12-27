@@ -1678,7 +1678,7 @@
       while (this.fromPose.az - pose.az > 180) this.fromPose.az -= 360;
       while (this.fromPose.az - pose.az < -180) this.fromPose.az += 360;
       this.user = {az: 0, el: 0, zoom: 0};
-      this.entered = this.time; this.minutes = null; this.touched = false;
+      this.entered = this.time; this.minutes = null; this.touched = false; this.onPick = null;
       this.jump = now || still.matches || this.calm;
       for (const kind of this.step.agents || []) this.agent(kind);
       const {pair} = this.step, like = pair && pair.like ? this.stepOf(pair.like, disease) : null;
@@ -1703,6 +1703,14 @@
       step.look = items.length ? this.whole(items, 2) : known.look;
       step.labels = items.length ? this.signs(items) : known.labels;
       this.go('co-the');
+    },
+
+    // Hỏi "ở đâu": bốn nhãn trên cơ thể (names: đầu, cổ, tim, bụng) là bốn chỗ bấm được; bấm lên thân người thì tính cho chỗ gần nhất. pick(n): chỗ thứ n được bấm.
+    ask(names, pick) {
+      this.overview([]);
+      this.setLabels(names.map((text, n) => [text, [this.anchor.brain, this.anchor.artery, this.anchor.heart, this.anchor.belly][n], n % 2 ? 'r' : 'l', '', 0]), 9);
+      this.labels.forEach(({el}, n) => { el.dataset.pick = n; });
+      this.onPick = pick;
     },
 
     // Khoác lớp da theo giới tính và BMI của người đang xem; không biết thì giữ vóc trung bình.
@@ -1917,10 +1925,10 @@
     },
 
     // --- Nhãn kiểu tập bản đồ giải phẫu: chữ ở hai bên, đường dẫn tới đúng chỗ; tên chuyên môn nằm dưới, bật khi cần ------
-    setLabels(items) {
+    setLabels(items, room = this.width < 560 ? this.left ? 0 : 3 : 9) {          // điện thoại: cùng một lúc nhiều nhất ba nhãn
       const box = this.host.querySelector('.m3__labels'), svg = this.host.querySelector('.m3__lines');
       box.textContent = ''; svg.textContent = '';
-      const room = this.width < 560 ? this.left ? 0 : 3 : 9, when = ([, , , , from = 1.1, until = Infinity]) => [from, until];          // điện thoại: cùng một lúc nhiều nhất ba nhãn
+      const when = ([, , , , from = 1.1, until = Infinity]) => [from, until];
       const fits = (item, i) => { const [from, until] = when(item); return items.slice(0, i).filter(other => { const [a, b] = when(other); return a < until && from < b; }).length < room; };
       this.labels = items.filter(fits).map(([text, at, side, pro = '', from = 1.1, until = Infinity]) => {
         const el = document.createElement('span'), line = document.createElementNS('http://www.w3.org/2000/svg', 'g'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path'), dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
@@ -2028,7 +2036,7 @@
       });
       const drop = event => {
         if (!held.delete(event.pointerId) || event.type === 'pointercancel') return;
-        if (moved < 6) {
+        if (moved < 6 && this.onPick) { const p = spot(event), far = this.labels.map(({x, y}) => Math.hypot(x - p.x, y - p.y)), least = Math.min(...far); if (least < this.height * .2) this.onPick(far.indexOf(least)); } else if (moved < 6) {
           const p = spot(event), found = this.name(p.x, p.y);
           if (found) this.setLabels([...(this.step.free ? [] : this.step.labels), [found.text, found.at, p.x < this.width / 2 ? 'l' : 'r', found.pro, 0]]);
           else if (this.step.free) this.setLabels([]);
