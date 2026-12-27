@@ -38,6 +38,7 @@ Tỉ lệ bệnh nền và thuốc lá ở Việt Nam, dùng cho phép giả l�
 | [Collins và cs. (2016) - cỡ mẫu khi kiểm chứng mô hình, Statistics in Medicine](https://doi.org/10.1002/sim.6787) | Cần ít nhất 100 ca, tốt nhất từ 200, mới kết luận khi thử ở nơi khác. Với 100 ca, hơn 80% số lần thử cho chỉ số C lệch không quá 5% so với số thật (đọc bản đầy đủ). |
 | [Vergouwe và cs. (2005) - cỡ mẫu khi kiểm chứng mô hình, Journal of Clinical Epidemiology](https://doi.org/10.1016/j.jclinepi.2004.06.017) | Cùng mốc 100 ca (đọc phần tóm tắt). |
 | [Agresti, Min (2005) - khoảng tin cậy cho hai tỉ lệ so cặp, Statistics in Medicine](https://doi.org/10.1002/sim.1781) | So hai cách xếp trên chính những người từng đột quỵ (đọc phần tóm tắt). |
+| [Yamanashi và cs. (2016) - đột quỵ lần đầu ở Nha Trang, PLoS One](https://doi.org/10.1371/journal.pone.0160665) | Số ca mới theo tuổi ở Việt Nam, dùng để thử sửa bước tuổi của phần mềm; phép thử không qua (`02_huan_luyen_va_kiem_dinh.md`, mục 8.7) |
 | [D'Agostino và cs. (2008) - thang Framingham cho tuyến ban đầu, Circulation](https://doi.org/10.1161/CIRCULATIONAHA.107.699579) | Thang có sẵn để so với phần mềm trên người chưa đột quỵ, được theo dõi tới 20 năm; hệ số đọc ở trang của Framingham Heart Study |
 | [DeLong và cs. (1988) - so sánh AUC, Biometrics](https://doi.org/10.2307/2531595) | Khoảng tin cậy của AUC khi tự chấm trên danh sách. |
 
@@ -91,9 +92,12 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Roerecke và cộng sự, Lancet Public Health 2017;2:e108-e120](https://doi.org/10.1016/S2468-2667(17)30003-8) | Người uống từ 6 ly mỗi ngày bớt một nửa: huyết áp tâm thu hạ 5,5 mmHg. | Uống nhiều rượu bia |
 | [Nghiên cứu INTERSTROKE, Lancet 2016;388:761-775](https://doi.org/10.1016/S0140-6736(16)30506-2) | Mười yếu tố thay đổi được gắn với 90,0% nguy cơ đột quỵ ở người trên 55 tuổi. | Tuổi từ 55 |
 | [Walzer và cộng sự, Hypertension 2020;76:44-50](https://doi.org/10.1161/HYPERTENSIONAHA.119.14456) | Lọc không khí trong nhà: huyết áp tâm thu hạ khoảng 4 mmHg. | Không khí ô nhiễm |
+| [Takano và cộng sự, Environ Res 2019;173:23-32](https://doi.org/10.1016/j.envres.2019.03.006) | Phổi người thành phố có đốm than, nhiều hơn khi mỗi ngày ở ngoài đường lâu hơn. | Không khí ô nhiễm |
 | [Hội Xơ vữa động mạch châu Âu, Eur Heart J 2017;38:2459-2472](https://doi.org/10.1093/eurheartj/ehx144) | Mỡ xấu (LDL) gây ra xơ vữa động mạch. | Mỡ máu cao |
+| [Garvey và cộng sự, J Clin Invest 1998;101:2377-2386](https://doi.org/10.1172/JCI1557) | Insulin gọi cửa cho đường (GLUT4) ra màng sợi cơ: gấp 2,8 lần ở người khoẻ, chỉ 1,5 lần ở người đái tháo đường. | Đái tháo đường |
 | [Beckman và cộng sự, JAMA 2002;287:2570-2581](https://doi.org/10.1001/jama.287.19.2570) | Đái tháo đường làm hỏng mạch máu và thúc đẩy xơ vữa. | Đái tháo đường |
 | [Messner và Bernhard, Arterioscler Thromb Vasc Biol 2014;34:509-515](https://doi.org/10.1161/ATVBAHA.113.300156) | Thuốc lá làm hỏng lớp lót mạch, khiến máu dễ đông; bỏ thuốc hiệu quả nhất. | Hút thuốc |
+| [Kennedy và cộng sự, Diabetes 1999;48:1192-1197](https://doi.org/10.2337/diabetes.48.5.1192) | Vận động làm cơ tự đưa thêm cửa cho đường ra màng, cả ở người đái tháo đường. | Ít vận động |
 | [Lee và cộng sự, Stroke 2003;34:2475-2481](https://doi.org/10.1161/01.STR.0000091843.02517.9D) | Nguy cơ đột quỵ thấp hơn 20% ở người vận động vừa phải, 27% ở người vận động nhiều. | Ít vận động |
 | [Phân tích gộp 97 nghiên cứu, Lancet 2014;383:970-983](https://doi.org/10.1016/S0140-6736(13)61836-X) | 76% phần nguy cơ đột quỵ do thừa cân đi qua huyết áp, mỡ máu và đường huyết. | Béo phì |
 | [Toyoda và Ninomiya, Lancet Neurol 2014;13:823-833](https://doi.org/10.1016/S1474-4422(14)70026-2) | Bệnh thận mạn là yếu tố nguy cơ đã xác lập của đột quỵ, nặng hơn ở người châu Á. | Bệnh thận mạn |
@@ -279,6 +283,17 @@ Hai bài này mới đọc phần tóm tắt, tra qua PubMed.
 | [Wardlaw và cộng sự, Lancet Neurol 2013;12:483-497](https://doi.org/10.1016/S1474-4422(13)70060-7) | Tắc một mạch nhỏ đi sâu vào não: ổ chết hình ống dọc theo mạch đó, dưới 20 mm, thường ở nhân nền và bao trong. Có triệu chứng hay không là do ổ chết nằm ở đâu, không phải do lớn hay nhỏ. Ổ chết trên hình rộng khoảng 7 mm, vắt qua bao trong. |
 
 Hai bài đầu mới đọc phần tóm tắt, bài thứ ba đọc bản đầy đủ, đều tra qua PubMed.
+
+### Sợi cơ và mao mạch
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Garvey và cộng sự, J Clin Invest 1998;101:2377-2386](https://doi.org/10.1172/JCI1557) | Sinh thiết cơ trước và sau khi truyền insulin: số cửa GLUT4 ở phần màng tăng 2,8 lần ở người nhạy insulin, 1,5 lần ở người kháng insulin và người đái tháo đường típ 2. Tổng số cửa trong cơ thì không ít đi. Trên hình: 8 thành 22 cửa, và 8 thành 12 cửa. |
+| [Kennedy và cộng sự, Diabetes 1999;48:1192-1197](https://doi.org/10.2337/diabetes.48.5.1192) | Đạp xe 45 đến 60 phút: số cửa ở màng tăng 74% ở 5 người đái tháo đường típ 2, 71% ở 5 người khoẻ. Trên hình: 8 thành 14 cửa. |
+| [DeFronzo, Tripathy, Diabetes Care 2009;32 (phụ bản 2):S157-S163](https://doi.org/10.2337/dc09-S302) | Khi truyền insulin, khoảng 80% lượng đường được cơ xương nhận lấy; cơ kém nghe lời insulin là chỗ hỏng sớm nhất của đái tháo đường típ 2. |
+| [Llewellyn và cộng sự, Nature 2008;454:784-788](https://doi.org/10.1038/nature07104) | Đốt cơ của người sống, đo bằng ống soi ở cẳng tay: khoảng 3 µm. Trên hình 2,9 µm. |
+
+Bài của DeFronzo và Llewellyn đã đọc bản đầy đủ trên PubMed Central; hai bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Hẹp mạch trong sọ
 

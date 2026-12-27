@@ -108,17 +108,20 @@ def test_phone_and_computer_draw_the_same_spots(lung):
     assert (apart < .002).mean() > .93
 
 
-def test_the_cut_is_shown_for_smoking_and_copd_only():
-    for key, shown in (("smoking", True), ("copd", True), ("air", False)):
+def test_the_cut_is_shown_for_every_illness_of_the_lung():
+    """Người chỉ hít không khí ô nhiễm có ít đốm than hơn người hút thuốc (Takano 2019), và không có hốc khí."""
+    tar = {key: float(re.search(rf"organ\('{key}'.*?look: \{{tar: ([\d.]+)", SCENE).group(1)) for key in ("smoking", "air")}
+    assert .3 < tar["air"] < .6 * tar["smoking"] and re.search(r"organ\('air'.*?swollen: \.12, lungHalf: 1", SCENE)
+    for key, shown in (("smoking", True), ("copd", True), ("air", True)):
         scene = SCENE[SCENE.index(f"organ('{key}'"):]
         assert ("lungHalf: 1" in scene[:scene.index("labels:")]) is shown, key
     points = [tuple(float(x) for x in spot) for spot in re.findall(r"onLung\((-?[\d.]+), (-?[\d.]+)\)", SCENE)]
-    assert len(points) == 3
+    assert len(points) == 4
 
 
 def test_labels_point_at_the_thing_they_name(lung):
     """Nhãn đốm đen chỉ đúng một đốm, nhãn hốc khí chỉ đúng một hốc, nhãn đường thở chỉ đúng một phế quản."""
-    soot, hole, tube = ([float(x) for x in spot] for spot in re.findall(r"onLung\((-?[\d.]+), (-?[\d.]+)\)", SCENE))
-    for point, things in ((soot, lung["spots"]), (hole, lung["holes"]), (tube, lung["pipes"])):
+    soot, hole, tube, dust = ([float(x) for x in spot] for spot in re.findall(r"onLung\((-?[\d.]+), (-?[\d.]+)\)", SCENE))
+    for point, things in ((soot, lung["spots"]), (dust, lung["spots"]), (hole, lung["holes"]), (tube, lung["pipes"])):
         near = min(things, key=lambda thing: np.hypot(thing[0] - point[0], thing[1] - point[1]))
         assert np.hypot(near[0] - point[0], near[1] - point[1]) < max(near[2], .012), point

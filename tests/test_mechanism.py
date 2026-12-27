@@ -161,12 +161,12 @@ def test_the_last_scene_puts_both_futures_side_by_side():
     """Đoạn "Cách chặn" chia đôi khung hình. Hai bên phải bắt đầu giống hệt nhau, và chỉ bên để yên mới xấu đi."""
     for key, story in ALL.items():
         assert [bool(beat.pair) for beat in story.beats] == [False] * (len(story.beats) - 1) + [True] and words(story.beats[-1].pair) <= 4, key
-        assert f"{{key: '{story.beats[-1].scenes}'" in SCENE and "tránh được" not in story.beats[-1].pair, key
-    split = {key: SCENE[SCENE.index(f"{{key: '{key}'"):SCENE.index(f"{{key: '{after}'")] for key, after in (("chan-lai", "tim-khoe"), ("tim-khoe", "noi-yen"), ("noi-yen", "nhi-yen"), ("nhi-yen", "mach-yen"), ("mach-yen", "kham-pha"))}
-    assert {story.beats[-1].scenes for story in ALL.values()} == set(split) and all("pair: {w:" in text for text in split.values())
+        assert "tránh được" not in story.beats[-1].pair, key
+    split = {key: SCENE[SCENE.index(f"{{key: '{key}'"):SCENE.index(f"{{key: '{after}'")] for key, after in (("chan-lai", "co-chay"), ("tim-khoe", "noi-yen"), ("noi-yen", "nhi-yen"), ("nhi-yen", "mach-yen"), ("mach-yen", "kham-pha"), ("co-chay", "tim-khoe"))}
+    assert {scene for story in ALL.values() for scene in story.beats[-1].scenes.split()} == set(split) and all("pair: {w:" in text for text in split.values())
     assert "play: t => ({grow: mix(.4, .45," in split["chan-lai"] and "look: t => ({grow: mix(.4, 1," in split["chan-lai"]
     for text in split.values():                                                                                  # mỗi thứ xấu đi đều bắt đầu sau khi khung đã chia xong (3 giây)
-        assert all(float(start) >= 3 for start in re.findall(r"(?:grow: mix\(.4, 1, |crack: |thrombus: |pool: |pocket: |clotted: |bleed: .62 \* )span\(t, ([\d.]+)", text)), text
+        assert all(float(start) >= 3 for start in re.findall(r"(?:grow: mix\(.4, 1, |crack: |thrombus: |pool: |pocket: |clotted: |bleed: .62 \* |squeeze: |sweet: mix\(.8, [\d.]+, )span\(t, ([\d.]+)", text)), text
     data = json.loads(mechanism.stories_json().replace("<\\/", "</"))
     assert data["leave"] == mechanism.LEFT_ALONE and all(story["beats"][-1]["pair"] for story in data["stories"].values())
     assert "this.split = left ? span(t, 1.8, 3) : 0" in SCENE and "for (const side of split ? [0, 1] : [1])" in SCENE

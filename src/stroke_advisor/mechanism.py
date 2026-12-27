@@ -61,14 +61,15 @@ class Story:
     sources: tuple[str, ...]        # khoá của SOURCES
 
 
-def _clogged(first: Beat, artery: str, stop: str, pair: str, proof: Proof, *sources: str, name: str, inputs: tuple[str, ...], organ: str) -> Story:
-    """Đường thường gặp nhất: cơ quan bệnh -> mảng xơ vữa ở động mạch cảnh -> cục máu đông -> não thiếu máu -> cách chặn."""
+def _clogged(first: Beat, artery: str, stop: str, pair: str, proof: Proof, *sources: str, name: str, inputs: tuple[str, ...], organ: str, before: str = "", **words: str) -> Story:
+    """Đường thường gặp nhất: cơ quan bệnh -> mảng xơ vữa ở động mạch cảnh -> cục máu đông -> não thiếu máu -> cách chặn. ``before``: cảnh chia đôi
+    đi trước cảnh động mạch cổ ở đoạn "Cách chặn"; ``words``: ``then``, ``leave`` của đoạn ấy."""
     return Story(name, inputs, organ, (
         first,
         Beat("xo-vua", "Mạch cổ", artery, EARLY),
         Beat("cuc-mau tac-mach", "Cục máu đông", "Mảng xơ vữa nứt, máu đông lại. Một mẩu trôi lên, làm tắc mạch não."),
         Beat("thieu-mau vung-chet yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
-        Beat("chan-lai", "Cách chặn", stop, proof=proof, pair=pair),
+        Beat(f"{before} chan-lai".strip(), "Cách chặn", stop, proof=proof, pair=pair, **words),
     ), (*sources, proof.source))
 
 
@@ -89,12 +90,12 @@ STORIES: dict[str, Story] = {
               "Giảm 16% (KTC 95%: 11-21) cho mỗi 1 mmol/L LDL, riêng tắc mạch RR 0,79; gộp 26 thử nghiệm statin", "ctt", 16),
         "ference", name="Mỡ máu cao", inputs=("high_cholesterol",), organ="liver"),
     "diabetes": _clogged(
-        Beat("diabetes", "Tụy", "Insulin thiếu hoặc kém tác dụng, đường ở lại trong máu."),
+        Beat("diabetes cua-duong", "Tụy và cơ", "Insulin thiếu hoặc kém tác dụng, đường ở lại trong máu.", then="Cơ mở ít cửa cho đường, nên đường dồn lại trong máu."),
         "Đường cao lâu ngày làm hỏng lớp lót mạch, mảng xơ vữa lớn nhanh hơn.",
         "Giữ đường huyết, huyết áp và mỡ máu trong mức bác sĩ đặt ra.", "Giữ cả ba số",
         Proof("Huyết áp hạ 10 mmHg: cứ 100 ca đột quỵ ở người đái tháo đường tránh được khoảng 27.",
               "RR 0,73 (KTC 95%: 0,64-0,83) cho mỗi 10 mmHg tâm thu; 40 thử nghiệm, 100.354 người đái tháo đường típ 2", "emdin", 27),
-        "beckman", name="Đái tháo đường", inputs=("diabetes",), organ="pancreas"),
+        "garvey", "beckman", name="Đái tháo đường", inputs=("diabetes",), organ="pancreas"),
     "smoking": _clogged(
         Beat("smoking", "Phổi", "Khói vào tận phổi, chất độc ngấm sang máu."),
         "Chất độc làm hỏng lớp lót mạch và khiến máu dễ đông.",
@@ -107,7 +108,8 @@ STORIES: dict[str, Story] = {
         "Mỡ và đường thừa trong máu nuôi mảng xơ vữa lớn dần.",
         "Đi bộ nhanh 30 phút mỗi ngày.", "Vận động",
         Proof("Người vận động vừa phải ít bị đột quỵ hơn khoảng 20%.", "RR 0,80 (KTC 95%: 0,74-0,86) so với người ít vận động; gộp 19 nghiên cứu theo dõi và bệnh chứng", "lee", 20),
-        name="Ít vận động", inputs=("physical_activity",), organ="artery"),
+        "kennedy", name="Ít vận động", inputs=("physical_activity",), organ="artery", before="co-chay", leave="Ngồi nhiều",
+        then="Đường và mỡ trong máu bớt đi, mảng xơ vữa chậm lớn."),
     "bmi": _clogged(
         Beat("bmi", "Bụng", "Mỡ thừa kéo huyết áp, đường và mỡ máu cùng tăng."),
         "Ba thứ đó cùng làm hại thành mạch, mảng xơ vữa lớn dần.",
@@ -184,7 +186,7 @@ STORIES: dict[str, Story] = {
         "Đeo khẩu trang lọc bụi mịn, tránh vận động ngoài trời khi không khí xấu.", "Tránh bụi mịn",
         Proof("Dùng máy lọc không khí trong nhà: huyết áp hạ khoảng 4 mmHg.",
               "-3,94 mmHg tâm thu (KTC 95%: -7,00 đến -0,89) sau trung vị 13,5 ngày; 10 thử nghiệm, 604 người không hút thuốc", "walzer"),
-        "brook", name="Không khí ô nhiễm", inputs=("pm25", "no2", "unhealthy_days"), organ="lung"),
+        "brook", "takano", name="Không khí ô nhiễm", inputs=("pm25", "no2", "unhealthy_days"), organ="lung"),
 }
 # Những đường khác của cùng một bệnh: huyết áp cao còn làm vỡ hoặc làm tắc mạch nhỏ nằm sâu trong não; huyết áp cao và đái tháo đường còn làm mảng xơ vữa
 # mọc ở mạch ngay trong sọ, kiểu hẹp mạch hay gặp ở người châu Á. Mỗi đường là một nút riêng, chỉ hiện khi người đó có một trong những bệnh ghi ở đây.
@@ -275,9 +277,11 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "interstroke": ("Mười yếu tố thay đổi được gắn với 90,0% nguy cơ đột quỵ ở người trên 55 tuổi", "Nghiên cứu INTERSTROKE, Lancet 2016;388:761-775", "https://doi.org/10.1016/S0140-6736(16)30506-2"),
     "walzer": ("Lọc không khí trong nhà: huyết áp tâm thu hạ khoảng 4 mmHg", "Walzer và cộng sự, Hypertension 2020;76:44-50", "https://doi.org/10.1161/HYPERTENSIONAHA.119.14456"),
     "ference": ("Mỡ xấu (LDL) gây ra xơ vữa động mạch", "Hội Xơ vữa động mạch châu Âu, Eur Heart J 2017;38:2459-2472", "https://doi.org/10.1093/eurheartj/ehx144"),
+    "garvey": ("Insulin gọi cửa cho đường (GLUT4) ra màng sợi cơ: gấp 2,8 lần ở người khoẻ, chỉ 1,5 lần ở người đái tháo đường", "Garvey và cộng sự, J Clin Invest 1998;101:2377-2386", "https://doi.org/10.1172/JCI1557"),
     "beckman": ("Đái tháo đường làm hỏng mạch máu và thúc đẩy xơ vữa", "Beckman và cộng sự, JAMA 2002;287:2570-2581", "https://doi.org/10.1001/jama.287.19.2570"),
     "messner": ("Thuốc lá làm hỏng lớp lót mạch, khiến máu dễ đông; bỏ thuốc hiệu quả nhất", "Messner và Bernhard, Arterioscler Thromb Vasc Biol 2014;34:509-515",
                 "https://doi.org/10.1161/ATVBAHA.113.300156"),
+    "kennedy": ("Vận động làm cơ tự đưa thêm cửa cho đường ra màng, cả ở người đái tháo đường", "Kennedy và cộng sự, Diabetes 1999;48:1192-1197", "https://doi.org/10.2337/diabetes.48.5.1192"),
     "lee": ("Nguy cơ đột quỵ thấp hơn 20% ở người vận động vừa phải, 27% ở người vận động nhiều", "Lee và cộng sự, Stroke 2003;34:2475-2481", "https://doi.org/10.1161/01.STR.0000091843.02517.9D"),
     "mediators": ("76% phần nguy cơ đột quỵ do thừa cân đi qua huyết áp, mỡ máu và đường huyết", "Phân tích gộp 97 nghiên cứu, Lancet 2014;383:970-983",
                   "https://doi.org/10.1016/S0140-6736(13)61836-X"),
@@ -313,6 +317,7 @@ SOURCES: dict[str, tuple[str, str, str]] = {
                 "BSCKII Nguyễn Tiến Dũng, Trung tâm Đột quỵ Bệnh viện Bạch Mai, báo Văn Hóa 9/1/2026",
                 "https://baovanhoa.vn/doi-song/4-viec-can-lam-va-5-viec-can-tranh-khi-so-cuu-nguoi-dot-quy-tai-nha-196187.html"),
     "brook": ("Bụi mịn PM2.5 và bệnh tim mạch", "Hội Tim Hoa Kỳ, Circulation 2010;121:2331-2378", "https://doi.org/10.1161/CIR.0b013e3181dbece1"),
+    "takano": ("Phổi người thành phố có đốm than, nhiều hơn khi mỗi ngày ở ngoài đường lâu hơn", "Takano và cộng sự, Environ Res 2019;173:23-32", "https://doi.org/10.1016/j.envres.2019.03.006"),
 }
 # Nguồn chung của mọi câu chuyện, và của chính hình vẽ.
 COMMON_SOURCES: tuple[tuple[str, str, str], ...] = (

@@ -46,6 +46,9 @@ OUTCOME = "heart_or_stroke"
 PENALTY = 1e-4
 AGE_KNOTS = (40, 55, 70)
 MIDDLE_BMI, MIDDLE_PRESSURE = 27.5, 122.0                                # điền chỗ trống; đã có cột riêng báo là trống
+NHA_TRANG = "nha_trang"
+FIRST_STROKES = {30: 5.9, 40: 41.1, 50: 126.3, 60: 353.9, 70: 625.9, 80: 1050.7}   # ca đột quỵ lần đầu trên 100.000 người mỗi năm ở Nha Trang, đặt ở tuổi giữa mỗi nhóm
+NHA_TRANG_SOURCE = ("Yamanashi và cộng sự, PLoS One 2016;11:e0160665", "https://doi.org/10.1371/journal.pone.0160665")
 
 
 # --- Câu trả lời -> cột số -----------------------------------------------------------
@@ -127,12 +130,48 @@ def price(engine: Any, people: pd.DataFrame, risk: np.ndarray, test: Any) -> dic
     return out
 
 
-def build(engine: Any, people: pd.DataFrame, test: Any) -> dict[str, Any]:
-    """``people``: :func:`mortality.load`. ``test``: các hồ sơ BRFSS 2025 để dành (``training.load_splits``)."""
+def by_nha_trang(age: Any, risk: Any, usual: Any) -> np.ndarray:
+    """Con số của phần mềm so với người cùng tuổi, nhân với số ca đột quỵ lần đầu ở tuổi ấy tại Nha Trang (thang log)."""
+    age, risk, knots, rate = np.asarray(age, float), np.asarray(risk, float), list(FIRST_STROKES), np.log(list(FIRST_STROKES.values()))
+    first = np.interp(age, knots, rate) + np.minimum(age - knots[0], 0) * (rate[1] - rate[0]) / (knots[1] - knots[0])
+    return np.log(risk / (1 - risk)) + first - np.interp(age, knots, np.log(usual))
+
+
+def try_nha_trang(engine: Any, people: pd.DataFrame, risk: np.ndarray, dev: Any, test: Any) -> dict[str, Any]:
+    """Lấy bước tuổi từ người Việt Nam thay vì học từ người chết ở Hoa Kỳ thì có xếp đúng hơn cho danh sách nhiều người già không.
+
+    Kế hoạch, viết xong lúc 18:45 ngày 27/12/2026, trước khi tính (lúc ấy đã biết từ mục 8.6 rằng cộng thêm tuổi có ích trên NHANES):
+
+    * giữ con số của phần mềm để so người CÙNG tuổi; so người KHÁC tuổi thì theo số ca đột quỵ lần đầu đếm ở Nha Trang 2009-2011, gộp hai giới. Mức
+      quen thuộc của mỗi tuổi là odds trung bình của người chưa đột quỵ trong tập học BRFSS;
+    * phép so chính: mọi người từ 20 tuổi, chết vì đột quỵ, mời 10%. Phải hơn phần mềm (cận dưới 95% lớn hơn 0) và không kém xếp theo tuổi;
+    * rào chắn: người đang đi làm trong BRFSS 2025 không được mất quá 1 điểm; người 20 đến 64 tuổi trong NHANES không mất quá 2 điểm;
+    * qua hết thì ứng dụng dùng cho danh sách có nhiều người từ 65 tuổi. Không qua thì thôi, và ghi lại ở đây.
+    """
+    had, free_age = dev.y.to_numpy().astype(bool), dev.X["age"].to_numpy(float)
+    number = engine.predict_proba_frame(dev.X)
+    usual = [float(np.mean((number / (1 - number))[~had & (free_age >= knot - 5) & ((free_age < knot + 5) | (knot == max(FIRST_STROKES)))])) for knot in FIRST_STROKES]
+
+    def compare(frame: pd.DataFrame, number: np.ndarray, case: np.ndarray, lists: np.ndarray) -> dict[str, Any]:
+        profiles = frame[list(FEATURE_NAMES)].reset_index(drop=True)
+        scores = {**local_check.rankings(profiles, number), NHA_TRANG: by_nha_trang(profiles["age"], number, usual) + local_check.rankings(profiles, 0 * number)[MODEL]}
+        met = local_check.pool([local_check.measure(case[lists == one], {key: score[lists == one] for key, score in scores.items()}, SHARES[MAIN]) for one in dict.fromkeys(lists)]).met
+        return {"cases": int(case.sum()), "found": {key: int(value.sum()) for key, value in met.items()},
+                "gain": {key: [round(part, 5) for part in local_check.matched_gain(met[NHA_TRANG], met[key])] for key in (MODEL, AGE_ONLY)}}
+
+    cycle, young, job = people["cycle"].to_numpy(), people["age"].to_numpy(float) < 65, employed_mask(test)
+    stroke, either = (people[f"died_{outcome}"].to_numpy(bool) for outcome in ("stroke", OUTCOME))
+    return {"usual": [round(value, 5) for value in usual], "stroke": compare(people, risk, stroke, cycle), "either": compare(people, risk, either, cycle),
+            "young": compare(people[young], risk[young], either[young], cycle[young]),
+            "job": compare(test.X[job], engine.predict_proba_frame(test.X[job]), test.y.to_numpy().astype(bool)[job], np.zeros(int(job.sum())))}
+
+
+def build(engine: Any, people: pd.DataFrame, dev: Any, test: Any) -> dict[str, Any]:
+    """``people``: :func:`mortality.load`. ``dev``, ``test``: tập học và các hồ sơ BRFSS 2025 để dành (``training.load_splits``)."""
     risk, age = engine.predict_proba_frame(people[list(FEATURE_NAMES)]), people["age"].to_numpy(float)
     chosen = {mortality.WORKING_AGE: age < 65, mortality.EMPLOYED: people["working"].to_numpy(bool), mortality.EVERYONE: np.ones(len(people), dtype=bool), ELDER: age >= 65}
     return {"model": fingerprint(engine), "groups": {key: measure(people[mask].reset_index(drop=True), risk[mask]) for key, mask in chosen.items()},
-            "price": price(engine, people, risk, test)}
+            "price": price(engine, people, risk, test), "nha_trang": try_nha_trang(engine, people, risk, dev, test)}
 
 
 def save(evidence: Mapping[str, Any], path: Path = EVIDENCE) -> Path:
@@ -153,6 +192,9 @@ def differences(new: Mapping[str, Any], old: Mapping[str, Any]) -> list[str]:
         for ranking, counts in group["found"].items():
             room = 1 if ranking in (MODEL, RISK_COUNT, AGE_ONLY) else 2 + round(0.02 * group["cases"])
             out += [f"trần, {GROUPS[key]}: {LABELS[ranking]}" for ours, saved in zip(new["groups"][key]["found"][ranking], counts) if abs(ours - saved) > room][:1]
+    for key, group in old["nha_trang"].items():
+        if key != "usual":
+            out += [f"bước tuổi Nha Trang, {key}: {name}" for name, count in group["found"].items() if abs(new["nha_trang"][key]["found"][name] - count) > 1]
     out += [f"trần, BRFSS 2025, {key}" for key, (cases, *counts) in old["price"].items()
             if new["price"][key][0] != cases or max(abs(ours - saved) for ours, saved in zip(new["price"][key][1:], counts)) > 2 + round(0.01 * cases)]
     return out
@@ -213,6 +255,24 @@ def reading_markdown(evidence: Mapping[str, Any]) -> str:
         "Một bên là người còn sống sau đột quỵ, một bên là người về sau chết; muốn đổi thì phải dạy lại và đo lại mọi phép thử. Tới lúc đó, danh sách có cả người trẻ lẫn người trên 75 tuổi thì nên xem cả tuổi khi chọn.",
         f"- **Danh sách chỉ gồm người từ 65 tuổi thì phần mềm không kém hai cách kia.** Mời {share}: gặp {elder[MODEL][MAIN]}, đếm yếu tố nguy cơ {elder[RISK_COUNT][MAIN]}, xếp theo tuổi {elder[AGE_ONLY][MAIN]}; cộng thêm tuổi thì {elder[NUMBER_AGE][MAIN]}.",
     ])
+
+
+def passed(tried: Mapping[str, Any]) -> bool:
+    """Luật chốt trước ở :func:`try_nha_trang`."""
+    main, job, young = tried["stroke"]["gain"], tried["job"]["gain"][MODEL], tried["young"]["gain"][MODEL]
+    return main[MODEL][1] > 0 and main[AGE_ONLY][0] >= 0 and job[0] >= -0.01 and young[0] >= -0.02
+
+
+def nha_trang_markdown(evidence: Mapping[str, Any]) -> str:
+    tried, share = evidence["nha_trang"], pct(SHARES[MAIN], 0)
+    names = {"stroke": "**Phép so chính.** Mọi người từ 20 tuổi, chết vì đột quỵ", "either": "Mọi người từ 20 tuổi, chết vì tim hoặc đột quỵ", "young": "Từ 20 đến 64 tuổi, chết vì tim hoặc đột quỵ",
+             "job": f"BRFSS {config.TEST_YEAR}, đang đi làm, từng đột quỵ"}
+    rows = [f"| {names[key]} | {so(tried[key]['cases'])} | " + " | ".join(so(tried[key]["found"][ranking]) for ranking in (MODEL, NHA_TRANG, AGE_ONLY))
+            + " | " + " | ".join(_points(tried[key]["gain"][ranking]) for ranking in (MODEL, AGE_ONLY)) + " |" for key in names]
+    main, job = tried["stroke"]["gain"], tried["job"]["gain"][MODEL]
+    told = ("**Qua hết các mức đã hẹn.**" if passed(tried) else f"**Không qua, nên không dùng.** Ở phép so chính, bước tuổi của Nha Trang {_clear(main[MODEL])} phần mềm, "
+            f"{'vẫn kém' if main[AGE_ONLY][0] < 0 else 'không kém'} xếp theo tuổi; người đang đi làm thì {'mất' if job[0] < 0 else 'thêm'} {vi_number(abs(job[0]) * 100, 1)} điểm, mức đã hẹn là không mất quá 1.")
+    return "\n".join([f"| Mời {share} | Ca | Phần mềm này | Bước tuổi của Nha Trang | Xếp theo tuổi | Hơn phần mềm (điểm phần trăm) | Hơn xếp theo tuổi (điểm phần trăm) |", "|---|" + "---:|" * 6, *rows, "", told])
 
 
 def readme_line(evidence: Mapping[str, Any]) -> str:

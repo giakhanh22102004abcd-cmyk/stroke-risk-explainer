@@ -982,6 +982,112 @@
     }
   }
 
+  // Gộp nhiều khối đã đặt sẵn chỗ thành một lưới.
+  function joined(T, parts) {
+    const g = new T.BufferGeometry(), index = []; let from = 0;
+    for (const part of parts) { for (const i of part.index.array) index.push(i + from); from += part.attributes.position.count; }
+    for (const name of ['position', 'normal']) g.setAttribute(name, new T.BufferAttribute(Float32Array.from(parts.flatMap(part => [...part.attributes[name].array])), 3));
+    g.setIndex(index); return g;
+  }
+
+  // Một mao mạch nằm giữa hai sợi cơ, phóng to 1.000 lần: ở đây 1 đơn vị là 100 µm. Mao mạch rộng 6 µm nên hồng cầu đi hàng một, bị ép thành hình dù; sợi cơ dày 50 µm, bên trong là
+  // các bó sợi có vân sáng tối, mỗi đốt 2,9 µm (Llewellyn 2008). Cửa cho đường vào (GLUT4, 12 vòng xoắn) nằm trên những túi nhỏ bên trong, có tín hiệu thì túi ra dính vào màng.
+  // Cửa, đường và insulin vẽ to hơn thật; hồng cầu trôi chậm hơn thật.
+  const DOORS = 24, GRAINS = 280 + 7 * 24, FACE = 155 * Math.PI / 180, FIBRE = .25, LUMEN = .031, APART = FIBRE + .022 + LUMEN + .0045;
+  class Muscle {
+    constructor(T) {
+      const random = lots(23), P = (x, y) => new T.Vector2(x, y), V = (...p) => new T.Vector3(...p), skin = more => new T.MeshPhysicalMaterial({roughness: .42, clearcoat: .5, clearcoatRoughness: .3, ...more});
+      const pill = (r, h, sides = 7) => new T.LatheGeometry([P(0, -h / 2), P(r * .7, r * .3 - h / 2), P(r, r - h / 2), P(r, h / 2 - r), P(r * .7, h / 2 - r * .3), P(0, h / 2)], sides), ball = (x, y, z, r, [a, b, c] = [1, 1, 1]) => new T.SphereGeometry(r, 16, 12).scale(a, b, c).translate(x, y, z);
+      const ring = (r, a, y = 0) => [r * Math.cos(a), y, r * Math.sin(a)], many = (count, make) => joined(T, Array.from({length: count}, (_, i) => make(i)));
+      this.T = T; this.group = new T.Group(); this.names = [];
+      const add = (mesh, text, pro, home = this.group) => { mesh.frustumCulled = false; home.add(mesh); if (text) this.names.push([mesh, text, pro]); return mesh; };
+      const swarm = (geometry, material, count, text, pro) => { const mesh = add(new T.InstancedMesh(geometry, material, count), text, pro); mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); return mesh; };
+
+      // Hai sợi cơ: bó sợi có vân, nhân và ty thể nằm sát màng, màng trong như kính
+      const at = [], normal = [], rod = [], index = [];
+      for (const [r, count] of [[.198, 57], [.177, 51], [.155, 45]]) for (let i = 0; i < count; i += 1) {
+        const a = (i + .4 * random()) / count * TAU, [x, , z] = ring(r + (random() - .5) * .006, a), fat = .0098 + .0014 * random(), off = .12 * Math.sin(a * 5) + .2 * random(), base = at.length / 3;
+        for (let k = 0; k <= 8; k += 1) { const [c, , s] = ring(1, k / 8 * TAU); for (const y of [-.5, .5]) { at.push(x + c * fat, y, z + s * fat); normal.push(c, 0, s); rod.push(off); } if (k < 8) index.push(...[0, 1, 2, 2, 1, 3].map(j => base + k * 2 + j)); }
+      }
+      const rods = new T.BufferGeometry(); rods.setAttribute('position', new T.BufferAttribute(Float32Array.from(at), 3)); rods.setAttribute('normal', new T.BufferAttribute(Float32Array.from(normal), 3)); rods.setAttribute('rod', new T.BufferAttribute(Float32Array.from(rod), 1)); rods.setIndex(index);
+      const banded = tinted(T, {roughness: .5, clearcoat: .3}, {rod: 1}, {}, `float turns = v_at.y / .029 + v_rod, s = fract(turns), z = min(s, 1. - s), clear = smoothstep(.7, .3, fwidth(turns)), dark = smoothstep(.22, .28, z) * (1. - .30 * smoothstep(.10, .03, abs(s - .5)));
+        diffuseColor.rgb = mix(mix(vec3(.88, .47, .41), vec3(.47, .10, .09), dark * clear + .55 * (1. - clear)), vec3(.30, .06, .06), smoothstep(.055, .015, z) * clear);`);
+      const film = tinted(T, {color: '#f7c9b4', transparent: true, depthWrite: false, roughness: .3, after: 'float rim = 1. - abs(dot(normalize(vViewPosition), normal)); gl_FragColor = vec4(mix(vec3(.86, .40, .33), vec3(1., .84, .75), pow(rim, 7.)), .05 + .20 * pow(rim, 1.6) + .70 * pow(rim, 9.));'}, {}, {}, '');
+      const power = skin({color: '#6f2a1e'}), core = skin({color: '#6a5470', roughness: .6, clearcoat: .2});
+      this.fibres = [-1, 1].map(side => {          // sợi bên phải (cửa thấy rõ nhất), rồi sợi bên trái
+        const home = new T.Group(), face = side < 0 ? FACE : FACE + Math.PI, lean = side < 0 ? -1 : 1; home.position.set(side * APART * Math.cos(FACE), 0, side * APART * Math.sin(FACE)); this.group.add(home);
+        add(new T.Mesh(rods, banded), 'Bó sợi cơ, có vân sáng tối', 'Myofibrils', home);
+        add(new T.Mesh(many(34, () => ball(...ring(.216 + .008 * random(), face + lean * (.1 + 1.7 * random()), random() - .5), .0062, [1, 2.1 + random(), 1])), power), 'Ty thể: nơi đốt đường lấy sức', 'Mitochondria', home);
+        add(new T.Mesh(joined(T, [[.62, .125], [1.05, -.09], [.30, -.24]].map(([turn, y]) => new T.SphereGeometry(1, 20, 14).scale(.007, .033, .016).rotateY(-face - lean * turn).translate(...ring(.228, face + lean * turn, y)))), core), 'Nhân của sợi cơ', 'Myonucleus', home);
+        const round = new T.LatheGeometry([P(FIBRE, -.5), P(FIBRE, .5)], 96), wall = add(new T.Mesh(round, film), 'Màng sợi cơ', 'Sarcolemma', home); wall.renderOrder = 4;
+        add(new T.Mesh(round, skin({color: '#6b2a25', roughness: .8, clearcoat: 0, side: T.BackSide})), '', '', home);          // mặt trong của màng ở phía xa: lòng sợi cơ màu đỏ sẫm, không nhìn xuyên ra sau
+        return {home, face, lean};
+      });
+
+      // Mao mạch mở về phía người xem: một lớp tế bào mỏng, nhân phồng vào trong
+      const from = (25 + 66) * Math.PI / 180, open = 228 * Math.PI / 180, tube = (r, side, color) => add(new T.Mesh(new T.LatheGeometry([P(r, -.5), P(r, .5)], 48, from, open), skin({color, side})), 'Thành mao mạch', 'Capillary endothelium');
+      tube(LUMEN + .0045, T.DoubleSide, '#e39a8b'); tube(LUMEN, T.DoubleSide, '#b9493f');
+      const edge = new T.BufferGeometry(), lips = [from, from + open].flatMap(a => [[LUMEN, -.5], [LUMEN + .0045, -.5], [LUMEN + .0045, .5], [LUMEN, .5]].flatMap(([r, y]) => [r * Math.sin(a), y, r * Math.cos(a)]));
+      edge.setAttribute('position', new T.BufferAttribute(Float32Array.from(lips), 3)); edge.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); edge.computeVertexNormals(); add(new T.Mesh(edge, skin({color: '#f6cdbd', side: T.DoubleSide})));
+      add(new T.Mesh(joined(T, [[200, .070], [292, -.095], [128, -.205]].map(([a, y]) => { const w = a * Math.PI / 180; return new T.SphereGeometry(1, 18, 12).scale(.0095, .030, .0042).rotateY(w).translate((LUMEN - .001) * Math.sin(w), y, (LUMEN - .001) * Math.cos(w)); })), core), 'Nhân của tế bào thành mạch', 'Endothelial nucleus');
+      const cap = [[0, .46], [.40, .40], [.72, .22], [.90, -.06], [.96, -.34], [.90, -.50], [.78, -.44], [.62, -.16], [.36, .06], [0, .12]].map(([x, y]) => P(x * .0285, y * .072)).reverse();
+      this.reds = swarm(new T.LatheGeometry(cap, 22), skin({color: '#bf1d1a', roughness: .5, clearcoat: .22, side: T.DoubleSide}), 9, 'Hồng cầu, ép hình dù để lọt qua', 'Red blood cell');
+
+      // Cửa, túi chở cửa, chỗ nhận insulin, insulin và đường
+      this.gates = swarm(many(12, i => pill(.0024, .0175).rotateZ(.16).rotateY(-i / 12 * TAU).translate(...ring(.0067, i / 12 * TAU))), skin({color: '#ffffff', emissive: '#1b3a55', emissiveIntensity: .5}), DOORS, 'Cửa cho đường vào', 'GLUT4 glucose transporter');
+      this.sacks = swarm(new T.SphereGeometry(.0140, 20, 14), skin({color: '#f3dcae', transparent: true, opacity: .38, depthWrite: false}), DOORS); this.sacks.renderOrder = 3;
+      this.ears = swarm(joined(T, [pill(.0021, .020).translate(0, -.004, 0), pill(.0021, .012).rotateZ(.75).translate(-.0040, .0085, 0), pill(.0021, .012).rotateZ(-.75).translate(.0040, .0085, 0)]), skin({color: '#cdb7a0'}), 9, 'Chỗ nhận insulin', 'Insulin receptor');
+      this.keys = swarm(joined(T, [ball(-.0026, 0, 0, .0048), ball(.0030, .0012, 0, .0042)]), skin({color: '#46d484', emissive: '#1f8f52', emissiveIntensity: .7}), 9, 'Insulin', 'Insulin');
+      this.sugar = swarm(speck(T, 'crystal', .0070), skin({color: '#ffffff', emissive: '#ffffff', emissiveIntensity: .32}), GRAINS, 'Đường trong máu', 'Glucose');
+
+      const spare = Array.from({length: DOORS}, (_, i) => i); for (let i = DOORS - 1; i > 0; i -= 1) { const j = Math.floor(random() * (i + 1)); [spare[i], spare[j]] = [spare[j], spare[i]]; }
+      const put = (i, rank) => { const j = spare.indexOf(rank); [spare[i], spare[j]] = [spare[j], spare[i]]; }; put(4, 0); put(3, 15);          // cửa số 4 lúc nào cũng ở màng, cửa số 3 thì người đái tháo đường không gọi ra được: nhãn chỉ vào hai cửa này
+      this.doors = Array.from({length: DOORS}, (_, i) => { const row = Math.floor(i / 8), fibre = this.fibres[row < 2 ? 0 : 1]; return {fibre, turn: fibre.face + fibre.lean * (row === 1 ? .60 : 0), y: -.160 + .0452 * (i % 8) + (row === 1 ? .0226 : 0), rank: spare[i], deep: .034 + .010 * random(), slide: (random() - .5) * .16, drop: (random() - .5) * .014}; });
+      this.holds = Array.from({length: 9}, (_, i) => { const fibre = this.fibres[i < 6 ? 0 : 1]; return {fibre, turn: fibre.face + fibre.lean * (i < 6 && i % 2 ? .30 : 0), y: i < 6 ? -.137 + .0565 * i : -.10 + .10 * (i - 6), late: random() * .35}; });
+      this.grains = Array.from({length: GRAINS}, (_, i) => ({cross: i >= 280, door: i % DOORS, phase: random(), pace: .9 + .2 * random(), part: Math.sqrt(random()) * .80, turn: random() * TAU, rank: random(), size: .7 + random() * .6}));
+      this.now = [0, 1].map(() => new Float32Array(DOORS).fill(-1));
+      Object.assign(this, {V, at: V(), to: V(), axis: V(), size: V(), up: V(0, 1, 0), m: new T.Matrix4(), q: new T.Quaternion(), blue: new T.Color('#5cb8f2'), stuck: new T.Color('#ff8a55'), tone: new T.Color()});
+    }
+
+    // Một điểm trên hay trong sợi cơ: góc, bán kính, độ cao; kể cả khi sợi cơ đang co (ngắn lại, phình ra).
+    spot(target, fibre, turn, r, y) { const [wide, tall] = this.shape || [1, 1]; return target.set(fibre.home.position.x + r * wide * Math.cos(turn), y * tall, fibre.home.position.z + r * wide * Math.sin(turn)); }
+    door(i, out = 1) { const it = this.doors[i]; return this.spot(this.V(), it.fibre, it.turn + it.slide * (1 - out), FIBRE - it.deep * (1 - out), it.y + it.drop * (1 - out)); }
+    hold(i, far = .012) { const it = this.holds[i]; return this.spot(this.V(), it.fibre, it.turn, FIBRE + far, it.y); }
+
+    // gate: phần cửa đã ra màng; sweet: đường trong máu nhiều tới đâu; insulin: 0 còn trong máu, 1 đã bám vào chỗ nhận; squeeze: cơ đang co; deaf: cơ kém nghe lời insulin.
+    step(time, dt, side, {gate, sweet, insulin, squeeze, deaf}, jump) {
+      const {at, to, axis, size, m, q, up, tone, doors} = this, pull = squeeze * (.5 - .5 * Math.cos(time * TAU * .8)), now = this.now[side], flow = time * .055, ready = Math.round(gate * DOORS);
+      this.shape = [1 + .045 * pull, 1 - .09 * pull]; for (const {home} of this.fibres) home.scale.set(this.shape[0], this.shape[1], this.shape[0]);
+      const lay = (mesh, i, scale) => mesh.setMatrixAt(i, m.compose(at, q, size.setScalar(scale || 1e-5)));
+      doors.forEach((it, i) => {
+        const want = it.rank < ready ? 1 : 0; now[i] = jump || now[i] < 0 ? want : now[i] + clamp(want - now[i], -dt / 1.1, dt / 1.1);
+        const out = ease(now[i]), turn = it.turn + it.slide * (1 - out); axis.set(Math.cos(turn), 0, Math.sin(turn)); q.setFromUnitVectors(up, axis);
+        this.spot(at, it.fibre, turn, FIBRE - it.deep * (1 - out), it.y + it.drop * (1 - out)); lay(this.gates, i, 1); this.gates.setColorAt(i, tone.copy(this.blue).lerp(this.stuck, deaf * (1 - out)));
+        this.spot(at, it.fibre, turn, FIBRE - it.deep * (1 - out) - .011, it.y + it.drop * (1 - out)); lay(this.sacks, i, 1 - span(out, .70, 1));
+      });
+      this.holds.forEach((it, i) => {
+        axis.set(Math.cos(it.turn), 0, Math.sin(it.turn)); q.setFromUnitVectors(up, axis); this.spot(at, it.fibre, it.turn, FIBRE + .004, it.y); lay(this.ears, i, 1);
+        const come = ease(clamp((insulin - it.late) / (1 - .35))); this.spot(to, it.fibre, it.turn, FIBRE + .0175, it.y); at.set(-axis.x * .008, it.y - .16 * (1 - come), -axis.z * .008).lerp(to, ease(clamp(come * 1.6 - .6))); q.setFromAxisAngle(up, it.late * 9 + time * .4); lay(this.keys, i, span(insulin, 0, .2) * span(come, 0, .15));
+      });
+      for (let i = 0; i < 9; i += 1) { const lean = Math.sin(i * 2.4 + time * .7); at.set(.0014 * lean, ((i / 9 + flow) % 1) * 1.08 - .54, .0014 * Math.cos(i * 1.7 + time * .6)); q.setFromAxisAngle(axis.set(Math.cos(i * 1.9), 0, Math.sin(i * 1.9)), .13 * lean); lay(this.reds, i, .97 + .04 * Math.sin(time * 1.3 + i * 2)); }
+      this.grains.forEach((it, i) => {
+        q.setFromAxisAngle(axis.set(.6, .7, .4).normalize(), it.turn + time * it.pace);
+        if (!it.cross) { const r = it.part * LUMEN; at.set(r * Math.cos(it.turn), ((it.phase + flow * it.pace) % 1) - .5, r * Math.sin(it.turn)); return lay(this.sugar, i, it.rank < sweet ? it.size : 0); }
+        const door = doors[it.door], out = now[it.door], u = (it.phase + time * .15 * it.pace) % 1, cx = Math.cos(door.turn), cz = Math.sin(door.turn), high = door.y * this.shape[1];          // theo máu tới ngang cửa, qua kẽ thành mạch, qua cửa, rồi tan vào trong sợi cơ
+        const depth = u < .62 ? mix(FIBRE + .022 + LUMEN, FIBRE + .010, ease(clamp((u - .34) / .28))) : mix(FIBRE + .010, FIBRE - .062, clamp((u - .62) / .38));
+        this.spot(at, door.fibre, door.turn, depth, 0); if (u < .34) at.set(-cx * .010 * it.part, 0, -cz * .010 * it.part).lerp(to.copy(at), ease(u / .34)); at.y = high - .12 * (1 - ease(clamp(u / .42))) + (it.part - .4) * .006 * (u < .5 ? 1 : 0) + .016 * span(u, .74, 1) * (it.part - .3);
+        lay(this.sugar, i, out > .97 ? it.size * .9 * span(u, 0, .08) * (1 - span(u, .84, 1)) : 0);
+      });
+      for (const mesh of [this.gates, this.sacks, this.ears, this.keys, this.reds, this.sugar]) mesh.instanceMatrix.needsUpdate = true; this.gates.instanceColor.needsUpdate = true;
+    }
+
+    // Bấm trúng gì: vật mờ như màng và túi thì nhường cho vật ở sau nó.
+    name(ray) {
+      const hits = ray.intersectObjects(this.names.map(([mesh]) => mesh), false), hit = hits.find(({object}) => !object.material.transparent) || hits[0]; if (!hit) return null;
+      const [, text, pro] = this.names.find(([mesh]) => mesh === hit.object); return {text, pro, at: hit.point.clone()};
+    }
+  }
+
   // Cục máu đông: khối sần đỏ sẫm, có vệt sợi huyết nhạt màu.
   function clot(T, radius, seed, stretch = 1) {
     const g = new T.SphereGeometry(1, 56, 40), p = g.attributes.position, colors = new Float32Array(p.count * 3), dark = new T.Color('#5b0b0f'), red = new T.Color('#a3201f'), pale = new T.Color('#e6b9a2'), c = new T.Color();
@@ -997,5 +1103,5 @@
     return new T.Mesh(g, new T.MeshPhysicalMaterial({vertexColors: true, roughness: .45, clearcoat: .55, clearcoatRoughness: .35, transparent: true}));
   }
 
-  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, easel, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
+  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, easel, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, Muscle, clamp, mix, ease, span, TAU, rough};
 })(window);
