@@ -38,6 +38,7 @@ Tỉ lệ bệnh nền và thuốc lá ở Việt Nam, dùng cho phép giả l�
 | [Collins và cs. (2016) - cỡ mẫu khi kiểm chứng mô hình, Statistics in Medicine](https://doi.org/10.1002/sim.6787) | Cần ít nhất 100 ca, tốt nhất từ 200, mới kết luận khi thử ở nơi khác. Với 100 ca, hơn 80% số lần thử cho chỉ số C lệch không quá 5% so với số thật (đọc bản đầy đủ). |
 | [Vergouwe và cs. (2005) - cỡ mẫu khi kiểm chứng mô hình, Journal of Clinical Epidemiology](https://doi.org/10.1016/j.jclinepi.2004.06.017) | Cùng mốc 100 ca (đọc phần tóm tắt). |
 | [Agresti, Min (2005) - khoảng tin cậy cho hai tỉ lệ so cặp, Statistics in Medicine](https://doi.org/10.1002/sim.1781) | So hai cách xếp trên chính những người từng đột quỵ (đọc phần tóm tắt). |
+| [D'Agostino và cs. (2008) - thang Framingham cho tuyến ban đầu, Circulation](https://doi.org/10.1161/CIRCULATIONAHA.107.699579) | Thang có sẵn để so với phần mềm trên người chưa đột quỵ, được theo dõi tới 20 năm; hệ số đọc ở trang của Framingham Heart Study |
 | [DeLong và cs. (1988) - so sánh AUC, Biometrics](https://doi.org/10.2307/2531595) | Khoảng tin cậy của AUC khi tự chấm trên danh sách. |
 
 ## 4. Nguồn đối chiếu của từng yếu tố

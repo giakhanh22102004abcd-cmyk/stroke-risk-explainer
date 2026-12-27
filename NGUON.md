@@ -6,7 +6,7 @@
 
 **Đo bằng gì** · Trong khảo sát sức khỏe người trưởng thành tại Hoa Kỳ, mời một phần danh sách theo thứ tự của mô hình thì gặp bao nhiêu người tự khai từng đột quỵ, so với xếp theo tuổi và đếm yếu tố nguy cơ. Trang này cho biết dữ liệu lấy từ đâu và cách tự kiểm tra từng con số.
 
-> Khảo sát ghi nhận **tiền sử tự khai** tại thời điểm phỏng vấn. Nghiên cứu không theo dõi các ca đột quỵ mới trong tương lai. Đây chỉ là mô hình nghiên cứu, không thay thế cho bác sĩ chuyên khoa. Mọi chẩn đoán y khoa phải được thực hiện bởi nhân viên y tế có chuyên môn.
+> Khảo sát ghi nhận **tiền sử tự khai** tại thời điểm phỏng vấn. Khảo sát mà mô hình học không theo dõi ai về sau. Đây chỉ là mô hình nghiên cứu, không thay thế cho bác sĩ chuyên khoa. Mọi chẩn đoán y khoa phải được thực hiện bởi nhân viên y tế có chuyên môn.
 
 ## 1. Dữ liệu gốc và số hồ sơ giữ lại
 
@@ -35,6 +35,8 @@ Hai cột số tương ứng với `core_complete` và `strokes`. Tệp XPT nén
 **Chênh lệch cần lưu ý.** Trang CDC năm 2021 ghi 227.191 hồ sơ, thấp hơn 601 so với 227.792 trong nhật ký dự án. Chưa xác định nguyên nhân. Để đối chiếu đúng phiên bản, cần so mã SHA-256 của tệp XPT nén giữa các lần tải. [Chương trình tải](scripts/00_download_data.py) ghi mã này vào `data/raw/MANIFEST.json` trên máy chạy.
 
 **Khảo sát thứ hai, chỉ để thử lại.** [NHANES của CDC](https://wwwn.cdc.gov/nchs/nhanes/), 2011 đến tháng 3/2020, 44 bảng. Mô hình không học từ đây. Kho lưu trữ đọc [bản sao của Trường Y Harvard](https://github.com/ccb-hms/nhanes-data), ghim đúng một lần chụp và kiểm bằng SHA-256 trong [`nhanes.py`](src/stroke_advisor/nhanes.py). Kết quả: [mục 8.3](docs/02_huan_luyen_va_kiem_dinh.md#83-thử-trên-khảo-sát-khác-và-riêng-người-gốc-á).
+
+**Theo dõi về sau, chỉ để thử lại.** NHANES 1999 đến 2014 nối với [giấy chứng tử công khai của CDC](https://www.cdc.gov/nchs/data-linkage/mortality-public.htm), theo tới hết năm 2019. Mô hình không học từ đây. Mã tải và kiểm SHA-256 nằm trong [`mortality.py`](src/stroke_advisor/mortality.py). CDC chỉ cho dùng để thống kê, không được tìm cách nhận ra ai. Kết quả: [mục 8.5](docs/02_huan_luyen_va_kiem_dinh.md#85-nhìn-về-sau-người-chưa-đột-quỵ-theo-dõi-tới-20-năm).
 
 ## 2. Nhãn và 19 đặc trưng
 

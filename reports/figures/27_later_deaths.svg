@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 560" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" fill="#bcd5d7">
+<title>Người chưa từng đột quỵ, theo dõi tới 20 năm. Cùng tuổi, cùng giới: nửa xếp cao chết vì đột quỵ gấp 1,7 lần nửa xếp thấp, khoảng tin cậy 95% 1,4 đến 2,1.</title>
+<rect width="1290" height="560" fill="#06525c"/>
+<text x="56" y="68" font-size="28">41.306 người chưa từng đột quỵ, theo dõi tới 20 năm</text>
+<text x="56" y="136" font-size="25" font-weight="600" fill="#fff">Cùng tuổi, cùng giới</text>
+<text x="56" y="169" font-size="20">chết vì đột quỵ, trên 10.000</text>
+<text x="56" y="198" font-size="20">người mỗi năm</text>
+<text x="56" y="267" font-size="22">Nửa xếp cao</text>
+<path d="M56 281H270.6V327H56Z" fill="#ff9b76"/>
+<text x="283" y="316" font-size="33" font-weight="600" fill="#ff9b76">10,7</text>
+<text x="56" y="367" font-size="22">Nửa xếp thấp</text>
+<path d="M56 381H179.2V427H56Z" fill="#bcd5d7"/>
+<text x="191" y="416" font-size="33" font-weight="600" fill="#bcd5d7">6,2</text>
+<text x="56" y="474" font-size="22" font-weight="600" fill="#fff">gấp 1,7 lần (1,4 đến 2,1)</text>
+<path d="M388 104V484" stroke="#bcd5d7" stroke-opacity=".35"/>
+<text x="424" y="281" font-size="22" font-weight="600" fill="#fff">Phần mềm này</text>
+<text x="424" y="369" font-size="22" font-weight="600">Đếm yếu tố nguy cơ</text>
+<text x="424" y="457" font-size="22" font-weight="600">Xếp theo tuổi</text>
+<text x="668" y="136" font-size="25" font-weight="600" fill="#fff">Từ 20 đến 64 tuổi</text>
+<text x="668" y="169" font-size="20">chết vì tim hoặc đột quỵ</text>
+<text x="668" y="198" font-size="20">553 ca</text>
+<path d="M668 245H806.5V299H668Z" fill="#ff9b76"/>
+<path d="M793.8 272H806.5" stroke="#06525c" stroke-width="3"/>
+<path d="M806.5 272H819.4" stroke="#ff9b76" stroke-width="3"/>
+<text x="831" y="283" font-size="33" font-weight="600" fill="#ff9b76">45</text>
+<path d="M668 333H805.3V387H668Z" fill="#bcd5d7"/>
+<path d="M792.7 360H805.3" stroke="#06525c" stroke-width="3"/>
+<path d="M805.3 360H818.3" stroke="#bcd5d7" stroke-width="3"/>
+<text x="830" y="371" font-size="33" font-weight="600" fill="#bcd5d7">44</text>
+<path d="M668 421H770.0V475H668Z" fill="#bcd5d7"/>
+<path d="M758.3 448H770.0" stroke="#06525c" stroke-width="3"/>
+<path d="M770.0 448H782.5" stroke="#bcd5d7" stroke-width="3"/>
+<text x="794" y="459" font-size="33" font-weight="600" fill="#bcd5d7">33</text>
+<text x="980" y="136" font-size="25" font-weight="600" fill="#fff">Mọi lứa tuổi</text>
+<text x="980" y="169" font-size="20">chết vì đột quỵ</text>
+<text x="980" y="198" font-size="20">390 ca</text>
+<path d="M980 245H1084.1V299H980Z" fill="#ff9b76"/>
+<path d="M1070.2 272H1084.1" stroke="#06525c" stroke-width="3"/>
+<path d="M1084.1 272H1099.1" stroke="#ff9b76" stroke-width="3"/>
+<text x="1111" y="283" font-size="33" font-weight="600" fill="#ff9b76">34</text>
+<path d="M980 333H1101.6V387H980Z" fill="#bcd5d7"/>
+<path d="M1087.0 360H1101.6" stroke="#06525c" stroke-width="3"/>
+<path d="M1101.6 360H1116.9" stroke="#bcd5d7" stroke-width="3"/>
+<text x="1129" y="371" font-size="33" font-weight="600" fill="#bcd5d7">39</text>
+<path d="M980 421H1114.3V475H980Z" fill="#bcd5d7"/>
+<path d="M1099.4 448H1114.3" stroke="#06525c" stroke-width="3"/>
+<path d="M1114.3 448H1129.7" stroke="#bcd5d7" stroke-width="3"/>
+<text x="1142" y="459" font-size="33" font-weight="600" fill="#bcd5d7">43</text>
+<text x="424" y="136" font-size="20">Mời 10%, cứ 100</text>
+<text x="424" y="164" font-size="20">người về sau chết</text>
+<text x="424" y="192" font-size="20">thì gặp được:</text>
+<text x="56" y="526" font-size="20">Vạch mảnh và số trong ngoặc: khoảng tin cậy 95%. Người Hoa Kỳ, khảo sát 1999 đến 2014, theo tới hết 2019.</text>
+</svg>
