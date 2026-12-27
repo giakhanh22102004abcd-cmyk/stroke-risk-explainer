@@ -22,11 +22,11 @@
   const span = minutes => { const h = Math.floor(minutes / 60), m = Math.round(minutes % 60 / 5) * 5; return `${h ? `${h} giờ ` : ''}${m || !h ? `${m} phút` : ''}`.trim(); };
   const clockText = minutes => minutes < 1 ? 'Vừa tắc mạch.' : `Sau ${span(minutes)}: mất khoảng ${vi(Math.round(minutes * 1.9 / 10) * 10)} triệu tế bào não${minutes > 270 ? '. Quá 4,5 giờ, thuốc tan máu đông thường không còn dùng được.' : '.'}`;
 
-  // Đọc khối .m3__data. Đoạn phim có ở nhiều câu chuyện chỉ được ghi một lần, trong `again`; chỗ khác ghi số thứ tự của nó. Nguồn ghi gọn: [tên bài, mã DOI].
+  // Đọc khối .m3__data. Đoạn phim có ở nhiều câu chuyện chỉ được ghi một lần, trong `again`; chỗ khác ghi số thứ tự của nó. Nguồn ghi gọn: [tên bài, mã DOI, nội dung].
   function read(text) {
     const data = JSON.parse(text);
     for (const film of [...Object.values(data.stories), data.together, data.rescue]) film.beats = film.beats.map(it => typeof it === 'number' ? data.again[it] : it);
-    data.sources = Object.fromEntries(Object.entries(data.sources).map(([key, [cite, url]]) => [key, {cite, url: url.startsWith('10.') ? 'https://doi.org/' + url : url}]));
+    const whole = ([cite, url, what]) => ({cite, what, url: url.startsWith('10.') ? 'https://doi.org/' + url : url}); data.sources = Object.fromEntries(Object.entries(data.sources).map(([key, it]) => [key, whole(it)])); data.common = data.common.map(whole);
     return data;
   }
 
@@ -65,6 +65,8 @@
   function mount(host) {
     const $ = selector => host.querySelector(selector), $$ = selector => [...host.querySelectorAll(selector)];
     const data = read($('.m3__data').textContent), {stories} = data, base = host.dataset.assets;
+    // Danh sách nguồn y khoa ở dưới hình: có người mở ra mới dựng, từ chính dữ liệu của phần 3D
+    for (const list of document.querySelectorAll('[data-sources]')) list.parentElement.addEventListener('toggle', () => list.prepend(...[...Object.values(data.sources), ...data.common].map(({cite, url, what}) => { const row = document.createElement('li'), link = document.createElement('a'); link.href = url; link.textContent = cite; row.append(`${what}: `, link); return row; })), {once: true});
     for (const story of [...Object.values(stories), data.together, data.rescue]) story.sources = story.sources.map(key => data.sources[key]);          // mỗi nguồn ghi một lần, dùng ở nhiều bệnh
     const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), proof = $('.m3__proof'), after = $('.m3__next'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), go = $('.m3__go'), source = $('.m3__source'), pair = $('.m3__pair'), todo = $('.m3__todo'), trace = $('.m3__ecg'), paper = trace.firstChild, ink = paper.getContext('2d');
     Object.assign(ink, {lineWidth: 3.2, lineJoin: 'round', strokeStyle: '#8ff0c0'}); trace.lastChild.textContent = data.trace;

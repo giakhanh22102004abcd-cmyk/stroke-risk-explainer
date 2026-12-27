@@ -181,7 +181,7 @@ def test_patient_opens_their_own_page_without_an_account(admin, app):
     for words in ("Bắt đầu từ một điều.", "Gọi 1800 6606", "Đo huyết áp 7 ngày liền", "Méo miệng", "Yếu tay chân", "Nói khó", 'href="tel:115"', "không phải chẩn đoán",
                   "không phải ảnh chụp cơ thể bạn", "Nguồn y khoa"):
         assert words in html, words
-    assert all(url in html for _, _, url in mechanism.SOURCES.values())                                     # mỗi cơ chế có nguồn y khoa
+    assert all(url.removeprefix("https://doi.org/") in html for _, _, url in mechanism.SOURCES.values())                                     # mỗi cơ chế có nguồn y khoa
     assert stored(admin, person)["risk_text"] not in html and "class=\"mainnav\"" not in html               # không nêu con số, không có lối vào ứng dụng
     assert re.findall(r"<script\b(?![^>]*\b(?:src=|application/json))[^>]*>", html) == []
     assert page.headers["referrer-policy"] == "no-referrer" and "noindex" in page.headers["x-robots-tag"]

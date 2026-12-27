@@ -291,9 +291,12 @@ Khói và bụi vào máu thế nào: túi phổi phóng to 500 lần (`Alveoli`
 Người hút thuốc thấy lòng túi có đốm than, người ở nơi nhiều bụi thấy chỉ hạt nhỏ nhất lọt qua, người bị phổi tắc nghẽn mạn thấy vách vỡ, nhiều túi thông thành một hốc (`tests/test_lung_sacs.py`).
 Béo phì: mô mỡ phóng to 500 lần (`Fat`). Cũng ngần ấy tế bào, từng cái phình to, một cái chết, bạch cầu kéo tới vây quanh rồi chất gây viêm và mỡ theo mao mạch vào máu. Bệnh thận mạn: cầu thận phóng to 500 lần (`Glomerulus`),
 nước và muối thấm qua búi mao mạch xuống ống thận; quai mạch nào xơ thì tắt, nước lọc ra còn một phần ba, muối ở lại trong máu (`tests/test_fat_kidney.py`).
+Cục máu đông mọc ra sao: chỗ nứt của mảng xơ vữa phóng to 4.000 lần (`Thrombus`), chiếu giữa cảnh mảng xơ vữa nứt và cảnh mẩu máu trôi lên não. Tiểu cầu theo dòng máu tới bám vào sợi collagen lộ ra, mọc gai;
+sợi tơ mọc dần từng sợi rồi thành lưới, hồng cầu mắc lại và bị ép méo; máu còn lại phải đi vòng qua. Ở người từng nhồi máu cơ tim, đoạn "Cách chặn" chia đôi cùng chỗ đó để thấy aspirin làm được gì (`tests/test_clot.py`).
 Vì sao từng phút đều quý: tế bào não phóng to 2.000 lần (`Neurons`), chiếu ngay sau cảnh cả bán cầu ở mọi câu chuyện tắc mạch lớn. Máu còn chảy thì oxy thấm ra, tín hiệu vàng chạy dọc các sợi.
 Máu ngừng thì hết oxy, tín hiệu tắt (tím), gai mất, sợi nhánh nổi hạt, rồi từng tế bào chết (đen), mỗi tế bào chịu được tới một mức riêng (`doom`). Phim "Gọi 115 sớm" chia đôi cùng chỗ đó: máu về sớm thì tín hiệu
 chạy lại, về muộn thì chết hết (`tests/test_nerve_cells.py`). Dòng "khoảng mấy phút" cạnh nút xem phim được cộng từ độ dài thật của các cảnh.
+Danh sách "Nguồn y khoa" không viết sẵn trong trang: có người mở ra thì `player.js` mới dựng từ dữ liệu của phần 3D, nhờ vậy trang nhẹ đi gần 10 KB.
 `tests/test_heart.py` giữ mỡ không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản,
 và tấm mỡ nằm trong thành bụng.
 
@@ -667,14 +670,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 123 câu, 83 hình, chia
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 124 câu, 85 hình, chia
 21 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
 vào Zalo hay email, hoặc "In phiếu" ra 17 trang A4 ngang rồi đánh dấu bằng bút.
 
-**Bác sĩ chỉ có 10 phút** thì đọc trước 29 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
+**Bác sĩ chỉ có 10 phút** thì đọc trước 31 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 123 câu và hình.
+Bấm "Cả phiếu" để xem đủ 124 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.
