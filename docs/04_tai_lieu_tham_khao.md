@@ -145,6 +145,7 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Lakatta và Levy, Circulation 2003;107:139-146](https://doi.org/10.1161/01.cir.0000048892.83521.58) | Động mạch già đi mở đường cho bệnh mạch máu. | Tuổi từ 55 |
 | [Hội Tim Hoa Kỳ, Circulation 2010;121:2331-2378](https://doi.org/10.1161/CIR.0b013e3181dbece1) | Bụi mịn PM2.5 và bệnh tim mạch. | Không khí ô nhiễm |
 | [Emberson và cộng sự, Lancet 2014;384:1929-1935](https://doi.org/10.1016/S0140-6736(14)60584-5) | Thuốc tan cục máu đông: dùng càng sớm, càng nhiều người hồi phục. | Gọi 115 sớm cứu được gì |
+| [Zhang và cộng sự, J Neurosci 2005;25:5333-5338](https://doi.org/10.1523/JNEUROSCI.1085-05.2005) | Chuột bị hết máu nuôi não: sợi nhánh của tế bào não biến dạng trong 10 phút; máu về trong 20-60 phút thì phần lớn lành lại. | Gọi 115 sớm cứu được gì |
 | [Nhóm HERMES, Lancet 2016;387:1723-1731](https://doi.org/10.1016/S0140-6736(16)00163-X) | Kéo cục máu đông ra khỏi mạch lớn trong não: ít tàn tật hơn so với chỉ dùng thuốc. | Gọi 115 sớm cứu được gì |
 | [Bộ Y tế, Quyết định 3312/QĐ-BYT, 5/11/2024](https://trungtamthuoc.com/pdf/huong-dan-chan-doan-va-dieu-tri-dot-quy-nao-bo-y-te-05-11-2024-trungtamthuoc.pdf) | Chẩn đoán và điều trị đột quỵ não ở Việt Nam: chụp phim, thuốc tan cục máu, lấy cục máu qua động mạch đùi. | Gọi 115 sớm cứu được gì |
 | [BSCKII Nguyễn Tiến Dũng, Trung tâm Đột quỵ Bệnh viện Bạch Mai, báo Văn Hóa 9/1/2026](https://baovanhoa.vn/doi-song/4-viec-can-lam-va-5-viec-can-tranh-khi-so-cuu-nguoi-dot-quy-tai-nha-196187.html) | Trong lúc chờ xe 115: ghi giờ bắt đầu, nằm nghiêng khi hôn mê hoặc nôn, không ăn uống, không thuốc, không chích máu, không đi xe máy. | Gọi 115 sớm cứu được gì |
@@ -381,6 +382,22 @@ Bài của Knudsen và bài của Miller đã đọc phần liên quan trong b�
 
 Tế bào mỡ vẽ rộng 90 µm lúc gầy và 124 µm lúc béo: đây là cỡ chọn để vẽ, chưa tìm được bài đo đọc được trọn vẹn. Những chỗ vẽ khác thật: việc mất nhiều năm rút lại còn vài giây; hạt chất gây viêm, mỡ, nước và muối vẽ to
 hơn hàng nghìn lần; búi mạch thật có nhiều quai hơn; bệnh thận mạn còn có nhiều kiểu hỏng khác, hình chỉ vẽ kiểu xơ từng quai mạch (`tests/test_fat_kidney.py`). Tất cả các bài này mới đọc phần tóm tắt, tra qua PubMed.
+
+### Tế bào não phóng to
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Saver, Stroke 2006;37:263-266](https://doi.org/10.1161/01.STR.0000196957.55928.ab) | Tắc mạch lớn: trung bình mỗi phút mất 1,9 triệu tế bào thần kinh, 14 tỉ chỗ nối và 12 km sợi thần kinh, tính từ một ổ chết 54 ml hình thành trong 10 giờ. |
+| [Desai và cộng sự, Stroke 2019;50:34-37](https://doi.org/10.1161/STROKEAHA.118.023499) | Đo ở 415 người tắc mạch lớn: trung bình 2 triệu tế bào mỗi phút, nhưng mỗi người một khác, từ dưới 35.000 tới trên 27 triệu; nửa số người mất dưới 0,9 triệu. |
+| [Zhang và cộng sự, J Neurosci 2005;25:5333-5338](https://doi.org/10.1523/JNEUROSCI.1085-05.2005) | Soi thẳng vào não chuột sống: gai của tế bào não cách mao mạch trung bình 13 µm. Máu còn dưới một phần mười thì sợi nhánh biến dạng, gai mất trong 10 phút; máu về trong 20 đến 60 phút thì phần lớn trở lại như cũ. Máu còn một nửa thì 5 giờ sau gai vẫn nguyên. |
+| [Murphy và cộng sự, J Neurosci 2008;28:1756-1772](https://doi.org/10.1523/JNEUROSCI.5128-07.2008) | Ở chuột, ngừng máu 2 đến 3 phút là tế bào mất điện, sợi nhánh bắt đầu hỏng; máu về thì sợi và chức năng hồi lại trong 10 đến 60 phút. |
+| [Deitcher và cộng sự, Cereb Cortex 2017;27:5398-5414](https://doi.org/10.1093/cercor/bhx226) | Dựng 3D 60 tế bào tháp của vỏ não người: 5,6 chùm sợi nhánh quanh gốc, sợi dày trung bình 0,76 µm, mỗi tế bào có 25.000 đến 30.000 gai. |
+| [Smith và cộng sự, Front Physiol 2019;10:233](https://doi.org/10.3389/fphys.2019.00233) | Mao mạch vỏ não người rộng 6,23 ± 1,3 µm (số đo của Cassot 2006). |
+
+Trên trang viết "khoảng 2 triệu tế bào mỗi phút" vì hai nghiên cứu trên người cho số trung bình gần nhau; đó là con số của tắc mạch lớn, tắc mạch nhỏ thì ít hơn nhiều. Chuyện sợi nhánh hỏng rồi lành lại mới thấy ở chuột.
+Những chỗ vẽ khác thật: ánh vàng là cách vẽ tín hiệu điện, mắt thường không thấy; mô não thật đặc kín, ở đây bỏ bớt sợi để nhìn xuyên qua; gai vẽ ít hơn hàng trăm lần; trong khung chỉ thấy phần gốc của sợi nhánh nên sợi dày hơn số trung bình;
+thân tế bào rộng 20 µm là cỡ chọn để vẽ; hạt oxy vẽ to hơn hàng nghìn lần; việc kéo dài từ vài phút tới vài giờ rút lại còn vài giây. Màu tím và đen cùng nghĩa với hình cả bộ não. Bài của Deitcher và bài của Smith đã đọc phần liên quan trong
+bản đầy đủ trên PubMed Central; các bài kia mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Sợi cơ và mao mạch
 

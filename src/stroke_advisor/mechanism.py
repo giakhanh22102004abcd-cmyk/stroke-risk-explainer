@@ -61,6 +61,10 @@ class Story:
     sources: tuple[str, ...]        # khoá của SOURCES
 
 
+# Đoạn "Não" khi tắc mạch lớn: nhìn cả bán cầu, nhìn vào từng tế bào phóng to 2.000 lần, bổ đôi não, rồi tới nửa người bị yếu.
+_DYING = Beat("thieu-mau te-bao vung-chet yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần: mỗi phút mất khoảng 2 triệu tế bào.", CALL, WEAK)
+
+
 def _wall(say: str, then: str = "Nhiều năm như vậy, mảng xơ vữa lớn dần, mạch hẹp lại.") -> Beat:
     """Đoạn "Mạch cổ" có thêm cảnh phóng to 500 lần: mảng xơ vữa bắt đầu trong thành mạch thế nào."""
     return Beat("trong-thanh xo-vua", "Mạch cổ", say, EARLY, then)
@@ -73,7 +77,7 @@ def _clogged(first: Beat, artery: str | Beat, stop: str, pair: str, proof: Proof
         first,
         artery if isinstance(artery, Beat) else Beat("xo-vua", "Mạch cổ", artery, EARLY),
         Beat("cuc-mau tac-mach", "Cục máu đông", "Mảng xơ vữa nứt, máu đông lại. Một mẩu trôi lên, làm tắc mạch não."),
-        Beat("thieu-mau vung-chet yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
+        _DYING,
         Beat(f"{before} chan-lai".strip(), "Cách chặn", stop, proof=proof, pair=pair, **words),
     ), (*sources, proof.source))
 
@@ -105,19 +109,19 @@ STORIES: dict[str, Story] = {
     "smoking": _clogged(
         Beat("smoking phe-nang", "Phổi", "Khói vào tận những túi khí nhỏ nhất trong phổi.", then="Vách túi rất mỏng, chất độc lọt sang máu."),
         _wall("Chất độc làm hỏng lớp lót mạch, mỡ xấu dễ chui vào. Máu cũng dễ đông hơn."),
-        "Bỏ thuốc là cách hiệu quả nhất để mạch máu hồi phục.", "Bỏ thuốc",
+        "Bỏ hẳn thuốc lá, càng sớm càng tốt. Khó bỏ thì nhờ bác sĩ giúp.", "Bỏ thuốc",
         Proof("Người bỏ hẳn ít bị đột quỵ hơn khoảng 23%. Hút bớt thì chưa thấy giảm.",
               "aHR 0,77 (KTC 95%: 0,74-0,81) so với người vẫn hút; hút bớt từ nửa trở lên: 1,02 (0,97-1,08); 897.975 người Hàn Quốc", "jeong", 23),
         "ochs", "knudsen", "messner", "nielsen", "boren", name="Hút thuốc", inputs=("smoking_status",), organ="lung"),
     "physical_activity": _clogged(
         Beat("physical_activity", "Cơ thể", "Ít vận động, cơ thể dùng ít đường và mỡ; huyết áp cũng dễ tăng."),
-        "Mỡ và đường thừa trong máu nuôi mảng xơ vữa lớn dần.",
+        "Mỡ máu, đường và huyết áp cao làm mảng xơ vữa lớn dần.",
         "Đi bộ nhanh 30 phút mỗi ngày.", "Vận động",
         Proof("Người vận động vừa phải ít bị đột quỵ hơn khoảng 20%.", "RR 0,80 (KTC 95%: 0,74-0,86) so với người ít vận động; gộp 19 nghiên cứu theo dõi và bệnh chứng", "lee", 20),
         "kennedy", name="Ít vận động", inputs=("physical_activity",), organ="artery", before="co-chay", leave="Ngồi nhiều",
         then="Đường và mỡ trong máu bớt đi, mảng xơ vữa chậm lớn."),
     "bmi": _clogged(
-        Beat("bmi mo-phinh", "Bụng", "Mỡ thừa kéo huyết áp, đường và mỡ máu cùng tăng.", then="Tế bào mỡ phình to rồi chết, chất gây viêm vào máu."),
+        Beat("bmi mo-phinh", "Bụng", "Mỡ thừa kéo huyết áp, đường và mỡ máu cùng tăng.", then="Tế bào mỡ quá to dễ chết, chất gây viêm vào máu."),
         "Ba thứ đó cùng làm hại thành mạch, mảng xơ vữa lớn dần.",
         "Giảm cân từ từ, và chữa huyết áp, đường, mỡ máu ngay từ bây giờ.", "Giảm cân",
         Proof("Giảm 5 kg: huyết áp hạ khoảng 4 mmHg.", "-4,44 mmHg tâm thu (KTC 95%: -5,93 đến -2,95) khi giảm 5,1 kg; 25 thử nghiệm, 4.874 người", "neter"),
@@ -125,7 +129,7 @@ STORIES: dict[str, Story] = {
     "kidney_disease": _clogged(
         Beat("kidney_disease cau-than", "Thận", "Thận lọc kém, muối và nước ở lại trong máu, huyết áp tăng.", then="Mỗi thận có khoảng một triệu chỗ lọc, xơ dần từng chỗ."),
         "Vôi đọng, thành mạch cứng lại; mảng xơ vữa có thể dễ nứt hơn.",
-        "Ăn nhạt, giữ huyết áp, khám thận định kỳ.", "Giữ huyết áp",
+        "Ăn nhạt, giữ huyết áp, uống thuốc hạ mỡ máu nếu được kê.", "Giữ huyết áp",
         Proof("Uống thuốc hạ mỡ máu theo đơn: cứ 100 ca tắc mạch não tránh được khoảng 25.",
               "Đột quỵ không do chảy máu: RR 0,75 (KTC 95%: 0,60-0,94); thử nghiệm SHARP, 9.270 người bệnh thận mạn", "sharp", 25),
         "denic", "keller", "toyoda", "gansevoort", "pelisek", name="Bệnh thận mạn", inputs=("kidney_disease",), organ="kidney"),
@@ -147,7 +151,7 @@ STORIES: dict[str, Story] = {
         Beat("heart_attack", "Tim", "Một vùng cơ tim đã chết, không còn co bóp."),
         Beat("buong-tim", "Buồng tim", "Máu đọng lại ở đó và có thể đông thành cục.", "Siêu âm tim có thể thấy cục máu đông này."),
         Beat("tu-tim tac-mach", "Cục máu đông", "Cục máu đông theo dòng máu lên não rồi kẹt lại."),
-        Beat("thieu-mau vung-chet yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
+        _DYING,
         Beat("tim-khoe", "Cách chặn", "Uống thuốc đúng đơn, khám tim định kỳ.", pair="Uống thuốc đều", proof=Proof(
             "Aspirin liều thấp theo đơn: cứ 100 ca đột quỵ tránh được khoảng 19.",
             "RR 0,81 (KTC 95%: 0,71-0,92); 16 thử nghiệm, 17.000 người từng nhồi máu cơ tim, đột quỵ hoặc thiếu máu não thoáng qua", "att", 19)),
@@ -158,7 +162,7 @@ STORIES: dict[str, Story] = {
         Beat("tieu-nhi", "Tiểu nhĩ", "Máu đọng trong một túi nhỏ của tâm nhĩ trái và có thể đông thành cục.",
              "Bệnh viện Bạch Mai: 18% người tắc mạch não có rung nhĩ."),
         Beat("tu-nhi tac-mach", "Cục máu đông", "Cục máu đông rời tim, theo dòng máu lên não rồi kẹt lại."),
-        Beat("thieu-mau vung-chet yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
+        _DYING,
         Beat("nhi-yen", "Cách chặn", "Hỏi bác sĩ về thuốc chống đông. Đang uống thì đừng tự ngưng.", pair="Thuốc chống đông", proof=Proof(
             "Uống thuốc chống đông theo đơn: cứ 100 ca đột quỵ tránh được khoảng 64.",
             "Giảm 64% (KTC 95%: 49-74), warfarin chỉnh liều so với không dùng; gộp 6 thử nghiệm, 2.900 người rung nhĩ không do bệnh van tim", "hart", 64)),
@@ -236,10 +240,10 @@ TOGETHER = Story("cả {n} điều", (), "neck", (
 RESCUE = Story("Gọi 115 sớm cứu được gì", (), "brain", (
     Beat("yeu-liet", "Nhận ra", "Méo miệng, yếu tay chân, nói khó: gọi 115, đừng chờ tự khỏi.", "Nói rõ: nghi đột quỵ, bắt đầu lúc mấy giờ."),
     Beat("lay-cuc-mau", "Bệnh viện", "Bác sĩ dùng thuốc làm tan cục máu, hoặc luồn ống nhỏ kéo nó ra.", "Phải chụp phim trước. Thuốc thường chỉ dùng trong 4,5 giờ đầu."),
-    Beat("song-lai", "Não", "Máu về sớm thì vùng tím sống lại. Về muộn thì nó cũng chết.", leave="Đến muộn", pair="Đến sớm", proof=Proof(
+    Beat("te-bao-ve song-lai", "Não", "Máu về sớm thì vùng tím sống lại. Về muộn thì nó cũng chết.", leave="Đến muộn", pair="Đến sớm", proof=Proof(
         "Dùng thuốc trong 3 giờ: thêm 10 trong 100 người gần như lành hẳn. Tới 4,5 giờ: còn 5.",
         "mRS 0-1 sau 3-6 tháng: trong 3 giờ 32,9% so với 23,1%, từ 3 đến 4,5 giờ 35,3% so với 30,1%; gộp 9 thử nghiệm alteplase, 6.756 người. Chảy máu não gây tử vong: 2,7% so với 0,4%", "emberson")),
-), ("emberson", "goyal", "byt", "bachmai"))
+), ("emberson", "goyal", "zhang", "byt", "bachmai"))
 
 # Mỗi thông tin của mô hình -> câu chuyện của nó, hoặc None khi mối liên quan là gián tiếp và không có chỗ nào để chỉ.
 STORY_OF: dict[str, str | None] = {name: next((key for key, story in STORIES.items() if name in story.inputs), None) for name in FEATURE_NAMES}
@@ -342,6 +346,7 @@ SOURCES: dict[str, tuple[str, str, str]] = {
                      "https://doi.org/10.1161/STROKEAHA.111.000352"),
     "emberson": ("Thuốc tan cục máu đông: dùng càng sớm, càng nhiều người hồi phục", "Emberson và cộng sự, Lancet 2014;384:1929-1935", "https://doi.org/10.1016/S0140-6736(14)60584-5"),
     "goyal": ("Kéo cục máu đông ra khỏi mạch lớn trong não: ít tàn tật hơn so với chỉ dùng thuốc", "Nhóm HERMES, Lancet 2016;387:1723-1731", "https://doi.org/10.1016/S0140-6736(16)00163-X"),
+    "zhang": ("Chuột bị hết máu nuôi não: sợi nhánh của tế bào não biến dạng trong 10 phút; máu về trong 20-60 phút thì phần lớn lành lại", "Zhang và cộng sự, J Neurosci 2005;25:5333-5338", "https://doi.org/10.1523/JNEUROSCI.1085-05.2005"),
     "byt": ("Chẩn đoán và điều trị đột quỵ não ở Việt Nam: chụp phim, thuốc tan cục máu, lấy cục máu qua động mạch đùi", "Bộ Y tế, Quyết định 3312/QĐ-BYT, 5/11/2024",
             "https://trungtamthuoc.com/pdf/huong-dan-chan-doan-va-dieu-tri-dot-quy-nao-bo-y-te-05-11-2024-trungtamthuoc.pdf"),
     "bachmai": ("Trong lúc chờ xe 115: ghi giờ bắt đầu, nằm nghiêng khi hôn mê hoặc nôn, không ăn uống, không thuốc, không chích máu, không đi xe máy",
@@ -510,7 +515,7 @@ def signs_html() -> str:
     waiting = "".join(f'<li class="{kind}">{html.escape(line)}</li>' for kind, line in (("is-do" if do else "is-dont", line) for do, line in WAITING))
     film = html.escape(RESCUE.name[0].lower() + RESCUE.name[1:])
     return (f'<ul class="signs">{items}</ul><p class="signs__go"><a class="btn btn--hot" href="tel:115">Gọi 115</a>'
-            f'<span>Mỗi phút chậm mất khoảng 1,9 triệu tế bào não.</span><button type="button" class="link" data-rescue>Xem 3D: {film}</button></p>'
+            f'<span>Mỗi phút chậm mất khoảng 2 triệu tế bào não.</span><button type="button" class="link" data-rescue>Xem 3D: {film}</button></p>'
             f'<div class="wait"><h3>Trong lúc chờ xe</h3><ul>{waiting}</ul></div>')
 
 
