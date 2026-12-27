@@ -21,7 +21,7 @@ from . import guidelines
 from .guidelines import AFIB
 from .schema import FEATURE_NAMES
 
-ASSETS = ("three.slim.min.js", "anatomy.js", "body.js", "vessel.js", "mechanism.js", "player.js", "take.js", "take.css", "review.js", "review.css", "mechanism.css", "poster.jpg", "GIAY-PHEP.md")
+ASSETS = ("three.slim.min.js", "anatomy.js", "body.js", "vessel.js", "mechanism.js", "player.js", "take.js", "take.css", "review.js", "review.css", "lobby.js", "lobby.css", "mechanism.css", "poster.jpg", "GIAY-PHEP.md")
 
 CALL = "Đột ngột méo miệng, yếu tay chân, nói khó: gọi 115 ngay."
 EARLY = "Chưa thấy khó chịu gì. Khám lúc này có ích nhất."
@@ -539,12 +539,12 @@ _SPEAKER = ('<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
 _REPLAY = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5M4 3v3.5h3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
 
-def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, build: Mapping[str, Any] | None = None, head: str = "", foot: str = "") -> str:
+def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, build: Mapping[str, Any] | None = None, head: str = "", foot: str = "", lobby: bool = False) -> str:
     """Khối 3D: khung hình có lời kể bên dưới, và cột bệnh để bấm.
 
     ``assets``: đường dẫn tới thư mục chứa hình và mã, kết thúc bằng dấu gạch chéo. ``present``: bệnh của hồ sơ đang xem, từ
     :func:`present_stories`; để trống thì hiện mọi bệnh. ``build``: vóc người, từ :func:`build_of`. ``head``, ``foot``: HTML đặt
-    trên và dưới cột bệnh (đã thoát sẵn).
+    trên và dưới cột bệnh (đã thoát sẵn). ``lobby``: có đường mở màn hình phòng chờ (lobby.js), chỉ cho trang không gắn với ai.
     """
     here = [(key, weight) for key, weight in present if key in STORIES]
     every = "".join(f'<li><button type="button" data-disease="{key}" aria-pressed="false">{html.escape(story.name)}</button></li>' for key, story in STORIES.items())
@@ -557,7 +557,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 <img class="m3__poster" src="{html.escape(assets)}poster.jpg" width="1200" height="900" alt="Hình giải phẫu cơ thể nhìn xuyên qua da: não, tim, phổi, gan, tụy, thận và các động mạch lên não" loading="lazy">
 <canvas tabindex="0" role="img" aria-label="Hình 3D cơ thể người. Dùng phím mũi tên để xoay, dấu cộng và trừ để phóng to, thu nhỏ."></canvas>
 <svg class="m3__lines" aria-hidden="true"></svg><div class="m3__labels" aria-hidden="true"></div><p class="m3__pair" hidden><span></span><span></span></p>
-<p class="m3__note" role="status">Đang tải hình 3D, 1,5 MB</p>
+<p class="m3__note" role="status">Đang tải 1,5 MB</p>
 <div class="m3__view"><label class="m3__pro"><input type="checkbox"><span>Tên chuyên môn</span></label><button type="button" data-m3-view="in" aria-label="Phóng to">+</button><button type="button" data-m3-view="out" aria-label="Thu nhỏ">−</button><button type="button" data-m3-view="home" aria-label="Về góc nhìn ban đầu">{_REPLAY}</button></div>
 <div class="m3__film">
 <p class="m3__ecg" hidden><canvas width="680" height="104" aria-hidden="true"></canvas><span></span></p>
@@ -571,7 +571,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 <div class="m3__mine" hidden><p class="m3__hint">Bấm để xem</p><ul class="m3__own"></ul></div>
 <details class="m3__more"{"" if here else " open"}><summary>{"Xem điều khác" if here else "Bấm một điều để xem"}</summary><ul class="m3__all">{every}</ul></details>
 <p class="m3__rescue">{extra}</p>
-<p class="m3__source" hidden></p>
+{'<p class="m3__tv"><a href="#phong-cho">Chiếu ở phòng chờ</a></p>' if lobby else ''}<p class="m3__source" hidden></p>
 <div class="m3__foot">{foot}</div>
 <details class="m3__free"><summary>Tự xem từng lớp</summary><fieldset class="m3__layers"><legend>Bấm vào một chỗ để xem tên</legend>{boxes}</fieldset></details>
 </div>
@@ -613,6 +613,6 @@ def sources_html() -> str:
     """Dưới hình: một dòng ghi công, và danh sách nguồn y khoa gập lại. Các dòng nguồn do player.js dựng khi có người mở, từ stories_json."""
     name, url, licence = MESH_CREDIT
     return (f'<p>Hình minh hoạ từ <a href="{url}">Z-Anatomy</a> ({licence}), không phải ảnh chụp cơ thể bạn. '
-            "Dáng người theo giới tính và BMI; hạt vẽ to hơn thật.</p>"
+            "Dáng theo giới tính và BMI; hạt vẽ to hơn thật.</p>"
             f"<details><summary>Nguồn y khoa</summary><ul data-sources><li>Lưới giải phẫu: {html.escape(name)}, giấy phép {licence}, "
             "đã giảm lưới, chỉnh cỡ động mạch cảnh, làm mịn tâm nhĩ trái, nắn dáng người và tô màu lại.</li></ul></details>")

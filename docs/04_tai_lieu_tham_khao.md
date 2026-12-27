@@ -526,6 +526,18 @@ nhân viên nghiên cứu; **một trang web tự hỏi thì chưa ai đo** ([n�
   cứu theo dõi, nên một phần khác biệt có thể do người uống đều vốn sống lành mạnh hơn; mới đọc phần tóm tắt, tra qua PubMed.
 - **Hút bớt.** Lấy từ nghiên cứu của Jeong và cộng sự, đã dẫn ở phần "Chặn được bao nhiêu".
 
+### Xem phim ở phòng chờ
+
+Màn hình phòng chờ dựa trên hai thử nghiệm bốc thăm của cùng một nhóm, ở phòng cấp cứu của một bệnh viện thành phố tại Mỹ, cùng một phim 12 phút và cùng 13 câu hỏi:
+
+| Bài | Đo được gì |
+| --- | --- |
+| [Chan và cộng sự, J Emerg Med 2008;34:215-220](https://doi.org/10.1016/j.jemermed.2007.04.003) (chỉ đọc bản tóm tắt) | Xem phim xong, điểm từ 6,7 lên 9,5 trên 13; một tháng sau vẫn cao hơn nhóm không xem. |
+| [Chan và cộng sự, Health Promot Perspect 2015;5:34-41](https://doi.org/10.15171/hpp.2015.005) (đọc bản đầy đủ) | 231 người, năm nhóm. Chỉ xem phim: 6,9 lên 9,7 ngay lúc đó, một tháng sau về 6,7. Phim, nói chuyện riêng và tờ giấy cùng lúc: 6,7 lên 10,1, một tháng sau còn 9,4. |
+
+Nên phim ở phòng chờ chỉ là bước đầu: phần mềm còn có trang riêng, tờ mang về và lượt hỏi thăm sau bảy ngày. Hai thử nghiệm đều nhỏ; ở bài 2015, một tháng
+sau chỉ gọi lại được 90 trong 231 người. Cả hai chỉ đo hiểu biết, chưa đo việc gọi cấp cứu sớm hơn hay ít bị đột quỵ hơn, và không dùng phim của phần mềm này.
+
 ### Phần "Phần lớn nguy cơ sửa được" của trang giới thiệu
 
 | Nguồn | Nội dung lấy từ nguồn |

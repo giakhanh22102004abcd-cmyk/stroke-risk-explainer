@@ -1,0 +1,25 @@
+/* Màn hình phòng chờ: --u là 1% bề ngang của khung 16:9 nằm vừa màn hình, nên chữ to theo màn hình */
+.m3.is-lobby { --u: min(1vw, 1.7778vh); position: fixed; inset: 0; z-index: 90; display: block; margin: 0; border-radius: 0; background: var(--m-deep); }
+.is-lobby .m3__stage { height: 100%; }
+.is-lobby .m3__side, .is-lobby .m3__view, .is-lobby .m3__voice, .is-lobby .m3__play, .is-lobby .m3__go, .is-lobby .m3__quick, .is-lobby .m3__check, .is-lobby .m3__todo, .is-lobby .m3__next, .is-lobby .m3__ask, .is-lobby .m3__time input { display: none; }
+.is-lobby .m3__film { gap: calc(var(--u) * 1.1); padding: calc(var(--u) * 5) calc(var(--u) * 3) calc(var(--u) * 1.8); }
+.is-lobby .m3__line { gap: calc(var(--u) * .9) calc(var(--u) * 2.4); }
+.is-lobby .m3__say { flex: 1 1 calc(var(--u) * 50); max-width: 34ch; font-size: max(1.375rem, calc(var(--u) * 2.75)); }
+.is-lobby .m3__tag { padding: calc(var(--u) * .7) calc(var(--u) * 1.2); font-size: max(1rem, calc(var(--u) * 1.6)); }
+.is-lobby .m3__proof { gap: calc(var(--u) * .8) calc(var(--u) * 2); } .is-lobby .m3__proof svg { flex-basis: calc(var(--u) * 24); width: calc(var(--u) * 24); } .is-lobby .m3__proof p { max-width: 44ch; font-size: max(1.0625rem, calc(var(--u) * 1.7)); }
+.is-lobby .m3__clock { font-size: max(1rem, calc(var(--u) * 1.5)); }
+.is-lobby .m3__beats button { min-height: 0; font-size: max(.875rem, calc(var(--u) * 1.35)); pointer-events: none; }
+.is-lobby .m3__labels span { max-width: calc(var(--u) * 19 + 4rem); padding: calc(var(--u) * .3) calc(var(--u) * .7); font-size: max(1rem, calc(var(--u) * 1.4)); }
+.is-lobby .m3__pair span { top: calc(var(--u) * 6.4); font-size: max(1.1875rem, calc(var(--u) * 1.7)); }
+.lb__name { margin: 0 0 calc(var(--u) * -.7); max-width: none; font-size: max(1.125rem, calc(var(--u) * 1.9)); font-weight: 600; line-height: 1.25; letter-spacing: -.015em; color: var(--m-hot); }
+.is-lobby .m3__ecg canvas { width: calc(var(--u) * 26); height: calc(var(--u) * 4); } .is-lobby .m3__ecg span { font-size: max(.9375rem, calc(var(--u) * 1.4)); }
+.lb__call { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 4); background: radial-gradient(70% 62% at 50% 40%, #15434d, #0b252d 68%, var(--m-deep)); text-align: center; animation: lb-in .6s; } .lb__call[hidden] { display: none; }
+@keyframes lb-in { from { opacity: 0; } }
+.is-lobby .lb__call h2 { margin: 0; color: inherit; font-size: max(1.75rem, calc(var(--u) * 4.2)); font-weight: 600; line-height: 1.15; letter-spacing: -.025em; text-wrap: balance; }
+.lb__call ul { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 3) calc(var(--u) * 6); margin: 0; padding: 0; list-style: none; } .lb__call li { display: grid; justify-items: center; align-content: start; gap: calc(var(--u) * .5); width: max(9rem, calc(var(--u) * 24)); max-width: none; margin: 0; padding: 0; border: 0; background: none; }
+.lb__call svg { width: max(5rem, calc(var(--u) * 15)); height: auto; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } .lb__call .hot { stroke: var(--m-hot); }
+.lb__call b { font-size: max(1.25rem, calc(var(--u) * 2.5)); font-weight: 600; color: var(--m-hot); } .lb__call span { font-size: max(1rem, calc(var(--u) * 1.6)); line-height: 1.35; color: var(--m-ink); }
+.lb__bar { position: absolute; right: calc(var(--u) * 2); top: calc(var(--u) * 1.8); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; transition: opacity .3s; }
+.lb__bar button { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--m-line); border-radius: 8px; background: rgb(8 26 32 / .86); color: var(--m-ink); font-family: inherit; font-size: 1rem; font-weight: 500; line-height: 1; cursor: pointer; } .lb__bar button:hover { background: #14414b; }
+.is-idle { cursor: none; } .is-idle .lb__bar:not(:focus-within) { opacity: 0; } .is-idle .m3__stage canvas { cursor: none; }
+@media (max-width: 700px) { .is-lobby .m3__pair span { top: 104px; } .lb__bar button { padding: 0 12px; font-size: .9375rem; } }

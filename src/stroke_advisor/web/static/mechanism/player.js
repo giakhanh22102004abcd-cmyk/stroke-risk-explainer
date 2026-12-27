@@ -319,6 +319,13 @@
     person(JSON.parse(host.dataset.own || '[]'), false, JSON.parse(host.dataset.body || 'null'));
     // review: mở phiếu duyệt trong một chỗ trống của trang; mã và kiểu dáng của phiếu chỉ nạp khi cần.
     const review = async (box, steps, more) => { if (!root.StrokeReview) await Promise.all(['review.js', 'review.css'].map(name => load(base + name))); return root.StrokeReview.mount(box, {data, base, anatomy, clock: clockText, Mechanism, THREE: () => root.THREE}, steps, more); };
+    // Màn hình phòng chờ (lobby.js): bấm "Chiếu ở phòng chờ", hoặc mở địa chỉ kết thúc bằng #phong-cho. Chỉ có ở trang không gắn với ai.
+    const tv = $('.m3__tv a'), lobby = async event => {
+      if (event.type === 'click') event.preventDefault(); else if (location.hash !== '#phong-cho') return;          // trang nhúng không đổi được địa chỉ: bấm là mở luôn
+      if (!root.StrokeLobby) await Promise.all(['lobby.js', 'lobby.css'].map(name => load(base + name)));
+      root.StrokeLobby(host, {start: key => { brief = true; play(key); }, next, home: overview, name: key => tale(key).name, now: () => ({key: disease, done, still: stepwise()})});
+    };
+    if (tv) { tv.addEventListener('click', lobby); root.addEventListener('hashchange', lobby); lobby({}); }
     // Tờ mang về của người đang xem. Chưa có điều nào để vẽ, hay máy không vẽ được 3D, thì in trang như thường.
     async function take(button) {
       const words = button.textContent, who = cast(own, look, host.closest('.mine') || document, data);

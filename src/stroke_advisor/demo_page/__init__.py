@@ -467,7 +467,7 @@ def build(engine: "PredictionEngine", evidence: Mapping[str, Any]) -> str:
 {_source("page/pressure.css")}
 </style>''',
         "door": f'<a class="door" href="{REPO_URL}">Mã nguồn</a>',
-        "mechanism": mechanism.section_html("3d/", head=_WHO, foot=_CALC),
+        "mechanism": mechanism.section_html("3d/", head=_WHO, foot=_CALC, lobby=True),
         "cta": f'<a class="btn" href="{REPO_URL}#chạy-cả-ứng-dụng">Xem cách cài</a>',
         "links": links,
         "scripts": "\n".join([
@@ -487,7 +487,7 @@ def app_page(engine: "PredictionEngine", evidence: Mapping[str, Any], version: s
         **_parts(engine, evidence),
         "head": f'<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">\n{_FONTS if webfonts else ""}\n{styles}',
         "door": '<a class="door" href="/dang-nhap">Mở ứng dụng</a>',
-        "mechanism": mechanism.section_html(MECHANISM_URL, head=_WHO, foot=_CALC),
+        "mechanism": mechanism.section_html(MECHANISM_URL, head=_WHO, foot=_CALC, lobby=True),
         "cta": '<a class="btn" href="/dang-nhap">Mở ứng dụng</a>',
         "links": f'<a href="{REPO_URL}">Mã nguồn</a> · Phiên bản {_e(version)}',
         "scripts": "\n".join(script(path) for path in ("goal.js", "page/model.js", *(f"mechanism/{name}" for name in _ENGINE), "page/pressure.js", "page/page.js")),
