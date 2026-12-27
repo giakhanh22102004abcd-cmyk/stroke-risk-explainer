@@ -74,7 +74,7 @@ def test_every_sentence_was_already_on_the_patients_page(sheets):
             told |= {text.replace("{n}", count) for beat in story.beats for text in (beat.say, beat.then) if text}
         told.add(" ".join(beat.say for beat in mechanism.STORIES["heart_attack"].beats[:2]))                              # hai câu liền nhau của cùng một phim
         assert {shot["say"] for shot in (*sheet["now"], *sheet["road"], sheet["stop"])} <= told
-    fixed = re.findall(r">([^<>${}`]*[a-zà-ỹ][.!?])<", TAKE)
+    fixed = [text for text in re.findall(r">([^<>${}`]*[a-zà-ỹ][.!?])<", TAKE) if "Nhấn giữ" not in text]          # câu chỉ cách lưu ảnh không phải câu y khoa
     assert "Đừng tự thêm, đổi hay ngưng thuốc." in fixed and len(fixed) >= 2
     for text in fixed:
         assert text in PATIENT or text.replace("Tờ này", "Trang này") in PATIENT, text
@@ -92,7 +92,18 @@ def test_one_page_each_and_the_emergency_box_always_stays():
     tall = float(re.search(r"offsetHeight > (\d+) / 25\.4 \* 96", TAKE).group(1))
     assert tall <= 297 - top - bottom - 3                                       # đo vừa một trang, còn chừa vài mm cho máy in
     removed = re.findall(r"(\w+)(?:\.\w+)?\.remove\(\)", TAKE)
-    assert set(removed) == {"old", "stage", "last"} and "list = paper.querySelector('.take__act ul')" in TAKE      # chỉ bớt việc trong danh sách, không bớt phần gọi 115
+    assert set(removed) == {"old", "stage", "last", "box"} and "list = paper.querySelector('.take__act ul')" in TAKE      # chỉ bớt việc trong danh sách, không bớt phần gọi 115
+
+
+def test_the_picture_for_the_family_says_what_to_do_and_not_who_it_is():
+    """Ảnh gửi qua Zalo có thể đi xa: không ghi tên, tuổi. Người nhà là người gọi 115, nên ảnh luôn có ba dấu hiệu và việc làm lúc chờ xe."""
+    drawn = TAKE[TAKE.index("async function picture("):TAKE.index("async function show(")]
+    assert "mine__who" not in drawn and "toLocaleDateString" not in drawn and "mine__who" in TAKE
+    assert all(part in drawn for part in ("box.closest('section'), 'h2'", "box.querySelectorAll('b')", "page.querySelectorAll('.wait li')", "'is-dont') ? '✕' : '✓'"))
+    assert "picked.length ? picked : tasks" in drawn and "text(li, 'em')" in drawn          # đã chọn một việc thì chỉ ghi việc đó, và lời dặn đi kèm việc
+    assert min(int(size) for size in re.findall(r"inner(?: - \d+)?, (\d+)[,)]", drawn) if int(size) != 24) >= 33          # 33 trên bề ngang 1080: đọc được trên điện thoại mà không phải phóng to
+    shown = TAKE[TAKE.index("async function show("):TAKE.index("root.StrokeTake = async")]
+    assert "navigator.canShare(files)" in shown and "send.hidden = false" in shown and "download=" in shown and "Ảnh không ghi tên bạn" in shown
 
 
 # --- In từ ứng dụng ----------------------------------------------------------------------------------------------------------
@@ -101,11 +112,12 @@ def test_staff_prints_for_one_patient_and_the_patient_can_too(admin, app):
     assert f'href="/nguoi/{person}/trang-benh-nhan#in"' in admin.get(f"/nguoi/{person}").text
     page = admin.get(f"/nguoi/{person}/trang-benh-nhan").text
     assert page.count("data-take") == 2 and "data-print" not in page             # trên thanh của nhân viên, và ở cuối trang
+    assert page.count("data-send") == 1 and page.index('class="wait"') < page.index("data-send") < page.rindex("data-take")          # ngay dưới phần gọi 115, cạnh nút in
     assert TestClient(app).get(give_link(admin, person)).text.count("data-take") == 1
     assert all(admin.get(f"/static/mechanism/{name}").status_code == 200 for name in ("take.js", "take.css"))
     healthy = person_of(save(admin, label="Phạm Thu An", code="", age="35", gender="Female", height="160", weight="52", co=[]))
     page = admin.get(f"/nguoi/{healthy}/trang-benh-nhan").text                   # chưa có điều gì để vẽ thì in trang như thường
-    assert "data-take" not in page and page.count("data-print") == 1
+    assert "data-take" not in page and "data-send" not in page and page.count("data-print") == 1
 
 
 def test_the_whole_invited_list_is_printed_in_one_go(admin, app):

@@ -73,9 +73,49 @@
     paper.classList.remove('is-measured');
   }
 
+  // Ảnh dọc để gửi người nhà qua Zalo: cùng hình, cùng câu với tờ giấy, thêm việc cần làm lúc chờ xe vì người nhà mới là người gọi 115. Không ghi tên, tuổi: ảnh có thể đi xa hơn người đó muốn.
+  const WIDE = 1080, SIDE = 56, TALL = 2300, INK = '#10343b', DEEP = '#0b2f38', WARN = '#b23a0a';
+  async function picture({page, own}, {now, more, road}) {
+    const text = (el, selector) => ((el && el.querySelector(selector)) || {textContent: ''}).textContent.trim(), paper = document.createElement('canvas'), ink = paper.getContext('2d'), face = getComputedStyle(document.body).fontFamily, inner = WIDE - 2 * SIDE;
+    const load = src => new Promise((done, fail) => { const img = new Image(); img.onload = () => done(img); img.onerror = fail; img.src = src; }), seen = new Map(await Promise.all([...now, ...road].map(async it => [it, await load(it.src)])));
+    const tasks = [...page.querySelectorAll('.tasks > li:not(.is-done)')], picked = tasks.filter(li => li.classList.contains('is-mine')), mine = picked.length ? picked : tasks, box = page.querySelector('.signs'), wait = [...page.querySelectorAll('.wait li')];
+    // Viết một đoạn, tự xuống dòng; trả về chỗ viết tiếp
+    const say = (words, x, y, width, size, weight = 400, color = INK, lead = 1.28) => {
+      ink.font = `${weight} ${size}px ${face}`; ink.fillStyle = color; const rows = [''];
+      for (const word of words.split(/\s+/)) { const last = rows.length - 1, next = `${rows[last]} ${word}`.trim(); if (rows[last] && ink.measureText(next).width > width) rows.push(word); else rows[last] = next; }
+      for (const row of rows) { ink.fillText(row, x, y + size * .94); y += size * lead; } return y;
+    };
+    const image = (it, x, y, w) => { const img = seen.get(it), h = w * img.height / img.width; ink.save(); ink.beginPath(); ink[ink.roundRect ? 'roundRect' : 'rect'](x, y, w, h, 14); ink.clip(); ink.drawImage(img, x, y, w, h); ink.restore(); return y + h + 12; };
+    const row = (list, y, gap, big, small) => { const w = (inner - gap * (list.length - 1)) / list.length; return Math.max(...list.map((it, i) => { const x = SIDE + i * (w + gap), at = say(it.title, x, image(it, x, y, w), w, big, 650); return small ? say(it.say, x, at + 2, w, small) : at; })); };
+    const draw = most => {
+      ink.fillStyle = '#f7faf9'; ink.fillRect(0, 0, WIDE, paper.height); ink.fillStyle = DEEP; ink.fillRect(0, 0, WIDE, 160); say('Vì sao tôi dễ bị đột quỵ', SIDE, 46, inner, 64, 700, '#fff', 1);
+      let y = say(`Tôi đang có${own.length > 1 ? ` ${own.length} điều` : ''}`, SIDE, 192, inner, 42, 700) + 10;
+      if (now.length > 1) y = row(now, y, 26, 36, 33); else { const [it] = now, x = SIDE + 480; y = Math.max(image(it, SIDE, y, 450), say(it.say, x, say(it.title, x, y, inner - 480, 44, 650) + 6, inner - 480, 38)); }
+      if (more.length) y = say(`Và: ${more.join(', ')}.`, SIDE, y + 8, inner, 33);
+      y = row(road, say('Nếu để yên', SIDE, y + 30, inner, 42, 700) + 10, 40, 32); const h = (inner - 40 * (road.length - 1)) / road.length;
+      if (mine.length) { y = say(text(mine[0].closest('section'), 'h2').replace(/\.$/, ''), SIDE, y + 30, inner, 42, 700); for (const li of mine.slice(0, most)) { y = say(text(li, 'span'), SIDE, say(text(li, 'b'), SIDE, y + 10, inner, 36, 650), inner, 33); if (text(li, 'em')) y = say(text(li, 'em'), SIDE, y + 2, inner, 33, 500, WARN); } }
+      const top = y + 34, inside = call => { let at = say(text(box.closest('section'), 'h2'), SIDE, top + 34, inner, 46, 700, '#fff', 1.2); at = say([...box.querySelectorAll('b')].map(el => el.textContent.trim()).join(' · '), SIDE, at + 6, inner, 42, 650, '#fff'); for (const li of wait) { say(li.classList.contains('is-dont') ? '✕' : '✓', SIDE, at + 10, 60, 33, 700, '#fff'); at = say(li.textContent.trim(), SIDE + 50, at + 10, inner - 50, 33, 500, '#fff'); } return at + 34; };
+      const end = inside(); ink.fillStyle = '#b5380b'; ink.fillRect(0, top, WIDE, end - top); inside();          // đo trước, tô nền, rồi viết lên
+      return say('Ảnh này giúp hiểu bệnh, không phải chẩn đoán. Hình 3D không phải ảnh chụp cơ thể.', SIDE, end + 18, inner, 24, 400, '#4c676d') + 18;
+    };
+    paper.width = WIDE; let most = 2; while (draw(most) > TALL && most > 1) most -= 1;
+    paper.height = Math.ceil(draw(most)); draw(most); return paper;
+  }
+
+  // Hiện ảnh vừa vẽ: máy nào gửi được thì có nút gửi, máy nào cũng tải được hoặc nhấn giữ để lưu.
+  async function show(paper) {
+    const box = document.createElement('dialog'), src = paper.toDataURL('image/jpeg', .9), name = 'vi-sao-toi-de-bi-dot-quy.jpg', blob = await new Promise(done => paper.toBlob(done, 'image/jpeg', .9)), file = blob && root.File ? new File([blob], name, {type: 'image/jpeg'}) : null;
+    box.className = 'take-shot'; box.setAttribute('aria-label', 'Ảnh để gửi người nhà');
+    box.innerHTML = `<div><button type="button" class="take-shot__send" hidden>Gửi cho người nhà</button><a href="${src}" download="${name}">Tải ảnh về</a><button type="button" class="take-shot__close">Đóng</button></div><p>Ảnh không ghi tên bạn. Nhấn giữ vào ảnh cũng lưu được.</p><img src="${src}" width="${paper.width}" height="${paper.height}" alt="Tóm tắt: vì sao dễ bị đột quỵ, việc cần làm, và khi nào gọi 115">`;
+    const [send, close] = box.querySelectorAll('button'), files = {files: [file]};
+    if (file && navigator.canShare && navigator.canShare(files)) { send.hidden = false; send.addEventListener('click', () => navigator.share(files).catch(() => {})); }
+    close.addEventListener('click', () => box.remove()); box.addEventListener('close', () => box.remove()); box.addEventListener('click', event => { if (event.target === box) box.remove(); });
+    document.querySelectorAll('.take-shot').forEach(old => old.remove()); document.body.append(box); if (box.showModal) box.showModal(); else box.setAttribute('open', '');
+  }
+
   // people: mỗi phần tử là một hàm trả về một người (player.js: cast), để trang của người sau chỉ tải khi tới lượt. told(câu): đang làm tới
   // đâu. Mỗi người có điều để vẽ được một tờ, nằm ở cuối trang và chỉ hiện khi in. Trả về số tờ.
-  root.StrokeTake = async function ({data, base, anatomy, Mechanism, THREE}, people, told) {
+  root.StrokeTake = async function ({data, base, anatomy, Mechanism, THREE}, people, told, sending = false) {
     if (!root.WebGLRenderingContext || !root.DecompressionStream) throw new Error('thiếu WebGL');
     const stage = document.createElement('div'), many = people.length > 1;
     let count = 0;
@@ -100,7 +140,7 @@
           if (shot === plan.road[0]) { frame(SIZE.small); studio.resize(); }
           shot.src = shoot(studio, {disease: who.key, ...shot}, data.leave); await new Promise(done => setTimeout(done));
         }
-        await sheet(who, plan); count += 1;
+        if (sending) await show(await picture(who, plan)); else await sheet(who, plan); count += 1;
       }
       studio.renderer.dispose(); studio.renderer.forceContextLoss();
     } finally { stage.remove(); }

@@ -25,3 +25,8 @@
   .is-shown .take::before { content: "Ở đây không mở được hộp in. Bấm vào tờ giấy để quay lại."; display: block; margin-bottom: 3mm; color: #b8390a; font-weight: 600; }
 }
 @media screen and (max-width: 820px) { .is-shown .take { zoom: .46; margin: 4mm auto; } .is-shown .take::before { font-size: 24pt; } }
+/* Ảnh để gửi người nhà: hiện ngay trên trang, nút ở trên cùng vì ảnh dài. */
+.take-shot { width: min(560px, 100vw - 24px); max-width: none; max-height: calc(100vh - 24px); padding: 16px; border: 0; border-radius: 16px; background: #fff; color: #10343b; overflow: auto; } .take-shot::backdrop { background: rgb(4 18 22 / .8); }
+.take-shot > div { display: flex; flex-wrap: wrap; gap: 10px; } .take-shot :is(button, a) { min-height: 48px; padding: 0 18px; border: 1px solid #0b5563; border-radius: 10px; background: #fff; color: #0b5563; font: 600 1.0625rem/46px var(--font); text-decoration: none; cursor: pointer; }
+.take-shot .take-shot__send { background: #0b5563; color: #fff; } .take-shot .take-shot__close { margin-left: auto; border-color: transparent; } .take-shot p { margin: 10px 0 12px; font-size: 1rem; color: #3c5a60; } .take-shot img { display: block; width: 100%; height: auto; border-radius: 10px; }
+@media print { .take-shot { display: none; } }

@@ -47,10 +47,11 @@
     const own = list.filter(([key]) => stories[key] && !/^(bleeding|lacunar|intracranial)$/.test(key)).map(([key]) => ({key, organ: stories[key].organ, text: stories[key].name})), whole = compose(own, together, stories), [lead] = own;
     return {page, look, own, film: whole || lead && stories[lead.key], key: whole ? 'together' : lead && lead.key};
   }
+  const kit = async base => { if (!root.StrokeTake) await Promise.all(['take.js', 'take.css'].map(name => load(base + name))); };
   // Vẽ tờ mang về cho từng người rồi mở hộp in một lần (take.js, chỉ nạp khi cần). Bấm tiếp vào trang thì lần in sau lại là trang như thường.
   async function papers(base, data, people, told) {
     document.body.classList.remove('has-take', 'is-shown');                          // tờ lần trước còn hiện thì khung vẽ bị ẩn theo
-    if (!root.StrokeTake) await Promise.all(['take.js', 'take.css'].map(name => load(base + name)));
+    await kit(base);
     const count = await root.StrokeTake({data, base, anatomy, Mechanism, THREE: () => root.THREE}, people, told);
     if (count) {
       let open = false;
@@ -278,7 +279,14 @@
       button.textContent = words; button.disabled = false;
       if (!done) root.print();
     }
-    document.addEventListener('click', event => { const button = event.target.closest('[data-take]'); if (button) take(button); });
+    // Cùng hình và câu ấy, thành một ảnh để gửi người nhà.
+    async function send(button) {
+      const words = button.textContent, who = cast(own, look, host.closest('.mine') || document, data), tell = line => { button.textContent = line; };
+      button.disabled = true;
+      const done = await kit(base).then(() => root.StrokeTake({data, base, anatomy, Mechanism, THREE: () => root.THREE}, [() => who], tell, true)).catch(() => 0);
+      tell(done ? words : 'Máy này chưa vẽ được ảnh. Bạn chụp màn hình giúp nhé.'); button.disabled = false;
+    }
+    document.addEventListener('click', event => { const paper = event.target.closest('[data-take]'), shot = event.target.closest('[data-send]'); if (paper) take(paper); if (shot) send(shot); });
     return {person, play, overview, review, take, storyOf: name => data.of[name] || null, stories};
   }
 

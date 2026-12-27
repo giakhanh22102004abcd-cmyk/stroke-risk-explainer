@@ -367,11 +367,12 @@ color-scheme: dark; display: grid; gap: 0; color: var(--m-ink); background: var(
 .wait { margin-top: 36px; } .wait h3 { margin: 0; color: var(--head); font-size: 1.25rem; font-weight: 600; } .wait ul { display: grid; gap: 10px 40px; margin-top: 12px; }
 @media (min-width: 720px) { .wait ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .wait li { display: grid; grid-template-columns: 28px minmax(0, 1fr); } .wait li::before { content: "✓"; color: var(--head); font-weight: 600; } .wait .is-dont::before { content: "✕"; color: var(--hot); }
+.mine__foot .tell { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-bottom: 26px; } .tell .pick { border-color: currentColor; background: #fff; color: #06525c; font-size: 1.125rem; } .tell .link { font-size: 1.0625rem; }
 .mine__foot { padding-block: 34px 40px; } .mine__foot .wrap { display: grid; gap: 10px; color: var(--on-soft); font-size: 1rem; } .mine__foot form { margin: 0; } .mine__foot form p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
 .link { min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
 @media print {
 .mine { font-size: 11.5pt; } .mine h1 { font-size: 22pt; } .mine h2 { font-size: 16pt; }
-.mine__staff, .mine__top .one, .mine .m3__stage, .mine .m3__more, .mine .m3__rescue, .mine .m3__source, .mine .m3__free, .mine .m3-credit, .signs__go .btn, .link, .tasks a, .pick:not([aria-pressed="true"]) { display: none; }
+.mine__staff, .mine__top .one, .mine .m3__stage, .mine .m3__more, .mine .m3__rescue, .mine .m3__source, .mine .m3__free, .mine .m3-credit, .signs__go .btn, .tell, .link, .tasks a, .pick:not([aria-pressed="true"]) { display: none; }
 .mine__top { padding-block: 0 10px; } .mine__top, .mine .m3 { background: none; } .mine__top h1, .mine__who, .mine .m3 { color: #000; }
 .mine .living { margin-top: 10px; } .mine .m3 { display: block; border: 0; } .mine .m3__side { display: block; max-height: none; padding: 0; border: 0; }
 .mine .m3__own { display: flex; flex-wrap: wrap; margin: 0 !important; padding: 0 !important; } .mine .m3__whole, .mine .m3__own li:has(:is([data-disease="bleeding"], [data-disease="lacunar"], [data-disease="intracranial"])) { display: none; } .mine .m3__own button { min-height: 0; padding: 4px 12px; border: 1px solid #888; background: none; font-size: 1em; } .mine .m3__own u { display: none; }
@@ -552,12 +553,12 @@ color-scheme: dark; display: grid; gap: 0; color: var(--m-ink); background: var(
   <h2>Một trong ba dấu hiệu này: gọi 115 ngay.</h2>
   <ul class="signs"><li><svg viewBox="0 0 96 96" aria-hidden="true"><path d="M48 9C28 9 18 23 18 43c0 25 14 44 30 44s30-19 30-44C78 23 68 9 48 9zM32 41h9"/><path class="hot" d="M55 45c3 4 8 4 11 0M33 62c6 4 13 4 18 1 6-1 11 6 13 12"/></svg><b>Méo miệng</b><span>Cười thấy một bên xệ xuống</span></li><li><svg viewBox="0 0 96 96" aria-hidden="true"><path d="M45 8a9 9 0 1 0 .01 0zM45 29v32l-10 26M45 61l10 26M45 36 14 34"/><path class="hot" d="M45 36l24 28M83 40v22m-7-7 7 7 7-7"/></svg><b>Yếu tay chân</b><span>Giơ hai tay, một tay rơi xuống</span></li><li><svg viewBox="0 0 96 96" aria-hidden="true"><path d="M12 17h72v46H46L29 79V63H12z"/><path class="hot" d="M25 41c4-9 8-9 12 0s8 9 12 0 8-9 12 0 7 7 10 1"/></svg><b>Nói khó</b><span>Nói ngọng, hoặc nghe mà không hiểu</span></li></ul><p class="signs__go"><a class="btn btn--hot" href="tel:115">Gọi 115</a><span>Mỗi phút chậm mất khoảng 2 triệu tế bào não.</span><button type="button" class="link" data-rescue>Xem 3D: gọi 115 sớm cứu được gì</button></p><div class="wait"><h3>Trong lúc chờ xe</h3><ul><li class="is-do">Ghi lại giờ bắt đầu. Lơ mơ hoặc nôn thì cho nằm nghiêng.</li><li class="is-dont">Không cho ăn, uống hay uống thuốc. Không chích máu, cạo gió.</li><li class="is-do">Không có xe cấp cứu: đi ô tô hoặc taxi, đừng đi xe máy.</li></ul></div>
 </div></section>
-<div class="teal mine__foot"><div class="wrap"><p>Trang này giúp bạn hiểu bệnh của mình. Nó không phải chẩn đoán, và hình 3D không phải ảnh chụp cơ thể bạn.</p>
-  <p><button type="button" class="link" data-take>In tờ mang về, một trang có hình</button></p></div></div>
+<div class="teal mine__foot"><div class="wrap"><p class="tell"><button type="button" class="pick" data-send>Lưu ảnh gửi người nhà</button><button type="button" class="link" data-take>In tờ mang về</button></p>
+  <p>Trang này giúp bạn hiểu bệnh của mình. Nó không phải chẩn đoán, và hình 3D không phải ảnh chụp cơ thể bạn.</p></div></div>
 </div>
 
 <!-- Phiếu duyệt cho bác sĩ, mở bằng #duyet: mechanism/review.js dựng câu và hình từ chính dữ liệu của phần 3D. -->
-<div class="rv" role="main" id="duyet" data-version="2.44.0" hidden></div>
+<div class="rv" role="main" id="duyet" data-version="2.45.0" hidden></div>
 
 <noscript><p class="noscript">Hãy bật JavaScript để dùng thử, hoặc xem kết quả trong <a href="https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer">mã nguồn</a>.</p></noscript>
 
