@@ -21,7 +21,7 @@ const waiting = []; global.requestIdleCallback = run => waiting.push(run);
 const watch = stories => {
   const made = [], turns = [], told = [], skin = {}, meshes = ['a', 'b', 'c'].map(name => ({isMesh: true, name, material: {}, traverse(run) { run(this); }})); meshes.push({isMesh: true, name: 'a2', material: meshes[0].material, traverse(run) { run(this); }});
   const me = Object.assign(Object.create(StrokeMechanism.Mechanism.prototype), {renderer: {compileAsync(list) { list.traverse(it => it.name && told.push(it.name)); }}, scene: {add() {}, traverse(run) { meshes.forEach(run); }}});
-  for (const name of ['lungSlice', 'kidneySlice', 'brainSlice', 'snare', 'openHeart', 'muscle', 'wallUp', 'smallArtery', 'liverCell', 'lungSacs', 'fatCells', 'kidneyFilter', 'nerveCells']) me[name] = () => { made.push(name); return {traverse() {}}; };
+  for (const name of ['lungSlice', 'kidneySlice', 'brainSlice', 'snare', 'openHeart', 'muscle', 'wallUp', 'smallArtery', 'liverCell', 'lungSacs', 'fatCells', 'kidneyFilter', 'nerveCells', 'clotUp']) me[name] = () => { made.push(name); return {traverse() {}}; };
   me.ready(stories); while (waiting.length) { const before = made.length; waiting.shift()(); turns.push(made.length - before); }
   me.ready(stories); while (waiting.length) waiting.shift()();
   return {made, turns, told};
@@ -49,9 +49,9 @@ def test_every_cut_surface_is_ready_before_the_tap():
     assert done.returncode == 0, done.stderr[-2000:]
     seen = json.loads(done.stdout)
     for key in mechanism.STORIES:
-        assert set(seen[key]["made"]) == needs.get(key, set()) | {"brainSlice", "nerveCells", "snare"}, key      # máy yếu không phải dựng thứ mà người này không xem tới
+        assert set(seen[key]["made"]) == needs.get(key, set()) | {"brainSlice", "clotUp", "nerveCells", "snare"}, key      # máy yếu không phải dựng thứ mà người này không xem tới
     many = seen["smoking copd kidney_disease hypertension"]
-    assert sorted(many["made"]) == ["brainSlice", "kidneyFilter", "kidneySlice", "lungSacs", "lungSlice", "nerveCells", "smallArtery", "snare", "wallUp"] and max(many["turns"]) == 1        # mỗi mặt dựng đúng một lần, mỗi lượt rảnh một mặt
+    assert sorted(many["made"]) == ["brainSlice", "clotUp", "kidneyFilter", "kidneySlice", "lungSacs", "lungSlice", "nerveCells", "smallArtery", "snare", "wallUp"] and max(many["turns"]) == 1        # mỗi mặt dựng đúng một lần, mỗi lượt rảnh một mặt
     assert many["told"][:3] == ["a", "b", "c"]                                          # xong mặt cắt thì dịch sẵn mã bóng của những thứ chưa hiện, mỗi chất liệu một lần
     player = (MECHANISM_DIR / "player.js").read_text(encoding="utf-8")
     assert player.count("prepare()") == 2                                                 # lúc hình vừa sẵn sàng, và lúc đổi sang hồ sơ khác

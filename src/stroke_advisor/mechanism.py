@@ -76,7 +76,7 @@ def _clogged(first: Beat, artery: str | Beat, stop: str, pair: str, proof: Proof
     return Story(name, inputs, organ, (
         first,
         artery if isinstance(artery, Beat) else Beat("xo-vua", "Mạch cổ", artery, EARLY),
-        Beat("cuc-mau tac-mach", "Cục máu đông", "Mảng xơ vữa nứt, máu đông lại. Một mẩu trôi lên, làm tắc mạch não."),
+        Beat("cuc-mau dong-mau tac-mach", "Cục máu đông", "Mảng xơ vữa nứt, máu đông lại. Một mẩu trôi lên, làm tắc mạch não."),
         _DYING,
         Beat(f"{before} chan-lai".strip(), "Cách chặn", stop, proof=proof, pair=pair, **words),
     ), (*sources, proof.source))
@@ -152,10 +152,10 @@ STORIES: dict[str, Story] = {
         Beat("buong-tim", "Buồng tim", "Máu đọng lại ở đó và có thể đông thành cục.", "Siêu âm tim có thể thấy cục máu đông này."),
         Beat("tu-tim tac-mach", "Cục máu đông", "Cục máu đông theo dòng máu lên não rồi kẹt lại."),
         _DYING,
-        Beat("tim-khoe", "Cách chặn", "Uống thuốc đúng đơn, khám tim định kỳ.", pair="Uống thuốc đều", proof=Proof(
+        Beat("dong-mau-it tim-khoe", "Cách chặn", "Uống aspirin đúng đơn: tiểu cầu ít dính vào nhau, cục máu khó thành.", then="Khám tim định kỳ, đừng tự ngưng thuốc.", pair="Uống thuốc đều", proof=Proof(
             "Aspirin liều thấp theo đơn: cứ 100 ca đột quỵ tránh được khoảng 19.",
             "RR 0,81 (KTC 95%: 0,71-0,92); 16 thử nghiệm, 17.000 người từng nhồi máu cơ tim, đột quỵ hoặc thiếu máu não thoáng qua", "att", 19)),
-    ), ("levine", "att")),
+    ), ("levine", "patrono", "att")),
     # Rung nhĩ không phải đầu vào của mô hình nên không có con số nào đi kèm; hồ sơ nào ghi rung nhĩ thì người đó thấy nó đầu tiên.
     AFIB: Story("Rung nhĩ", (), "heart", (
         Beat("atrial_fibrillation", "Tim", "Hai tâm nhĩ rung loạn, không bóp đều được nữa.", "Bắt mạch thấy lúc nhanh lúc chậm: đi đo điện tim."),
@@ -321,6 +321,7 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "gan": ("Người bị phổi tắc nghẽn mạn có nhiều chất gây viêm trong máu hơn", "Gan và cộng sự, Thorax 2004;59:574-580", "https://doi.org/10.1136/thx.2003.019588"),
     "austin": ("Phổi tắc nghẽn mạn và đột quỵ: nghi do viêm toàn thân, cơ chế còn đang nghiên cứu", "Austin và cộng sự, Clin Sci 2016;130:1039-1050", "https://doi.org/10.1042/CS20160043"),
     "tanimoto": ("25,4% người bệnh mạch vành cũng hẹp động mạch cảnh", "Tanimoto và cộng sự, Stroke 2005;36:2094-2098", "https://doi.org/10.1161/01.STR.0000185337.82019.9e"),
+    "patrono": ("Aspirin liều thấp khoá men COX-1 của tiểu cầu rất lâu, nên tiểu cầu ít hoạt hoá và ít kết dính", "Patrono, J Am Coll Cardiol 2015;66:74-85", "https://doi.org/10.1016/j.jacc.2015.05.012"),
     "levine": ("Cục máu đông trong tâm thất trái sau nhồi máu cơ tim", "Hội Tim Hoa Kỳ, Circulation 2022;146:e205-e223", "https://doi.org/10.1161/CIR.0000000000001092"),
     "joglar": ("Rung nhĩ: cục máu đông hay hình thành nhất ở tiểu nhĩ trái; thuốc chống đông khi nguy cơ đột quỵ từ 2% một năm", "Khuyến cáo ACC/AHA 2023, Circulation 2024;149:e1-e156",
                "https://doi.org/10.1161/CIR.0000000000001193"),
@@ -360,6 +361,7 @@ COMMON_SOURCES: tuple[tuple[str, str, str], ...] = (
     ("Mảng xơ vữa dày nhất ở thành ngoài xoang cảnh, đối diện chỗ chia đôi", "Zarins và cộng sự, Circ Res 1983;53:502-514", "https://doi.org/10.1161/01.res.53.4.502"),
     ("Đường kính động mạch cảnh", "Krejza và cộng sự, Stroke 2006;37:1103-1105", "https://doi.org/10.1161/01.STR.0000206440.48756.f7"),
     ("Vùng não của từng động mạch, và nó khác nhau ở mỗi người", "van der Zwan và cộng sự, J Neurosurg 1992;77:927-940", "https://doi.org/10.3171/jns.1992.77.6.0927"),
+    ("Cục máu trong động mạch người gồm 43% sợi tơ (fibrin), 31% tiểu cầu, 17% hồng cầu, phần lớn bị ép méo", "Chernysh và cộng sự, Sci Rep 2020;10:5112", "https://doi.org/10.1038/s41598-020-59526-x"),
     ("1,9 triệu tế bào thần kinh mỗi phút", "Saver, Stroke 2006;37:263-266", "https://doi.org/10.1161/01.STR.0000196957.55928.ab"),
     ("Mốc 4,5 giờ của thuốc tan cục máu đông", "Khuyến cáo AHA/ASA 2026", "https://doi.org/10.1161/STR.0000000000000513"),
     ("Dự phòng đột quỵ lần đầu", "Khuyến cáo AHA/ASA 2024", guidelines.GUIDELINES["hypertension"].url),
@@ -428,12 +430,12 @@ def stories_data() -> dict[str, Any]:
 
     return {"start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
             "stories": {key: told(story) for key, story in STORIES.items()}, "together": told(TOGETHER), "rescue": told(RESCUE),
-            "sources": {key: {"cite": cite, "url": url} for key, (_, cite, url) in SOURCES.items()}}
+            "sources": {key: {"cite": cite, "url": url, "what": what} for key, (what, cite, url) in SOURCES.items()}, "common": [{"cite": cite, "url": url, "what": what} for what, cite, url in COMMON_SOURCES]}
 
 
 def stories_json() -> str:
     """Dữ liệu cho player.js (hàm ``read`` ở đó mở ra). Đoạn nào có y hệt ở nhiều câu chuyện, như "Cục máu đông" và "Não", thì chỉ ghi một lần trong
-    "again", chỗ khác ghi số thứ tự của nó. Nguồn ghi gọn thành [tên bài, mã DOI]. Dấu "</" được thoát để không đóng sớm thẻ script."""
+    "again", chỗ khác ghi số thứ tự của nó. Nguồn ghi gọn thành [tên bài, mã DOI, nội dung]. Dấu "</" được thoát để không đóng sớm thẻ script."""
     data, again = stories_data(), []
     films = [*data["stories"].values(), data["together"], data["rescue"]]
     beats = [beat for film in films for beat in film["beats"]]
@@ -442,8 +444,9 @@ def stories_json() -> str:
             again.append(beat)
     for film in films:
         film["beats"] = [again.index(beat) if beat in again else beat for beat in film["beats"]]
-    sources = {key: [cite, url.removeprefix("https://doi.org/")] for key, (_, cite, url) in SOURCES.items()}
-    return json.dumps({**data, "sources": sources, "again": again}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    short = lambda what, cite, url: [cite, url.removeprefix("https://doi.org/"), what]  # noqa: E731
+    sources = {"sources": {key: short(*it) for key, it in SOURCES.items()}, "common": [short(*it) for it in COMMON_SOURCES]}
+    return json.dumps({**data, **sources, "again": again}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
 _SPEAKER = ('<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 7.5v5h3.2L10.5 16V4L6.2 7.5z" fill="currentColor"/>'
@@ -520,10 +523,9 @@ def signs_html() -> str:
 
 
 def sources_html() -> str:
-    """Dưới hình: một dòng ghi công, và danh sách nguồn y khoa gập lại."""
-    items = "".join(f'<li>{html.escape(what)}: <a href="{url}">{html.escape(cite)}</a></li>' for what, cite, url in (*SOURCES.values(), *COMMON_SOURCES))
+    """Dưới hình: một dòng ghi công, và danh sách nguồn y khoa gập lại. Các dòng nguồn do player.js dựng khi có người mở, từ stories_json."""
     name, url, licence = MESH_CREDIT
     return (f'<p>Hình minh hoạ từ <a href="{url}">Z-Anatomy</a> ({licence}), không phải ảnh chụp cơ thể bạn. '
             "Dáng người theo giới tính và BMI; hạt trong máu vẽ to hơn thật.</p>"
-            f"<details><summary>Nguồn y khoa</summary><ul>{items}<li>Lưới giải phẫu: {html.escape(name)}, giấy phép {licence}, "
+            f"<details><summary>Nguồn y khoa</summary><ul data-sources><li>Lưới giải phẫu: {html.escape(name)}, giấy phép {licence}, "
             "đã giảm lưới, chỉnh cỡ động mạch cảnh, làm mịn tâm nhĩ trái, nắn dáng người và tô màu lại.</li></ul></details>")

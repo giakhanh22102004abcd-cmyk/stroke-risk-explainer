@@ -42,6 +42,8 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 
 ![Bên trái: mô mỡ, tế bào mỡ phình to, một tế bào chết có bạch cầu vây quanh. Bên phải: cầu thận, búi mao mạch lọc máu nằm trong bọc, nhiều quai mạch đã xơ trắng](docs/anh/28_mo_va_than.jpg)
 
+![Cục máu đông phóng to 4.000 lần ở chỗ nứt của mảng xơ vữa. Bên trái: tiểu cầu bay tới bám vào chỗ nứt. Giữa: sợi tơ dệt thành lưới, hồng cầu mắc lại. Bên phải: uống aspirin thì tiểu cầu ít dính vào nhau, chỉ còn một nút nhỏ](docs/anh/30_cuc_mau_dong.jpg)
+
 ![Phổi phải bổ dọc. Bên trái, người hút thuốc: đốm than đen nằm giữa các tiểu thuỳ, dày ở thuỳ trên. Bên phải, phổi tắc nghẽn mạn: phế nang vỡ thành hốc khí, thành phế quản dày lên và có đờm](docs/anh/22_phoi_bo_doc.jpg)
 
 ![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và khung hình chia đôi, bên trái để yên, bên phải đã hạ huyết áp](docs/anh/15_yeu_liet_va_cach_chan.jpg)
@@ -57,6 +59,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 - **Vì sao mỡ máu cao.** Gan bắt mỡ xấu bằng những tay nhỏ trên mặt tế bào. Có thuốc thì tay bắt nhiều gần gấp 3, mỡ xấu bớt 4 phần 10, [đo trên gan người](docs/04_tai_lieu_tham_khao.md#tế-bào-gan-phóng-to).
 - **Khói thuốc vào máu thế nào.** Vách túi phổi chỉ dày 2 phần nghìn mm, máu chảy ngay bên trong. Khói và hạt bụi nhỏ nhất lọt qua đó. Kích thước vẽ [như phổi người](docs/04_tai_lieu_tham_khao.md#túi-phổi-phóng-to).
 - **Béo phì và bệnh thận nhìn từ bên trong.** Tế bào mỡ quá to dễ chết, bạch cầu kéo tới, chất gây viêm vào máu. Cầu thận xơ dần, muối và nước ở lại. Cỡ và số lượng theo [số đo trên người](docs/04_tai_lieu_tham_khao.md#mô-mỡ-và-cầu-thận-phóng-to).
+- **Cục máu đông nhìn gần.** Vỏ mảng xơ vữa nứt, tiểu cầu bám vào, sợi tơ dệt thành lưới, hồng cầu mắc lại. Aspirin làm tiểu cầu ít dính. Thành phần như [cục máu lấy từ người](docs/04_tai_lieu_tham_khao.md#cục-máu-đông-phóng-to).
 - **Từng phút đều quý.** Hết máu thì tế bào não tắt tín hiệu, sợi nhánh nổi hạt, rồi chết dần. Máu về sớm thì phần lớn lành lại, [đã thấy ở chuột](docs/04_tai_lieu_tham_khao.md#tế-bào-não-phóng-to). Phóng to 2.000 lần, kích thước như tế bào não người.
 - **Phóng to 1.000 lần.** Đái tháo đường: cơ mở ít cửa nên đường kẹt lại trong máu. Đi bộ thì cơ tự mở thêm cửa. Số cửa vẽ đúng tỉ lệ [đo được trên cơ người](docs/04_tai_lieu_tham_khao.md#sợi-cơ-và-mao-mạch).
 - **Để yên hay chặn lại, thấy ngay.** Đoạn cuối chia đôi khung hình: hai bên bắt đầu giống hệt nhau, rồi khác dần trước mắt.
@@ -90,7 +93,7 @@ Mỗi người một trang A4: hình 3D của chính họ, việc để bắt đ
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
 
-**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Có 10 phút thì đọc 29 câu mà sai thì nguy hiểm, in vừa 2 trang A4; cả phiếu có 123 câu, 17 trang.
+**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Có 10 phút thì đọc 31 câu mà sai thì nguy hiểm, in vừa 2 trang A4; cả phiếu có 124 câu, 17 trang.
 
 ## Càng ít suất, mô hình càng đáng dùng
 
@@ -317,4 +320,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.42 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.43 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

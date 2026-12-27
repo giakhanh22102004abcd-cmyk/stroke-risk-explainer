@@ -88,6 +88,7 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Thử nghiệm SUMMIT, Heart 2017;103:1536-1542](https://doi.org/10.1136/heartjnl-2016-310897) | Thuốc hít cho người phổi tắc nghẽn mạn chưa làm giảm biến cố tim mạch, kể cả đột quỵ. | Phổi tắc nghẽn mạn |
 | [Dagenais và cộng sự, Lancet 2006;368:581-588](https://doi.org/10.1016/S0140-6736(06)69201-5) | Thuốc ức chế men chuyển ở người bệnh mạch máu ổn định: đột quỵ 2,2% so với 2,8%. | Bệnh mạch vành |
 | [Antithrombotic Trialists, Lancet 2009;373:1849-1860](https://doi.org/10.1016/S0140-6736(09)60503-1) | Aspirin ở người từng nhồi máu cơ tim hoặc đột quỵ: nguy cơ đột quỵ còn 0,81 lần. | Từng nhồi máu cơ tim |
+| [Patrono, J Am Coll Cardiol 2015;66:74-85](https://doi.org/10.1016/j.jacc.2015.05.012) | Aspirin liều thấp khoá men COX-1 của tiểu cầu rất lâu, nên tiểu cầu ít hoạt hoá và ít kết dính. | Từng nhồi máu cơ tim |
 | [Gilsanz và cộng sự, J Am Heart Assoc 2015;4:e001923](https://doi.org/10.1161/JAHA.115.001923) | Hết triệu chứng trầm cảm trong 2 năm, nguy cơ đột quỵ vẫn cao hơn. | Trầm cảm |
 | [Roerecke và cộng sự, Lancet Public Health 2017;2:e108-e120](https://doi.org/10.1016/S2468-2667(17)30003-8) | Người uống từ 6 ly mỗi ngày bớt một nửa: huyết áp tâm thu hạ 5,5 mmHg. | Uống nhiều rượu bia |
 | [Nghiên cứu INTERSTROKE, Lancet 2016;388:761-775](https://doi.org/10.1016/S0140-6736(16)30506-2) | Mười yếu tố thay đổi được gắn với 90,0% nguy cơ đột quỵ ở người trên 55 tuổi. | Tuổi từ 55 |
@@ -254,6 +255,7 @@ Ai chọn đo huyết áp 7 ngày thì lưu số ngay trên trang của mình (`
 | [Hogg và cộng sự, N Engl J Med 2004;350:2645-2653](https://doi.org/10.1056/NEJMoa032158) | Phổi của 159 người: bệnh phổi tắc nghẽn càng nặng thì thành đường thở nhỏ càng dày, lòng ống càng đọng đờm viêm. Mới đọc phần tóm tắt, tra qua PubMed. |
 | [Redheuil và cộng sự, Hypertension 2010;55:319-326](https://doi.org/10.1161/HYPERTENSIONAHA.109.141275) | Động mạch chủ người già giãn theo nhịp tim ít hơn hẳn người trẻ. 111 người chưa có triệu chứng bệnh tim mạch, chụp cộng hưởng từ: mỗi nhịp tim, tiết diện động mạch chủ lên giãn 33% ở tuổi 20 đến 29, còn 9% ở tuổi 60 đến 69. Cảnh "Tuổi từ 55" đi từ số đầu tới số sau. Đọc bản đầy đủ trên PubMed Central. |
 | [van der Zwan và cộng sự, J Neurosurg 1992;77:927-940](https://doi.org/10.3171/jns.1992.77.6.0927) | Vùng não của từng động mạch, và nó khác nhau ở mỗi người. |
+| [Chernysh và cộng sự, Sci Rep 2020;10:5112](https://doi.org/10.1038/s41598-020-59526-x) | Cục máu trong động mạch người gồm 43% sợi tơ (fibrin), 31% tiểu cầu, 17% hồng cầu, phần lớn bị ép méo. |
 | [Saver, Stroke 2006;37:263-266](https://doi.org/10.1161/01.STR.0000196957.55928.ab) | 1,9 triệu tế bào thần kinh mỗi phút. |
 | [Khuyến cáo AHA/ASA 2026](https://doi.org/10.1161/STR.0000000000000513) | Mốc 4,5 giờ của thuốc tan cục máu đông. |
 | [Khuyến cáo AHA/ASA 2024](https://www.ahajournals.org/doi/10.1161/STR.0000000000000475) | Dự phòng đột quỵ lần đầu. |
@@ -382,6 +384,18 @@ Bài của Knudsen và bài của Miller đã đọc phần liên quan trong b�
 
 Tế bào mỡ vẽ rộng 90 µm lúc gầy và 124 µm lúc béo: đây là cỡ chọn để vẽ, chưa tìm được bài đo đọc được trọn vẹn. Những chỗ vẽ khác thật: việc mất nhiều năm rút lại còn vài giây; hạt chất gây viêm, mỡ, nước và muối vẽ to
 hơn hàng nghìn lần; búi mạch thật có nhiều quai hơn; bệnh thận mạn còn có nhiều kiểu hỏng khác, hình chỉ vẽ kiểu xơ từng quai mạch (`tests/test_fat_kidney.py`). Tất cả các bài này mới đọc phần tóm tắt, tra qua PubMed.
+
+### Cục máu đông phóng to
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Chernysh và cộng sự, Sci Rep 2020;10:5112](https://doi.org/10.1038/s41598-020-59526-x) | Soi bằng kính hiển vi điện tử cục máu lấy từ động mạch vành: sợi tơ (fibrin) chiếm 43% thể tích, quá nửa chập thành bó; tiểu cầu 31%; hồng cầu 17%, gần hết bị ép méo, chỉ 2% còn hình đĩa; bạch cầu dưới 2%. |
+| [Staessens và cộng sự, Haematologica 2020;105:498-507](https://doi.org/10.3324/haematol.2019.219881) | 188 cục máu lấy từ người đột quỵ: chỗ nhiều hồng cầu thì hồng cầu mắc trong lưới sợi mảnh, chỗ nhiều tiểu cầu thì sợi tơ dày đặc. |
+| [Patrono, J Am Coll Cardiol 2015;66:74-85](https://doi.org/10.1016/j.jacc.2015.05.012) | Aspirin liều thấp khoá men COX-1 của tiểu cầu rất lâu, nên bớt thromboxan A2 và bớt kết dính tiểu cầu. |
+
+Hồng cầu vẽ rộng 7,5 µm, tiểu cầu 2,5 µm. Những chỗ vẽ khác thật: vỏ xơ ở chỗ nứt vẽ dày khoảng 20 µm để thấy được cả lòng mạch lẫn lõi mỡ trong một khung, còn vỏ xơ của mảng đã nứt ở động mạch cảnh dày trung vị 0,3 mm (Redgrave 2008);
+sợi tơ và gai tiểu cầu vẽ dày hơn thật để mắt thấy được, và vẽ thưa hơn nhiều; cục máu thật đặc kín, ở đây để hở cho thấy bên trong; việc kéo dài nhiều phút rút lại còn vài giây. Cảnh aspirin cho thấy thuốc làm gì, không phải tỉ lệ: con số là 19 trong 100 ca
+đột quỵ tránh được. Bài của Chernysh đã đọc phần liên quan trong bản đầy đủ trên PubMed Central; hai bài kia mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Tế bào não phóng to
 
