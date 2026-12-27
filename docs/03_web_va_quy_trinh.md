@@ -255,10 +255,16 @@ mặt ngoài của thành cơ trong lưới giải phẫu; vết sẹo ở mỏm
 chậm phía trên và không xuyên qua thành cơ (`tests/test_ventricle.py`). Người béo phì có thêm đại tràng ngang và tấm mỡ bám vào đó, rủ trước ruột (mạc nối lớn).
 Lưới gốc cắt cụt mạch thận ở giữa đường, nên phần còn lại được dựng
 tiếp vào tới rốn thận, cùng hai niệu quản. Ở người bệnh thận mạn, thận trái được bổ đôi qua bể thận (`kidneySlice`): viền ngoài và bể thận là chỗ mặt phẳng cắt qua
-lưới, còn tám tháp thận, đài thận và mỡ quanh đó thì vẽ thêm; vỏ thận chỉ còn khoảng 6 mm, đúng mức đo được trên người bệnh, có sẹo và vài nang nhỏ (`tests/test_kidney.py`). `tests/test_heart.py` giữ mỡ không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản,
+lưới, còn tám tháp thận, đài thận và mỡ quanh đó thì vẽ thêm; vỏ thận chỉ còn khoảng 6 mm, đúng mức đo được trên người bệnh, có sẹo và vài nang nhỏ (`tests/test_kidney.py`).
+Ở người hút thuốc và người mắc phổi tắc nghẽn mạn, phổi phải được bổ dọc qua khí quản và phế quản chính (`lungSlice`). Viền ba thuỳ và hướng đi của các phế quản
+lớn lấy từ lưới; tiểu thuỳ, nhánh nhỏ, động mạch đi kèm và tĩnh mạch trong vách thì vẽ thêm. Đốm than và hốc khí nằm giữa tiểu thuỳ, cách vách 2,5 mm, dày ở thuỳ
+trên, như phổi mổ ra. Người chỉ hút thuốc thì hình chỉ có đốm than; hốc khí, thành phế quản dày và đờm chỉ có ở người mắc phổi tắc nghẽn mạn (`tests/test_lung_slice.py`).
+`tests/test_heart.py` giữ mỡ không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản,
 và tấm mỡ nằm trong thành bụng.
 
 ![Tim và thận bổ đôi. Bên trái, sau nhồi máu cơ tim: phần cơ ở mỏm đã chết thành sẹo mỏng, máu xoáy chậm và cục máu đông bám ngay trên đó. Bên phải, bệnh thận mạn: vỏ thận mỏng và có sẹo, các tháp thận, đài và bể thận](anh/21_tim_than_bo_doi.jpg)
+
+![Phổi phải bổ dọc. Bên trái, người hút thuốc: đốm than đen nằm giữa các tiểu thuỳ, dày ở thuỳ trên. Bên phải, phổi tắc nghẽn mạn: phế nang vỡ thành hốc khí, thành phế quản dày lên và có đờm](anh/22_phoi_bo_doc.jpg)
 
 **Bề mặt tròn trịa.** Lưới gốc đã giảm số tam giác cho nhẹ nên nhìn sát thì lộ góc cạnh. Lúc mở trang, chỗ nào lệch khỏi mặt cong quá mức thì
 được thêm đỉnh; đỉnh cũ giữ nguyên chỗ, màn hình nhỏ thì thêm ít hơn. Mạch máu phồng theo bán kính của chính nó khi máu ép, nên mạch nhỏ trong

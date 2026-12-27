@@ -32,6 +32,8 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 
 ![Tim và thận bổ đôi. Bên trái, sau nhồi máu cơ tim: phần cơ ở mỏm đã chết thành sẹo mỏng, máu xoáy chậm và cục máu đông bám ngay trên đó. Bên phải, bệnh thận mạn: vỏ thận mỏng và có sẹo, các tháp thận, đài và bể thận](docs/anh/21_tim_than_bo_doi.jpg)
 
+![Phổi phải bổ dọc. Bên trái, người hút thuốc: đốm than đen nằm giữa các tiểu thuỳ, dày ở thuỳ trên. Bên phải, phổi tắc nghẽn mạn: phế nang vỡ thành hốc khí, thành phế quản dày lên và có đờm](docs/anh/22_phoi_bo_doc.jpg)
+
 ![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và khung hình chia đôi, bên trái để yên, bên phải đã hạ huyết áp](docs/anh/15_yeu_liet_va_cach_chan.jpg)
 
 - **Một phim cho cả người.** Có năm điều thì không phải xem năm đoạn gần giống nhau: một phim chưa tới hai phút đi qua từng cơ quan có bệnh của chính người đó.
@@ -39,7 +41,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 - **Rung nhĩ, từ tim lên não.** Hai tâm nhĩ rung loạn, đường điện tim chạy đúng nhịp của quả tim trong hình, máu đọng thành cục trong tiểu nhĩ trái rồi đi qua van hai lá lên não.
 - **Giải phẫu người thật.** Lưới từ [Z-Anatomy](https://www.z-anatomy.com/) (CC BY-SA 4.0), kích thước trong khoảng của người lớn: động mạch chủ 24,9 mm, động mạch cảnh chung 6,8 mm, gan 1,5 lít. Mảng xơ vữa cắt ra có vỏ xơ dày 0,5 mm như [đo trên 526 mảng thật](docs/04_tai_lieu_tham_khao.md#mặt-cắt-của-mảng-xơ-vữa); quả tim có mỡ dọc mạch vành và thớ cơ xoắn về mỏm, [theo y văn](docs/04_tai_lieu_tham_khao.md#quả-tim); chín mạch nhỏ nuôi sâu trong não, nơi hay vỡ khi huyết áp cao, [đúng số và cỡ đo trên não người](docs/04_tai_lieu_tham_khao.md#mạch-nhỏ-nuôi-sâu-trong-não). Bộ kiểm thử giữ đúng vị trí, bên trái phải, kích thước và vùng não bị ảnh hưởng.
 - **Thấy vì sao tay rơi, miệng méo.** Não trái hỏng thì tín hiệu xuống tay phải tắt dần, theo đúng đường đi của dây thần kinh, bắt chéo ở hành não. Tay trái vẫn giơ được.
-- **Bổ đôi ra xem.** Tim, não, thận được cắt ra: cục máu nằm ở đâu, vùng chết ăn sâu tới đâu, vỡ mạch thì não bị đẩy lệch ra sao, vỏ thận mỏng đi thế nào. Bấm vào mặt cắt là đọc được tên từng phần.
+- **Bổ đôi ra xem.** Tim, não, phổi, thận được cắt ra: cục máu nằm ở đâu, vùng chết ăn sâu tới đâu, vỡ mạch thì não bị đẩy lệch ra sao, khói thuốc để lại gì trong phổi, vỏ thận mỏng đi thế nào. Bấm vào mặt cắt là đọc được tên từng phần.
 - **Để yên hay chặn lại, thấy ngay.** Đoạn cuối chia đôi khung hình: hai bên bắt đầu giống hệt nhau, rồi khác dần trước mắt.
 - **Chặn được bao nhiêu, có số.** Dưới đó là 100 chấm, tức 100 ca đột quỵ, ca tránh được thì tắt đi. Mỗi con số đọc từ [một nghiên cứu](docs/04_tai_lieu_tham_khao.md#chặn-được-bao-nhiêu-con-số-ở-đoạn-cách-chặn); bệnh nào chưa có bằng chứng thì hình nói là chưa có.
 - **Một việc cho tuần này.** Mỗi bệnh có một việc cụ thể, có [nguồn](docs/04_tai_lieu_tham_khao.md#việc-cho-tuần-này), như đo huyết áp 7 ngày liền. Bảy ngày sau, tên họ hiện trong danh sách Hỏi thăm của nhân viên, kèm đúng việc cần hỏi.
@@ -290,4 +292,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.30 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.31 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

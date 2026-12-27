@@ -19,10 +19,10 @@ SCENE = (MECHANISM_DIR / "mechanism.js").read_text(encoding="utf-8")
 # Node không có canvas: nét vẽ được nhớ dưới dạng đường gấp khúc, đủ để hỏi một điểm nằm trong nét nào.
 CANVAS = """
 global.window = global; global.matchMedia = () => ({matches: false}); for (const file of process.argv.slice(1)) require('vm').runInThisContext(require('fs').readFileSync(file, 'utf8'));
-global.Path2D = class { constructor() { this.lines = []; } moveTo(x, y) { this.lines.push([[x, y]]); } lineTo(x, y) { this.lines.at(-1).push([x, y]); } closePath() { const l = this.lines.at(-1); l.push(l[0]); }
+global.Path2D = class { constructor() { this.lines = []; } arc(x, y, r) { this.lines.push(Array.from({length: 17}, (_, i) => [x + r * Math.cos(i * Math.PI / 8), y + r * Math.sin(i * Math.PI / 8)])); } moveTo(x, y) { this.lines.push([[x, y]]); } lineTo(x, y) { this.lines.at(-1).push([x, y]); } closePath() { const l = this.lines.at(-1); l.push(l[0]); }
   bezierCurveTo(a, b, c, d, x, y) { const [p, q] = this.lines.at(-1).at(-1); for (let i = 1; i <= 8; i += 1) { const t = i / 8, s = 1 - t; this.lineTo(s * s * s * p + 3 * s * s * t * a + 3 * s * t * t * c + t * t * t * x, s * s * s * q + 3 * s * s * t * b + 3 * s * t * t * d + t * t * t * y); } } };
 const pen = canvas => new Proxy({canvas, lineWidth: 1}, {get: (own, key) => key in own ? own[key] : ({
-  getImageData: (x, y, w, h) => ({data: new Uint8ClampedArray(w * h * 4), width: Math.floor(w), height: Math.floor(h)}), createLinearGradient: () => ({addColorStop() {}}),
+  getImageData: (x, y, w, h) => ({data: new Uint8ClampedArray(w * h * 4), width: Math.floor(w), height: Math.floor(h)}), createLinearGradient: () => ({addColorStop() {}}), createRadialGradient: () => ({addColorStop() {}}), createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4), width: w, height: h}),
   isPointInPath: (path, x, y) => { let odd = false; for (const l of path.lines) for (let i = 1; i < l.length; i += 1) { const [a, b] = l[i - 1], [c, d] = l[i]; if (b > y !== d > y && x < (c - a) * (y - b) / (d - b) + a) odd = !odd; } return odd; },
   isPointInStroke: (path, x, y) => path.lines.some(l => l.some(([c, d], i) => { if (!i) return false; const [a, b] = l[i - 1], t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 || 1))); return Math.hypot(a + (c - a) * t - x, b + (d - b) * t - y) <= own.lineWidth / 2; })),
 })[key] || (() => {}), set: (own, key, value) => { own[key] = value; return true; }});
