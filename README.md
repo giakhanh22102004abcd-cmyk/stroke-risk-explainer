@@ -69,7 +69,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 - **Béo phì và bệnh thận nhìn từ bên trong.** Tế bào mỡ quá to dễ chết, bạch cầu kéo tới, chất gây viêm vào máu. Cầu thận xơ dần, muối và nước ở lại. Cỡ và số lượng theo [số đo trên người](docs/04_tai_lieu_tham_khao.md#mô-mỡ-và-cầu-thận-phóng-to).
 - **Cục máu đông nhìn gần.** Vỏ mảng xơ vữa nứt, tiểu cầu bám vào, sợi tơ dệt thành lưới, hồng cầu mắc lại. Aspirin làm tiểu cầu ít dính. Thành phần như [cục máu lấy từ người](docs/04_tai_lieu_tham_khao.md#cục-máu-đông-phóng-to).
 - **Từng phút đều quý.** Hết máu thì tế bào não tắt tín hiệu, sợi nhánh nổi hạt, rồi chết dần. Máu về sớm thì phần lớn lành lại, [đã thấy ở chuột](docs/04_tai_lieu_tham_khao.md#tế-bào-não-phóng-to). Phóng to 2.000 lần, kích thước như tế bào não người.
-- **Phóng to 1.000 lần.** Đái tháo đường: cơ mở ít cửa nên đường kẹt lại trong máu. Đi bộ thì cơ tự mở thêm cửa. Số cửa vẽ đúng tỉ lệ [đo được trên cơ người](docs/04_tai_lieu_tham_khao.md#sợi-cơ-và-mao-mạch).
+- **Đái tháo đường nhìn từ bên trong.** Tế bào làm ra insulin trong tụy [mất dần theo năm bệnh](docs/04_tai_lieu_tham_khao.md#đảo-tụy-phóng-to). Cơ lại mở ít cửa nên đường kẹt trong máu. Đi bộ thì cơ tự mở thêm cửa, đúng tỉ lệ [đo trên cơ người](docs/04_tai_lieu_tham_khao.md#sợi-cơ-và-mao-mạch).
 - **Để yên hay chặn lại, thấy ngay.** Đoạn cuối chia đôi khung hình: hai bên bắt đầu giống hệt nhau, rồi khác dần trước mắt.
 - **Chặn được bao nhiêu, có số.** Dưới đó là 100 chấm, tức 100 ca đột quỵ, ca tránh được thì tắt đi. Mỗi con số đọc từ [một nghiên cứu](docs/04_tai_lieu_tham_khao.md#chặn-được-bao-nhiêu-con-số-ở-đoạn-cách-chặn); bệnh nào chưa có bằng chứng thì hình nói là chưa có.
 - **Xem xong, trang hỏi lại.** Ba câu, bấm thẳng lên cơ thể 3D: mạch hẹp ở đâu, khi nào gọi 115, thuốc có được tự ngưng không. Câu nào chưa rõ thì nhân viên thấy để nói lại đúng câu đó, và thấy điều gì nhiều người chưa rõ nhất. [Vì sao làm vậy](docs/04_tai_lieu_tham_khao.md#hỏi-lại-sau-phim).
@@ -100,6 +100,12 @@ Chi tiết: [nhập một bệnh nhân, và trang riêng của họ](docs/03_web
 
 Cứ 100 người thì khoảng 5 người đột quỵ thật trong 90 ngày, một nửa ngay hai ngày đầu. Bệnh nhân xem phim này trong 40 giây. [Nguồn](docs/04_tai_lieu_tham_khao.md#méo-miệng-rồi-tự-hết).
 
+## Miệng không méo vẫn có thể là đột quỵ
+
+![Đột quỵ phía sau não. Từ trái sang: hai động mạch đốt sống chui qua xương cổ; lớp lót rách, máu chui vào thành mạch, cục máu đông mọc ở đó; tiểu não trái hoá đen; người ngã về một bên, miệng không méo, hai tay vẫn giơ được](docs/anh/36_mat_thang_bang.jpg)
+
+Cứ 100 ca nhồi máu não, khoảng 14 ca không méo miệng, không yếu tay, không nói khó. Nên trang có thêm dấu hiệu thứ tư: đột ngột mất thăng bằng. [Nguồn và giới hạn](docs/04_tai_lieu_tham_khao.md#đột-ngột-mất-thăng-bằng).
+
 ## Không dùng điện thoại thì có tờ mang về
 
 ![Ba tờ A4 in cho ba bệnh nhân: hình 3D của chính họ, đường từ bệnh lên não, cách chặn, việc để bắt đầu, và ba dấu hiệu gọi 115](docs/anh/19_to_mang_ve.jpg)
@@ -110,13 +116,13 @@ Mỗi người một trang A4: hình 3D của chính họ, việc để bắt đ
 
 ![Màn hình lớn ở phòng chờ đang chạy phim 3D về tăng huyết áp, chữ to, năm chặng của phim nằm dưới cùng; năm người ngồi xem](docs/anh/35_phong_cho.jpg)
 
-Phim 3D tự chạy vòng, chữ to, xen ba dấu hiệu gọi 115; không có hồ sơ của ai. Chỉ xem phim thì [một tháng sau quên nhiều](docs/04_tai_lieu_tham_khao.md#xem-phim-ở-phòng-chờ), nên còn tờ mang về và lời hỏi thăm.
+Phim 3D tự chạy vòng, chữ to, xen bốn dấu hiệu gọi 115; không có hồ sơ của ai. Chỉ xem phim thì [một tháng sau quên nhiều](docs/04_tai_lieu_tham_khao.md#xem-phim-ở-phòng-chờ), nên còn tờ mang về và lời hỏi thăm.
 
 ## Bác sĩ duyệt được từng câu, từng hình
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
 
-**Chưa bác sĩ nào duyệt.** Mở phiếu, đọc 34 câu mà sai thì nguy hiểm: 10 phút, 2 trang A4. Dán kết quả vào ứng dụng: trang của bệnh nhân ghi tên bác sĩ, câu họ sửa dùng ngay.
+**Chưa bác sĩ nào duyệt.** Mở phiếu, đọc 36 câu mà sai thì nguy hiểm: 10 phút, 2 trang A4. Dán kết quả vào ứng dụng: trang của bệnh nhân ghi tên bác sĩ, câu họ sửa dùng ngay.
 
 ## Càng ít suất, mô hình càng đáng dùng
 
@@ -350,4 +356,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.52 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.53 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

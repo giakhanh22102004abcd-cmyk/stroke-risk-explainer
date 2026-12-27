@@ -96,7 +96,7 @@ def test_one_page_each_and_the_emergency_box_always_stays():
 
 
 def test_the_picture_for_the_family_says_what_to_do_and_not_who_it_is():
-    """Ảnh gửi qua Zalo có thể đi xa: không ghi tên, tuổi. Người nhà là người gọi 115, nên ảnh luôn có ba dấu hiệu và việc làm lúc chờ xe."""
+    """Ảnh gửi qua Zalo có thể đi xa: không ghi tên, tuổi. Người nhà là người gọi 115, nên ảnh luôn có bốn dấu hiệu và việc làm lúc chờ xe."""
     drawn = TAKE[TAKE.index("async function picture("):TAKE.index("async function show(")]
     assert "mine__who" not in drawn and "toLocaleDateString" not in drawn and "mine__who" in TAKE
     assert all(part in drawn for part in ("box.closest('section'), 'h2'", "box.querySelectorAll('b')", "page.querySelectorAll('.wait li')", "'is-dont') ? '✕' : '✓'"))

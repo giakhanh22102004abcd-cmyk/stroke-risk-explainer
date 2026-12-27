@@ -446,7 +446,7 @@ _FONTS = """<link rel="preconnect" href="https://fonts.googleapis.com">
 _SEARCH = ("Trang tiếng Việt của Stroke Risk Explainer: suất khám đột quỵ có hạn thì nên mời ai trước. Mỗi phần một câu chốt và một hình: "
            "một trăm hình người so ba cách xếp danh sách; cơ thể 3D trên nền tối (tim đập, phổi thở, máu chảy), bấm một người rồi một bệnh "
            "để theo dòng máu từ cơ quan bị bệnh lên não; ô nhập thử một hồ sơ, rồi mở trang riêng mà bệnh nhân sẽ thấy (bệnh của họ trên "
-           "cơ thể 3D, một việc để bắt đầu trong tuần, ba dấu hiệu gọi 115); phiếu để bác sĩ duyệt từng câu, từng hình; biểu đồ chấm theo tuổi; mười yếu tố nguy cơ sửa được; "
+           "cơ thể 3D, một việc để bắt đầu trong tuần, bốn dấu hiệu gọi 115); phiếu để bác sĩ duyệt từng câu, từng hình; biểu đồ chấm theo tuổi; mười yếu tố nguy cơ sửa được; "
            "bảy tiêu chí; ba bước dùng. Nền xanh teal và trắng, điểm nhấn màu cam.")
 _ICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' "
          "fill='%2306525c'/%3E%3Cpath d='M8 9h16M8 16h11M8 23h6' stroke='%23f7f9f8' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")

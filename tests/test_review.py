@@ -55,7 +55,7 @@ def test_every_picture_on_the_sheet_is_a_real_scene(cards):
     assert {scene for scene, _ in shots} == {scene for story in (*mechanism.STORIES.values(), mechanism.TOGETHER, *mechanism.EXTRAS.values()) for beat in story.beats for scene in beat.scenes.split()} <= scenes
     assert all(bool(unit["scenes"]) != bool(unit.get("stack")) for card in cards if card["key"] != "recall" for unit in card["units"])          # câu nào cũng có hình, trừ con số, việc cho tuần này và câu hỏi sau phim
     guide = (config.PROJECT_ROOT / "docs" / "03_web_va_quy_trinh.md").read_text(encoding="utf-8")
-    signs, log = 3, 8                                                                          # trang thêm vào: ba ô của thẻ "Gọi 115" (ba dấu hiệu, lúc chờ xe, thanh thời gian) và thẻ "Sổ huyết áp" (test_pressure.py)
+    signs, log = 3, 8                                                                          # trang thêm vào: ba ô của thẻ "Gọi 115" (bốn dấu hiệu, lúc chờ xe, thanh thời gian) và thẻ "Sổ huyết áp" (test_pressure.py)
     assert f"{sum(len(card['units']) for card in cards) + signs + log} câu, {len(shots)} hình, chia\n{len(cards) + 1} phần" in guide
     first = cards[0]
     assert first["key"] == "hypertension" and [unit["where"] for unit in first["units"]][:6] == ["Tim và mạch", "Tim và mạch", "Mạch cổ", "Mạch cổ", "Cục máu đông", "Não"]      # thẻ đầu kể trọn con đường
@@ -88,9 +88,9 @@ def test_ten_minutes_are_spent_on_the_lines_that_could_hurt(cards):
     page_cards = 3 + 8                                                                          # ba ô trang thêm vào thẻ "Gọi 115", và "Sổ huyết áp": tính cả
     for name in ("README.md", "docs/03_web_va_quy_trinh.md"):
         assert f"{len(first) + page_cards} câu mà sai thì" in (config.PROJECT_ROOT / name).read_text(encoding="utf-8"), name
-    signs = run("""const call = [[{where: 'Ba dấu hiệu', say: 'Méo miệng.', scenes: []}], [{where: 'Trong lúc chờ xe', say: 'Cho nằm nghiêng.', scenes: []}, {where: 'Thanh thời gian', say: 'Phút thứ năm.', scenes: []}]];
+    signs = run("""const call = [[{where: 'Bốn dấu hiệu', say: 'Méo miệng.', scenes: []}], [{where: 'Trong lúc chờ xe', say: 'Cho nằm nghiêng.', scenes: []}, {where: 'Thanh thời gian', say: 'Phút thứ năm.', scenes: []}]];
         const whole = R.cards(data, steps, [], call); out = [whole.flatMap(card => card.units.filter(unit => R.vital(card, unit))).length, whole.find(card => card.key === 'rescue').units.map(unit => unit.where)]""")
-    assert signs[0] == len(first) + 3 and signs[1][0] == "Ba dấu hiệu" and signs[1][-2:] == ["Trong lúc chờ xe", "Thanh thời gian"]                 # nằm trong thẻ "Gọi 115", dù sau nó còn thẻ khác
+    assert signs[0] == len(first) + 3 and signs[1][0] == "Bốn dấu hiệu" and signs[1][-2:] == ["Trong lúc chờ xe", "Thanh thời gian"]                 # nằm trong thẻ "Gọi 115", dù sau nó còn thẻ khác
     told = run("""const [a] = list[0].units.filter(unit => R.vital(list[0], unit)); out = R.report(list, {[R.idOf(a)]: {ok: true}}, {}, '2')""")
     assert f"Riêng {len(first)} câu mà sai thì nguy hiểm: đã xem 1 câu." in told
 
