@@ -1332,9 +1332,9 @@
             ['Phần sâu này còn máu nuôi', V(.215, .330, CORONAL), 'l', 'Putamen spared: its arteries leave M1 before the clot', 2.6]]},
 
         // --- Mảng xơ vữa mọc ngay trong sọ, ở động mạch não giữa ---
-        {key: 'noi-so', seconds: 8.5, pose: skullbase, look: {ghost: 1, cortex: .34, quiet: .72, focus: 2, m1: 1}, play: t => ({narrowed: span(t, 1.4, 6)}),
+        {key: 'noi-so', seconds: 8.5, clear: [tight.y + .055, tight.y - .058], pose: skullbase, look: {ghost: 1, cortex: .34, quiet: .72, focus: 2, m1: 1}, play: t => ({narrowed: span(t, 1.4, 6)}),
           labels: [['Mảng xơ vữa trong thành mạch', fatty, 'r', 'Intracranial atheroma, M1', 4], ['Lòng mạch hẹp lại', line(this.m1Track, stopAt - .040), 'l', 'Stenotic lumen', 5], ['Động mạch não giữa trái', line(this.m1Track, stopAt - .120), 'l', 'Middle cerebral artery, M1 segment']]},
-        {key: 'noi-tac', seconds: 7.5, pose: skullbase, look: {ghost: 1, cortex: .34, quiet: .72, focus: 2, m1: 1, narrowed: 1, embolus: 1}, play: t => ({clotted: span(t, .8, 3.4), front: 4.2 * span(t, 3.6, 7)}),
+        {key: 'noi-tac', seconds: 7.5, clear: [tight.y + .055, tight.y - .058], pose: skullbase, look: {ghost: 1, cortex: .34, quiet: .72, focus: 2, m1: 1, narrowed: 1, embolus: 1}, play: t => ({clotted: span(t, .8, 3.4), front: 4.2 * span(t, 3.6, 7)}),
           labels: [['Cục máu đông bám vào chỗ hẹp', stop, 'r', 'In situ thrombosis', 2.6], ['Phía sau không còn máu tới', line(this.m1Track, stopAt + .085), 'r', 'Distal hypoperfusion', 5]]},
 
         // --- Mạch nhỏ trong não bị vỡ ---
