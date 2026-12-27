@@ -16,15 +16,18 @@ from stroke_advisor.demo_page import MECHANISM_DIR
 SCENE = (MECHANISM_DIR / "mechanism.js").read_text(encoding="utf-8")
 VESSEL = (MECHANISM_DIR / "vessel.js").read_text(encoding="utf-8")
 STEP = SCENE[SCENE.index("{key: 'trong-thanh', seconds: 13"):SCENE.index("// --- Trong lòng động mạch cảnh ---")]
+KINDS = {kind for pair in re.findall(r"agents: \['(\w+)'(?:, '(\w+)')?\]", SCENE) for kind in pair if kind}      # mọi thứ trôi trong máu ở mọi cảnh
 pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="cần Node.js để chạy phần 3D")
 RUN = """
 global.window = global; global.matchMedia = () => ({matches: false}); for (const file of process.argv.slice(1)) require('vm').runInThisContext(require('fs').readFileSync(file, 'utf8'));
 (async () => {
   const T = THREE, {unpack, cloudTexture, OpenVessel, Wall, span} = StrokeMechanismParts, {Mechanism} = StrokeMechanism, {lines} = await unpack(STROKE_ANATOMY), one = value => ({value});
-  const {born, plays} = JSON.parse(require('fs').readFileSync(0, 'utf8')), make = (0, eval)(`(span => ${born})`)(span), m = new T.Matrix4(), at = new T.Vector3(), q = new T.Quaternion(), size = new T.Vector3();
+  const {born, plays, agents} = JSON.parse(require('fs').readFileSync(0, 'utf8')), make = (0, eval)(`(span => ${born})`)(span), m = new T.Matrix4(), at = new T.Vector3(), q = new T.Quaternion(), size = new T.Vector3();
   const read = mesh => Array.from({length: mesh.count}, (_, i) => { mesh.getMatrixAt(i, m); m.decompose(at, q, size); return [at.x, at.y, at.z, size.x, size.y]; }), films = {};
   for (const [key, {start, load}] of Object.entries(plays)) { const it = new Wall(T, one(null)), play = make(...start); films[key] = [];
     for (let t = 2; t <= 13.01; t += .25) { const s = {load, ...play(t)}; it.step(t, s, 0, []); films[key].push({t, injury: s.injury, intake: s.intake, fats: read(it.fats).map(f => [...f, it.thick(f[0], f[2])]), cells: read(it.cells).map(c => [...c, it.thick(c[0], 0)]), hooks: read(it.hooks).filter(h => h[3] > .3).length}); } }
+  // Lúc chuyển sang cảnh kế tiếp, khối này còn hiện trong khi danh sách thứ trôi trong máu đã là của cảnh kia, có cả mỡ
+  const late = new Wall(T, one(null)); late.step(13, {load: 1, ...make(2, 3)(13)}, 0, agents); late.step(13.1, {load: 1, ...make(2, 3)(13)}, 0);
   // Đặt khối này vào đúng động mạch cảnh của cảnh
   const like = Mechanism.prototype.neckAxis.call({T}, lines).like, live = Object.fromEntries(['uTime', 'uBeat', 'uPress', 'uHarm', 'uHard'].map(name => [name, one(0)])), carotid = new OpenVessel(T, {...like, live, cloud: one(cloudTexture(T))});
   const me = {T, carotid, neck: {curve: like.curve}, u: {uCloud: one(null)}, grown: 0}, group = Mechanism.prototype.wallUp.call(me), L = like.curve.getLength(), s = like.plaque.at / L, way = new T.Matrix4().makeRotationFromQuaternion(group.quaternion), [x, y, z] = [0, 1, 2].map(i => new T.Vector3().setFromMatrixColumn(way, i));
@@ -46,7 +49,7 @@ def wall() -> dict:
     first = tuple(float(x) for x in re.search(r"play: born\(([\d.]+), ([\d.]+)\),\n", STEP).groups())
     fat = tuple(float(x) for x in re.search(r"high_cholesterol: \{look: \{load: 1\}, play: born\(([\d.]+), ([\d.]+)\)", STEP).groups())
     done = subprocess.run(["node", "-e", RUN, *(str(MECHANISM_DIR / name) for name in ("three.slim.min.js", "anatomy.js", "vessel.js", "mechanism.js"))], capture_output=True, text=True, encoding="utf-8",
-                          input=json.dumps({"born": born, "plays": {"smoking": {"start": first, "load": .4}, "high_cholesterol": {"start": fat, "load": 1}}}))
+                          input=json.dumps({"born": born, "agents": sorted(KINDS), "plays": {"smoking": {"start": first, "load": .4}, "high_cholesterol": {"start": fat, "load": 1}}}))
     assert done.returncode == 0, done.stderr[-2000:]
     return json.loads(done.stdout)
 
@@ -98,8 +101,7 @@ def test_the_block_sits_where_the_plaque_will_grow(wall):
 def test_a_tap_names_the_layer(wall):
     assert [layer["pro"] for layer in wall["layers"]] == ["Tunica intima", "Internal elastic lamina", "Tunica media"] and [layer["text"].split(":")[0] for layer in wall["layers"]] == ["Áo trong", "Lá đàn hồi trong", "Áo giữa"]
     assert all(text and pro for text, pro in wall["names"]) and len(wall["names"]) == 8
-    kinds = set(re.findall(r"agents: \['(\w+)'(?:, '(\w+)')?\]", SCENE))                       # thứ gì trôi trong máu ở phim gộp cũng phải có tên khi bấm vào
-    assert {kind for pair in kinds for kind in pair if kind} - {"fat"} <= set(re.findall(r"(\w+): \['", VESSEL[VESSEL.index("FOES = {"):].split("}")[0]))
+    assert KINDS - {"fat"} <= set(re.findall(r"(\w+): \['", VESSEL[VESSEL.index("FOES = {"):].split("}")[0]))      # thứ gì trôi trong máu ở phim gộp cũng phải có tên khi bấm vào
 
 
 def test_only_stories_with_evidence_show_the_wall():
