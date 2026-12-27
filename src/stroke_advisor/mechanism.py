@@ -61,12 +61,17 @@ class Story:
     sources: tuple[str, ...]        # khoá của SOURCES
 
 
-def _clogged(first: Beat, artery: str, stop: str, pair: str, proof: Proof, *sources: str, name: str, inputs: tuple[str, ...], organ: str, before: str = "", **words: str) -> Story:
+def _wall(say: str, then: str = "Nhiều năm như vậy, mảng xơ vữa lớn dần, mạch hẹp lại.") -> Beat:
+    """Đoạn "Mạch cổ" có thêm cảnh phóng to 500 lần: mảng xơ vữa bắt đầu trong thành mạch thế nào."""
+    return Beat("trong-thanh xo-vua", "Mạch cổ", say, EARLY, then)
+
+
+def _clogged(first: Beat, artery: str | Beat, stop: str, pair: str, proof: Proof, *sources: str, name: str, inputs: tuple[str, ...], organ: str, before: str = "", **words: str) -> Story:
     """Đường thường gặp nhất: cơ quan bệnh -> mảng xơ vữa ở động mạch cảnh -> cục máu đông -> não thiếu máu -> cách chặn. ``before``: cảnh chia đôi
-    đi trước cảnh động mạch cổ ở đoạn "Cách chặn"; ``words``: ``then``, ``leave`` của đoạn ấy."""
+    đi trước cảnh động mạch cổ ở đoạn "Cách chặn"; ``words``: ``then``, ``leave`` của đoạn ấy. ``artery``: câu của đoạn "Mạch cổ", hoặc cả đoạn (_wall)."""
     return Story(name, inputs, organ, (
         first,
-        Beat("xo-vua", "Mạch cổ", artery, EARLY),
+        artery if isinstance(artery, Beat) else Beat("xo-vua", "Mạch cổ", artery, EARLY),
         Beat("cuc-mau tac-mach", "Cục máu đông", "Mảng xơ vữa nứt, máu đông lại. Một mẩu trôi lên, làm tắc mạch não."),
         Beat("thieu-mau vung-chet yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
         Beat(f"{before} chan-lai".strip(), "Cách chặn", stop, proof=proof, pair=pair, **words),
@@ -77,32 +82,32 @@ def _clogged(first: Beat, artery: str, stop: str, pair: str, proof: Proof, *sour
 STORIES: dict[str, Story] = {
     "hypertension": _clogged(
         Beat("hypertension", "Tim", "Tim phải đẩy máu đi với áp lực cao, suốt ngày đêm."),
-        "Thành mạch bị ép mỗi nhịp đập, tổn thương dần rồi đóng mảng xơ vữa.",
+        _wall("Mỗi nhịp đập ép vào lớp lót mạch. Chỗ bị hại để mỡ xấu chui vào."),
         "Uống thuốc đều, ăn nhạt, đo huyết áp ở nhà.", "Hạ huyết áp",
         Proof("Huyết áp hạ 10 mmHg: cứ 100 ca đột quỵ tránh được khoảng 27.",
               "RR 0,73 (KTC 95%: 0,68-0,77) cho mỗi 10 mmHg tâm thu; gộp 123 thử nghiệm, 613.815 người", "ettehad", 27),
-        "cipolla", name="Tăng huyết áp", inputs=("hypertension",), organ="heart"),
+        "cipolla", "nielsen", "boren", name="Tăng huyết áp", inputs=("hypertension",), organ="heart"),
     "high_cholesterol": _clogged(
         Beat("high_cholesterol", "Gan", "Máu có nhiều mỡ xấu hơn mức gan dọn được."),
-        "Mỡ xấu chui vào thành mạch, tích lại thành mảng xơ vữa.",
+        _wall("Mỡ xấu chui vào thành mạch. Bạch cầu tới ăn, phình ra rồi mắc lại."),
         "Ăn ít mỡ, uống thuốc theo đơn: mỡ xấu giảm thì mảng xơ vữa chậm lớn.", "Hạ mỡ xấu",
         Proof("Mỡ xấu (LDL) hạ 1 mmol/L: cứ 100 ca đột quỵ tránh được khoảng 16.",
               "Giảm 16% (KTC 95%: 11-21) cho mỗi 1 mmol/L LDL, riêng tắc mạch RR 0,79; gộp 26 thử nghiệm statin", "ctt", 16),
-        "ference", name="Mỡ máu cao", inputs=("high_cholesterol",), organ="liver"),
+        "ference", "boren", name="Mỡ máu cao", inputs=("high_cholesterol",), organ="liver"),
     "diabetes": _clogged(
         Beat("diabetes cua-duong", "Tụy và cơ", "Insulin thiếu hoặc kém tác dụng, đường ở lại trong máu.", then="Cơ mở ít cửa cho đường, nên đường dồn lại trong máu."),
-        "Đường cao lâu ngày làm hỏng lớp lót mạch, mảng xơ vữa lớn nhanh hơn.",
+        _wall("Đường cao lâu ngày làm hỏng lớp lót mạch, mỡ xấu dễ chui vào."),
         "Giữ đường huyết, huyết áp và mỡ máu trong mức bác sĩ đặt ra.", "Giữ cả ba số",
         Proof("Huyết áp hạ 10 mmHg: cứ 100 ca đột quỵ ở người đái tháo đường tránh được khoảng 27.",
               "RR 0,73 (KTC 95%: 0,64-0,83) cho mỗi 10 mmHg tâm thu; 40 thử nghiệm, 100.354 người đái tháo đường típ 2", "emdin", 27),
-        "garvey", "beckman", name="Đái tháo đường", inputs=("diabetes",), organ="pancreas"),
+        "garvey", "beckman", "kornerup", "boren", name="Đái tháo đường", inputs=("diabetes",), organ="pancreas"),
     "smoking": _clogged(
         Beat("smoking", "Phổi", "Khói vào tận phổi, chất độc ngấm sang máu."),
-        "Chất độc làm hỏng lớp lót mạch và khiến máu dễ đông.",
+        _wall("Chất độc làm hỏng lớp lót mạch, mỡ xấu dễ chui vào. Máu cũng dễ đông hơn."),
         "Bỏ thuốc là cách hiệu quả nhất để mạch máu hồi phục.", "Bỏ thuốc",
         Proof("Người bỏ hẳn ít bị đột quỵ hơn khoảng 23%. Hút bớt thì chưa thấy giảm.",
               "aHR 0,77 (KTC 95%: 0,74-0,81) so với người vẫn hút; hút bớt từ nửa trở lên: 1,02 (0,97-1,08); 897.975 người Hàn Quốc", "jeong", 23),
-        "messner", name="Hút thuốc", inputs=("smoking_status",), organ="lung"),
+        "messner", "nielsen", "boren", name="Hút thuốc", inputs=("smoking_status",), organ="lung"),
     "physical_activity": _clogged(
         Beat("physical_activity", "Cơ thể", "Ít vận động, cơ thể dùng ít đường và mỡ; huyết áp cũng dễ tăng."),
         "Mỡ và đường thừa trong máu nuôi mảng xơ vữa lớn dần.",
@@ -182,11 +187,11 @@ STORIES: dict[str, Story] = {
         "lakatta", "redheuil", name="Tuổi từ 55", inputs=("age",), organ="artery"),
     "air": _clogged(
         Beat("air", "Phổi", "Bụi mịn vào sâu trong phổi, gây viêm."),
-        "Phản ứng viêm lan theo máu, làm hại lớp lót mạch.",
+        _wall("Phản ứng viêm lan theo máu, làm hại lớp lót mạch, nơi mỡ xấu chui vào.", "Xơ vữa có thể lớn nhanh hơn, đã thấy ở mạch vành."),
         "Đeo khẩu trang lọc bụi mịn, tránh vận động ngoài trời khi không khí xấu.", "Tránh bụi mịn",
         Proof("Dùng máy lọc không khí trong nhà: huyết áp hạ khoảng 4 mmHg.",
               "-3,94 mmHg tâm thu (KTC 95%: -7,00 đến -0,89) sau trung vị 13,5 ngày; 10 thử nghiệm, 604 người không hút thuốc", "walzer"),
-        "brook", "takano", name="Không khí ô nhiễm", inputs=("pm25", "no2", "unhealthy_days"), organ="lung"),
+        "brook", "takano", "kaufman", "boren", name="Không khí ô nhiễm", inputs=("pm25", "no2", "unhealthy_days"), organ="lung"),
 }
 # Những đường khác của cùng một bệnh: huyết áp cao còn làm vỡ hoặc làm tắc mạch nhỏ nằm sâu trong não; huyết áp cao và đái tháo đường còn làm mảng xơ vữa
 # mọc ở mạch ngay trong sọ, kiểu hẹp mạch hay gặp ở người châu Á. Mỗi đường là một nút riêng, chỉ hiện khi người đó có một trong những bệnh ghi ở đây.
@@ -219,12 +224,12 @@ STORIES["intracranial"] = Story("Hẹp mạch ngay trong sọ", (), "brain", (
 # (player.js lấy câu từ đoạn đầu của mỗi câu chuyện), rồi mọi thứ gặp nhau ở động mạch cổ. {n} là số điều của người đó.
 TOGETHER = Story("cả {n} điều", (), "neck", (
     Beat("", "Cơ thể", ""),
-    Beat("hop-luu xo-vua", "Mạch cổ", "Cả {n} điều gặp nhau ở động mạch cổ, đường máu lên não.", EARLY, "Ở đó, mảng xơ vữa lớn dần qua nhiều năm."),
+    Beat("hop-luu trong-thanh xo-vua", "Mạch cổ", "Cả {n} điều gặp nhau ở động mạch cổ, đường máu lên não.", EARLY, "Ở đó, mảng xơ vữa lớn dần qua nhiều năm."),
     *STORIES["hypertension"].beats[2:4],
     Beat("chan-lai", "Cách chặn", "Không cần sửa hết một lúc. Bắt đầu từ một điều.", pair="Sửa dần", proof=Proof(
         "Người giữ tốt huyết áp, mỡ máu, đường huyết và lối sống ít bị đột quỵ hơn khoảng 48%.",
         "HR 0,52 (KTC 95%: 0,35-0,76), điểm Life's Simple 7 từ 10 trở lên so với 4 trở xuống; theo dõi 22.914 người Mỹ từ 45 tuổi", "kulshreshtha", 48)),
-), ("song", "parish", "kulshreshtha"))
+), ("song", "parish", "boren", "kulshreshtha"))
 
 # Nếu đột quỵ vẫn xảy ra: gọi 115 sớm thì bác sĩ làm được gì. Không thuộc riêng bệnh nào, nên ai cũng mở được, kể cả người chưa có điều gì.
 RESCUE = Story("Gọi 115 sớm cứu được gì", (), "brain", (
@@ -277,6 +282,14 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "interstroke": ("Mười yếu tố thay đổi được gắn với 90,0% nguy cơ đột quỵ ở người trên 55 tuổi", "Nghiên cứu INTERSTROKE, Lancet 2016;388:761-775", "https://doi.org/10.1016/S0140-6736(16)30506-2"),
     "walzer": ("Lọc không khí trong nhà: huyết áp tâm thu hạ khoảng 4 mmHg", "Walzer và cộng sự, Hypertension 2020;76:44-50", "https://doi.org/10.1161/HYPERTENSIONAHA.119.14456"),
     "ference": ("Mỡ xấu (LDL) gây ra xơ vữa động mạch", "Hội Xơ vữa động mạch châu Âu, Eur Heart J 2017;38:2459-2472", "https://doi.org/10.1093/eurheartj/ehx144"),
+    "boren": ("Mảng xơ vữa bắt đầu: mỡ xấu chui qua lớp lót rồi mắc lại, bạch cầu ăn mỡ thành tế bào bọt", "Hội Xơ vữa động mạch châu Âu, Eur Heart J 2020;41:2313-2330",
+              "https://doi.org/10.1093/eurheartj/ehz962"),
+    "nielsen": ("Mỡ xấu vào thành mạch nhiều hay ít: do nồng độ trong máu và do lớp lót; huyết áp cao và khói thuốc có thể làm lớp lót dễ lọt hơn", "Nielsen, Atherosclerosis 1996;123:1-15",
+                "https://doi.org/10.1016/0021-9150(96)05802-9"),
+    "kornerup": ("Người đái tháo đường típ 2: mỡ xấu lọt khỏi lòng mạch 5,4% mỗi giờ, người khoẻ 4,1%", "Kornerup và cộng sự, Arterioscler Thromb Vasc Biol 2002;22:1168-1174",
+                 "https://doi.org/10.1161/01.ATV.0000022849.26083.FA"),
+    "kaufman": ("Theo dõi 10 năm: nơi nhiều bụi mịn hơn, vôi ở động mạch vành tăng nhanh hơn; thành động mạch cảnh thì chưa thấy dày lên nhanh hơn", "Kaufman và cộng sự, Lancet 2016;388:696-704",
+                "https://doi.org/10.1016/S0140-6736(16)00378-0"),
     "garvey": ("Insulin gọi cửa cho đường (GLUT4) ra màng sợi cơ: gấp 2,8 lần ở người khoẻ, chỉ 1,5 lần ở người đái tháo đường", "Garvey và cộng sự, J Clin Invest 1998;101:2377-2386", "https://doi.org/10.1172/JCI1557"),
     "beckman": ("Đái tháo đường làm hỏng mạch máu và thúc đẩy xơ vữa", "Beckman và cộng sự, JAMA 2002;287:2570-2581", "https://doi.org/10.1001/jama.287.19.2570"),
     "messner": ("Thuốc lá làm hỏng lớp lót mạch, khiến máu dễ đông; bỏ thuốc hiệu quả nhất", "Messner và Bernhard, Arterioscler Thromb Vasc Biol 2014;34:509-515",
@@ -382,18 +395,31 @@ def build_of(profile: Mapping[str, Any]) -> dict[str, Any] | None:
     return {"female": gender == "Female", "bmi": round(float(bmi), 1) if known else None} if known or gender else None
 
 
-def stories_json() -> str:
-    """Dữ liệu cho player.js. Dấu "</" được thoát để không đóng sớm thẻ script."""
+def stories_data() -> dict[str, Any]:
+    """Mọi câu chuyện và chữ của phần 3D, viết đầy đủ."""
     def told(story: Story) -> dict[str, Any]:
         return {"name": story.name, "organ": story.organ, "beats": [{
             "scenes": beat.scenes.split(), "title": beat.title, "say": beat.say, **{key: text for key, text in (("note", beat.note), ("then", beat.then), ("pair", beat.pair), ("leave", beat.leave)) if text},
             **({"proof": {"say": beat.proof.say, "exact": beat.proof.exact, **({"dots": beat.proof.dots} if beat.proof.dots else {})}} if beat.proof else {})} for beat in story.beats],
             "sources": list(story.sources)}
 
-    data = {"start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
+    return {"start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
             "stories": {key: told(story) for key, story in STORIES.items()}, "together": told(TOGETHER), "rescue": told(RESCUE),
             "sources": {key: {"cite": cite, "url": url} for key, (_, cite, url) in SOURCES.items()}}
-    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+def stories_json() -> str:
+    """Dữ liệu cho player.js (hàm ``read`` ở đó mở ra). Đoạn nào có y hệt ở nhiều câu chuyện, như "Cục máu đông" và "Não", thì chỉ ghi một lần trong
+    "again", chỗ khác ghi số thứ tự của nó. Dấu "</" được thoát để không đóng sớm thẻ script."""
+    data, again = stories_data(), []
+    films = [*data["stories"].values(), data["together"], data["rescue"]]
+    beats = [beat for film in films for beat in film["beats"]]
+    for beat in beats:
+        if beats.count(beat) > 1 and beat not in again:
+            again.append(beat)
+    for film in films:
+        film["beats"] = [again.index(beat) if beat in again else beat for beat in film["beats"]]
+    return json.dumps({**data, "again": again}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
 _SPEAKER = ('<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 7.5v5h3.2L10.5 16V4L6.2 7.5z" fill="currentColor"/>'

@@ -41,7 +41,7 @@ def sheets() -> list[dict]:
               "process.stdout.write(JSON.stringify(people.map(keys => { const who = StrokeMechanism.cast(keys.map(key => [key, 1]), null, null, data);"
               " return {...StrokeTake.board(who.film, who.own, data.stories), key: who.key}; })));")
     done = subprocess.run(["node", "-e", script, str(MECHANISM_DIR / "player.js"), str(MECHANISM_DIR / "take.js")], capture_output=True, text=True, encoding="utf-8",
-                          input=json.dumps({"data": json.loads(mechanism.stories_json().replace("<\\/", "</")), "people": SAMPLES}))
+                          input=json.dumps({"data": mechanism.stories_data(), "people": SAMPLES}))
     assert done.returncode == 0, done.stderr[-2000:]
     return json.loads(done.stdout)
 
