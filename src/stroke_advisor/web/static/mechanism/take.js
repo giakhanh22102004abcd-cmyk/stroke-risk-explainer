@@ -50,7 +50,7 @@
   // Một tờ, chữ lấy từ trang của chính người đó (page: trang đang mở, hoặc trang vừa tải ngầm về). Đo rồi bớt cho vừa một trang giấy.
   async function sheet({page, own}, {now, more, road, stop}) {
     const text = (el, selector) => ((el && el.querySelector(selector)) || {textContent: ''}).textContent.trim(), signs = page.querySelector('.signs'), wait = page.querySelector('.wait ul');
-    const item = (title, what, careful) => `<li><b>${safe(title)}</b><span>${safe(what)}</span>${careful ? `<em>${safe(careful)}</em>` : ''}</li>`, [invited, how] = text(page, '.invited').split(/(?<=\.) /);
+    const item = (title, what, careful) => `<li><b>${safe(title)}</b><span>${safe(what)}</span>${careful ? `<em>${safe(careful)}</em>` : ''}</li>`, [invited, how] = text(page, '.invited').replace('. ', '.\n').split('\n');
     const tasks = [...invited ? [item(invited.slice(0, -1), how)] : [], ...[...page.querySelectorAll('.tasks > li:not(.is-done)')].slice(0, 3).map(li => item(text(li, 'b'), text(li, 'span'), text(li, 'em')))].join('');
     const paper = document.createElement('div');
     paper.className = 'take is-measured';
@@ -116,7 +116,7 @@
   // people: mỗi phần tử là một hàm trả về một người (player.js: cast), để trang của người sau chỉ tải khi tới lượt. told(câu): đang làm tới
   // đâu. Mỗi người có điều để vẽ được một tờ, nằm ở cuối trang và chỉ hiện khi in. Trả về số tờ.
   root.StrokeTake = async function ({data, base, anatomy, Mechanism, THREE}, people, told, sending = false) {
-    if (!root.WebGLRenderingContext || !root.DecompressionStream) throw new Error('thiếu WebGL');
+    if (!root.WebGLRenderingContext) throw new Error('thiếu WebGL');
     const stage = document.createElement('div'), many = people.length > 1;
     let count = 0;
     stage.className = 'm3 take-studio'; stage.setAttribute('aria-hidden', 'true');

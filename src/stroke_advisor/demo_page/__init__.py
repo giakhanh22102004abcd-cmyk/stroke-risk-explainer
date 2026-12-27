@@ -394,6 +394,8 @@ def fill(template: str, parts: Mapping[str, str]) -> str:
 def _source(name: str) -> str:
     """Mã nguồn để ghép vào trang; bỏ những dòng chỉ có chú thích và khoảng trắng đầu dòng cho nhẹ, vì bản đầy đủ đã nằm trong repo."""
     text = re.sub(r"(?ms)^[ \t]*/\*(?:(?!\*/).)*\*/[ \t]*\n", "", (STATIC_DIR / name).read_text(encoding="utf-8"))
+    if name.endswith(".css"):          # bỏ nốt chú thích cuối dòng và khoảng trắng quanh dấu ngoặc, dấu chấm phẩy; chữ trong ngoặc kép giữ nguyên
+        return re.sub(r"""("[^"\n]*"|'[^'\n]*')|/\*.*?\*/|\s*([{};])\s*""", lambda it: it[1] or it[2] or "", text, flags=re.S).strip()
     return re.sub(r"(?m)^[ \t]+", "", re.sub(r"(?m)^[ \t]*//.*\n", "", text) if name.endswith(".js") else text).strip()
 
 

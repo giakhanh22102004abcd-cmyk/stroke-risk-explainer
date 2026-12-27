@@ -43,10 +43,10 @@ One A4 page for each person: 3D pictures of their own body, what to start with, 
 
 ## Try it, nothing to install
 
-1. [Download the project](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/archive/refs/heads/main.zip) (21 MB) and unzip it.
+1. [Download the project](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/archive/refs/heads/main.zip) (28 MB) and unzip it.
 2. Open `docs/index.html`. The model runs in your browser and sends nothing anywhere.
 
-The full app, for a clinic, needs Python 3.10 to 3.13:
+The full app, for a clinic, needs Python 3.10 to 3.13. On Windows, double-click `mo-ung-dung.cmd`. Elsewhere:
 
 ```bash
 pip install -e ".[web]"
@@ -59,4 +59,4 @@ stroke-advisor app --demo
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.49
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.50

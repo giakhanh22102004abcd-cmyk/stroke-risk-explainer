@@ -22,7 +22,7 @@ SCENE = (MECHANISM_DIR / "mechanism.js").read_text(encoding="utf-8")
 SCENES = set(re.findall(r"(?:\{key: |organ\()'([a-z_-]+)'", SCENE))
 words = lambda text: len(text.split())  # noqa: E731
 ALL = {**mechanism.STORIES, "together": mechanism.TOGETHER}                       # kể cả phim gộp của người có nhiều điều
-EVERY = {**ALL, "rescue": mechanism.RESCUE}                                       # và phim "Gọi 115 sớm cứu được gì" (tests/test_rescue.py)
+EVERY = {**ALL, **mechanism.EXTRAS}                                       # và hai phim cho mọi người (tests/test_rescue.py, tests/test_passing.py)
 MANY = "Nhiều điều cùng lúc"                                                     # tên của phim gộp trong docs/04
 
 
@@ -238,7 +238,7 @@ def test_beats_shared_by_many_stories_are_written_once():
     assert done.returncode == 0, done.stderr[-2000:]
     opened, again = json.loads(done.stdout), packed["again"]
     assert {key: value for key, value in opened.items() if key != "again"} == mechanism.stories_data()
-    assert len(again) >= 2 and all(sum(index in film["beats"] for film in (*packed["stories"].values(), packed["together"], packed["rescue"])) > 1 for index in range(len(again)))
+    assert len(again) >= 2 and all(sum(index in film["beats"] for film in (*packed["stories"].values(), packed["together"], *packed["extra"].values())) > 1 for index in range(len(again)))
     assert len(text) < .85 * len(json.dumps(mechanism.stories_data(), ensure_ascii=False, separators=(",", ":")))
 
 
@@ -248,7 +248,7 @@ def test_section_carries_only_known_stories_and_escapes():
     assert json.loads(html.unescape(re.search(r'data-own="([^"]*)"', text).group(1))) == [["hypertension", .5]]
     data = json.loads(re.search(r'class="m3__data">(.*?)</script>', text, re.S).group(1))
     assert set(data["stories"]) == set(mechanism.STORIES) and data["of"]["age"] == "age"
-    assert text.count("data-disease=") == len(mechanism.STORIES) + 1 and "gọi 115 ngay" in text
+    assert text.count("data-disease=") == len(mechanism.STORIES) + len(mechanism.EXTRAS) and "gọi 115 ngay" in text
 
 
 # --- Phim gộp của người có từ hai điều trở lên ------------------------------------------------------------------------------

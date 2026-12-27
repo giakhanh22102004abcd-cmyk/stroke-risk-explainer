@@ -9,7 +9,7 @@
 
   // data: dữ liệu của phần 3D (mechanism.stories_json); steps: việc cho tuần này theo từng thông tin của hồ sơ. Câu và hình nào đã nằm ở
   // thẻ trước thì thẻ sau không hỏi lại, nên thẻ đầu kể trọn con đường, các thẻ sau chỉ còn phần riêng.
-  function cards({stories, together, rescue, of, asks, places, common}, steps, extra = []) {
+  function cards({stories, together, extra: films, of, asks, places, common}, steps, extra = []) {
     const said = new Set(), shown = new Set(), once = (set, key) => !set.has(key) && !!set.add(key);
     const told = (key, story, many = 1) => story.beats.flatMap(it => {
       const parts = it.then ? [[it.say, it.scenes.slice(0, -1)], [it.then, it.scenes.slice(-1)]] : [[it.say, it.scenes]];
@@ -18,7 +18,7 @@
         const fresh = scenes.filter(scene => !shown.has(faceOf(scene, key, it)));
         const units = say && once(said, say) ? [{where: it.title, say, note: !i && it.note && once(said, it.note) ? it.note : '', pair: it.pair || '', leave: it.leave, scenes: (fresh.length ? fresh : scenes).map(scene => [scene, key])}] : [];
         if (units.length) for (const scene of scenes) shown.add(faceOf(scene, key, it));
-        return proof && once(said, proof.say) ? [...units, {where: key === 'rescue' ? 'Cứu được bao nhiêu' : 'Chặn được bao nhiêu', say: proof.say, exact: proof.exact, scenes: [], stack: true}] : units;
+        return proof && once(said, proof.say) ? [...units, {where: {rescue: 'Cứu được bao nhiêu', passing: 'Bao nhiêu người'}[key] || 'Chặn được bao nhiêu', say: proof.say, exact: proof.exact, scenes: [], stack: true}] : units;
       });
     });
     const weekly = key => Object.keys(of).filter(name => of[name] === key && steps[name] && once(said, steps[name].do)).map(name =>
@@ -27,10 +27,10 @@
     const recall = Object.values(asks).map(([line, picks, right, why, , , exact, cite]) => ({where: 'Câu hỏi sau phim', say: `${line} ${(picks || places)[right]}.`, note: `${picks ? `Sai: ${picks.filter((_, n) => n !== right).join('; ')}. ` : ''}${why}`, exact, sources: common.filter(it => it.cite === cite), scenes: []}));
     const first = ['hypertension', 'bleeding', 'lacunar', 'intracranial'], order = [...first, ...Object.keys(stories).filter(key => !first.includes(key))];
     return [...order.map(key => ({key, title: stories[key].name, units: [...told(key, stories[key]), ...weekly(key)], sources: stories[key].sources})),
-      {key: 'together', title: 'Khi có nhiều điều cùng lúc', units: told('together', together, MANY.length), sources: together.sources}, {key: 'recall', title: 'Hỏi lại sau phim', units: recall, sources: common.filter(({cite}) => /^Talevski/.test(cite))}, ...extra, {key: 'rescue', title: 'Gọi 115', units: told('rescue', rescue), sources: rescue.sources}].filter(card => card.units.length);
+      {key: 'together', title: 'Khi có nhiều điều cùng lúc', units: told('together', together, MANY.length), sources: together.sources}, {key: 'recall', title: 'Hỏi lại sau phim', units: recall, sources: common.filter(({cite}) => /^Talevski/.test(cite))}, ...extra, {key: 'rescue', title: 'Gọi 115', units: told('rescue', films.rescue), sources: films.rescue.sources}, {key: 'passing', title: 'Méo miệng rồi tự hết', units: told('passing', films.passing), sources: films.passing.sources}].filter(card => card.units.length);
   }
   // Câu mà sai thì có thể hại người: dấu hiệu gọi 115, thuốc đừng tự ngưng, ngưỡng huyết áp. Bác sĩ chỉ có mười phút thì đọc những câu này trước.
-  const DANGER = /115|khám ngay|đi khám|ngưng|chụp phim|ít natri|aspirin|chống đông|huyết áp dưới/i;
+  const DANGER = /115|khám ngay|đi khám|bệnh viện ngay|ngưng|chụp phim|ít natri|aspirin|chống đông|huyết áp dưới/i;
   const vital = (card, unit) => !card.key || card.key === 'rescue' || DANGER.test(`${unit.say} ${unit.note || ''}`);          // thẻ "Gọi 115" và "Sổ huyết áp": tính cả thẻ
   // Dấu của bác sĩ đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính cho câu mới.
   const idOf = unit => [unit.say, unit.note, unit.exact && `(${unit.exact})`].filter(Boolean).join(' ');
@@ -110,7 +110,7 @@
       <div class="rv-bar"><div class="wrap"><p role="status"></p><button type="button" class="btn btn--line" data-do="copy">Chép kết quả</button><button type="button" class="btn btn--hot" data-do="print">In phiếu</button></div>
         <div class="wrap rv-out" hidden><label>Kết quả<textarea rows="8" readonly></textarea></label></div></div>`;
     // Mở trang của bệnh nhân với đúng phim của thẻ này; data-own là các bệnh có trong phim.
-    function stories({key}) { return key && key !== 'recall' ? `<button type="button" class="rv-film" data-show="${key}" data-own="${key === 'together' ? MANY.join(' ') : key === 'rescue' ? 'hypertension' : key}">Xem phim 3D</button>` : ''; }
+    function stories({key}) { return key && key !== 'recall' ? `<button type="button" class="rv-film" data-show="${key}" data-own="${key === 'together' ? MANY.join(' ') : /^(rescue|passing)$/.test(key) ? 'hypertension' : key}">Xem phim 3D</button>` : ''; }
     const $ = selector => box.querySelector(selector), form = $('.rv-who'), told = $('.rv-bar p'), out = $('.rv-out');
     for (const name of ['who', 'field', 'day']) form.elements[name].value = person[name];
     $('[data-general]').value = person.general;
@@ -183,7 +183,7 @@
     async function film() {
       const stage = document.createElement('div');
       try {
-        if (!root.WebGLRenderingContext || !root.DecompressionStream) throw new Error('thiếu WebGL');
+        if (!root.WebGLRenderingContext) throw new Error('thiếu WebGL');
         const parts = await anatomy(base);
         stage.className = 'm3 rv-studio'; stage.setAttribute('aria-hidden', 'true');
         stage.innerHTML = '<div class="m3__stage"><canvas></canvas><svg class="m3__lines"></svg><div class="m3__labels"></div></div>';

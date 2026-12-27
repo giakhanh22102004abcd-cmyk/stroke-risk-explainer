@@ -1520,6 +1520,14 @@
             ...Object.fromEntries(['bleeding', 'heavy_drinking'].map(key => [key, {look: {pen: 0, core: 0, front: 0, embolus: -1, bleed: 1.5, cortex: .62, ghost: .9, deep: .5, block: .5}, keep: 3,
             labels: [['Khối máu chặn đường thần kinh', nucleus.clone().add(V(.06, .04, .06)), 'r', 'Haematoma compressing the left internal capsule', 1]]}]))}},
 
+        // --- Thiếu máu não thoáng qua: cục máu nhỏ kẹt lại rồi tự tan, tín hiệu chạy lại từ não xuống, miệng và tay trở lại như cũ. Không để lại vùng đen ---
+        {key: 'thoang-qua', seconds: 14.5, rest: 7.6, keys: [[0, {x: 0, y: -.32, z: 0, az: 17, el: 3, w: 2.9, h: 3.2}], [3.8, {x: .06, y: -2.4, z: 0, az: 8, el: 2, w: 9.8, h: 9.3}], [6, {x: .42, y: -2.4, z: 0, az: 8, el: 2, w: 9.6, h: 9.3}]],
+          look: {skin: .62, trunk: 1, cortex: 1, stem: 1, front: 4.2, nerve: 1, arms: 1, liftL: 1},
+          play: t => ({artery: .16 * (1 - span(t, .6, 1.6)), embolus: t < 8.2 ? 1 : -1, back: 4.6 * span(t, 8.2, 9.4), pen: .93 * span(t, .2, 1.4) * (1 - span(t, 8.8, 10.6)), cut: 14 * span(t, .8, 4.4) ** 1.7, block: 14 * span(t, 9.4, 11.6), solid: span(t, 1.8, 3), flesh: mix(.88, 1, span(t, 1.8, 3)),
+            droop: span(t, 2.2, 3.4) * (1 - span(t, 10.2, 11.6)), liftR: 1 - .97 * (ease(span(t, 5.6, 7)) - ease(span(t, 11, 12.8))), liftL: 1 - .03 * Math.sin(t * 1.7) ** 2}),
+          labels: [['Miệng méo: khoé phải trễ xuống', V(-.3, -.8, .86), 'l', 'Right central facial palsy', 2.8, 10.4], ['Tay phải rơi xuống', this.palm, 'l', 'Right arm drift (hemiparesis)', 6.2, 11], ['Cục máu tan, máu chảy lại', at('cortex', 'Hồi trước trung tâm (vỏ vận động), trái', [1, .3, .4]), 'r', 'Spontaneous recanalisation', 8.8],
+            ['Vỏ vận động trái thiếu máu', at('cortex', 'Hồi trước trung tâm (vỏ vận động), trái', [1, .3, .4]), 'r', 'Left precentral gyrus, ischaemic', 1, 8.4], ['Tay giơ lên lại được', this.palm, 'l', 'Right arm strength restored', 12.2]]},
+
         // --- Chặn lại: khung hình chia đôi, cùng một chỗ. Trái là khi để yên, phải là khi đã chặn; hai bên bắt đầu giống nhau rồi khác
         // dần. pair.look: diễn biến của nửa trái; like: nửa trái mang thêm dấu vết bệnh của người đó như ở cảnh nào; w: bề ngang nhìn thấy ---
         {key: 'chan-lai', seconds: 12.5, pose: {x: fork.x, y: fork.y + .02, z: fork.z, az: 68, el: 4, w: .36, h: .56}, look: {skull: .2, window: 1, quiet: 1, twin: 1, press: .02}, play: t => ({grow: mix(.4, .45, span(t, 3, 9))}),

@@ -152,3 +152,9 @@ def test_the_page_never_says_right_or_wrong_before_the_film():
     assert "return then()" in before and "text(" not in before and "Đúng rồi" not in before
     assert "filter(it => data.asks[it][1])" in PLAYER and "Bỏ qua, xem phim" in PLAYER          # chỉ hỏi trước câu không nói về phim, và bỏ qua được
     assert "Chưa cần đúng" in mechanism.CHECK_FIRST and len(mechanism.CHECK_FIRST.split()) <= 19
+
+
+def test_the_one_week_plan_says_what_the_program_does():
+    plan = (config.PROJECT_ROOT / "docs" / "05_thu_that.md").read_text(encoding="utf-8")
+    assert f'"{mechanism.ASKS["goi"].ask}"' in plan and plan.count(f"{follow.ENOUGH} người") >= 5 and "p dưới 0,05" in plan
+    assert "docs/05_thu_that.md" in (config.PROJECT_ROOT / "README.md").read_text(encoding="utf-8")

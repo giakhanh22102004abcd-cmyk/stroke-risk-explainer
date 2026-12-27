@@ -14,13 +14,44 @@
   const lots = seed => { let r = seed; return () => { r = (r * 16807) % 2147483647; return r / 2147483647; }; };      // số ngẫu nhiên lặp lại được
 
   // --- Giải nén lưới ---------------------------------------------------------------------------------------------------
+  // iPhone 6s, 7, SE đời đầu (dừng ở iOS 15) và WebView cũ không có DecompressionStream: tự mở nén gzip theo RFC 1951, mỗi mã tra một lần trong bảng.
+  function inflate(src) {
+    const out = new Uint8Array(new DataView(src.buffer).getUint32(src.length - 4, true));          // bốn byte cuối ghi cỡ thật
+    let at = 10, bits = 0, have = 0, to = 0;
+    const grab = n => { while (have < n) { bits |= src[at++] << have; have += 8; } const v = bits & (1 << n) - 1; bits >>>= n; have -= n; return v; };
+    const table = lengths => {
+      const top = Math.max(1, ...lengths), count = new Uint16Array(17), next = new Uint16Array(17), codes = new Uint16Array(1 << top);
+      for (const n of lengths) if (n) count[n] += 1;
+      for (let n = 1; n <= top; n += 1) next[n] = next[n - 1] + count[n - 1] << 1;
+      lengths.forEach((n, symbol) => { if (!n) return; let code = next[n]++, back = 0; for (let i = 0; i < n; i += 1) { back = back << 1 | code & 1; code >>= 1; } for (; back < codes.length; back += 1 << n) codes[back] = symbol << 4 | n; });
+      return codes;
+    };
+    const read = codes => { while (have < 15) { bits |= src[at++] << have; have += 8; } const it = codes[bits & codes.length - 1]; bits >>>= it & 15; have -= it & 15; return it >> 4; };
+    const long = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0], far = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+    const from = (extra, first) => extra.map(n => { const here = first; first += 1 << n; return here; }), longs = from(long, 3), fars = from(far, 1); longs[28] = 258;
+    for (let last = 0; !last;) {
+      last = grab(1); const kind = grab(2); let words, spans;
+      if (!kind) { at -= have >> 3; bits = have = 0; const n = src[at] | src[at + 1] << 8; at += 4; out.set(src.subarray(at, at + n), to); at += n; to += n; continue; }
+      if (kind === 1) { words = table(Array.from({length: 288}, (_, i) => i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8)); spans = table(Array(30).fill(5)); } else {
+        const nw = grab(5) + 257, ns = grab(5) + 1, nc = grab(4) + 4, small = Array(19).fill(0), all = [];
+        for (const place of [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15].slice(0, nc)) small[place] = grab(3);
+        for (const codes = table(small); all.length < nw + ns;) { const s = read(codes), n = s < 16 ? 1 : s === 16 ? 3 + grab(2) : s === 17 ? 3 + grab(3) : 11 + grab(7), v = s < 16 ? s : s === 16 ? all[all.length - 1] : 0; for (let i = 0; i < n; i += 1) all.push(v); }
+        words = table(all.slice(0, nw)); spans = table(all.slice(nw));
+      }
+      for (let s; (s = read(words)) !== 256;) {
+        if (s < 256) { out[to++] = s; continue; }
+        const n = longs[s - 257] + grab(long[s - 257]), d = read(spans), back = fars[d] + grab(far[d]);
+        for (const end = to + n; to < end; to += 1) out[to] = out[to - back];
+      }
+    }
+    return out;
+  }
   // Mỗi lần gọi trả một bản hoàn toàn riêng: dựng cảnh có nắn lại lưới và đường tâm, nên hai khung hình trên cùng một trang không được dùng chung gì.
   async function unpack(packed) {
-    const meta = structuredClone(packed.meta);
+    const meta = JSON.parse(JSON.stringify(packed.meta));
     const raw = atob(packed.data), zipped = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; i += 1) zipped[i] = raw.charCodeAt(i);
-    const stream = new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'));
-    const bytes = new Uint8Array(await new Response(stream).arrayBuffer()), groups = {};
+    const bytes = root.DecompressionStream ? new Uint8Array(await new Response(new Blob([zipped]).stream().pipeThrough(new root.DecompressionStream('gzip'))).arrayBuffer()) : inflate(zipped), groups = {};
     let at = 0;
     const take = count => bytes.subarray(at, at += count);
     for (const [name, info] of Object.entries(meta.groups)) {

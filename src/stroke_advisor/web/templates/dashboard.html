@@ -63,5 +63,15 @@
     </table>
   </div>
 </section>
+{% if newcomer %}
+<section class="box box--flush start" aria-labelledby="ba-buoc">
+  <a class="start__pic" href="/cham-nhanh" tabindex="-1" aria-hidden="true"><img src="/static/mechanism/poster.jpg?v={{ version }}" width="1200" height="900" alt="" loading="lazy"></a>
+  <div class="start__say">
+    <h2 id="ba-buoc">Cho bệnh nhân thấy bệnh của họ, trong ba bước</h2>
+    <ol><li><b>Nhập một bệnh nhân.</b> Tuổi, giới tính, rồi bấm những bệnh họ có.</li><li><b>Đưa họ xem.</b> Bệnh của chính họ trên cơ thể 3D, vì sao dẫn tới đột quỵ.</li><li><b>Bảy ngày sau hỏi thăm.</b> Ai cần giúp, điều gì họ chưa rõ.</li></ol>
+    <div class="actions"><a class="btn btn--primary" href="/cham-nhanh">Nhập một bệnh nhân</a></div>
+  </div>
+</section>
+{% endif %}
 {% endif %}
 {% endblock %}

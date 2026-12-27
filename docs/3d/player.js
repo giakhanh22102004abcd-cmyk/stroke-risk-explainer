@@ -25,7 +25,7 @@
   // Đọc khối .m3__data. Đoạn phim có ở nhiều câu chuyện chỉ được ghi một lần, trong `again`; chỗ khác ghi số thứ tự của nó. Nguồn ghi gọn: [tên bài, mã DOI, nội dung].
   function read(text) {
     const data = JSON.parse(text);
-    for (const film of [...Object.values(data.stories), data.together, data.rescue]) film.beats = film.beats.map(it => typeof it === 'number' ? data.again[it] : it);
+    for (const film of [...Object.values(data.stories), data.together, ...Object.values(data.extra)]) film.beats = film.beats.map(it => typeof it === 'number' ? data.again[it] : it);
     const whole = ([cite, url, what]) => ({cite, what, url: url.startsWith('10.') ? 'https://doi.org/' + url : url}); data.sources = Object.fromEntries(Object.entries(data.sources).map(([key, it]) => [key, whole(it)])); data.common = data.common.map(whole);
     return data;
   }
@@ -72,7 +72,7 @@
     const data = read($('.m3__data').textContent), {stories} = data, base = host.dataset.assets;
     // Danh sách nguồn y khoa ở dưới hình: có người mở ra mới dựng, từ chính dữ liệu của phần 3D
     for (const list of document.querySelectorAll('[data-sources]')) list.parentElement.addEventListener('toggle', () => list.prepend(...[...Object.values(data.sources), ...data.common].map(({cite, url, what}) => { const row = document.createElement('li'), link = document.createElement('a'); link.href = url; link.textContent = cite; row.append(`${what}: `, link); return row; })), {once: true});
-    for (const story of [...Object.values(stories), data.together, data.rescue]) story.sources = story.sources.map(key => data.sources[key]);          // mỗi nguồn ghi một lần, dùng ở nhiều bệnh
+    for (const story of [...Object.values(stories), data.together, ...Object.values(data.extra)]) story.sources = story.sources.map(key => data.sources[key]);          // mỗi nguồn ghi một lần, dùng ở nhiều bệnh
     const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), proof = $('.m3__proof'), after = $('.m3__next'), check = $('.m3__check'), box = $('.m3__ask'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), go = $('.m3__go'), quick = $('.m3__quick'), source = $('.m3__source'), pair = $('.m3__pair'), todo = $('.m3__todo'), trace = $('.m3__ecg'), paper = trace.firstChild, ink = paper.getContext('2d');
     Object.assign(ink, {lineWidth: 3.2, lineJoin: 'round', strokeStyle: '#8ff0c0'}); trace.lastChild.textContent = data.trace;
     let scene = null, disease = null, beat = 0, part = 0, running = false, done = false, free = false, own = [], look = null, timer = 0, bars = [], spoken = '', whole = null, brief = false, told = [], quiz = null, paired = false, tried = new Set();
@@ -101,7 +101,7 @@
       root.addEventListener('pagehide', hush);
     }
 
-    const tale = key => key === 'together' ? whole : key === 'rescue' ? data.rescue : stories[key], beatsOf = () => told, lineOf = (it, p) => it.says ? it.says[p] : p && p + 1 === it.scenes.length && it.then ? it.then : it.say;
+    const tale = key => key === 'together' ? whole : data.extra[key] || stories[key], beatsOf = () => told, lineOf = (it, p) => it.says ? it.says[p] : p && p + 1 === it.scenes.length && it.then ? it.then : it.say;
     // it: {say, exact, dots}: chặn được bao nhiêu. 100 chấm cam là 100 ca đột quỵ; ca tránh được thì tắt dần, chỉ còn vòng xanh.
     // name: tên bệnh đang nói tới, chỉ có trong phim gộp.
     function text(line, note = '', it = null, name = '') {
@@ -121,8 +121,8 @@
       button.setAttribute('aria-label', !disease ? 'Xem' : done ? 'Xem lại' : running ? 'Dừng' : 'Xem tiếp');
       go.hidden = !!disease || free || !!quiz; quick.hidden = go.hidden || !quick.textContent;
       // Phim gộp đi đường mảng xơ vữa ở cổ. Người đó còn đường khác (cục máu đông từ tim, mạch máu trong não bị vỡ) thì mời xem tiếp.
-      const at = own.findIndex(([key]) => key === disease), rest = disease === 'together' ? own.filter(([key]) => stories[key].beats[1].title !== 'Mạch cổ') : at < 0 ? [] : own.slice(at + 1), next = !done || disease === 'rescue' ? null : rest.length ? rest[0][0] : 'rescue';          // sau cùng: nếu đột quỵ vẫn xảy ra thì làm gì
-      const ready = done && !quiz && disease !== 'rescue' && !tried.has(disease);          // hết phim: hỏi lại trước, rồi mới mời chọn việc
+      const at = own.findIndex(([key]) => key === disease), rest = disease === 'together' ? own.filter(([key]) => stories[key].beats[1].title !== 'Mạch cổ') : at < 0 ? [] : own.slice(at + 1), more = Object.keys(data.extra), next = !done ? null : rest.length ? rest[0][0] : more[more.indexOf(disease) + 1];          // sau cùng, cho mọi người: đột quỵ vẫn xảy ra thì làm gì, tự hết rồi thì sao
+      const ready = done && !quiz && !data.extra[disease] && !tried.has(disease);          // hết phim: hỏi lại trước, rồi mới mời chọn việc
       check.hidden = !ready && (!quiz || quiz.open && !quiz.ahead); if (!check.hidden) check.textContent = quiz && quiz.ahead ? 'Bỏ qua, xem phim' : !quiz ? data.check[0].replace('{n}', questions().length) : quiz.at + 1 < questions().length ? 'Câu tiếp' : 'Xong';
       todo.hidden = !done || !!quiz || !duty(); todo.textContent = data.choose;
       after.hidden = !next || !!quiz || ready; if (next) { after.dataset.disease = next; after.textContent = `Tiếp theo: ${tale(next).name}`; }
@@ -179,7 +179,7 @@
       }
       const beats = tale(disease).beats, [end] = shorter(beats, data.closer).slice(-1), view = back || end.scenes[end.scenes.length - 1];
       [...box.children].forEach((el, i) => { el.disabled = true; el.className = i === right ? 'is-good' : i === n ? 'is-bad' : ''; el.hidden = !el.className; });
-      text(`${n === right ? 'Đúng rồi.' : 'Chưa đúng.'} ${why}`); halves([...beats, ...data.rescue.beats].find(it => it.scenes.includes(view)));
+      text(`${n === right ? 'Đúng rồi.' : 'Chưa đúng.'} ${why}`); halves([...beats, ...data.extra.rescue.beats].find(it => it.scenes.includes(view)));
       if (scene) scene.go(view, disease);
       mark(); fit(); speak(); check.focus({preventScroll: true});
     }
@@ -226,7 +226,7 @@
       const list = beatsOf();
       if (part + 1 < list[beat].scenes.length) show(beat, part + 1);
       else if (beat + 1 < list.length) show(beat + 1, 0);
-      else { running = false; done = true; mark(); bars[beat].style.setProperty('--p', 1); fit(); if (paired && disease !== 'rescue') timer = setTimeout(() => { if (done && !quiz) question(0); }, 1800); }          // đang đo thì hỏi lại luôn
+      else { running = false; done = true; mark(); bars[beat].style.setProperty('--p', 1); fit(); if (paired && !data.extra[disease]) timer = setTimeout(() => { if (done && !quiz) question(0); }, 1800); }          // đang đo thì hỏi lại luôn
     }
 
     function frame(it) {
@@ -269,7 +269,7 @@
       else if (step) { done = false; running = !stepwise(); show(Number(step.dataset.beat), 0); }
     });
     go.addEventListener('click', () => begin(first())); quick.addEventListener('click', () => begin(first(), true));
-    document.addEventListener('click', event => { if (event.target.closest('[data-rescue]')) begin('rescue'); });
+    document.addEventListener('click', event => { const link = event.target.closest('[data-film]'); if (link) begin(link.dataset.film); });
     check.addEventListener('click', () => { if (!quiz) question(0); else if (quiz.ahead) quiz.ahead.then(); else if (quiz.at + 1 < questions().length) question(quiz.at + 1); else finish(); });
     host.addEventListener('click', event => { const pick = event.target.closest('[data-pick]'); if (pick) answer(Number(pick.dataset.pick)); });
     todo.addEventListener('click', () => duty().scrollIntoView({behavior: still.matches ? 'auto' : 'smooth'}));
@@ -296,7 +296,7 @@
 
     async function start() {
       try {
-        if (!root.WebGLRenderingContext || !root.DecompressionStream) throw new Error('thiếu WebGL');
+        if (!root.WebGLRenderingContext) throw new Error('thiếu WebGL');
         const parts = await anatomy(base);
         scene = await Mechanism.open(host, root.THREE, parts, {onFrame: frame});
         host.scene = scene;

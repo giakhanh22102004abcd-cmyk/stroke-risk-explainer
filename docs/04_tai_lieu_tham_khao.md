@@ -152,6 +152,9 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Emberson và cộng sự, Lancet 2014;384:1929-1935](https://doi.org/10.1016/S0140-6736(14)60584-5) | Thuốc tan cục máu đông: dùng càng sớm, càng nhiều người hồi phục. | Gọi 115 sớm cứu được gì |
 | [Zhang và cộng sự, J Neurosci 2005;25:5333-5338](https://doi.org/10.1523/JNEUROSCI.1085-05.2005) | Chuột bị hết máu nuôi não: sợi nhánh của tế bào não biến dạng trong 10 phút; máu về trong 20-60 phút thì phần lớn lành lại. | Gọi 115 sớm cứu được gì |
 | [Nhóm HERMES, Lancet 2016;387:1723-1731](https://doi.org/10.1016/S0140-6736(16)00163-X) | Kéo cục máu đông ra khỏi mạch lớn trong não: ít tàn tật hơn so với chỉ dùng thuốc. | Gọi 115 sớm cứu được gì |
+| [Hội Đột quỵ Hoa Kỳ (American Stroke Association)](https://www.stroke.org/en/about-stroke/types-of-stroke/tia-transient-ischemic-attack) | Thiếu máu não thoáng qua: cục máu đông thường tự tan, dấu hiệu thường hết sau vài phút, vẫn phải đi khám ngay. | Méo miệng rồi tự hết? |
+| [Shahjouei và cộng sự, JAMA Neurol 2021;78:77-87](https://doi.org/10.1001/jamaneurol.2020.3627) | Sau cơn thiếu máu não thoáng qua: 4,7% bị đột quỵ trong 90 ngày, 2,4% ngay trong 2 ngày đầu. | Méo miệng rồi tự hết? |
+| [Rothwell và cộng sự, Lancet 2007;370:1432-1442](https://doi.org/10.1016/S0140-6736(07)61448-2) | Khám và chữa ngay trong ngày sau cơn thoáng qua hay đột quỵ nhẹ: đột quỵ trong 90 ngày là 2,1%, trước đó 10,3%. | Méo miệng rồi tự hết? |
 | [Bộ Y tế, Quyết định 3312/QĐ-BYT, 5/11/2024](https://trungtamthuoc.com/pdf/huong-dan-chan-doan-va-dieu-tri-dot-quy-nao-bo-y-te-05-11-2024-trungtamthuoc.pdf) | Chẩn đoán và điều trị đột quỵ não ở Việt Nam: chụp phim, thuốc tan cục máu, lấy cục máu qua động mạch đùi. | Gọi 115 sớm cứu được gì |
 | [BSCKII Nguyễn Tiến Dũng, Trung tâm Đột quỵ Bệnh viện Bạch Mai, báo Văn Hóa 9/1/2026](https://baovanhoa.vn/doi-song/4-viec-can-lam-va-5-viec-can-tranh-khi-so-cuu-nguoi-dot-quy-tai-nha-196187.html) | Trong lúc chờ xe 115: ghi giờ bắt đầu, nằm nghiêng khi hôn mê hoặc nôn, không ăn uống, không thuốc, không chích máu, không đi xe máy. | Gọi 115 sớm cứu được gì |
 | [Song và cộng sự, Lancet Glob Health 2020;8:e721-e729](https://doi.org/10.1016/S2214-109X(20)30117-0) | Hút thuốc, tăng huyết áp và đái tháo đường đều gắn với mảng xơ vữa ở động mạch cảnh. | Nhiều điều cùng lúc |
@@ -192,6 +195,8 @@ chưa mở được bản đầy đủ miễn phí nào của bảy nguồn này
 | Hẹp mạch ngay trong sọ | Thuốc tốt hơn stent: sau 30 ngày, 6 so với 15 trong 100 người đột quỵ hoặc chết. | 5,8% so với 14,7% (p = 0,002); thử nghiệm SAMMPRIS, 451 người vừa đột quỵ hoặc thiếu máu não thoáng qua, mạch trong sọ hẹp 70-99% | [Thử nghiệm SAMMPRIS, N Engl J Med 2011;365:993-1003](https://doi.org/10.1056/NEJMoa1105335) |
 | Nhiều điều cùng lúc | Người giữ tốt huyết áp, mỡ máu, đường huyết và lối sống ít bị đột quỵ hơn khoảng 48%. | HR 0,52 (KTC 95%: 0,35-0,76), điểm Life's Simple 7 từ 10 trở lên so với 4 trở xuống; theo dõi 22.914 người Mỹ từ 45 tuổi | [Kulshreshtha và cộng sự, Stroke 2013;44:1909-1914](https://doi.org/10.1161/STROKEAHA.111.000352) |
 | Gọi 115 sớm cứu được gì | Dùng thuốc trong 3 giờ: thêm 10 trong 100 người gần như lành hẳn. Tới 4,5 giờ: còn 5. | mRS 0-1 sau 3-6 tháng: trong 3 giờ 32,9% so với 23,1%, từ 3 đến 4,5 giờ 35,3% so với 30,1%; gộp 9 thử nghiệm alteplase, 6.756 người. Chảy máu não gây tử vong: 2,7% so với 0,4% | [Emberson và cộng sự, Lancet 2014;384:1929-1935](https://doi.org/10.1016/S0140-6736(14)60584-5) |
+| Méo miệng rồi tự hết? | Cứ 100 người thì khoảng 5 người đột quỵ thật trong 90 ngày, một nửa ngay hai ngày đầu. | 4,7% (KTC 95%: 3,3-6,4) trong 90 ngày, 2,4% (1,8-3,2) trong 2 ngày; gộp từ 68 nghiên cứu, 206.455 người | [Shahjouei và cộng sự, JAMA Neurol 2021;78:77-87](https://doi.org/10.1001/jamaneurol.2020.3627) |
+| Méo miệng rồi tự hết? | Nơi chữa ngay trong ngày: đột quỵ sau đó ít đi khoảng 80%. | Đột quỵ trong 90 ngày: 2,1% so với 10,3%, HR 0,20 (KTC 95%: 0,08-0,49); EXPRESS, so trước và sau khi đổi cách làm, 591 người ở Oxford, Anh | [Rothwell và cộng sự, Lancet 2007;370:1432-1442](https://doi.org/10.1016/S0140-6736(07)61448-2) |
 
 Đọc bản đầy đủ thì thấy thêm mấy giới hạn, cần nhớ khi giải thích cho người khác:
 
@@ -497,6 +502,18 @@ Ba dòng cho lúc chờ xe theo lời khuyên của Trung tâm Đột quỵ, B�
 nằm nghiêng khi rối loạn ý thức còn có trong hướng dẫn của Bộ Y tế. Chúng nhắm đúng việc người nhà hay làm. Truong và cộng sự (đọc bản đầy đủ) hỏi 328
 người đột quỵ hoặc người nhà ở Bệnh viện Đa khoa tỉnh Thanh Hóa năm 2022: 8 người đi xe cấp cứu, 183 đi taxi, 90 đi ô tô riêng, 34 đi xe máy; 62 lần cho uống
 thuốc, 29 lần cho ăn hoặc uống; có người xoa bóp, chích máu đầu ngón tay. Trung vị là 324 phút mới tới viện. Đây là một bệnh viện, chưa phải cả nước.
+
+### Méo miệng rồi tự hết
+
+Phim cho mọi người, vì dấu hiệu tự hết là lúc người ta hay bỏ qua nhất. Tên y khoa là thiếu máu não thoáng qua (TIA).
+
+- **Vì sao tự hết.** Cục máu đông thường tự tan hoặc trôi đi, dấu hiệu thường kéo dài chưa tới năm phút (Hội Đột quỵ Hoa Kỳ). Trên hình, việc đó rút lại còn mười giây.
+- **Nguy hiểm tới đâu.** Gộp từ 68 nghiên cứu: 4,7% bị đột quỵ trong 90 ngày, 2,4% ngay trong 2 ngày đầu (Shahjouei, đọc bản đầy đủ trên PubMed Central). Câu "một nửa ngay hai ngày đầu" là 2,4 chia 4,7;
+  bản tuyên bố của Hội Tim mạch Hoa Kỳ cũng viết gần một nửa ([Amin và cộng sự, Stroke 2023;54:e109-e121](https://doi.org/10.1161/STR.0000000000000418), mới đọc phần tóm tắt). Các nghiên cứu sau năm 1999 cho số thấp hơn: 3,9% trong 90 ngày.
+- **Chữa ngay thì khác bao nhiêu.** Ở Oxford, khi phòng khám đổi từ chờ hẹn sang khám và cho thuốc ngay trong ngày, tỉ lệ đột quỵ trong 90 ngày từ 10,3% (32 trong 310 người) còn 2,1% (6 trong 281 người)
+  (Rothwell, mới đọc phần tóm tắt). Đây là so trước và sau, không bốc thăm, và gồm cả người đột quỵ nhẹ; nên trang viết "ít đi khoảng 80%", không viết "tránh được".
+- **Đã hết chưa chắc là không sao.** Chụp cộng hưởng từ thì khoảng một phần ba số người có vết tổn thương mới trong não ([Brazzelli và cộng sự, Ann Neurol 2014;75:67-76](https://doi.org/10.1002/ana.24026), đọc bản đầy đủ).
+- **Những chỗ vẽ khác thật:** hình vẽ cả vùng của động mạch não giữa thiếu máu; thật thì thường chỉ một nhánh nhỏ. Cục máu cũng có khi từ tim, khi đó thuốc là thuốc chống đông, không phải aspirin. Các bài đều tra qua PubMed.
 
 ### Hỏi lại sau phim
 
