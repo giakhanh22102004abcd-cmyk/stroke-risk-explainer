@@ -38,6 +38,7 @@
   }
   // Vẽ tờ mang về cho từng người rồi mở hộp in một lần (take.js, chỉ nạp khi cần). Bấm tiếp vào trang thì lần in sau lại là trang như thường.
   async function papers(base, data, people, told) {
+    document.body.classList.remove('has-take', 'is-shown');                          // tờ lần trước còn hiện thì khung vẽ bị ẩn theo
     if (!root.StrokeTake) await Promise.all(['take.js', 'take.css'].map(name => load(base + name)));
     const count = await root.StrokeTake({data, base, anatomy, Mechanism, THREE: () => root.THREE}, people, told);
     if (count) {

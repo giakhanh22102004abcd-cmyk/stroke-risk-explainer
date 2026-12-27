@@ -565,7 +565,7 @@ hai dùng đúng luật của mục 8.2: mời 10% mỗi đợt, đếm người
 
 <!-- doc-ve-sau:bat-dau -->
 - **Có nhìn trước được.** Cùng tuổi, cùng giới, nửa xếp cao về sau chết vì đột quỵ gấp 1,74 (1,44 đến 2,11) lần nửa xếp thấp. Tính theo trọng số khảo sát, hay bỏ hai năm đầu để loại người đã bệnh nặng sẵn, đều cho kết quả cùng chiều.
-- **Chọn trong mọi lứa tuổi thì phần mềm kém cả hai cách xếp kia.** Mời 10%: phần mềm gặp 131, đếm yếu tố nguy cơ 153, xếp theo tuổi 169 trên 390 ca. 296 ca là người từ 65 tuổi lúc khảo sát, 196 ca từ 75 tuổi. Mô hình học từ người còn sống sau đột quỵ nên coi nhẹ tuổi hơn. Danh sách nhiều người trên 75 tuổi thì nên xếp theo tuổi.
+- **Chọn trong mọi lứa tuổi thì phần mềm kém cả hai cách xếp kia.** Mời 10%: phần mềm gặp 131, đếm yếu tố nguy cơ 153, xếp theo tuổi 169 trên 390 ca. 296 ca là người từ 65 tuổi lúc khảo sát, 196 ca từ 75 tuổi. Mô hình học từ người còn sống sau đột quỵ nên coi nhẹ tuổi hơn. Danh sách có cả người trẻ lẫn nhiều người trên 75 tuổi thì nên xếp theo tuổi.
 - **Trong tuổi lao động.** Ca chết vì đột quỵ chưa đủ 100 để kết luận (20 đến 64 tuổi: 94 ca; đang đi làm: 64 ca). Gộp cả chết vì tim thì ở người 20 đến 64 tuổi phần mềm hơn xếp theo tuổi, ngang đếm yếu tố nguy cơ.
 - **Riêng người đang đi làm.** Tỉ số của đột quỵ chưa rõ: 1,20 (0,74 đến 1,94). Gộp cả tim thì cùng tuổi vẫn gấp 2,07 (1,63 đến 2,57) lần, nhưng mời 10% thì ngang cả hai cách xếp kia; nhóm này có cả người trên 65 tuổi còn đi làm.
 - **Tính lại bằng cách khác** (thêm sau khi đã xem kết quả): hồi quy Cox chỉ so người cùng đợt, giới, tuổi cho 1,81 (1,48 đến 2,22) lần. Mỗi khi mức chênh của con số gấp đôi, nguy cơ chết vì đột quỵ gấp 1,47 (1,33 đến 1,63) lần.
@@ -593,6 +593,37 @@ vận động hỏi 30 ngày qua, giống BRFSS hơn.
 Tệp chứng tử đọc từ bản sao của khoá học [EpiMethods](https://github.com/ehsanx/EpiMethods) (Đại học British Columbia), ghim đúng một lần chụp. Cỡ của cả
 tám tệp khớp với [danh mục của CDC](https://ftp.cdc.gov/pub/health_statistics/NCHs/datalinkage/linked_mortality/). CDC chỉ cho dùng dữ liệu này để thống
 kê, không được tìm cách nhận ra ai.
+
+### 8.6. Còn hơn được nữa không
+
+Phần mềm chỉ được nghe người ta trả lời, không đo gì trên người họ, nên có một cái trần. `ceiling.py` tìm cái trần ấy: dạy một mô hình khác bằng **chính những người
+về sau chết vì tim hoặc đột quỵ** của mục 8.5, cùng đúng những câu hỏi đó, rồi đếm xem nó gặp hơn phần mềm bao nhiêu. Mô hình ấy là hồi quy
+Poisson, học từ bảy đợt khảo sát rồi xếp hạng đợt còn lại, lần lượt cả tám đợt, nên không ai được xếp bởi mô hình đã thấy họ.
+
+![Người 20 đến 64 tuổi, mời 10%: cứ 100 người về sau chết vì tim hoặc đột quỵ thì gặp được mấy người, theo năm cách xếp](../reports/figures/28_ceiling.svg)
+
+<!-- tran:bat-dau -->
+| Nhóm, mức mời | Xếp theo tuổi | Đếm yếu tố nguy cơ | Phần mềm này | Phần mềm, cộng thêm tuổi | Học thẳng từ kết cục | Thêm một lần đo huyết áp | Học thẳng hơn phần mềm (điểm phần trăm) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Từ 20 đến 64 tuổi, 553 ca, mời 5% | 105 | 153 | 149 | 147 | 173 | 176 | 4,3 (0,9 đến 7,8) |
+| Từ 20 đến 64 tuổi, 553 ca, mời 10% | 182 | 245 | 247 | 243 | 264 | 278 | 3,1 (-0,8 đến 6,9) |
+| Từ 20 đến 64 tuổi, 553 ca, mời 20% | 303 | 333 | 365 | 367 | 375 | 381 | 1,8 (-1,2 đến 4,8) |
+| Từ 20 đến 64 tuổi, 553 ca, mời 30% | 380 | 416 | 434 | 436 | 444 | 446 | 1,8 (-0,8 đến 4,4) |
+| Người đang đi làm, 398 ca, mời 10% | 186 | 185 | 181 | 202 | 208 | 208 | 6,8 (2,0 đến 11,5) |
+| Mọi người từ 20 tuổi, 2.287 ca, mời 10% | 1.071 | 907 | 928 | 1.090 | 1.103 | 1.107 | 7,7 (5,5 đến 9,8) |
+| Chỉ người từ 65 tuổi, 1.734 ca, mời 10% | 277 | 297 | 318 | 351 | 334 | 330 | 0,9 (-0,9 đến 2,8) |
+<!-- tran:ket-thuc -->
+
+<!-- doc-tran:bat-dau -->
+- **Trong tuổi lao động, phần mềm gần sát trần.** Mời 10%: học thẳng từ kết cục gặp 264, phần mềm gặp 247 trên 553 ca, hơn 3,1 (-0,8 đến 6,9) điểm, chưa rõ là hơn. Dạy bằng cây quyết định thì gặp 260. Vẫn còn chỗ để tốt lên: mời 5% thì hơn 4,3 (0,9 đến 7,8) điểm.
+- **Đo huyết áp một lần thì thêm được ít.** Gặp 278, hơn trần của câu hỏi 2,5 (0,0 đến 5,0) điểm.
+- **Có nhiều người trên 65 tuổi thì chưa sát.** Mọi lứa tuổi: học thẳng gặp 1.103, phần mềm gặp 928 trên 2.287 ca. Người đang đi làm, có cả người trên 65 tuổi: 208 và 181. Chỗ thiếu là tuổi: giữ nguyên con số của phần mềm, chỉ học thêm phần cộng cho tuổi, thì gặp 1.090 và 202.
+- **Cộng thêm tuổi có cái giá của nó, nên chưa sửa mô hình.** Chấm lại trên BRFSS 2025, mời 10%: cứ 100 người từng đột quỵ thì ở người đang đi làm gặp 42 thay vì 45; ở mọi người từ 18 tuổi gặp 31 thay vì 41. Một bên là người còn sống sau đột quỵ, một bên là người về sau chết; muốn đổi thì phải dạy lại và đo lại mọi phép thử. Tới lúc đó, danh sách có cả người trẻ lẫn người trên 75 tuổi thì nên xem cả tuổi khi chọn.
+- **Danh sách chỉ gồm người từ 65 tuổi thì phần mềm không kém hai cách kia.** Mời 10%: gặp 318, đếm yếu tố nguy cơ 297, xếp theo tuổi 277; cộng thêm tuổi thì 351.
+<!-- doc-tran:ket-thuc -->
+
+Kế hoạch viết trước khi chạy, nguyên văn ở đầu `src/stroke_advisor/ceiling.py`; phép so chính là người 20 đến 64 tuổi, mời 10%. Các mức mời khác, lần đo
+huyết áp, cây quyết định, nhóm từ 65 tuổi và phép chấm lại trên BRFSS 2025 được thêm sau khi đã xem kết quả.
 
 ## 9. Yếu tố môi trường đóng góp bao nhiêu
 
@@ -746,7 +777,7 @@ Vì vậy mô hình triển khai không đổi. Các phép thử chạy bằng k
 | `python scripts/10_real_list.py` | Hình "danh sách phòng nhân sự" của README, vẽ từ câu trả lời của ứng dụng |
 | `python scripts/11_nhanes.py` | Phép thử trên NHANES và người gốc Á (mục 8.3): tải 4 MB, khoảng hai phút |
 | `python scripts/12_vietnam.py` | Phép giả lập theo bệnh nền và thuốc lá của người Việt (mục 8.4), khoảng một phút |
-| `python scripts/13_mortality.py` | Người chưa đột quỵ, theo dõi tới 20 năm (mục 8.5): tải 15 MB, chưa tới một phút |
+| `python scripts/13_mortality.py` | Người chưa đột quỵ, theo dõi tới 20 năm, và trần của bộ câu hỏi (mục 8.5, 8.6): tải 15 MB, khoảng một phút |
 | `python scripts/run_pipeline.py` | Các bước từ 02 đến 08 theo đúng thứ tự |
 | `stroke-advisor verify` | Tính lại các con số đã công bố rồi so với README, báo cáo và trang xem thử (khoảng 10 giây) |
 | `stroke-advisor verify --full` | Thêm: huấn luyện lại 5 lượt kiểm định chéo, chọn lại bốn ngưỡng |

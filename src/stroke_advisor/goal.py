@@ -618,6 +618,25 @@ def later_deaths_clinic(evidence: Mapping[str, Any]) -> str:
     return mortality.clinic_markdown(mortality.stored())
 
 
+def ceiling_line(evidence: Mapping[str, Any]) -> str:
+    """Phần mềm cách trần của bộ câu hỏi bao xa (``scripts/13_mortality.py``)."""
+    from . import ceiling
+
+    return ceiling.readme_line(ceiling.stored())
+
+
+def ceiling_table(evidence: Mapping[str, Any]) -> str:
+    from . import ceiling
+
+    return ceiling.table_markdown(ceiling.stored())
+
+
+def ceiling_reading(evidence: Mapping[str, Any]) -> str:
+    from . import ceiling
+
+    return ceiling.reading_markdown(ceiling.stored())
+
+
 def like_vietnam_table(evidence: Mapping[str, Any]) -> str:
     """Bảng của phép giả lập ở mục 8.4 (``scripts/12_vietnam.py``)."""
     from . import vietnam
@@ -630,10 +649,12 @@ def like_vietnam_table(evidence: Mapping[str, Any]) -> str:
 README_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {
     "ket-qua": in_short, "suat-kham": capacity_markdown, "phan-hon": where_it_helps, "ranh-gioi": boundary,
     "khao-sat-khac": second_survey, "ve-sau": later_deaths, "tieu-chi": scorecard_markdown, "nguong-chung": common_threshold_markdown,
+    "tran": ceiling_line,
 }
 ENGLISH_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {"ket-qua": in_short_english, "da-kiem": checked_english}
 TRAINING_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {"khao-sat-khac": second_survey_table, "gia-lap": like_vietnam_table,
-                                                                 "ve-sau": later_deaths_table, "doc-ve-sau": later_deaths_reading, "thang-framingham": later_deaths_clinic}
+                                                                 "ve-sau": later_deaths_table, "doc-ve-sau": later_deaths_reading, "thang-framingham": later_deaths_clinic,
+                                                                 "tran": ceiling_table, "doc-tran": ceiling_reading}
 README_PATH, ENGLISH_PATH = config.PROJECT_ROOT / "README.md", config.PROJECT_ROOT / "README.en.md"
 TRAINING_PATH = config.PROJECT_ROOT / "docs" / "02_huan_luyen_va_kiem_dinh.md"
 PAGES = {README_PATH: README_BLOCKS, ENGLISH_PATH: ENGLISH_BLOCKS, TRAINING_PATH: TRAINING_BLOCKS}

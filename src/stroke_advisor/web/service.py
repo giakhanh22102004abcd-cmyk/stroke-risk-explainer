@@ -606,6 +606,18 @@ def duplicate_codes(conn: sqlite3.Connection, campaign_id: int) -> list[str]:
         (campaign_id,))]
 
 
+MIXED = 0.05
+
+
+def oldest_mixed_in(conn: sqlite3.Connection, campaign_id: int) -> int:
+    """Số người từ 75 tuổi, khi đợt có cả họ lẫn người dưới 60 (mỗi bên từ 5%); không thì 0. Chỉ ở danh sách lẫn như vậy thì xếp theo tuổi
+    mới gặp nhiều người về sau chết hơn con số của phần mềm (docs/02, mục 8.5 và 8.6)."""
+    age = "CAST(json_extract(profile, '$.age') AS REAL)"
+    total, old, young = conn.execute(f"SELECT COUNT(*), COALESCE(SUM({age} >= 75), 0), COALESCE(SUM({age} < 60), 0) FROM people WHERE campaign_id = ? AND ok = 1",
+                                     (campaign_id,)).fetchone()
+    return int(old) if total and min(old, young) >= MIXED * total else 0
+
+
 def campaigns_overview(conn: sqlite3.Connection, viewer: Any) -> list[dict[str, Any]]:
     rows = conn.execute(
         "SELECT campaigns.*, users.full_name AS creator FROM campaigns"
