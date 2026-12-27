@@ -251,6 +251,15 @@ Bài của Shah đã đọc bản đầy đủ trên PubMed Central; bảy bài 
 
 Hai bài này mới đọc phần tóm tắt, tra qua PubMed.
 
+### Não bổ đôi
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Kleine và cộng sự, J Neurointerv Surg 2017;9:234-239](https://doi.org/10.1136/neurintsurg-2015-012243) | 279 người tắc động mạch não giữa: nhân sâm chết hay còn là do chỗ tắc chặn những nhánh đậu vân nào; các nhánh này không có đường vòng. Nhánh bị chặn thì vùng của nó chết ở 91% số lần, nhánh không bị chặn thì vùng của nó còn ở 81%. Trên hình, cục máu kẹt sau cả chín nhánh nên nhân bèo còn sống. |
+| [Hemphill và cộng sự, Stroke 2001;32:891-897](https://doi.org/10.1161/01.str.32.4.891) | Thang điểm chảy máu não: khối máu từ 30 ml trở lên là một điểm nặng. Khối máu trên hình khoảng 27 ml. |
+
+Hai bài này mới đọc phần tóm tắt, tra qua PubMed.
+
 ### Phần "Phần lớn nguy cơ sửa được" của trang giới thiệu
 
 | Nguồn | Nội dung lấy từ nguồn |

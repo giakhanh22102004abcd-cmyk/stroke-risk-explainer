@@ -40,13 +40,13 @@ class Proof:
 
 @dataclass(frozen=True)
 class Beat:
-    """Một đoạn của câu chuyện. ``scenes``: khoá cảnh trong mechanism.js; hai cảnh nối nhau thì cách bằng dấu cách."""
+    """Một đoạn của câu chuyện. ``scenes``: khoá cảnh trong mechanism.js; các cảnh nối nhau thì cách bằng dấu cách."""
 
     scenes: str
     title: str          # tên đoạn: nơi đang xem
     say: str            # một câu
     note: str = ""      # điều cần nhớ
-    then: str = ""      # câu của cảnh thứ hai, khi nó cho thấy một điều khác
+    then: str = ""      # câu của cảnh cuối, khi nó cho thấy một điều khác
     proof: Proof | None = None
     pair: str = ""      # đoạn "Cách chặn" chia đôi khung hình: bên trái là để yên, bên phải là khi đã làm điều này
 
@@ -66,7 +66,7 @@ def _clogged(first: Beat, artery: str, stop: str, pair: str, proof: Proof, *sour
         first,
         Beat("xo-vua", "Mạch cổ", artery, EARLY),
         Beat("cuc-mau tac-mach", "Cục máu đông", "Mảng xơ vữa nứt, máu đông lại. Một mẩu trôi lên, làm tắc mạch não."),
-        Beat("thieu-mau yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
+        Beat("thieu-mau vung-chet yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
         Beat("chan-lai", "Cách chặn", stop, proof=proof, pair=pair),
     ), (*sources, proof.source))
 
@@ -138,7 +138,7 @@ STORIES: dict[str, Story] = {
         Beat("heart_attack", "Tim", "Một vùng cơ tim đã chết, không còn co bóp."),
         Beat("buong-tim", "Buồng tim", "Máu đọng lại ở đó và có thể đông thành cục.", "Siêu âm tim có thể thấy cục máu đông này."),
         Beat("tu-tim tac-mach", "Cục máu đông", "Cục máu đông theo dòng máu lên não rồi kẹt lại."),
-        Beat("thieu-mau yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
+        Beat("thieu-mau vung-chet yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
         Beat("tim-khoe", "Cách chặn", "Uống thuốc đúng đơn, khám tim định kỳ.", pair="Uống thuốc đều", proof=Proof(
             "Aspirin liều thấp theo đơn: cứ 100 ca đột quỵ tránh được khoảng 19.",
             "RR 0,81 (KTC 95%: 0,71-0,92); 16 thử nghiệm, 17.000 người từng nhồi máu cơ tim, đột quỵ hoặc thiếu máu não thoáng qua", "att", 19)),
@@ -149,7 +149,7 @@ STORIES: dict[str, Story] = {
         Beat("tieu-nhi", "Tiểu nhĩ", "Máu đọng trong một túi nhỏ của tâm nhĩ trái và có thể đông thành cục.",
              "Bệnh viện Bạch Mai: 18% người tắc mạch não có rung nhĩ."),
         Beat("tu-nhi tac-mach", "Cục máu đông", "Cục máu đông rời tim, theo dòng máu lên não rồi kẹt lại."),
-        Beat("thieu-mau yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
+        Beat("thieu-mau vung-chet yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần từng phút.", CALL, WEAK),
         Beat("nhi-yen", "Cách chặn", "Hỏi bác sĩ về thuốc chống đông. Đang uống thì đừng tự ngưng.", pair="Thuốc chống đông", proof=Proof(
             "Uống thuốc chống đông theo đơn: cứ 100 ca đột quỵ tránh được khoảng 64.",
             "Giảm 64% (KTC 95%: 49-74), warfarin chỉnh liều so với không dùng; gộp 6 thử nghiệm, 2.900 người rung nhĩ không do bệnh van tim", "hart", 64)),
