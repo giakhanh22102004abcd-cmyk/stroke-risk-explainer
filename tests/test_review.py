@@ -56,7 +56,7 @@ def test_every_picture_on_the_sheet_is_a_real_scene(cards):
     signs, log = 3, 8                                                                          # trang thêm vào: ba ô của thẻ "Gọi 115" (ba dấu hiệu, lúc chờ xe, thanh thời gian) và thẻ "Sổ huyết áp" (test_pressure.py)
     assert f"{sum(len(card['units']) for card in cards) + signs + log} câu, {len(shots)} hình, chia\n{len(cards) + 1} phần" in guide
     first = cards[0]
-    assert first["key"] == "hypertension" and [unit["where"] for unit in first["units"]][:5] == ["Tim", "Mạch cổ", "Mạch cổ", "Cục máu đông", "Não"]      # thẻ đầu kể trọn con đường
+    assert first["key"] == "hypertension" and [unit["where"] for unit in first["units"]][:6] == ["Tim và mạch", "Tim và mạch", "Mạch cổ", "Mạch cổ", "Cục máu đông", "Não"]      # thẻ đầu kể trọn con đường
     assert all(card["sources"] for card in cards)
 
 
@@ -74,7 +74,7 @@ def test_marks_belong_to_the_words_the_doctor_read():
         out = [all.good.length, all.fix.length, text, R.tally(list, marks).good.length]""")
     assert (good, wrong, after) == (1, 1, 0)                                                    # câu đã đổi thì dấu cũ hết hiệu lực
     assert "bản 2.5.0" in text and "Người duyệt: BS. A, Thần kinh, ngày 3/1/2027" in text and "Đúng: 1 câu. Cần sửa: 1 câu." in text
-    assert "Ý KIẾN CHUNG\nThiếu rung nhĩ." in text and "Nên sửa: Nói rõ hơn." in text and mechanism.STORIES["hypertension"].beats[1].say in text and "CHƯA XEM" in text
+    assert "Ý KIẾN CHUNG\nThiếu rung nhĩ." in text and "Nên sửa: Nói rõ hơn." in text and mechanism.STORIES["hypertension"].beats[0].then in text and "CHƯA XEM" in text
 
 
 def test_ten_minutes_are_spent_on_the_lines_that_could_hurt(cards):

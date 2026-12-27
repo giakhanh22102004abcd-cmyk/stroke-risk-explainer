@@ -104,6 +104,17 @@ def test_a_tap_names_the_layer(wall):
     assert KINDS - {"fat"} <= set(re.findall(r"(\w+): \['", VESSEL[VESSEL.index("FOES = {"):].split("}")[0]))      # thứ gì trôi trong máu ở phim gộp cũng phải có tên khi bấm vào
 
 
+def test_with_age_the_elastic_sheets_tear_and_the_wall_stops_moving():
+    """Lá đàn hồi đứt dần theo tuổi (Fritze 2012) nên thành mạch giãn ít hơn theo nhịp tim (O'Rourke 2007). Lúc trẻ phải nguyên vẹn, và cảnh này không có mỡ chui vào."""
+    step = SCENE[SCENE.index("{key: 'dan-hoi'"):].split("\n        // ---")[0]
+    top, start, end = map(float, re.search(r"fray: ([\d.]+) \* span\(t, ([\d.]+), ([\d.]+)\)", step).groups())
+    assert .5 < top < .8 and start >= 3 and end < float(re.search(r"rest: ([\d.]+)", step).group(1)) and "born(2, 3)(Math.min(t, 2))" in step
+    left = 1 - float(re.search(r"\(1 - ([\d.]+) \* s\.fray\) \* thud, this\.step\.agents", SCENE).group(1)) * top
+    assert left < .5 and "uFray * 1.1 - chance(" in VESSEL                                      # còn chưa tới nửa mức giãn lúc trẻ; đứt từng đoạn, không đứt hết một lượt
+    story = mechanism.STORIES["age"]
+    assert story.beats[0].scenes == "age dan-hoi" and "30 triệu" in story.beats[0].then and {"orourke", "fritze"} <= set(story.sources)
+
+
 def test_only_stories_with_evidence_show_the_wall():
     """Năm bệnh có bài báo nói rõ lớp lót bị hại hoặc mỡ lọt vào nhiều hơn thì có cảnh này, mỗi bệnh một nhãn riêng; bệnh khác thì thôi."""
     shown = {key for key, story in mechanism.STORIES.items() if any("trong-thanh" in beat.scenes.split() for beat in story.beats)}

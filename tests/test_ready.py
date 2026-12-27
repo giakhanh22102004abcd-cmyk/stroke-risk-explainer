@@ -21,7 +21,7 @@ const waiting = []; global.requestIdleCallback = run => waiting.push(run);
 const watch = stories => {
   const made = [], turns = [], told = [], skin = {}, meshes = ['a', 'b', 'c'].map(name => ({isMesh: true, name, material: {}, traverse(run) { run(this); }})); meshes.push({isMesh: true, name: 'a2', material: meshes[0].material, traverse(run) { run(this); }});
   const me = Object.assign(Object.create(StrokeMechanism.Mechanism.prototype), {renderer: {compileAsync(list) { list.traverse(it => it.name && told.push(it.name)); }}, scene: {add() {}, traverse(run) { meshes.forEach(run); }}});
-  for (const name of ['lungSlice', 'kidneySlice', 'brainSlice', 'snare', 'openHeart', 'muscle', 'wallUp']) me[name] = () => { made.push(name); return {traverse() {}}; };
+  for (const name of ['lungSlice', 'kidneySlice', 'brainSlice', 'snare', 'openHeart', 'muscle', 'wallUp', 'smallArtery', 'liverCell']) me[name] = () => { made.push(name); return {traverse() {}}; };
   me.ready(stories); while (waiting.length) { const before = made.length; waiting.shift()(); turns.push(made.length - before); }
   me.ready(stories); while (waiting.length) waiting.shift()();
   return {made, turns, told};
@@ -39,9 +39,10 @@ def test_every_cut_surface_is_ready_before_the_tap():
     assert needs["smoking"] == needs["copd"] == {"lungSlice"} and needs["kidney_disease"] == {"kidneySlice"} and set(needs) <= set(mechanism.STORIES)
     needs |= {key: {"openHeart"} for key in ("atrial_fibrillation", "heart_attack")}
     needs |= {key: {"muscle"} for key in ("diabetes", "physical_activity")}                    # sợi cơ phóng to: cửa cho đường vào
-    for key, story in mechanism.STORIES.items():                                                # thành mạch phóng to: mảng xơ vữa bắt đầu
-        if any("trong-thanh" in beat.scenes.split() for beat in story.beats):
-            needs[key] = needs.get(key, set()) | {"wallUp"}
+    for key, story in mechanism.STORIES.items():                                                # thành mạch, động mạch nhỏ, tế bào gan phóng to
+        for name, make in (("trong-thanh", "wallUp"), ("dan-hoi", "wallUp"), ("mach-co", "smallArtery"), ("gan-don", "liverCell")):
+            if any(name in beat.scenes.split() for beat in story.beats):
+                needs[key] = needs.get(key, set()) | {make}
     ask = [[key] for key in mechanism.STORIES] + [["smoking", "copd", "kidney_disease", "hypertension"]]
     done = subprocess.run(["node", "-e", RUN, *(str(MECHANISM_DIR / name) for name in ("three.slim.min.js", "vessel.js", "mechanism.js"))],
                           capture_output=True, text=True, encoding="utf-8", env={**__import__("os").environ, "ASK": json.dumps(ask)})
@@ -50,7 +51,7 @@ def test_every_cut_surface_is_ready_before_the_tap():
     for key in mechanism.STORIES:
         assert set(seen[key]["made"]) == needs.get(key, set()) | {"brainSlice", "snare"}, key      # máy yếu không phải dựng thứ mà người này không xem tới
     many = seen["smoking copd kidney_disease hypertension"]
-    assert sorted(many["made"]) == ["brainSlice", "kidneySlice", "lungSlice", "snare", "wallUp"] and max(many["turns"]) == 1        # mỗi mặt dựng đúng một lần, mỗi lượt rảnh một mặt
+    assert sorted(many["made"]) == ["brainSlice", "kidneySlice", "lungSlice", "smallArtery", "snare", "wallUp"] and max(many["turns"]) == 1        # mỗi mặt dựng đúng một lần, mỗi lượt rảnh một mặt
     assert many["told"][:3] == ["a", "b", "c"]                                          # xong mặt cắt thì dịch sẵn mã bóng của những thứ chưa hiện, mỗi chất liệu một lần
     player = (MECHANISM_DIR / "player.js").read_text(encoding="utf-8")
     assert player.count("prepare()") == 2                                                 # lúc hình vừa sẵn sàng, và lúc đổi sang hồ sơ khác

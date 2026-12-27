@@ -98,6 +98,15 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Hội Xơ vữa động mạch châu Âu, Eur Heart J 2020;41:2313-2330](https://doi.org/10.1093/eurheartj/ehz962) | Mảng xơ vữa bắt đầu: mỡ xấu chui qua lớp lót rồi mắc lại, bạch cầu ăn mỡ thành tế bào bọt. | Tăng huyết áp, Mỡ máu cao, Đái tháo đường, Hút thuốc, Không khí ô nhiễm |
 | [Nielsen, Atherosclerosis 1996;123:1-15](https://doi.org/10.1016/0021-9150(96)05802-9) | Mỡ xấu vào thành mạch nhiều hay ít: do nồng độ trong máu và do lớp lót; huyết áp cao và khói thuốc có thể làm lớp lót dễ lọt hơn. | Tăng huyết áp, Hút thuốc |
 | [Kornerup và cộng sự, Arterioscler Thromb Vasc Biol 2002;22:1168-1174](https://doi.org/10.1161/01.ATV.0000022849.26083.FA) | Người đái tháo đường típ 2: mỡ xấu lọt khỏi lòng mạch 5,4% mỗi giờ, người khoẻ 4,1%. | Đái tháo đường |
+| [Ritt và cộng sự, J Hypertens 2008;26:1427-1434](https://doi.org/10.1097/HJH.0b013e3282ffdc66) | Mạch nhỏ ở đáy mắt người tăng huyết áp chưa uống thuốc: thành dày so với lòng mạch 0,36, người khoẻ 0,28. | Tăng huyết áp |
+| [Park và Schiffrin, J Hypertens 2001;19:921-930](https://doi.org/10.1097/00004872-200105000-00013) | Mạch nhỏ hẹp lại là tổn thương hay gặp nhất ở người tăng huyết áp nhẹ. | Tăng huyết áp |
+| [Barton và cộng sự, J Hypertens 2007;25:2117-2124](https://doi.org/10.1097/HJH.0b013e32829baae7) | Một phần người trầm cảm có thần kinh giao cảm hoạt động rất mạnh; chữa bằng thuốc thì giảm lại. | Trầm cảm |
+| [Husain và cộng sự, World J Cardiol 2014;6:245-252](https://doi.org/10.4330/wjc.v6.i5.245) | Vì sao rượu bia làm huyết áp tăng: chưa rõ hết, một phần là do mạch kém giãn. | Uống nhiều rượu bia |
+| [O'Rourke và Hashimoto, J Am Coll Cardiol 2007;50:1-13](https://doi.org/10.1016/j.jacc.2006.12.050) | Khoảng 30 triệu nhịp mỗi năm làm lá đàn hồi mỏi rồi đứt, động mạch cứng lại. | Tuổi từ 55 |
+| [Fritze và cộng sự, J Vasc Res 2012;49:77-86](https://doi.org/10.1159/000331278) | 119 mẫu động mạch chủ của người 40-86 tuổi: càng lớn tuổi, lá đàn hồi càng đứt nhiều. | Tuổi từ 55 |
+| [Goldstein và Brown, Cell 2015;161:161-172](https://doi.org/10.1016/j.cell.2015.01.036) | Mỡ xấu (LDL) rời khỏi máu phần lớn qua thụ thể ở gan; thụ thể tụ ở các hố nhỏ, bắt mỡ rồi chìm vào trong tế bào. | Mỡ máu cao |
+| [Reihnér và cộng sự, N Engl J Med 1990;323:224-228](https://doi.org/10.1056/NEJM199007263230403) | Uống pravastatin 3 tuần: thụ thể bắt mỡ xấu ở gan tăng 180%, mỡ xấu trong máu giảm 39%. | Mỡ máu cao |
+| [Mustad và cộng sự, J Lipid Res 1997;38:459-468](https://pubmed.ncbi.nlm.nih.gov/9101427/) | Ăn ít mỡ no (từ 15% xuống 6% năng lượng): thụ thể bắt mỡ xấu tăng 10,5%, mỡ xấu trong máu giảm 11,8%. | Mỡ máu cao |
 | [Garvey và cộng sự, J Clin Invest 1998;101:2377-2386](https://doi.org/10.1172/JCI1557) | Insulin gọi cửa cho đường (GLUT4) ra màng sợi cơ: gấp 2,8 lần ở người khoẻ, chỉ 1,5 lần ở người đái tháo đường. | Đái tháo đường |
 | [Beckman và cộng sự, JAMA 2002;287:2570-2581](https://doi.org/10.1001/jama.287.19.2570) | Đái tháo đường làm hỏng mạch máu và thúc đẩy xơ vữa. | Đái tháo đường |
 | [Messner và Bernhard, Arterioscler Thromb Vasc Biol 2014;34:509-515](https://doi.org/10.1161/ATVBAHA.113.300156) | Thuốc lá làm hỏng lớp lót mạch, khiến máu dễ đông; bỏ thuốc hiệu quả nhất. | Hút thuốc |
@@ -305,6 +314,38 @@ Hai bài đầu mới đọc phần tóm tắt, bài thứ ba đọc bản đầ
 Những chỗ vẽ khác thật: hạt mỡ xấu thật nhỏ hơn 0,07 µm, trên hình to hơn khoảng 100 lần để mắt thấy được; áo trong lúc đầu vẽ mỏng, khoảng 10 µm, để lớp lót, áo trong và áo giữa cùng nằm trong một
 khung; việc kéo dài hàng chục năm rút lại còn hơn mười giây. Chưa tìm được bài đo cỡ tế bào bọt ở động mạch cảnh người. Bài của Hội Xơ vữa động mạch châu Âu và bài của Krüger-Genge đã đọc phần liên quan trong bản
 đầy đủ trên PubMed Central; các bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
+
+### Động mạch nhỏ phóng to, và thành động mạch khi có tuổi
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Ritt và cộng sự, J Hypertens 2008;26:1427-1434](https://doi.org/10.1097/HJH.0b013e3282ffdc66) | Mạch nhỏ ở đáy mắt, đo trên người sống: bề dày thành so với lòng mạch là 0,36 ở 21 người tăng huyết áp chưa uống thuốc, 0,28 ở 29 người khoẻ. Lượng thành mạch không khác nhau có ý nghĩa. Hình vẽ đúng hai tỉ lệ này. |
+| [Korsgaard và cộng sự, Hypertension 1993;22:523-526](https://doi.org/10.1161/01.hyp.22.4.523) | Mạch nhỏ dưới da của 16 người tăng huyết áp chưa uống thuốc: lòng mạch hẹp hơn, lượng thành mạch như người khoẻ. Tức là thành mạch xếp lại quanh một lòng mạch nhỏ hơn. |
+| [Schiffrin và cộng sự, Hypertension 1994;23:83-91](https://doi.org/10.1161/01.hyp.23.1.83) | Cũng mạch nhỏ dưới da: bề dày lớp cơ so với lòng mạch 7,5-8,0% ở người tăng huyết áp, 5,2% ở người khoẻ. |
+| [Park và Schiffrin, J Hypertens 2001;19:921-930](https://doi.org/10.1097/00004872-200105000-00013) | 38 người tăng huyết áp nhẹ: 97% có mạch nhỏ dày thành bất thường (63% nếu lấy ngưỡng chặt hơn), nhiều hơn hẳn số người đã dày cơ tim (34%). |
+| [Barton và cộng sự, J Hypertens 2007;25:2117-2124](https://doi.org/10.1097/HJH.0b013e32829baae7) | 39 người trầm cảm nặng: chỉ một phần có thần kinh giao cảm hoạt động rất mạnh, và chữa bằng thuốc 12 tuần thì giảm lại. Nên trang nói "có thể". |
+| [Husain và cộng sự, World J Cardiol 2014;6:245-252](https://doi.org/10.4330/wjc.v6.i5.245) | Rượu bia làm huyết áp tăng thì chắc, còn vì sao thì chưa rõ hết: mạch kém giãn, thần kinh giao cảm hoạt động mạnh hơn và vài cách giải thích khác. Nên trang nói "có lẽ". |
+| [O'Rourke và Hashimoto, J Am Coll Cardiol 2007;50:1-13](https://doi.org/10.1016/j.jacc.2006.12.050) | Khoảng 30 triệu nhịp mỗi năm làm lá đàn hồi của các động mạch lớn mỏi rồi đứt; động mạch cứng lại. |
+| [Fritze và cộng sự, J Vasc Res 2012;49:77-86](https://doi.org/10.1159/000331278) | 119 mẫu động mạch chủ của người 40-86 tuổi: càng lớn tuổi, lá đàn hồi càng đứt và khoảng trống giữa các lá càng rộng. |
+
+Hai con số trên nhãn là số suy ra, không phải số đo. Thành mạch từ 0,28 lên 0,36 mà lượng thành không đổi thì lòng mạch hẹp đi 13%; theo định luật Poiseuille, sức cản tỉ lệ nghịch với luỹ thừa bốn của bán kính, nên
+tăng 1,8 lần. Lấy số của Schiffrin thì hẹp đi 18% và tăng 2,2 lần; nếu thành mạch của người tăng huyết áp còn dày thêm 18% như Ritt ước tính thì chỉ hẹp đi 6% và tăng 1,3 lần. Vì vậy nhãn chỉ ghi "hơn 1/10" và "gần gấp đôi".
+Tất cả các bài này mới đọc phần tóm tắt, tra qua PubMed.
+
+### Tế bào gan phóng to
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Goldstein và Brown, Cell 2015;161:161-172](https://doi.org/10.1016/j.cell.2015.01.036) | Phần lớn mỡ xấu (LDL) rời khỏi máu qua thụ thể ở gan. Thụ thể tụ ở các hố có áo; cả hố lõm xuống, đóng lại thành túi, thụ thể quay lên mặt tế bào. Tác giả nói rõ: phần gan người suy từ thí nghiệm trên thú. |
+| [Anderson và cộng sự, Cell 1977;10:351-364](https://doi.org/10.1016/0092-8674(77)90022-8) | Nhìn bằng kính hiển vi điện tử ở tế bào người: 60-70% mỡ xấu bám vào các hố chỉ chiếm 2% mặt tế bào; trong 10 phút gần hết đã vào túi, khoảng phút thứ 6 túi nhập vào túi tiêu. |
+| [van Antwerpen và Gilkey, J Lipid Res 1994;35:2223-2231](https://pubmed.ncbi.nlm.nih.gov/7897320/) | Hạt mỡ xấu của người là đĩa dẹt, rộng 21,4 nm, dày 12,1 nm, có dải đạm quấn quanh mép. Hình vẽ 22 × 12 nm. |
+| [Reihnér và cộng sự, N Engl J Med 1990;323:224-228](https://doi.org/10.1056/NEJM199007263230403) | Mẫu gan lấy lúc mổ sỏi mật: 10 người uống pravastatin 40 mg mỗi ngày trong 3 tuần, 20 người không uống. Thụ thể bắt mỡ xấu tăng 180%, mỡ xấu trong máu giảm 39%. |
+| [Mustad và cộng sự, J Lipid Res 1997;38:459-468](https://pubmed.ncbi.nlm.nih.gov/9101427/) | 25 người khoẻ, mỗi người ăn lần lượt ba chế độ: bớt mỡ no từ 15% xuống 6% năng lượng thì thụ thể (đo ở bạch cầu) tăng 10,5%, mỡ xấu giảm 11,8%. |
+| [Wisse và cộng sự, Gene Ther 2008;15:1193-1199](https://doi.org/10.1038/gt.2008.60) | Lớp lót mạch trong gan người có lỗ rộng 107 nm, nên hạt mỡ xấu lọt qua dễ dàng để tới tế bào gan. |
+
+Ở cảnh chia đôi, bên không chữa có 5 hố còn tay bắt, bên có thuốc 14 hố: gấp 2,8 lần, đúng mức tăng 180%. Mỡ xấu trôi trong máu bên có thuốc ít hơn 39% (`tests/test_liver_cell.py`). Cảnh nguyên nhân chưa có số đo riêng
+ở người mỡ máu cao nên nhãn không ghi số. Những chỗ vẽ khác thật: không vẽ lớp lót có lỗ nằm giữa dòng máu và tế bào gan; các hố ở gần nhau hơn; một lượt bắt mỡ mất vài phút, trên hình còn 6 giây.
+Bài của Goldstein và Brown đã đọc bản đầy đủ trên PubMed Central; các bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Sợi cơ và mao mạch
 
