@@ -36,7 +36,8 @@
     <li{% if person['asked'] == help_word %} class="is-help"{% endif %}>
       <div class="asks__who"><a class="rowlink" href="/nguoi/{{ person['id'] }}">{{ person['label'] }}</a><span class="small muted">{{ person['gender_text'] }}, {{ person['age_text'] }} tuổi</span>
         {% if person['phone'] %}<a class="asks__call" href="tel:{{ person['phone'] }}">Gọi {{ phone_text(person['phone']) }}</a>{% endif %}</div>
-      <div class="asks__what">{% if person['asked'] == help_word %}<strong class="asks__help">Cần giúp</strong>{% endif %}<p>{{ person['chosen'][1].do }}</p>{% if person['home'] %}<p><strong>{{ person['home'] }}</strong></p>{% endif %}{% if person['recall'] and person['recall']['again'] %}<p><strong>Nên nói lại:</strong> {{ person['recall']['again']|join('; ') }}.</p>{% endif %}<span class="small muted">Chọn {% if person['days'] %}{{ person['days'] }} ngày trước{% else %}hôm nay{% endif %}{% if person['asked'] == 'chua' %}, lần trước chưa làm{% endif %}</span></div>
+      <div class="asks__what">{% if person['asked'] == help_word %}<strong class="asks__help">Cần giúp</strong>{% endif %}<p>{{ person['chosen'][1].do }}</p>{% if person['home'] %}<p><strong>{{ person['home'] }}</strong></p>{% endif %}{% if person['recall'] and person['recall']['again'] %}<p><strong>Nên nói lại:</strong> {{ person['recall']['again']|join('; ') }}.</p>{% endif %}<span class="small muted">Chọn {% if person['days'] %}{{ person['days'] }} ngày trước{% else %}hôm nay{% endif %}{% if person['asked'] == 'chua' %}, lần trước chưa làm{% endif %}</span>
+        {% if person['remember'] %}<form class="asking asking--more" method="post" action="/nguoi/{{ person['id'] }}/con-nho"><input type="hidden" name="csrf" value="{{ csrf }}"><p><strong>Hỏi thêm:</strong> “{{ person['remember'].ask }}”</p><button class="btn btn--secondary btn--sm" name="nho" value="1">Nói gọi 115 ngay</button><button class="btn btn--secondary btn--sm" name="nho" value="0">Trả lời khác</button></form>{% endif %}</div>
       {{ asking(person, csrf, 'hoi-tham') }}
     </li>
     {% endfor %}
@@ -45,6 +46,33 @@
   {% else %}
   <div class="empty"><p>{% if nobody %}Chưa ai chọn việc. Hãy đưa bệnh nhân xem trang của họ: họ chọn việc ở ngay dưới hình 3D.{% else %}Hôm nay không còn ai cần hỏi.{% endif %}</p>{% if nobody %}<a class="btn btn--secondary btn--sm" href="/tong-quan">Mở danh sách bệnh nhân</a>{% endif %}</div>
   {% endif %}
+</section>
+
+{% if unclear['people'] %}
+<section class="box" aria-labelledby="chua-ro">
+  <h2 id="chua-ro">{% if unclear['rows'] %}Xem phim xong, điều nhiều người chưa rõ nhất{% else %}Xem phim xong, ai cũng nhớ đúng{% endif %}</h2>
+  {% if unclear['rows'] %}
+  <div class="versus versus--reach versus--topic">
+    {% for row in unclear['rows'] %}<div class="versus__row{% if loop.first %} is-model{% endif %}"><span>{{ row['topic'][0]|upper }}{{ row['topic'][1:] }}</span><span class="versus__bar" aria-hidden="true"><span style="width: {{ (row['who']|length / unclear['people'] * 100)|round(1) }}%"></span></span><span class="num">{{ row['who']|length }} trong {{ row['of'] }} người</span></div>{% endfor %}
+  </div>
+  {% endif %}
+  <p class="small muted">{{ unclear['people']|so }} người đã trả lời, mỗi người chỉ được hỏi câu hợp với bệnh của họ.{% if unclear['rows'] %} Nói lại điều này trước, bằng <a href="/co-che">hình 3D</a>.{% endif %}</p>
+  {% if unclear['rows'] %}<details class="topic"><summary>Ai cần nghe lại</summary>
+    {% for row in unclear['rows'] %}<p><strong>{{ row['topic'][0]|upper }}{{ row['topic'][1:] }}:</strong> {% for who in row['who'][:shown] %}<a href="/nguoi/{{ who['id'] }}">{{ who['label'] }}</a>{{ ', ' if not loop.last }}{% endfor %}{% if row['who']|length > shown %} và {{ (row['who']|length - shown)|so }} người nữa{% endif %}.</p>{% endfor %}
+  </details>{% endif %}
+</section>
+{% endif %}
+
+<section class="box" id="do-phim" aria-labelledby="do-phim-h">
+  <h2 id="do-phim-h">{{ helped['say'] }}</h2>
+  {% for row in helped['rows'] %}
+  <div class="versus versus--reach versus--unit">
+    <p><strong>{{ row['topic'][0]|upper }}{{ row['topic'][1:] }}</strong></p>
+    {% for name, count, of in (('Trước khi xem', row['before'], row['of']), ('Xem xong', row['after'], row['of']), ('Bảy ngày sau', row['later'], row['later_of'])) if of %}<div class="versus__row{% if not loop.first %} is-model{% endif %}"><span>{{ name }}</span><span class="versus__bar" aria-hidden="true"><span style="width: {{ (count / of * 100)|round(1) }}%"></span></span><span class="num">{{ count }}/{{ of }}</span></div>{% endfor %}
+  </div>
+  {% endfor %}
+  <p class="small muted">{{ helped['note'] }}</p>
+  <form method="post" action="/hoi-tham/do-phim"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn--secondary btn--sm" name="bat" value="{{ '' if measuring else '1' }}">{{ 'Dừng đo' if measuring else 'Đo tiếp' if helped['people'] else 'Bắt đầu đo' }}</button></form>
 </section>
 
 {% if board['doing'] %}{% call fold('dang-lam', board['doing_total']|so ~ ' người đang làm', 'Chưa tới ngày hỏi') %}

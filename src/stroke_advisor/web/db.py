@@ -5,6 +5,7 @@ Mỗi yêu cầu mở một kết nối riêng (SQLite chế độ WAL cho phép
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 from collections.abc import Iterator
@@ -140,6 +141,10 @@ CREATE TABLE IF NOT EXISTS readings (
     at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS readings_by_person ON readings(person_id, since);
+CREATE TABLE IF NOT EXISTS switches (
+    name TEXT PRIMARY KEY,
+    since TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY,
     at TEXT NOT NULL,
@@ -208,7 +213,9 @@ _ADDED_COLUMNS = {
                ("consent_at", "TEXT NOT NULL DEFAULT ''"), ("data_ask", "TEXT NOT NULL DEFAULT ''"), ("data_ask_at", "TEXT NOT NULL DEFAULT ''"),
                ("data_told_at", "TEXT NOT NULL DEFAULT ''"),
                # recall: câu trả lời khi được hỏi lại sau phim, JSON {khoá của mechanism.ASKS: 1 đúng ngay từ đầu, 0 chưa}; chỉ giữ lần gần nhất.
-               ("recall", "TEXT NOT NULL DEFAULT '{}'"), ("recall_at", "TEXT NOT NULL DEFAULT ''")],
+               ("recall", "TEXT NOT NULL DEFAULT '{}'"), ("recall_at", "TEXT NOT NULL DEFAULT ''"),
+               # before_after: khi nơi khám đang đo phim có giúp không, JSON {"truoc": câu trả lời trước khi xem, "sau": lần đầu sau khi xem}, mỗi bên như recall.
+               ("before_after", "TEXT NOT NULL DEFAULT '{}'")],
 }
 # Giá trị của cột mới trên dữ liệu đã có: đợt cũ mời theo ngưỡng, nên diện mời khám là người vượt ngưỡng.
 _BACKFILL = {("people", "in_plan"): "UPDATE people SET in_plan = flagged"}
@@ -454,10 +461,31 @@ class Database:
             conn.execute("UPDATE people SET first_step = ?, first_step_at = ?, asked = '', asked_at = '', done_steps = json_remove(done_steps, ?) WHERE id = ?",
                          (name, stamp() if name else "", f'$."{name}"', person_id))
 
-    def keep_recall(self, person_id: int, marks: str) -> None:
-        """Bệnh nhân vừa được hỏi lại sau phim: ghi câu nào họ còn chưa rõ, thay cho lần trước."""
+    def keep_recall(self, person_id: int, marks: dict[str, int], before: bool = False) -> None:
+        """Bệnh nhân vừa trả lời. ``before``: họ được hỏi trước khi xem phim, chỉ ghi lần đầu tiên; còn lại là hỏi lại sau phim, thay cho lần trước."""
         with self.connect() as conn:
-            conn.execute("UPDATE people SET recall = ?, recall_at = ? WHERE id = ?", (marks, stamp(), person_id))
+            row = conn.execute("SELECT recall, before_after FROM people WHERE id = ?", (person_id,)).fetchone()
+            pair = json.loads(row["before_after"])
+            if before:
+                if not pair and row["recall"] == "{}":
+                    conn.execute("UPDATE people SET before_after = ? WHERE id = ?", (json.dumps({"truoc": marks}), person_id))
+                return
+            if "truoc" in pair and "sau" not in pair:
+                pair["sau"] = marks
+            conn.execute("UPDATE people SET recall = ?, recall_at = ?, before_after = ? WHERE id = ?", (json.dumps(marks), stamp(), json.dumps(pair), person_id))
+
+    def switched(self, name: str) -> str:
+        """Công tắc ``name`` được bật từ lúc nào; rỗng là đang tắt."""
+        with self.connect() as conn:
+            row = conn.execute("SELECT since FROM switches WHERE name = ?", (name,)).fetchone()
+        return row["since"] if row else ""
+
+    def switch(self, name: str, on: bool) -> None:
+        with self.connect() as conn:
+            if on:
+                conn.execute("INSERT OR IGNORE INTO switches (name, since) VALUES (?, ?)", (name, stamp()))
+            else:
+                conn.execute("DELETE FROM switches WHERE name = ?", (name,))
 
     # --- Nhật ký truy cập -------------------------------------------------------
     def log(self, user: Any, action: str, detail: str = "", ip: str = "") -> None:

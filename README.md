@@ -72,7 +72,8 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 - **Phóng to 1.000 lần.** Đái tháo đường: cơ mở ít cửa nên đường kẹt lại trong máu. Đi bộ thì cơ tự mở thêm cửa. Số cửa vẽ đúng tỉ lệ [đo được trên cơ người](docs/04_tai_lieu_tham_khao.md#sợi-cơ-và-mao-mạch).
 - **Để yên hay chặn lại, thấy ngay.** Đoạn cuối chia đôi khung hình: hai bên bắt đầu giống hệt nhau, rồi khác dần trước mắt.
 - **Chặn được bao nhiêu, có số.** Dưới đó là 100 chấm, tức 100 ca đột quỵ, ca tránh được thì tắt đi. Mỗi con số đọc từ [một nghiên cứu](docs/04_tai_lieu_tham_khao.md#chặn-được-bao-nhiêu-con-số-ở-đoạn-cách-chặn); bệnh nào chưa có bằng chứng thì hình nói là chưa có.
-- **Xem xong, trang hỏi lại.** Ba câu, bấm thẳng lên cơ thể 3D: mạch hẹp ở đâu, khi nào gọi 115, thuốc có được tự ngưng không. Câu nào chưa rõ thì nhân viên thấy để nói lại đúng câu đó. [Vì sao làm vậy](docs/04_tai_lieu_tham_khao.md#hỏi-lại-sau-phim).
+- **Xem xong, trang hỏi lại.** Ba câu, bấm thẳng lên cơ thể 3D: mạch hẹp ở đâu, khi nào gọi 115, thuốc có được tự ngưng không. Câu nào chưa rõ thì nhân viên thấy để nói lại đúng câu đó, và thấy điều gì nhiều người chưa rõ nhất. [Vì sao làm vậy](docs/04_tai_lieu_tham_khao.md#hỏi-lại-sau-phim).
+- **Phim có giúp họ hiểu hơn không: tự đo được.** Bật lên, trang hỏi cùng một câu trước và sau khi xem. Đủ 40 người thì có kết luận. [Cách đo và giới hạn](docs/03_web_va_quy_trinh.md#6-theo-dõi).
 - **Một việc cho tuần này.** Mỗi bệnh có một việc cụ thể, có [nguồn](docs/04_tai_lieu_tham_khao.md#việc-cho-tuần-này), như đo huyết áp 7 ngày liền. Bảy ngày sau, tên họ hiện trong danh sách Hỏi thăm của nhân viên, kèm đúng việc cần hỏi.
 - **Lưu huyết áp ngay trên trang.** Ai chọn đo huyết áp thì lưu số ở đó: đủ 3 ngày là có trung bình, từ 135/85 thì đưa bác sĩ xem, từ 180/120 thì đo lại và tên họ lên đầu danh sách Hỏi thăm ngay lúc đó. Bác sĩ thấy đúng bảng đó trên phiếu khám. [Mốc nào, theo nguồn nào](docs/04_tai_lieu_tham_khao.md#sổ-huyết-áp).
 - **Cần giúp thì bấm một nút.** "Tôi cần giúp" trên trang của bệnh nhân đưa họ lên đầu danh sách đó ngay.
@@ -306,6 +307,7 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 <summary>Giải thích từng giới hạn</summary>
 
 - Khảo sát chỉ gặp người còn sống, trả lời được điện thoại. Dự án dùng "giống người từng đột quỵ" để xếp thứ tự mời khám; việc mời theo thứ tự này có làm giảm đột quỵ hay không thì chưa ai đo.
+- Xem phim 3D xong có hiểu hơn không thì cũng chưa ai đo. Trang Hỏi thăm [đo được ngay tại nơi khám](docs/03_web_va_quy_trinh.md#6-theo-dõi), cần 40 người.
 - Phần mềm dành cho người trong tuổi lao động. Muốn tìm người sẽ chết vì đột quỵ ở mọi lứa tuổi thì xếp theo tuổi trúng nhiều hơn; nơi nào đo được huyết áp cho mọi người thì thang Framingham ít nhất cũng tốt ngang ([mục 8.5](docs/02_huan_luyen_va_kiem_dinh.md#85-nhìn-về-sau-người-chưa-đột-quỵ-theo-dõi-tới-20-năm)).
 - Khảo sát không hỏi rung nhĩ, một nguyên nhân lớn của đột quỵ do cục máu đông từ tim, nên mô hình không biết bệnh này. Phần mềm hỏi riêng, nhận ra cả chữ "rung nhĩ" trong cột Điện tim, và mời những người đó trước. Ai chưa từng đo điện tim thì phần mềm không biết được.
 - Giả lập theo bệnh nền và thuốc lá của người Việt thì vẫn hơn xếp theo tuổi, nhưng chưa thấy hơn đếm yếu tố nguy cơ ([mục 8.4](docs/02_huan_luyen_va_kiem_dinh.md#84-giả-lập-bệnh-nền-và-thuốc-lá-như-người-việt)).
@@ -329,4 +331,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.48 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.49 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

@@ -148,7 +148,7 @@ AUDIT_LABELS = {
     "nhap_benh_nhan": "Nhập một bệnh nhân", "sua_benh_nhan": "Sửa hồ sơ bệnh nhân", "xoa_benh_nhan": "Xoá hồ sơ bệnh nhân",
     "tao_trang_benh_nhan": "Mở trang riêng cho bệnh nhân",
     "dong_trang_benh_nhan": "Đóng trang riêng của bệnh nhân", "benh_nhan_mo_trang": "Bệnh nhân mở trang của mình", "benh_nhan_chon_viec": "Bệnh nhân chọn việc làm trước",
-    "benh_nhan_nho_lai": "Bệnh nhân trả lời câu hỏi sau phim",
+    "benh_nhan_nho_lai": "Bệnh nhân trả lời câu hỏi sau phim", "do_phim": "Đo xem phim có giúp không",
     "hoi_tham": "Hỏi thăm bệnh nhân", "xem_hoi_tham": "Xem danh sách hỏi thăm", "benh_nhan_tra_loi": "Bệnh nhân báo về việc đã chọn",
     "ghi_huyet_ap": "Ghi huyết áp đo ở nhà",
     "xin_ve_ho_so": "Bệnh nhân xin về hồ sơ của mình", "xu_ly_yeu_cau": "Xử lý yêu cầu về hồ sơ", "ghi_dong_y": "Ghi nhận sự đồng ý",
@@ -967,6 +967,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         response = render(request, "patient.html", book=book, person=item, until=until, count=sum(key not in mechanism.MORE for key, _ in found),
                           steps=follow.patient_steps(item, service.health(profile, afib)), base=base, help_word=follow.HELP, done_word=follow.DONE,
                           ask_on=storage.local_text(storage.stamp(due), False) if item["chosen"] and (due := follow.due_at(item)) > storage.now() else "",
+                          before=item["before_after"] == "{}" and not item["recall"] and bool(database.switched(follow.MEASURE)),
                           wish=privacy.request_of(item), wishes=privacy.ASKS, kept=f"{kept:%d/%m/%Y}" if kept else "",
                           signs=Markup(mechanism.signs_html()), **mechanism_parts(found, profile))
         response.headers["Referrer-Policy"] = "no-referrer"
@@ -1032,8 +1033,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         return redirect(f"/nguoi/{person_id}/trang-benh-nhan#viec")
 
     # --- Hỏi lại sau phim: câu nào bệnh nhân còn chưa rõ thì nơi khám nói lại câu đó ---------------------------------
-    def keep_recall(request: Request, person_id: int, text: str, user: Any = None) -> Response:
-        """``text``: JSON {khoá câu hỏi: 1 đúng ngay từ đầu, 0 chưa}. Chỉ nhận câu có trong mechanism.ASKS."""
+    def keep_recall(request: Request, person_id: int, text: str, when: str, user: Any = None) -> Response:
+        """``text``: JSON {khoá câu hỏi: 1 đúng ngay từ đầu, 0 chưa}. Chỉ nhận câu có trong mechanism.ASKS. ``when``: "truoc" là hỏi trước khi xem phim."""
         try:
             marks = json.loads(text[:500])
         except ValueError:
@@ -1042,22 +1043,22 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             raise HTTPException(400, "Câu trả lời này không đọc được. Hãy tải lại trang rồi thử lại.")
         with database.connect() as conn:
             item = load_scored(conn, person_id)
-        database.keep_recall(person_id, json.dumps({key: int(value) for key, value in marks.items()}))
-        log(request, user, "benh_nhan_nho_lai", f"đợt #{item['campaign_id']}, dòng {item['row_no']}")
+        database.keep_recall(person_id, {key: int(value) for key, value in marks.items()}, before=when == "truoc")
+        log(request, user, "benh_nhan_nho_lai", f"đợt #{item['campaign_id']}, dòng {item['row_no']}{', trước khi xem' if when == 'truoc' else ''}")
         return Response(status_code=204)
 
     @app.post("/toi/{token}/nho-lai")
-    def patient_recall(request: Request, token: str, csrf: str = Form(""), cau: str = Form("")) -> Response:
+    def patient_recall(request: Request, token: str, csrf: str = Form(""), cau: str = Form(""), luc: str = Form("")) -> Response:
         """Bệnh nhân trả lời xong trên trang của mình; phần 3D gửi ngầm, trang không tải lại."""
         check_csrf(request, csrf)
         found, closed = by_link(request, token, opened=False)
-        return closed if closed is not None else keep_recall(request, found["person_id"], cau)
+        return closed if closed is not None else keep_recall(request, found["person_id"], cau, luc)
 
     @app.post("/nguoi/{person_id}/nho-lai")
-    def patient_recall_here(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""), cau: str = Form("")) -> Response:
+    def patient_recall_here(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""), cau: str = Form(""), luc: str = Form("")) -> Response:
         """Bệnh nhân trả lời ngay trên màn hình của nhân viên."""
         check_csrf(request, csrf)
-        return keep_recall(request, person_id, cau, user)
+        return keep_recall(request, person_id, cau, luc, user)
 
     # --- Hỏi thăm: việc bệnh nhân đã chọn, bảy ngày sau có người hỏi lại --------------------------------------------
     def keep_answer(request: Request, person_id: int, word: str, user: Any = None) -> None:
@@ -1071,12 +1072,34 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
 
     @app.get("/hoi-tham", response_class=HTMLResponse)
     def follow_page(request: Request, user: Any = Depends(require_user)) -> Response:
+        measuring = bool(database.switched(follow.MEASURE))
         with database.connect() as conn:
-            board, wishes = follow.board(conn, user), privacy.pending(conn, user)
+            board, wishes, unclear, helped = follow.board(conn, user), privacy.pending(conn, user), follow.unclear(conn, user), follow.helped(conn, user, measuring)
             for person in board["due"]:
                 person["home"] = measured_at_home(conn, person)["text"]
         log(request, user, "xem_hoi_tham", f"{so(board['due_total'])} người tới lượt")
-        return render(request, "follow.html", board=board, wishes=wishes, proof=follow.PROOF, help_word=follow.HELP)
+        return render(request, "follow.html", board=board, wishes=wishes, unclear=unclear, helped=helped, measuring=measuring, shown=follow.SHOWN, proof=follow.PROOF, help_word=follow.HELP)
+
+    @app.post("/nguoi/{person_id}/con-nho")
+    def still_remembers(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""), nho: str = Form("")) -> Response:
+        """Nhân viên gọi hỏi thăm, tiện hỏi thêm một câu: bảy ngày sau khi xem phim họ còn nhớ không."""
+        check_csrf(request, csrf)
+        with database.connect() as conn:
+            item = load_scored(conn, person_id)
+            try:
+                follow.remembered(conn, person_id, nho == "1")
+            except service.ServiceError as error:
+                raise HTTPException(400, str(error)) from error
+        log(request, user, "benh_nhan_nho_lai", f"đợt #{item['campaign_id']}, dòng {item['row_no']}, bảy ngày sau")
+        return redirect("/hoi-tham?tb=da-hoi")
+
+    @app.post("/hoi-tham/do-phim")
+    def measure_film(request: Request, user: Any = Depends(require_user), csrf: str = Form(""), bat: str = Form("")) -> Response:
+        """Bật hay tắt việc hỏi trước khi xem phim, cho mọi trang của bệnh nhân từ lúc này."""
+        check_csrf(request, csrf)
+        database.switch(follow.MEASURE, bat == "1")
+        log(request, user, "do_phim", "bật" if bat == "1" else "tắt")
+        return redirect("/hoi-tham#do-phim")
 
     @app.post("/toi/{token}/tra-loi")
     def patient_answer(request: Request, token: str, csrf: str = Form(""), tra_loi: str = Form("")) -> Response:

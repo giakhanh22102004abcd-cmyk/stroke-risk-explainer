@@ -54,6 +54,7 @@
 .m3__todo:not([hidden]) + .m3__next { padding: 0 2px; border-color: transparent; text-align: left; text-decoration: underline; text-underline-offset: 4px; font-size: .9375rem; font-weight: 500; }
 /* Hỏi lại sau phim: mỗi lựa chọn một nút lớn; trả lời rồi thì còn lại câu đúng (dấu ✓) và câu chọn nhầm (dấu ✕) */
 .m3__check { min-height: 48px; padding: 0 20px; border: 0; border-radius: 8px; background: var(--m-hot); font-weight: 600; } .m3 .m3__check { color: #351004; } .m3__check:hover { background: #ffb196; }
+.m3.is-ahead .m3__check { min-height: 44px; padding: 0 2px; background: none; color: var(--m-soft); text-decoration: underline; text-underline-offset: 4px; font-size: .9375rem; font-weight: 500; }          /* đang hỏi trước khi xem: bỏ qua được, nhưng không phải nút chính */
 .m3__check:not([hidden]) + .m3__todo { padding: 0 2px; background: none; text-align: left; text-decoration: underline; text-underline-offset: 4px; } .m3 .m3__check:not([hidden]) + .m3__todo { color: var(--m-hot); }
 .m3__ask { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); gap: 8px; } .m3__ask.is-spots { grid-template-columns: repeat(4, minmax(0, 7rem)); }
 .m3__ask button { min-height: 50px; padding: 6px 16px; border: 1.5px solid rgb(255 255 255 / .34); border-radius: 10px; background: rgb(8 26 32 / .7); text-align: left; font-size: 1.125rem; font-weight: 500; line-height: 1.25; } .is-spots button { padding: 6px; text-align: center; }
