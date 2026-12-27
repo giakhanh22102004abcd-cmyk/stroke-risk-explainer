@@ -46,6 +46,8 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 
 ![Máu đứng yên trong tiểu nhĩ khi rung nhĩ, phóng to 4.000 lần. Bên trái: hồng cầu dính thành chồng. Giữa: sợi tơ dệt lưới giữ chúng lại thành cục máu đông. Bên phải: có thuốc chống đông thì sợi tơ khó dệt, máu vẫn lỏng](docs/anh/31_mau_dung_yen.jpg)
 
+![Một mạch nhỏ trong não, bổ dọc, phóng to 1.000 lần. Bên trái, mạch lành: thành có hai lớp cơ trơn. Giữa: cơ trơn mục dần, thành rách ra gần chỗ chia nhánh, máu tràn vào mô não. Bên phải: thành dày lên, lòng mạch hẹp rồi tắc](docs/anh/32_mach_nho_trong_nao.jpg)
+
 ![Phổi phải bổ dọc. Bên trái, người hút thuốc: đốm than đen nằm giữa các tiểu thuỳ, dày ở thuỳ trên. Bên phải, phổi tắc nghẽn mạn: phế nang vỡ thành hốc khí, thành phế quản dày lên và có đờm](docs/anh/22_phoi_bo_doc.jpg)
 
 ![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và khung hình chia đôi, bên trái để yên, bên phải đã hạ huyết áp](docs/anh/15_yeu_liet_va_cach_chan.jpg)
@@ -54,6 +56,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 - **18 câu chuyện, mỗi câu chuyện bốn hoặc năm đoạn.** Từ cơ quan bị bệnh, theo dòng máu tới mạch cổ, cục máu đông, não, rồi cách chặn. Có cả hẹp mạch ngay trong sọ, kiểu hay gặp ở người châu Á. Mỗi câu chuyện kèm [nguồn y khoa](docs/04_tai_lieu_tham_khao.md#5-hình-3d-bệnh-này-dẫn-tới-đột-quỵ-thế-nào) của riêng nó.
 - **Rung nhĩ, từ tim lên não.** Hai tâm nhĩ rung loạn, đường điện tim chạy đúng nhịp của quả tim trong hình, máu đọng thành cục trong tiểu nhĩ trái rồi đi qua van hai lá lên não. [Nhìn gần](docs/04_tai_lieu_tham_khao.md#máu-đứng-yên-trong-tiểu-nhĩ-phóng-to): máu đứng yên thì hồng cầu dính thành chồng, sợi tơ dệt lưới giữ lại; thuốc chống đông làm lưới khó dệt.
 - **Giải phẫu người thật.** Lưới từ [Z-Anatomy](https://www.z-anatomy.com/) (CC BY-SA 4.0), kích thước trong khoảng của người lớn: động mạch chủ 24,9 mm, động mạch cảnh chung 6,8 mm, gan 1,5 lít. Mảng xơ vữa cắt ra có vỏ xơ dày 0,5 mm như [đo trên 526 mảng thật](docs/04_tai_lieu_tham_khao.md#mặt-cắt-của-mảng-xơ-vữa); quả tim có mỡ dọc mạch vành và thớ cơ xoắn về mỏm, [theo y văn](docs/04_tai_lieu_tham_khao.md#quả-tim); chín mạch nhỏ nuôi sâu trong não, nơi hay vỡ khi huyết áp cao, [đúng số và cỡ đo trên não người](docs/04_tai_lieu_tham_khao.md#mạch-nhỏ-nuôi-sâu-trong-não). Bộ kiểm thử giữ đúng vị trí, bên trái phải, kích thước và vùng não bị ảnh hưởng.
+- **Mạch nhỏ trong não, vỡ hay tắc.** Huyết áp cao làm cơ trơn trong thành mạch mục dần. Rồi thành rách ra gần chỗ chia nhánh, như [46 trong 48 mạch vỡ đem soi](docs/04_tai_lieu_tham_khao.md#mạch-nhỏ-trong-não-phóng-to), hoặc dày lên tới khi tắc.
 - **Thấy vì sao tay rơi, miệng méo.** Não trái hỏng thì tín hiệu xuống tay phải tắt dần, theo đúng đường đi của dây thần kinh, bắt chéo ở hành não. Tay trái vẫn giơ được.
 - **Bổ đôi ra xem.** Tim, não, phổi, thận được cắt ra: cục máu nằm ở đâu, tắc mạch lớn, tắc mạch nhỏ và vỡ mạch khác nhau ra sao trên cùng một lát cắt não, khói thuốc để lại gì trong phổi, vỏ thận mỏng đi thế nào. Bấm vào mặt cắt là đọc được tên từng phần.
 - **Mảng xơ vữa bắt đầu ra sao.** Phóng to 500 lần vào thành động mạch cổ: lớp lót bị hại, mỡ xấu chui vào, bạch cầu tới ăn rồi mắc lại. Từng bước theo [y văn](docs/04_tai_lieu_tham_khao.md#thành-động-mạch-cảnh-phóng-to).
@@ -322,4 +325,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.45 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.46 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

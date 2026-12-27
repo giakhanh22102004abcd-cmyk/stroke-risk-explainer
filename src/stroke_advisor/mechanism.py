@@ -62,8 +62,8 @@ class Story:
 
 
 # Bản phim ngắn bỏ các cảnh này: cảnh phóng to, lát cắt não, và cảnh thuốc làm gì ở bên trong. Mỗi đoạn vẫn còn cảnh chính của nó.
-CLOSER = ("mach-co", "gan-don", "cua-duong", "phe-nang", "mo-phinh", "cau-than", "dan-hoi", "trong-thanh", "dong-mau", "mau-dung", "te-bao", "vung-chet",
-          "gan-mo", "co-chay", "dong-mau-it", "chong-dong", "te-bao-ve")
+CLOSER = ("mach-co", "gan-don", "cua-duong", "phe-nang", "mo-phinh", "cau-than", "dan-hoi", "trong-thanh", "dong-mau", "mau-dung", "nho-vo", "nho-tac", "te-bao",
+          "vung-chet", "gan-mo", "co-chay", "dong-mau-it", "chong-dong", "te-bao-ve")
 
 # Đoạn "Não" khi tắc mạch lớn: nhìn cả bán cầu, nhìn vào từng tế bào phóng to 2.000 lần, bổ đôi não, rồi tới nửa người bị yếu.
 _DYING = Beat("thieu-mau te-bao vung-chet yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần: mỗi phút mất khoảng 2 triệu tế bào.", CALL, WEAK)
@@ -181,12 +181,12 @@ STORIES: dict[str, Story] = {
     "heavy_drinking": Story("Uống nhiều rượu bia", ("heavy_drinking",), "liver", (
         Beat("heavy_drinking mach-co", "Gan và mạch", "Uống nhiều lâu ngày làm huyết áp tăng.", then="Có lẽ vì mạch nhỏ kém giãn, máu khó đi qua."),
         Beat("mach-nho", "Mạch nhỏ", "Những mạch nhỏ nằm sâu trong não yếu dần vì áp lực cao.", EARLY),
-        Beat("vo-mach", "Mạch vỡ", "Một mạch vỡ ra, máu tràn vào mô não."),
+        Beat("nho-vo vo-mach", "Mạch vỡ", "Một mạch vỡ ra, máu tràn vào mô não."),
         Beat("chen-ep yeu-liet", "Não", "Khối máu chèn ép não. Cách chữa ngược với tắc mạch, nên phải chụp phim.", CALL, WEAK),
         Beat("mach-yen", "Cách chặn", "Bớt rượu bia, huyết áp hạ, mạch nhỏ được nghỉ.", pair="Bớt rượu bia", proof=Proof(
             "Người uống nhiều bớt đi một nửa: huyết áp hạ khoảng 5,5 mmHg.",
             "-5,50 mmHg tâm thu (KTC 95%: -6,70 đến -4,30) ở người uống từ 6 ly mỗi ngày, mỗi ly 12 g cồn; gộp 36 thử nghiệm", "roerecke")),
-    ), ("smyth", "husain", "pantoni", "roerecke")),
+    ), ("smyth", "husain", "pantoni", "takebayashi", "roerecke")),
     "age": _clogged(
         Beat("age dan-hoi", "Động mạch", "Theo năm tháng, động mạch cứng dần và huyết áp tăng theo.", then="Mỗi năm 30 triệu nhịp đập làm lá đàn hồi đứt dần."),
         "Mảng xơ vữa có nhiều thời gian để lớn lên.",
@@ -211,10 +211,10 @@ STORIES["bleeding"] = Story("Huyết áp cao làm vỡ mạch", (), "brain", (
     Beat("mach-yen", "Cách chặn", "Uống thuốc huyết áp đều, đừng tự ngưng khi thấy khoẻ.", pair="Hạ huyết áp", proof=Proof(
         "Người từng đột quỵ uống thuốc huyết áp: cứ 100 ca chảy máu não tránh được khoảng 50.",
         "Giảm 50% (KTC 95%: 26-67); thử nghiệm PROGRESS, 6.105 người từng đột quỵ hoặc thiếu máu não thoáng qua, 3,9 năm", "progress", 50)),
-), ("pantoni", "ich", "progress"))
+), ("pantoni", "takebayashi", "ich", "progress"))
 STORIES["lacunar"] = Story("Tắc mạch nhỏ vì huyết áp", (), "brain", (
     STORIES["bleeding"].beats[0],
-    Beat("mach-nho", "Mạch nhỏ", "Thành những mạch nhỏ nằm sâu trong não dày lên, lòng mạch hẹp dần.", EARLY),
+    Beat("mach-nho nho-tac", "Mạch nhỏ", "Thành những mạch nhỏ nằm sâu trong não dày lên, lòng mạch hẹp dần.", EARLY),
     Beat("o-khuyet yeu-liet", "Não", "Một mạch nhỏ tắc lại. Ổ chết chưa tới 2 cm, nhưng nằm đúng đường vận động.", CALL, WEAK),
     Beat("mach-yen", "Cách chặn", "Uống thuốc huyết áp đều, đừng tự ngưng khi thấy khoẻ.", pair="Hạ huyết áp", proof=Proof(
         "Nhóm giữ huyết áp dưới 130 ít đột quỵ lại hơn khoảng 19%, nhưng chưa chắc chắn.",
@@ -325,6 +325,7 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "gan": ("Người bị phổi tắc nghẽn mạn có nhiều chất gây viêm trong máu hơn", "Gan và cộng sự, Thorax 2004;59:574-580", "https://doi.org/10.1136/thx.2003.019588"),
     "austin": ("Phổi tắc nghẽn mạn và đột quỵ: nghi do viêm toàn thân, cơ chế còn đang nghiên cứu", "Austin và cộng sự, Clin Sci 2016;130:1039-1050", "https://doi.org/10.1042/CS20160043"),
     "tanimoto": ("25,4% người bệnh mạch vành cũng hẹp động mạch cảnh", "Tanimoto và cộng sự, Stroke 2005;36:2094-2098", "https://doi.org/10.1161/01.STR.0000185337.82019.9e"),
+    "takebayashi": ("48 mạch nhỏ bị vỡ ở người huyết áp cao: 46 mạch có cơ trơn teo và đứt đoạn, nằm ở chỗ chia nhánh hoặc gần đó", "Takebayashi và Kaneko, Stroke 1983;14:28-36", "https://doi.org/10.1161/01.str.14.1.28"),
     "patrono": ("Aspirin liều thấp khoá men COX-1 của tiểu cầu rất lâu, nên tiểu cầu ít hoạt hoá và ít kết dính", "Patrono, J Am Coll Cardiol 2015;66:74-85", "https://doi.org/10.1016/j.jacc.2015.05.012"),
     "levine": ("Cục máu đông trong tâm thất trái sau nhồi máu cơ tim", "Hội Tim Hoa Kỳ, Circulation 2022;146:e205-e223", "https://doi.org/10.1161/CIR.0000000000001092"),
     "joglar": ("Rung nhĩ: cục máu đông hay hình thành nhất ở tiểu nhĩ trái; thuốc chống đông khi nguy cơ đột quỵ từ 2% một năm", "Khuyến cáo ACC/AHA 2023, Circulation 2024;149:e1-e156",
