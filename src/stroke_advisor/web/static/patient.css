@@ -31,12 +31,13 @@
 .wait { margin-top: 36px; } .wait h3 { margin: 0; color: var(--head); font-size: 1.25rem; font-weight: 600; } .wait ul { display: grid; gap: 10px 40px; margin-top: 12px; }
 @media (min-width: 720px) { .wait ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .wait li { display: grid; grid-template-columns: 28px minmax(0, 1fr); } .wait li::before { content: "✓"; color: var(--head); font-weight: 600; } .wait .is-dont::before { content: "✕"; color: var(--hot); }
+.mine__foot .tell { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-bottom: 26px; } .tell .pick { border-color: currentColor; background: #fff; color: #06525c; font-size: 1.125rem; } .tell .link { font-size: 1.0625rem; }
 .mine__foot { padding-block: 34px 40px; } .mine__foot .wrap { display: grid; gap: 10px; color: var(--on-soft); font-size: 1rem; } .mine__foot form { margin: 0; } .mine__foot form p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
 .link { min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
 /* In ra một tờ: tên các bệnh thay cho hình 3D, việc nên làm, và ba dấu hiệu gọi 115. */
 @media print {
   .mine { font-size: 11.5pt; } .mine h1 { font-size: 22pt; } .mine h2 { font-size: 16pt; }
-  .mine__staff, .mine__top .one, .mine .m3__stage, .mine .m3__more, .mine .m3__rescue, .mine .m3__source, .mine .m3__free, .mine .m3-credit, .signs__go .btn, .link, .tasks a, .pick:not([aria-pressed="true"]) { display: none; }
+  .mine__staff, .mine__top .one, .mine .m3__stage, .mine .m3__more, .mine .m3__rescue, .mine .m3__source, .mine .m3__free, .mine .m3-credit, .signs__go .btn, .tell, .link, .tasks a, .pick:not([aria-pressed="true"]) { display: none; }
   .mine__top { padding-block: 0 10px; } .mine__top, .mine .m3 { background: none; } .mine__top h1, .mine__who, .mine .m3 { color: #000; }
   .mine .living { margin-top: 10px; } .mine .m3 { display: block; border: 0; } .mine .m3__side { display: block; max-height: none; padding: 0; border: 0; }
   .mine .m3__own { display: flex; flex-wrap: wrap; margin: 0 !important; padding: 0 !important; } .mine .m3__whole, .mine .m3__own li:has(:is([data-disease="bleeding"], [data-disease="lacunar"], [data-disease="intracranial"])) { display: none; } .mine .m3__own button { min-height: 0; padding: 4px 12px; border: 1px solid #888; background: none; font-size: 1em; } .mine .m3__own u { display: none; }

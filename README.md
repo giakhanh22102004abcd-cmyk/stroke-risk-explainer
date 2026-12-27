@@ -16,7 +16,7 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/anh/18_phim_3d.jpg">
-  <img src="docs/anh/18_phim_3d.webp" width="100%" alt="Phim ngắn: tim đẩy máu với áp lực cao; trong thành động mạch cổ, mỡ xấu chui vào và bạch cầu tới ăn; mảng xơ vữa lớn dần rồi nứt, máu đông lại, một mẩu trôi lên làm tắc mạch não; tế bào não hết máu thì tắt tín hiệu rồi chết dần; não bổ đôi cho thấy chỗ chết ăn sâu vào trong; khoé miệng bên phải trễ xuống và tay phải rơi. Cuối phim là cùng chỗ động mạch cổ đó sau vài năm, một bên để yên, một bên đã hạ huyết áp.">
+  <img src="docs/anh/18_phim_3d.webp" width="100%" alt="Phim ngắn: tim đẩy máu với áp lực cao; trong thành động mạch cổ, mỡ xấu chui vào và bạch cầu tới ăn; mảng xơ vữa lớn dần rồi nứt; phóng to chỗ nứt thấy tiểu cầu tới bám, sợi tơ dệt thành cục máu đông; một mẩu trôi lên làm tắc mạch não; tế bào não hết máu thì tắt tín hiệu rồi chết dần; não bổ đôi cho thấy chỗ chết ăn sâu vào trong; khoé miệng bên phải trễ xuống và tay phải rơi. Cuối phim là cùng chỗ động mạch cổ đó sau vài năm, một bên để yên, một bên đã hạ huyết áp.">
 </picture>
 
 Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xem bệnh của mình đi tới não ra sao, để yên hay chặn lại thì khác nhau thế nào, rồi chọn một việc làm ngay trong tuần.
@@ -89,7 +89,7 @@ Chi tiết: [nhập một bệnh nhân, và trang riêng của họ](docs/03_web
 
 ![Ba tờ A4 in cho ba bệnh nhân: hình 3D của chính họ, đường từ bệnh lên não, cách chặn, việc để bắt đầu, và ba dấu hiệu gọi 115](docs/anh/19_to_mang_ve.jpg)
 
-Mỗi người một trang A4: hình 3D của chính họ, việc để bắt đầu, khi nào gọi 115. Bấm một lần là in cho cả danh sách được mời.
+Mỗi người một trang A4: hình 3D của chính họ, việc để bắt đầu, khi nào gọi 115. In một lần cho cả danh sách. Hoặc lưu thành ảnh, gửi người nhà qua Zalo; ảnh không ghi tên.
 
 ## Bác sĩ duyệt được từng câu, từng hình
 
@@ -322,4 +322,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.44 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.45 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

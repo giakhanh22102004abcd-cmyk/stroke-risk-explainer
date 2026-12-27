@@ -71,13 +71,14 @@
 </main>
 
 <footer class="teal mine__foot"><div class="wrap">
+  {% if count %}<p class="tell"><button type="button" class="pick" data-send>Lưu ảnh gửi người nhà</button><button type="button" class="link" data-take>In tờ mang về</button></p>{% endif %}
   <p>Trang này giúp bạn hiểu bệnh của mình. Nó không phải chẩn đoán, và hình 3D không phải ảnh chụp cơ thể bạn.</p>
   {% if reviewed %}<p>{{ reviewed }}</p>{% endif %}
   {% if until %}<p>Trang riêng của bạn, mở được tới {{ until }}. Ai có đường dẫn đều xem được, nên đừng gửi cho người lạ.</p>{% endif %}
   <form method="post" action="{{ base }}/ho-so" id="ho-so"><input type="hidden" name="csrf" value="{{ csrf }}">
     {% if wish %}<p role="status">Đã gửi: {{ wish['words']|lower }}. Nơi khám phải trả lời bạn trước {{ wish['reply_by'] }}. <button class="link" name="xin" value="">Rút lại</button></p>
     {% else %}<p>Hồ sơ này là của bạn{% if kept %}, nơi khám giữ tới {{ kept }}{% endif %}. Thấy sai, hoặc không muốn lưu nữa: {% for kind, words in wishes.items() %}<button class="link" name="xin" value="{{ kind }}">{{ words }}</button>{% endfor %}</p>{% endif %}</form>
-  <p><button type="button" class="link" {{ 'data-take' if count else 'data-print' }}>{{ 'In tờ mang về, một trang có hình' if count else 'In trang này' }}</button></p>
+  {% if not count %}<p><button type="button" class="link" data-print>In trang này</button></p>{% endif %}
 </div></footer>
 </body>
 </html>

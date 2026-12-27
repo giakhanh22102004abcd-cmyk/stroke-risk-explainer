@@ -363,6 +363,9 @@ Vài quyết định có chủ ý:
   được 14 buổi gần nhất). Mỗi lần đo là một vạch trên bảng bảy ngày. Đủ 3 ngày và 12 lần thì trang nói trung bình, không tính ngày đầu: từ
   135/85 thì đưa bác sĩ xem, dưới 90/60 thì hỏi bác sĩ. Một lần từ 180/120 thì trang nhắc nghỉ một phút rồi đo lại, hai lần liền thì gặp bác
   sĩ ngay hôm đó, có dấu hiệu nguy hiểm thì gọi 115 ([các mốc và nguồn](04_tai_lieu_tham_khao.md#sổ-huyết-áp)). Trang không bảo ai đổi thuốc.
+- **Một ảnh để gửi người nhà.** Ngay dưới phần gọi 115 có nút "Lưu ảnh gửi người nhà", vì lúc đột quỵ có thể người bệnh không tự gọi được. Trang vẽ một ảnh dọc
+  vừa màn hình điện thoại: họ đang có gì, để yên thì ra sao, việc đã chọn, ba dấu hiệu và việc làm lúc chờ xe. Ảnh vẽ ngay trên máy, không gửi đi đâu, và
+  không ghi tên hay tuổi. Máy nào gửi được thẳng qua Zalo thì có nút gửi; máy nào cũng tải về hoặc nhấn giữ để lưu được (`picture` trong `take.js`).
 - **Không dùng điện thoại thì có tờ mang về.** Nhân viên bấm "In tờ mang về" ở trang của bệnh nhân, hoặc bấm một lần cho cả danh sách được
   mời (`/dot-kham/{id}/to-mang-ve`). Mỗi người một trang A4: hình 3D của chính họ, đường đi tới não, cách chặn, việc để bắt đầu, và ba dấu
   hiệu gọi 115. Hình vẽ ngay trên máy của nhân viên, đúng giới tính và vóc người; không gửi đi đâu. Câu chữ lấy nguyên từ phim và từ trang
