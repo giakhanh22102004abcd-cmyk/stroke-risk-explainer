@@ -89,7 +89,7 @@ def test_everyone_can_open_the_film():
         assert mechanism.section_html("/a/", present).count('data-disease="rescue"') == 1 == mechanism.section_html("/a/", present).count('data-disease="passing"')
     data = mechanism.stories_data()
     assert data["extra"]["rescue"]["name"] == mechanism.RESCUE.name and data["extra"]["rescue"]["beats"][-1]["leave"] == "Đến muộn"
-    assert 'data-film="rescue"' in mechanism.signs_html() and "event.target.closest('[data-film]')" in READ["player.js"] and "rest.length ? rest[0][0] : more[more.indexOf(disease) + 1]" in READ["player.js"] and [*mechanism.EXTRAS] == ["rescue", "passing", "balance"]
+    assert 'data-film="rescue"' in mechanism.signs_html() and "event.target.closest('[data-film]')" in READ["player.js"] and "rest.length ? rest[0][0] : more[more.indexOf(disease) + 1]" in READ["player.js"] and [*mechanism.EXTRAS] == ["rescue", "passing", "balance", "headache"]
 
 
 def test_what_to_do_while_waiting_is_short_and_reaches_paper_and_the_doctor():
