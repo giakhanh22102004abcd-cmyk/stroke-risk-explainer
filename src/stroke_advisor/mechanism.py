@@ -103,12 +103,12 @@ STORIES: dict[str, Story] = {
               "RR 0,73 (KTC 95%: 0,64-0,83) cho mỗi 10 mmHg tâm thu; 40 thử nghiệm, 100.354 người đái tháo đường típ 2", "emdin", 27),
         "garvey", "beckman", "kornerup", "boren", name="Đái tháo đường", inputs=("diabetes",), organ="pancreas"),
     "smoking": _clogged(
-        Beat("smoking", "Phổi", "Khói vào tận phổi, chất độc ngấm sang máu."),
+        Beat("smoking phe-nang", "Phổi", "Khói vào tận những túi khí nhỏ nhất trong phổi.", then="Vách túi rất mỏng, chất độc lọt sang máu."),
         _wall("Chất độc làm hỏng lớp lót mạch, mỡ xấu dễ chui vào. Máu cũng dễ đông hơn."),
         "Bỏ thuốc là cách hiệu quả nhất để mạch máu hồi phục.", "Bỏ thuốc",
         Proof("Người bỏ hẳn ít bị đột quỵ hơn khoảng 23%. Hút bớt thì chưa thấy giảm.",
               "aHR 0,77 (KTC 95%: 0,74-0,81) so với người vẫn hút; hút bớt từ nửa trở lên: 1,02 (0,97-1,08); 897.975 người Hàn Quốc", "jeong", 23),
-        "messner", "nielsen", "boren", name="Hút thuốc", inputs=("smoking_status",), organ="lung"),
+        "ochs", "knudsen", "messner", "nielsen", "boren", name="Hút thuốc", inputs=("smoking_status",), organ="lung"),
     "physical_activity": _clogged(
         Beat("physical_activity", "Cơ thể", "Ít vận động, cơ thể dùng ít đường và mỡ; huyết áp cũng dễ tăng."),
         "Mỡ và đường thừa trong máu nuôi mảng xơ vữa lớn dần.",
@@ -117,25 +117,25 @@ STORIES: dict[str, Story] = {
         "kennedy", name="Ít vận động", inputs=("physical_activity",), organ="artery", before="co-chay", leave="Ngồi nhiều",
         then="Đường và mỡ trong máu bớt đi, mảng xơ vữa chậm lớn."),
     "bmi": _clogged(
-        Beat("bmi", "Bụng", "Mỡ thừa kéo huyết áp, đường và mỡ máu cùng tăng."),
+        Beat("bmi mo-phinh", "Bụng", "Mỡ thừa kéo huyết áp, đường và mỡ máu cùng tăng.", then="Tế bào mỡ phình to rồi chết, chất gây viêm vào máu."),
         "Ba thứ đó cùng làm hại thành mạch, mảng xơ vữa lớn dần.",
         "Giảm cân từ từ, và chữa huyết áp, đường, mỡ máu ngay từ bây giờ.", "Giảm cân",
         Proof("Giảm 5 kg: huyết áp hạ khoảng 4 mmHg.", "-4,44 mmHg tâm thu (KTC 95%: -5,93 đến -2,95) khi giảm 5,1 kg; 25 thử nghiệm, 4.874 người", "neter"),
-        "mediators", name="Béo phì", inputs=("bmi",), organ="belly"),
+        "spalding", "cinti", "mediators", name="Béo phì", inputs=("bmi",), organ="belly"),
     "kidney_disease": _clogged(
-        Beat("kidney_disease", "Thận", "Thận lọc kém, muối và nước ở lại trong máu, huyết áp tăng."),
+        Beat("kidney_disease cau-than", "Thận", "Thận lọc kém, muối và nước ở lại trong máu, huyết áp tăng.", then="Mỗi thận có khoảng một triệu chỗ lọc, xơ dần từng chỗ."),
         "Vôi đọng, thành mạch cứng lại; mảng xơ vữa có thể dễ nứt hơn.",
         "Ăn nhạt, giữ huyết áp, khám thận định kỳ.", "Giữ huyết áp",
         Proof("Uống thuốc hạ mỡ máu theo đơn: cứ 100 ca tắc mạch não tránh được khoảng 25.",
               "Đột quỵ không do chảy máu: RR 0,75 (KTC 95%: 0,60-0,94); thử nghiệm SHARP, 9.270 người bệnh thận mạn", "sharp", 25),
-        "toyoda", "gansevoort", "pelisek", name="Bệnh thận mạn", inputs=("kidney_disease",), organ="kidney"),
+        "denic", "keller", "toyoda", "gansevoort", "pelisek", name="Bệnh thận mạn", inputs=("kidney_disease",), organ="kidney"),
     "copd": _clogged(
-        Beat("copd", "Phổi", "Đường thở viêm và hẹp lâu ngày, máu nhận ít oxy hơn."),
+        Beat("copd phe-nang", "Phổi", "Đường thở viêm và hẹp lâu ngày.", then="Nhiều túi phổi vỡ, máu nhận ít oxy hơn."),
         "Chất gây viêm theo máu đi khắp nơi, có thể làm hại mạch máu.",
         "Bỏ thuốc lá, dùng thuốc phổi đều, và đo huyết áp thường xuyên.", "Bỏ thuốc lá",
         Proof("Thuốc hít giúp phổi, chưa thấy làm giảm đột quỵ; bỏ thuốc lá và hạ huyết áp thì có.",
               "Biến cố tim mạch gộp: HR 0,93 (KTC 95%: 0,75-1,14); riêng đột quỵ 31 ca so với 33 ca giả dược; thử nghiệm SUMMIT, 16.485 người", "summit"),
-        "austin", name="Phổi tắc nghẽn mạn", inputs=("copd",), organ="lung"),
+        "ochs", "gan", "austin", name="Phổi tắc nghẽn mạn", inputs=("copd",), organ="lung"),
     "coronary_disease": _clogged(
         Beat("coronary_disease", "Tim", "Mạch nuôi tim đã bị mảng xơ vữa làm hẹp."),
         "Mạch cổ cũng hay bị: cứ 4 người bệnh này thì 1 người hẹp cả mạch cổ.",
@@ -187,12 +187,12 @@ STORIES: dict[str, Story] = {
               "PAR 90,0% ở người trên 55 tuổi, 10 yếu tố (riêng Đông Nam Á, mọi tuổi: 97,4%); nghiên cứu bệnh chứng INTERSTROKE, 26.919 người ở 32 nước", "interstroke", 90),
         "lakatta", "orourke", "fritze", "redheuil", name="Tuổi từ 55", inputs=("age",), organ="artery"),
     "air": _clogged(
-        Beat("air", "Phổi", "Bụi mịn vào sâu trong phổi, gây viêm."),
+        Beat("air phe-nang", "Phổi", "Bụi mịn vào sâu trong phổi, gây viêm.", then="Hạt nhỏ nhất lọt qua vách phổi, vào máu."),
         _wall("Phản ứng viêm lan theo máu, làm hại lớp lót mạch, nơi mỡ xấu chui vào.", "Xơ vữa có thể lớn nhanh hơn, đã thấy ở mạch vành."),
         "Đeo khẩu trang lọc bụi mịn, tránh vận động ngoài trời khi không khí xấu.", "Tránh bụi mịn",
         Proof("Dùng máy lọc không khí trong nhà: huyết áp hạ khoảng 4 mmHg.",
               "-3,94 mmHg tâm thu (KTC 95%: -7,00 đến -0,89) sau trung vị 13,5 ngày; 10 thử nghiệm, 604 người không hút thuốc", "walzer"),
-        "brook", "takano", "kaufman", "boren", name="Không khí ô nhiễm", inputs=("pm25", "no2", "unhealthy_days"), organ="lung"),
+        "brook", "takano", "miller", "knudsen", "kaufman", "boren", name="Không khí ô nhiễm", inputs=("pm25", "no2", "unhealthy_days"), organ="lung"),
 }
 # Những đường khác của cùng một bệnh: huyết áp cao còn làm vỡ hoặc làm tắc mạch nhỏ nằm sâu trong não; huyết áp cao và đái tháo đường còn làm mảng xơ vữa
 # mọc ở mạch ngay trong sọ, kiểu hẹp mạch hay gặp ở người châu Á. Mỗi đường là một nút riêng, chỉ hiện khi người đó có một trong những bệnh ghi ở đây.
@@ -307,6 +307,14 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "toyoda": ("Bệnh thận mạn là yếu tố nguy cơ đã xác lập của đột quỵ, nặng hơn ở người châu Á", "Toyoda và Ninomiya, Lancet Neurol 2014;13:823-833", "https://doi.org/10.1016/S1474-4422(14)70026-2"),
     "gansevoort": ("Vì sao bệnh thận mạn làm hại tim mạch", "Gansevoort và cộng sự, Lancet 2013;382:339-352", "https://doi.org/10.1016/S0140-6736(13)60595-4"),
     "pelisek": ("Mảng xơ vữa ở cổ của người bệnh thận mạn nhiều vôi hơn và hay nứt hơn", "Pelisek và cộng sự, Eur J Vasc Endovasc Surg 2010;39:11-16", "https://doi.org/10.1016/j.ejvs.2009.09.024"),
+    "spalding": ("Ở người lớn, số tế bào mỡ gần như không đổi dù béo lên hay gầy đi; béo lên là do tế bào to ra", "Spalding và cộng sự, Nature 2008;453:783-787", "https://doi.org/10.1038/nature06902"),
+    "cinti": ("Tế bào mỡ càng to càng dễ chết; hơn 90% bạch cầu trong mô mỡ nằm quanh tế bào đã chết", "Cinti và cộng sự, J Lipid Res 2005;46:2347-2355", "https://doi.org/10.1194/jlr.M500294-JLR200"),
+    "denic": ("Mỗi thận của người 18-29 tuổi có khoảng 990.000 cầu thận còn tốt, tới 70-75 tuổi còn khoảng 520.000", "Denic và cộng sự, J Am Soc Nephrol 2017;28:313-320", "https://doi.org/10.1681/ASN.2016020154"),
+    "keller": ("Người tăng huyết áp có số cầu thận chỉ bằng nửa người khoẻ cùng tuổi", "Keller và cộng sự, N Engl J Med 2003;348:101-108", "https://doi.org/10.1056/NEJMoa020549"),
+    "ochs": ("Phổi người có khoảng 480 triệu túi khí, mỗi túi rộng chừng 0,2 mm", "Ochs và cộng sự, Am J Respir Crit Care Med 2004;169:120-124", "https://doi.org/10.1164/rccm.200308-1107OC"),
+    "knudsen": ("Lớp ngăn không khí với máu ở phổi người dày khoảng 2 phần nghìn mm", "Knudsen và Ochs, Histochem Cell Biol 2018;150:661-676", "https://doi.org/10.1007/s00418-018-1747-9"),
+    "miller": ("Hạt cực nhỏ hít vào thì có mặt trong máu, và nằm cả trong mảng xơ vữa lấy ra từ động mạch cổ", "Miller và cộng sự, ACS Nano 2017;11:4542-4552", "https://doi.org/10.1021/acsnano.6b08551"),
+    "gan": ("Người bị phổi tắc nghẽn mạn có nhiều chất gây viêm trong máu hơn", "Gan và cộng sự, Thorax 2004;59:574-580", "https://doi.org/10.1136/thx.2003.019588"),
     "austin": ("Phổi tắc nghẽn mạn và đột quỵ: nghi do viêm toàn thân, cơ chế còn đang nghiên cứu", "Austin và cộng sự, Clin Sci 2016;130:1039-1050", "https://doi.org/10.1042/CS20160043"),
     "tanimoto": ("25,4% người bệnh mạch vành cũng hẹp động mạch cảnh", "Tanimoto và cộng sự, Stroke 2005;36:2094-2098", "https://doi.org/10.1161/01.STR.0000185337.82019.9e"),
     "levine": ("Cục máu đông trong tâm thất trái sau nhồi máu cơ tim", "Hội Tim Hoa Kỳ, Circulation 2022;146:e205-e223", "https://doi.org/10.1161/CIR.0000000000001092"),
@@ -420,7 +428,7 @@ def stories_data() -> dict[str, Any]:
 
 def stories_json() -> str:
     """Dữ liệu cho player.js (hàm ``read`` ở đó mở ra). Đoạn nào có y hệt ở nhiều câu chuyện, như "Cục máu đông" và "Não", thì chỉ ghi một lần trong
-    "again", chỗ khác ghi số thứ tự của nó. Dấu "</" được thoát để không đóng sớm thẻ script."""
+    "again", chỗ khác ghi số thứ tự của nó. Nguồn ghi gọn thành [tên bài, mã DOI]. Dấu "</" được thoát để không đóng sớm thẻ script."""
     data, again = stories_data(), []
     films = [*data["stories"].values(), data["together"], data["rescue"]]
     beats = [beat for film in films for beat in film["beats"]]
@@ -429,7 +437,8 @@ def stories_json() -> str:
             again.append(beat)
     for film in films:
         film["beats"] = [again.index(beat) if beat in again else beat for beat in film["beats"]]
-    return json.dumps({**data, "again": again}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    sources = {key: [cite, url.removeprefix("https://doi.org/")] for key, (_, cite, url) in SOURCES.items()}
+    return json.dumps({**data, "sources": sources, "again": again}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
 _SPEAKER = ('<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 7.5v5h3.2L10.5 16V4L6.2 7.5z" fill="currentColor"/>'
