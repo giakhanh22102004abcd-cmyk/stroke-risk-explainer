@@ -25,7 +25,7 @@ from test_web_slots import invited, set_slots  # noqa: E402
 
 TAKE, STYLE = ((MECHANISM_DIR / name).read_text(encoding="utf-8") for name in ("take.js", "take.css"))
 PATIENT = (FRAME_PATH.parents[1] / "web" / "templates" / "patient.html").read_text(encoding="utf-8")
-SAMPLES = [["hypertension", "bleeding"], ["atrial_fibrillation"], ["smoking", "copd"], ["diabetes", "hypertension", "smoking", "age", "high_cholesterol"],
+SAMPLES = [["hypertension", *mechanism.MORE], ["atrial_fibrillation"], ["smoking", "copd"], ["diabetes", "hypertension", "smoking", "age", "high_cholesterol"],
            [key for key in mechanism.STORIES], ["atrial_fibrillation", "heart_attack", "hypertension"]]
 FROM_HEART = {"atrial_fibrillation": "tieu-nhi", "heart_attack": "buong-tim"}
 
@@ -49,7 +49,7 @@ def sheets() -> list[dict]:
 # --- Tờ giấy nói gì ----------------------------------------------------------------------------------------------------------
 def test_the_sheet_shows_this_persons_own_illnesses(sheets):
     for keys, sheet in zip(SAMPLES, sheets):
-        own = [key for key in keys if key != "bleeding"]                       # mạch vỡ là đường thứ hai của tăng huyết áp, không phải một bệnh riêng
+        own = [key for key in keys if key not in mechanism.MORE]               # mạch nhỏ vỡ hay tắc là đường khác của tăng huyết áp, không phải một bệnh riêng
         assert [shot["scene"] for shot in sheet["now"]] == [FROM_HEART.get(key, key) if len(own) > 1 else key for key in own[:3]] and sheet["more"] == [mechanism.STORIES[key].name for key in own[3:]]
         assert [shot["title"] for shot in sheet["now"]] == [mechanism.STORIES[key].name for key in own[:3]]
         assert sheet["key"] == ("together" if len(own) > 1 else own[0])
@@ -69,7 +69,7 @@ def test_a_clot_from_the_heart_is_shown_even_when_there_are_other_illnesses(shee
 def test_every_sentence_was_already_on_the_patients_page(sheets):
     """Câu y khoa trên giấy là câu của phim và của trang bệnh nhân, tức là câu mà phiếu duyệt đã hỏi bác sĩ; mã của tờ giấy không tự viết thêm câu nào."""
     for keys, sheet in zip(SAMPLES, sheets):
-        count, told = str(sum(key != "bleeding" for key in keys)), set()
+        count, told = str(sum(key not in mechanism.MORE for key in keys)), set()
         for story in (*mechanism.STORIES.values(), mechanism.TOGETHER):
             told |= {text.replace("{n}", count) for beat in story.beats for text in (beat.say, beat.then) if text}
         told.add(" ".join(beat.say for beat in mechanism.STORIES["heart_attack"].beats[:2]))                              # hai câu liền nhau của cùng một phim

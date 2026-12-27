@@ -68,7 +68,7 @@
   const toDo = profile => [...new Set(actions(data.actions, profile).map(([name]) => data.todo[name]))];
 
   // Bệnh của một hồ sơ có câu chuyện để xem trên cơ thể 3D: [khoá, phần góp vào con số], mạnh trước yếu sau (cùng luật với
-  // mechanism.present_stories). Huyết áp cao còn làm vỡ mạch nhỏ trong não, nên có thêm một đường nữa.
+  // mechanism.present_stories). Huyết áp cao còn làm vỡ hoặc làm tắc mạch nhỏ trong não, nên có thêm hai đường nữa.
   const order = Object.keys(mechanism.stories), AFIB = 'atrial_fibrillation';          // rung nhĩ: mô hình không biết, nên không có phần góp và luôn đứng đầu
   function illnesses(profile) {
     const {parts} = model.explain(profile), weight = {};
@@ -77,7 +77,7 @@
       if (key && expected(rules.features[name], value) > 0) weight[key] = (weight[key] || 0) + Math.max(0, parts[name] || 0);
     }
     const found = Object.entries(weight).sort((a, b) => b[1] - a[1] || order.indexOf(a[0]) - order.indexOf(b[0]));
-    if ('hypertension' in weight) found.push(['bleeding', 0]);
+    if ('hypertension' in weight) found.push(['bleeding', 0], ['lacunar', 0]);
     return profile[AFIB] ? [[AFIB, 0], ...found] : found;
   }
   const build = ({gender, bmi}) => ({female: gender === 'Female', bmi});          // vóc người, cùng cách tính với mechanism.build_of
@@ -156,7 +156,7 @@
   const body3d = document.querySelector('.m3'), credit = document.querySelector('.m3-credit'), OWN = '#benh-nhan';
   let wanted = '', film = null;                   // film: bác sĩ xem phim của một thẻ trong phiếu duyệt, {title, own: [khoá bệnh]}; khi đó "Quay lại" là về phiếu
   function openOwn() {
-    const {profile, name} = state, found = film ? film.own.map(key => [key, 0]) : illnesses(profile), count = found.filter(([key]) => key !== 'bleeding').length;
+    const {profile, name} = state, found = film ? film.own.map(key => [key, 0]) : illnesses(profile), count = found.filter(([key]) => !/^(bleeding|lacunar)$/.test(key)).length;
     const gender = fields.gender.options[profile.gender];
     $('mine-who').textContent = film ? 'Phim bệnh nhân sẽ xem' : `${name ? `${name}, ${gender.toLowerCase()}` : gender}, ${profile.age} tuổi`;
     $('mine-say').textContent = film ? `${film.title}.` : count ? `${count} điều làm bạn dễ bị đột quỵ.` : 'Chưa thấy điều gì làm bạn dễ bị đột quỵ.';

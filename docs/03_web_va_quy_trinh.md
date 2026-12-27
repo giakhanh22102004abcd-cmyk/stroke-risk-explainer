@@ -155,13 +155,14 @@ giữ cho ghim luôn rơi đúng vùng của nhóm.
 ![Sáu cảnh của hình 3D: tim đẩy máu với áp lực cao, tụy thiếu insulin, phổi ám khói thuốc, mảng xơ vữa ở mạch cổ, cục máu đông trong tim khi rung nhĩ, vùng não chết dần](anh/10_co_che_3d.jpg)
 
 Con số trả lời "mời ai trước". Hình 3D trả lời nửa sau của câu hỏi, "và vì sao", cho người không học y. Bấm vào một bệnh thì
-hình bay tới đúng cơ quan đó, theo dòng máu tới động mạch cổ rồi lên não, và dừng ở cách chặn lại. Có 16 câu chuyện, mỗi câu
-chuyện năm đoạn, mỗi đoạn một câu ngắn (`mechanism.py`):
+hình bay tới đúng cơ quan đó, theo dòng máu tới động mạch cổ rồi lên não, và dừng ở cách chặn lại. Có 17 câu chuyện, mỗi câu
+chuyện bốn hoặc năm đoạn, mỗi đoạn một câu ngắn (`mechanism.py`):
 
 | Đường tới đột quỵ | Bệnh, thói quen | Năm đoạn |
 |---|---|---|
 | Mảng xơ vữa ở động mạch cảnh | Tăng huyết áp, mỡ máu cao, đái tháo đường, hút thuốc, ít vận động, béo phì, bệnh thận mạn, phổi tắc nghẽn mạn, bệnh mạch vành, trầm cảm, tuổi từ 55, không khí ô nhiễm | Cơ quan bị bệnh, mạch cổ, cục máu đông, não, cách chặn |
 | Cục máu đông từ tim | Rung nhĩ, từng nhồi máu cơ tim | Tim, tiểu nhĩ hoặc buồng tim, cục máu đông, não, cách chặn |
+| Mạch nhỏ trong não bị tắc | Tăng huyết áp (đường thứ ba) | Tim, mạch nhỏ dày lên, ổ chết nhỏ giữa đường vận động rồi nửa người yếu, cách chặn |
 | Mạch nhỏ trong não bị vỡ | Tăng huyết áp (đường thứ hai), uống nhiều rượu bia | Tim hoặc gan, mạch nhỏ, mạch vỡ, não, cách chặn |
 
 Bệnh có trong hồ sơ của một người (`mechanism.present_stories`) thành các nút lớn, bệnh góp vào con số nhiều hơn đứng trước. Rung nhĩ, nếu
@@ -195,13 +196,14 @@ chuyện vỡ mạch, tín hiệu tắt từ chỗ khối máu ép vào bao tron
 Z-Anatomy; khúc trong não nối qua các mốc đo trên lưới (bao trong, cuống não, tháp hành não). Bộ kiểm thử giữ chỗ bắt chéo, bên bị
 yếu, và dây luôn nằm trong cánh tay ở 12 dáng người, tay buông hay tay giơ.
 
-![Não bổ đôi theo mặt đứng ngang. Bên trái, tắc mạch: vùng đen ăn từ vỏ não vào sâu, viền tím còn cứu được, nhân bèo vẫn sống. Bên phải, vỡ mạch: khối máu trong nhân bèo ép bao trong và đẩy lệch đường giữa](anh/20_nao_bo_doi.jpg)
+![Cùng một lát cắt não, ba kiểu đột quỵ. Tắc mạch lớn: vùng đen ăn từ vỏ não vào sâu. Tắc mạch nhỏ: một ổ chết nhỏ nằm giữa đường vận động. Vỡ mạch: khối máu đẩy lệch não. Hình cuối: cả ba kiểu đều có thể làm nửa người yếu, miệng méo](anh/20_nao_bo_doi.jpg)
 
 **Não bổ đôi.** Câu chuyện tắc mạch có thêm cảnh `vung-chet`, câu chuyện vỡ mạch có cảnh `chen-ep`: não được cắt theo mặt đứng ngang, như một lát
 phim cộng hưởng từ (`brainSlice` trong `mechanism.js`). Chất xám và các nhân sâm là chỗ mặt phẳng cắt qua lưới giải phẫu (nhân sâm bên phải soi gương từ bên trái); chất trắng, thuỳ đảo, bao trong,
 hải mã và não thất thì lưới gốc không có hoặc không cắt được, nên vẽ thêm theo vị trí giải phẫu. Tắc mạch: vùng chết ăn từ vỏ não qua thuỳ đảo vào chất trắng, cùng
 số liệu với mặt ngoài; nhân bèo và bao trong vẫn sống, vì chín mạch nhỏ nuôi chúng rời động mạch não giữa trước chỗ cục máu kẹt. Vỡ mạch: khối máu
 khoảng 27 ml nằm ở bờ ngoài nhân bèo, mô quanh đó dời ra cho vừa chỗ của máu, nên não thất trái bẹp, bao trong bị ép và đường giữa lệch hơn 4 mm.
+Tắc mạch nhỏ (cảnh `o-khuyet`): một mạch đậu vân bị bít, ổ chết hình ống dọc theo chính mạch đó, bề ngang khoảng 7 mm, vắt qua bao trong.
 Bấm vào chỗ nào trên mặt cắt cũng đọc được tên. `tests/test_brain_slice.py` giữ các điều này; [nguồn](04_tai_lieu_tham_khao.md#não-bổ-đôi).
 
 **Để yên hay chặn lại.** Đoạn "Cách chặn" chia đôi khung hình: cùng một chỗ trong cơ thể, bên trái để yên, bên phải đã làm theo lời khuyên.
@@ -630,14 +632,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 99 câu, 58 hình, chia
-19 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 102 câu, 60 hình, chia
+20 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
 vào Zalo hay email, hoặc "In phiếu" ra 13 trang A4 ngang rồi đánh dấu bằng bút.
 
 **Bác sĩ chỉ có 10 phút** thì đọc trước 26 câu mà sai thì có thể hại người: dấu hiệu gọi 115, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 99 câu và hình.
+Bấm "Cả phiếu" để xem đủ 102 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.

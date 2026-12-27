@@ -35,8 +35,8 @@ RUN = CANVAS + """
   const me = Object.assign(Object.create(StrokeMechanism.Mechanism.prototype), {T: {...T, DataTexture: function (data, w, h) { kept.push({data, w, h}); return new T.DataTexture(data, w, h); }}, u: new Proxy(shades, {get: (all, key) => all[key] || (all[key] = {value: 0})}), cortex: mesh('cortex'), stem: mesh('stem'), deep: mesh('deep')});
   const slab = me.brainSlice(), zone = kept.find(({w}) => w < 200), ask = JSON.parse(process.env.ASK), level = ask.level, cut = name => { const out = []; let start = 0; for (const [part, count] of groups[name].parts) { for (const loop of slices({...groups[name], note: groups[name].fields.harm}, start, start + count, level)) out.push([part, loop]); start += count; } return out; };
   const names = spots => spots.map(([x, y]) => (slab.userData.name(x, y) || [''])[0]);
-  const calm = names(ask.names); shades.uBleed.value.z = ask.size; const bled = names(ask.bled);
-  process.stdout.write(JSON.stringify({cortex: cut('cortex'), stem: cut('stem'), deep: cut('deep'), calm, bled, zone: ask.harm.map(([x, y]) => zone.data[(Math.floor((1.04 - y) / 1.34 * zone.h) * zone.w + Math.floor((x + .74) / 1.48 * zone.w)) * 4] / 255),
+  const calm = names(ask.names); shades.uBleed.value.z = ask.size; const bled = names(ask.bled); shades.uBleed.value.z = 0; me.u.uNick.value = 1; const nick = names(ask.nick);
+  process.stdout.write(JSON.stringify({cortex: cut('cortex'), stem: cut('stem'), deep: cut('deep'), calm, bled, nick, zone: ask.harm.map(([x, y]) => zone.data[(Math.floor((1.04 - y) / 1.34 * zone.h) * zone.w + Math.floor((x + .74) / 1.48 * zone.w)) * 4] / 255),
     pushed: ask.pushed.map(([x, y]) => me.pushed(x, y, ask.size)), flat: Array.from(slab.geometry.attributes.position.array).filter((_, i) => i % 3 === 2)}));
 })();
 """
@@ -50,16 +50,18 @@ def number(pattern: str) -> list[float]:
 
 LEVEL, BLEED_X, BLEED_Y = number(r"const CORONAL = ([\d.]+), BLEED = \[([\d.]+), ([\d.]+), 0\]")
 SIZE = number(r"uBleed\.value\.z = ([\d.]+) \* s\.bleed")[0] * 1.5                                              # cỡ ổ máu ở cuối cảnh `chen-ep`
-NAMES = {(.152, .32): "Bao trong trái: đường vận động đi qua đây", (-.08, .22): "Đồi thị phải", (0, .26): "Não thất ba", (.41, .25): "Thuỳ đảo trái", (.20, .36): "Nhân bèo trái", (-.20, .36): "Nhân bèo phải",
-         (.09, .43): "Nhân đuôi trái", (.03, .49): "Não thất bên trái", (0, .54): "Thể chai", (-.29, .06): "Hải mã phải: trí nhớ", (.06, -.05): "Cầu não"}
+NAMES = {(.152, .32): "Bao trong trái: đường vận động đi qua đây", (-.08, .22): "Đồi thị phải", (0, .26): "Não thất ba", (.41, .25): "Thuỳ đảo trái", (.18, .30): "Nhân bèo trái", (-.20, .36): "Nhân bèo phải",
+         (.09, .43): "Nhân đuôi trái", (.03, .49): "Não thất bên trái", (0, .54): "Thể chai", (-.29, .06): "Hải mã phải: trí nhớ", (.06, -.05): "Cầu não",
+         (.222, .19): "Động mạch đậu vân trái"}
 ALIVE = [(.20, .36), (.13, .30), (.09, .43), (.08, .28), (0, .60), (-.41, .25), (-.50, .40), (.05, -.05), (.29, .05)]          # nhân sâm, bao trong, đường giữa, bán cầu phải, cầu não, hải mã
 DEAD = [(.41, .25), (.45, .36), (.52, .40), (.55, .20)]                                                                    # thuỳ đảo và phần não quanh rãnh bên
+NICK = {name: json.loads(re.sub(r"(?<!\d)\.(\d)", r"0.\1", value)) for name, value in re.findall(r"(path|plug|vessel|wide): (\[\[.*?\]\]|\[[^\[\]]*\]|[\d.]+)", SCENE[SCENE.index("const NICK = "):][:260])}
 PUSHED = [(x / 500, .26) for x in range(-60, 60)] + [(x / 500, .345) for x in range(-20, 80)]
 
 
 @pytest.fixture(scope="module")
 def cut() -> dict:
-    ask = {"level": LEVEL, "size": SIZE, "names": list(NAMES), "bled": [[BLEED_X, BLEED_Y], [BLEED_X + .1, BLEED_Y], [-.20, .36]], "harm": ALIVE + DEAD, "pushed": PUSHED}
+    ask = {"level": LEVEL, "size": SIZE, "names": list(NAMES), "bled": [[BLEED_X, BLEED_Y], [BLEED_X + .1, BLEED_Y], [-.20, .36]], "harm": ALIVE + DEAD, "pushed": PUSHED, "nick": [*NICK["path"], NICK["plug"], [.41, .25]]}
     done = subprocess.run(["node", "-e", RUN, *(str(MECHANISM_DIR / name) for name in ("three.slim.min.js", "anatomy.js", "vessel.js", "mechanism.js"))],
                           capture_output=True, text=True, encoding="utf-8", env={**__import__("os").environ, "ASK": json.dumps(ask)})
     assert done.returncode == 0, done.stderr[-2000:]
@@ -134,6 +136,19 @@ def test_the_bleed_sits_in_the_lentiform_nucleus_and_pushes_the_midline(cut):
     label, _ = number(r"\['Yếu nửa người bên phải', V\((-?[\d.]+), ([\d.]+), CORONAL\)")
     assert abs(label - capsule) < .012                                                                           # nhãn chỉ vào bao trong đã bị ép
     assert cut["bled"] == ["Khối máu tụ", "Khối máu tụ", "Nhân bèo phải"]
+
+
+def test_the_small_infarct_follows_one_small_artery_across_the_motor_tract(cut):
+    """Tắc một mạch nhỏ: ổ chết hình ống dọc theo mạch đó, bề ngang dưới 20 mm, vắt qua bao trong là nơi mọi sợi vận động chụm lại (Wardlaw 2013, đọc bản đầy đủ)."""
+    path, vessel, plug = np.array(NICK["path"]), np.array(NICK["vessel"]), np.array(NICK["plug"])
+    long = np.linalg.norm(np.diff(path, axis=0), axis=1).sum() + 2 * NICK["wide"]
+    assert .12 < long < .20 and .04 < 2 * NICK["wide"] < .10                                                     # 1 đơn vị là 100 mm
+    dense = lambda line: np.concatenate([a + np.linspace(0, 1, 40)[:, None] * (b - a) for a, b in zip(line[:-1], line[1:])])  # noqa: E731
+    assert max(np.linalg.norm(dense(vessel) - spot, axis=1).min() for spot in path) < .012                       # ổ chết nằm dọc theo mạch
+    assert np.linalg.norm(vessel - plug, axis=1).min() < .001 and plug[1] < path[:, 1].min()                     # tắc ở phía dưới, phần não phía trên mới chết
+    capsule = np.array([[.146, .455], [.128, .385], [.150, .315]])
+    assert np.linalg.norm(dense(path)[:, None] - dense(capsule)[None], axis=2).min() < .01
+    assert set(cut["nick"][:3]) == {"Ổ não chết do tắc mạch nhỏ"} and "Ổ não chết" not in " ".join(cut["nick"][3:])
 
 
 def test_the_picture_and_the_tap_use_one_formula():

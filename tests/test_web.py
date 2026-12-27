@@ -1317,7 +1317,7 @@ def test_photo_of_a_medical_record_is_read_checked_and_answered_in_three_lines(a
 
     # bệnh mà bệnh án không ghi chỉ là "Không" do phần mềm tạm coi: không được vẽ lên cơ thể như bệnh của người này,
     # và ở danh sách lý do thì phải nói rõ là tạm coi
-    assert {"hypertension", "smoking"} <= set(own_illnesses(text)) <= {"hypertension", "smoking", "age", "bleeding", "atrial_fibrillation"}
+    assert {"hypertension", "smoking"} <= set(own_illnesses(text)) <= {"hypertension", "smoking", "age", "bleeding", "lacunar", "atrial_fibrillation"}
     assert own_illnesses(text)[0] == "atrial_fibrillation" and re.search(r'name="atrial_fibrillation" value="1" checked', text)      # điều ngoài mô hình cũng vào biểu mẫu
     assert "(Không, tạm coi vì hồ sơ không ghi)" in text
 

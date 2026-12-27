@@ -4,7 +4,7 @@
   'use strict';
   const safe = text => String(text).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const MANY = ['hypertension', 'high_cholesterol', 'smoking'];      // ba điều làm ví dụ cho phim gộp
-  const VARIES = ['xo-vua', 'chan-lai'];                             // cảnh trông khác nhau theo từng bệnh
+  const VARIES = ['xo-vua', 'chan-lai'], SMALL = ['mach-nho', 'yeu-liet', 'mach-yen'], faceOf = (scene, key, it) => `${scene}|${VARIES.includes(scene) || key === 'lacunar' && SMALL.includes(scene) ? key : it.pair || ''}`;          // cảnh trông khác nhau theo từng bệnh; SMALL: chỉ khác khi tắc mạch nhỏ
   const SIZE = {width: 600, height: 400, ratio: 1.6}, BADGE = 17, EDGE = 24;      // EDGE: bản in cắt bớt mép trên và mép dưới của hình
 
   // data: dữ liệu của phần 3D (mechanism.stories_json); steps: việc cho tuần này theo từng thông tin của hồ sơ. Câu và hình nào đã nằm ở
@@ -15,15 +15,15 @@
       const parts = it.then ? [[it.say, it.scenes.slice(0, -1)], [it.then, it.scenes.slice(-1)]] : [[it.say, it.scenes]];
       return parts.flatMap(([line, scenes], i) => {
         const say = line.replace('{n}', many), proof = i + 1 === parts.length ? it.proof : null;
-        const fresh = scenes.filter(scene => !shown.has(`${scene}|${VARIES.includes(scene) ? key : it.pair || ''}`));
+        const fresh = scenes.filter(scene => !shown.has(faceOf(scene, key, it)));
         const units = say && once(said, say) ? [{where: it.title, say, note: !i && it.note && once(said, it.note) ? it.note : '', pair: it.pair || '', scenes: (fresh.length ? fresh : scenes).map(scene => [scene, key])}] : [];
-        if (units.length) for (const scene of scenes) shown.add(`${scene}|${VARIES.includes(scene) ? key : it.pair || ''}`);
+        if (units.length) for (const scene of scenes) shown.add(faceOf(scene, key, it));
         return proof && once(said, proof.say) ? [...units, {where: 'Chặn được bao nhiêu', say: proof.say, exact: proof.exact, scenes: [], stack: true}] : units;
       });
     });
     const weekly = key => Object.keys(of).filter(name => of[name] === key && steps[name] && once(said, steps[name].do)).map(name =>
       ({where: 'Việc cho tuần này', say: steps[name].do, note: steps[name].careful, sources: [{cite: steps[name].source, url: steps[name].url}], scenes: [], stack: true}));
-    const order = ['hypertension', 'bleeding', ...Object.keys(stories).filter(key => key !== 'hypertension' && key !== 'bleeding')];
+    const first = ['hypertension', 'bleeding', 'lacunar'], order = [...first, ...Object.keys(stories).filter(key => !first.includes(key))];
     return [...order.map(key => ({key, title: stories[key].name, units: [...told(key, stories[key]), ...weekly(key)], sources: stories[key].sources})),
       {key: 'together', title: 'Khi có nhiều điều cùng lúc', units: told('together', together, MANY.length), sources: together.sources}, ...extra].filter(card => card.units.length);
   }

@@ -33,7 +33,7 @@
 
   // Một người cho tờ mang về. list: [[khoá, phần góp vào con số], ...], mạnh trước yếu sau; look: vóc người; page: trang có tên, việc cần làm của họ.
   function cast(list, look, page, {stories, together}) {
-    const own = list.filter(([key]) => stories[key] && key !== 'bleeding').map(([key]) => ({key, organ: stories[key].organ, text: stories[key].name})), whole = compose(own, together, stories), [lead] = own;
+    const own = list.filter(([key]) => stories[key] && !/^(bleeding|lacunar)$/.test(key)).map(([key]) => ({key, organ: stories[key].organ, text: stories[key].name})), whole = compose(own, together, stories), [lead] = own;
     return {page, look, own, film: whole || lead && stories[lead.key], key: whole ? 'together' : lead && lead.key};
   }
   // Vẽ tờ mang về cho từng người rồi mở hộp in một lần (take.js, chỉ nạp khi cần). Bấm tiếp vào trang thì lần in sau lại là trang như thường.

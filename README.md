@@ -28,7 +28,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 
 ![Sáu cảnh của hình 3D: tim đẩy máu với áp lực cao, tụy thiếu insulin, phổi ám khói thuốc, mảng xơ vữa ở mạch cổ, cục máu đông trong tim khi rung nhĩ, vùng não chết dần](docs/anh/10_co_che_3d.jpg)
 
-![Não bổ đôi theo mặt đứng ngang. Bên trái, tắc mạch: vùng đen ăn từ vỏ não vào sâu, viền tím còn cứu được, nhân bèo vẫn sống. Bên phải, vỡ mạch: khối máu trong nhân bèo ép bao trong và đẩy lệch đường giữa](docs/anh/20_nao_bo_doi.jpg)
+![Cùng một lát cắt não, ba kiểu đột quỵ. Tắc mạch lớn: vùng đen ăn từ vỏ não vào sâu. Tắc mạch nhỏ: một ổ chết nhỏ nằm giữa đường vận động. Vỡ mạch: khối máu đẩy lệch não. Hình cuối: cả ba kiểu đều có thể làm nửa người yếu, miệng méo](docs/anh/20_nao_bo_doi.jpg)
 
 ![Tim và thận bổ đôi. Bên trái, sau nhồi máu cơ tim: phần cơ ở mỏm đã chết thành sẹo mỏng, máu xoáy chậm và cục máu đông bám ngay trên đó. Bên phải, bệnh thận mạn: vỏ thận mỏng và có sẹo, các tháp thận, đài và bể thận](docs/anh/21_tim_than_bo_doi.jpg)
 
@@ -37,11 +37,11 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 ![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và khung hình chia đôi, bên trái để yên, bên phải đã hạ huyết áp](docs/anh/15_yeu_liet_va_cach_chan.jpg)
 
 - **Một phim cho cả người.** Có năm điều thì không phải xem năm đoạn gần giống nhau: một phim chưa tới hai phút đi qua từng cơ quan có bệnh của chính người đó.
-- **16 câu chuyện, mỗi câu chuyện năm đoạn.** Từ cơ quan bị bệnh, theo dòng máu tới mạch cổ, cục máu đông, não, rồi cách chặn. Mỗi câu chuyện kèm [nguồn y khoa](docs/04_tai_lieu_tham_khao.md#5-hình-3d-bệnh-này-dẫn-tới-đột-quỵ-thế-nào) của riêng nó.
+- **17 câu chuyện, mỗi câu chuyện bốn hoặc năm đoạn.** Từ cơ quan bị bệnh, theo dòng máu tới mạch cổ, cục máu đông, não, rồi cách chặn. Mỗi câu chuyện kèm [nguồn y khoa](docs/04_tai_lieu_tham_khao.md#5-hình-3d-bệnh-này-dẫn-tới-đột-quỵ-thế-nào) của riêng nó.
 - **Rung nhĩ, từ tim lên não.** Hai tâm nhĩ rung loạn, đường điện tim chạy đúng nhịp của quả tim trong hình, máu đọng thành cục trong tiểu nhĩ trái rồi đi qua van hai lá lên não.
 - **Giải phẫu người thật.** Lưới từ [Z-Anatomy](https://www.z-anatomy.com/) (CC BY-SA 4.0), kích thước trong khoảng của người lớn: động mạch chủ 24,9 mm, động mạch cảnh chung 6,8 mm, gan 1,5 lít. Mảng xơ vữa cắt ra có vỏ xơ dày 0,5 mm như [đo trên 526 mảng thật](docs/04_tai_lieu_tham_khao.md#mặt-cắt-của-mảng-xơ-vữa); quả tim có mỡ dọc mạch vành và thớ cơ xoắn về mỏm, [theo y văn](docs/04_tai_lieu_tham_khao.md#quả-tim); chín mạch nhỏ nuôi sâu trong não, nơi hay vỡ khi huyết áp cao, [đúng số và cỡ đo trên não người](docs/04_tai_lieu_tham_khao.md#mạch-nhỏ-nuôi-sâu-trong-não). Bộ kiểm thử giữ đúng vị trí, bên trái phải, kích thước và vùng não bị ảnh hưởng.
 - **Thấy vì sao tay rơi, miệng méo.** Não trái hỏng thì tín hiệu xuống tay phải tắt dần, theo đúng đường đi của dây thần kinh, bắt chéo ở hành não. Tay trái vẫn giơ được.
-- **Bổ đôi ra xem.** Tim, não, phổi, thận được cắt ra: cục máu nằm ở đâu, vùng chết ăn sâu tới đâu, vỡ mạch thì não bị đẩy lệch ra sao, khói thuốc để lại gì trong phổi, vỏ thận mỏng đi thế nào. Bấm vào mặt cắt là đọc được tên từng phần.
+- **Bổ đôi ra xem.** Tim, não, phổi, thận được cắt ra: cục máu nằm ở đâu, tắc mạch lớn, tắc mạch nhỏ và vỡ mạch khác nhau ra sao trên cùng một lát cắt não, khói thuốc để lại gì trong phổi, vỏ thận mỏng đi thế nào. Bấm vào mặt cắt là đọc được tên từng phần.
 - **Để yên hay chặn lại, thấy ngay.** Đoạn cuối chia đôi khung hình: hai bên bắt đầu giống hệt nhau, rồi khác dần trước mắt.
 - **Chặn được bao nhiêu, có số.** Dưới đó là 100 chấm, tức 100 ca đột quỵ, ca tránh được thì tắt đi. Mỗi con số đọc từ [một nghiên cứu](docs/04_tai_lieu_tham_khao.md#chặn-được-bao-nhiêu-con-số-ở-đoạn-cách-chặn); bệnh nào chưa có bằng chứng thì hình nói là chưa có.
 - **Một việc cho tuần này.** Mỗi bệnh có một việc cụ thể, có [nguồn](docs/04_tai_lieu_tham_khao.md#việc-cho-tuần-này), như đo huyết áp 7 ngày liền. Bảy ngày sau, tên họ hiện trong danh sách Hỏi thăm của nhân viên, kèm đúng việc cần hỏi.
@@ -65,7 +65,7 @@ Mỗi người một trang A4: hình 3D của chính họ, việc để bắt đ
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
 
-**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Có 10 phút thì đọc 26 câu mà sai thì nguy hiểm, in vừa 2 trang A4; cả phiếu có 99 câu, 13 trang.
+**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Có 10 phút thì đọc 26 câu mà sai thì nguy hiểm, in vừa 2 trang A4; cả phiếu có 102 câu, 13 trang.
 
 ## Càng ít suất, mô hình càng đáng dùng
 
@@ -273,6 +273,7 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 - Khảo sát không hỏi rung nhĩ, một nguyên nhân lớn của đột quỵ do cục máu đông từ tim, nên mô hình không biết bệnh này. Phần mềm hỏi riêng, nhận ra cả chữ "rung nhĩ" trong cột Điện tim, và mời những người đó trước. Ai chưa từng đo điện tim thì phần mềm không biết được.
 - Giả lập theo bệnh nền và thuốc lá của người Việt thì vẫn hơn xếp theo tuổi, nhưng chưa thấy hơn đếm yếu tố nguy cơ ([mục 8.4](docs/02_huan_luyen_va_kiem_dinh.md#84-giả-lập-bệnh-nền-và-thuốc-lá-như-người-việt)).
 - Ở người đang đi làm, con số cao hơn tỉ lệ thật khoảng 1,4 lần; riêng người gốc Á đang đi làm thì khoảng 2,1 lần.
+- Hình 3D cho mảng xơ vữa mọc ở mạch cổ. Ở người châu Á, chỗ hẹp còn hay nằm ở mạch trong sọ: 46,6% trong 2.864 người Trung Quốc vừa bị thiếu máu não ([CICAS](https://doi.org/10.1161/STROKEAHA.113.003508)). Hình chưa có cảnh này.
 - Không khí gần như không giúp xếp hạng: thêm năm số đo môi trường chỉ đổi AUC-PR năm 2025 +0,0002, khoảng tin cậy 95% từ −0,0025 đến +0,0028 ([phân tích](reports/sensitivity_report.md)).
 - Năm 2025 không hoàn toàn kín. Một lượt chạy đã in kết quả năm này trước lần sửa cuối của luật chọn mô hình; mô hình được chọn không đổi. Chi tiết ở [quy trình kiểm định](docs/02_huan_luyen_va_kiem_dinh.md), mục 2.
 - Mốc 80% và cách chọn ngưỡng được đặt trước khi xem kết quả năm 2025. Hai phép so với cách xếp đơn giản được thêm sau, nên chúng được lặp lại trên dữ liệu 2019–2023 và cho kết quả cùng chiều.
@@ -292,4 +293,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.31 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.32 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

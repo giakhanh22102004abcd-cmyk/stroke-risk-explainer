@@ -91,7 +91,7 @@ def test_every_story_is_told_by_scenes_that_exist():
         for beat in story.beats:
             assert set(beat.scenes.split()) <= SCENES, (key, beat.scenes)
         assert story.beats[-1].title == "Cách chặn", key          # câu chuyện nào cũng kết thúc ở việc làm được
-        assert key in SCENES or key == "bleeding", key           # bấm vào bệnh nào là bay tới đúng cơ quan của bệnh đó
+        assert key in SCENES or key in mechanism.MORE, key       # bấm vào bệnh nào là bay tới đúng cơ quan của bệnh đó
 
 
 def test_a_still_picture_shows_the_sick_organ():
@@ -210,9 +210,9 @@ def test_a_person_gets_their_own_stories_strongest_first():
                "heart_attack": 0, "coronary_disease": 0, "copd": 0, "depression": 0, "heavy_drinking": "no", "unhealthy_days": None}
     parts = {"age": .01, "hypertension": .02, "diabetes": .05, "pm25": .001, "no2": .002}
     found = mechanism.present_stories(profile, parts)
-    assert [key for key, _ in found] == ["diabetes", "hypertension", "age", "air", "bleeding"]
+    assert [key for key, _ in found] == ["diabetes", "hypertension", "age", "air", *mechanism.MORE]
     assert dict(found)["air"] == pytest.approx(.003)                 # hai số đo không khí gộp thành một câu chuyện
-    assert mechanism.present_stories({**profile, "hypertension": 0}, parts)[-1][0] != "bleeding"
+    assert mechanism.present_stories({**profile, "hypertension": 0}, parts)[-1][0] not in mechanism.MORE
     assert mechanism.present_stories(profile)[0][0] == "hypertension"         # không có phần góp thì theo thứ tự chung
 
 
@@ -230,7 +230,7 @@ def test_section_carries_only_known_stories_and_escapes():
 def test_a_person_with_many_illnesses_gets_one_film():
     """Một phim đi qua đúng những điều của người đó, theo đúng thứ tự, rồi mới tới đoạn chung; một điều thì không cần gộp."""
     data = json.loads(mechanism.stories_json().replace("<\\/", "</"))
-    people = [["diabetes"], ["smoking", "copd"], ["age", "heart_attack", "bmi", "hypertension", "air"], [key for key in mechanism.STORIES if key != "bleeding"]]
+    people = [["diabetes"], ["smoking", "copd"], ["age", "heart_attack", "bmi", "hypertension", "air"], [key for key in mechanism.STORIES if key not in mechanism.MORE]]
     script = ("global.window = global; const root = global; root.StrokeMechanismParts = {}; root.StrokeMechanism = {}; global.document = {};"
               "require('vm').runInThisContext(require('fs').readFileSync(process.argv[1], 'utf8'));"
               "const {data, people} = JSON.parse(require('fs').readFileSync(0, 'utf8')), {stories, together} = data;"
@@ -250,7 +250,7 @@ def test_a_person_with_many_illnesses_gets_one_film():
 def test_every_illness_has_a_place_in_the_film():
     """Bệnh nào cũng phải có cảnh cơ quan riêng (origin) để phim gộp đi qua, và thứ nào trôi trong máu cũng phải được gọi tên kèm màu."""
     for key in mechanism.STORIES:
-        assert key == "bleeding" or f"organ('{key}'," in SCENE or re.search(rf"\{{key: '{key}', [^\n]*origin: \[", SCENE), key
+        assert key in mechanism.MORE or f"organ('{key}'," in SCENE or re.search(rf"\{{key: '{key}', [^\n]*origin: \[", SCENE), key
     named = set(re.findall(r"(\w+): '", re.search(r"const NAMED = \{(.*?)\};", SCENE).group(1)))
     carried = {kind for kinds in re.findall(r"agents: \[([^\]]+)\]", SCENE) for kind in re.findall(r"'(\w+)'", kinds)}
     assert carried and carried <= named, carried - named
@@ -587,7 +587,7 @@ def test_person_page_opens_the_figure_with_their_own_illnesses(admin):
     seen = set()
     for person in person_ids(admin.get(url).text)[:6]:
         own = json.loads(html.unescape(re.search(r'data-own="([^"]*)"', admin.get(f"/nguoi/{person}").text).group(1)))
-        weights = [weight for key, weight in own if key != "bleeding"]
+        weights = [weight for key, weight in own if key not in mechanism.MORE]
         assert weights == sorted(weights, reverse=True) and all(key in mechanism.STORIES for key, _ in own)
         seen |= {key for key, _ in own}
     assert "hypertension" in seen

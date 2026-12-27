@@ -110,6 +110,8 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Pan và cộng sự, JAMA 2011;306:1241-1249](https://doi.org/10.1001/jama.2011.1282) | Người trầm cảm bị đột quỵ nhiều hơn 45%. | Trầm cảm |
 | [Nghiên cứu INTERSTROKE, Neurology 2023;100:e142-e153](https://doi.org/10.1212/WNL.0000000000201388) | Uống nhiều rượu bia làm tăng cả tắc mạch lẫn vỡ mạch não. | Uống nhiều rượu bia |
 | [Pantoni, Lancet Neurol 2010;9:689-701](https://doi.org/10.1016/S1474-4422(10)70104-6) | Bệnh mạch nhỏ trong não do tuổi và tăng huyết áp, có thể gây chảy máu. | Uống nhiều rượu bia, Huyết áp cao làm vỡ mạch |
+| [Wardlaw và cộng sự, Lancet Neurol 2013;12:483-497](https://doi.org/10.1016/S1474-4422(13)70060-7) | Tắc mạch nhỏ trong não: ổ chết dưới 20 mm, khoảng 1/4 số ca tắc mạch não. | Tắc mạch nhỏ vì huyết áp |
+| [SPS3 Study Group, Lancet 2013;382:507-515](https://doi.org/10.1016/S0140-6736(13)60852-1) | Hạ huyết áp sau khi bị tắc mạch nhỏ. | Tắc mạch nhỏ vì huyết áp |
 | [Khuyến cáo AHA/ASA 2022](https://doi.org/10.1161/STR.0000000000000407) | Chảy máu trong não. | Huyết áp cao làm vỡ mạch |
 | [Lakatta và Levy, Circulation 2003;107:139-146](https://doi.org/10.1161/01.cir.0000048892.83521.58) | Động mạch già đi mở đường cho bệnh mạch máu. | Tuổi từ 55 |
 | [Hội Tim Hoa Kỳ, Circulation 2010;121:2331-2378](https://doi.org/10.1161/CIR.0b013e3181dbece1) | Bụi mịn PM2.5 và bệnh tim mạch. | Không khí ô nhiễm |
@@ -147,6 +149,7 @@ chưa mở được bản đầy đủ miễn phí nào của bảy nguồn này
 | Tuổi từ 55 | Khoảng 90 trong 100 ca đột quỵ gắn với những điều thay đổi được. | PAR 90,0% ở người trên 55 tuổi, 10 yếu tố (riêng Đông Nam Á, mọi tuổi: 97,4%); nghiên cứu bệnh chứng INTERSTROKE, 26.919 người ở 32 nước | [Nghiên cứu INTERSTROKE, Lancet 2016;388:761-775](https://doi.org/10.1016/S0140-6736(16)30506-2) |
 | Không khí ô nhiễm | Dùng máy lọc không khí trong nhà: huyết áp hạ khoảng 4 mmHg. | -3,94 mmHg tâm thu (KTC 95%: -7,00 đến -0,89) sau trung vị 13,5 ngày; 10 thử nghiệm, 604 người không hút thuốc | [Walzer và cộng sự, Hypertension 2020;76:44-50](https://doi.org/10.1161/HYPERTENSIONAHA.119.14456) |
 | Huyết áp cao làm vỡ mạch | Người từng đột quỵ uống thuốc huyết áp: cứ 100 ca chảy máu não tránh được khoảng 50. | Giảm 50% (KTC 95%: 26-67); thử nghiệm PROGRESS, 6.105 người từng đột quỵ hoặc thiếu máu não thoáng qua, 3,9 năm | [Thử nghiệm PROGRESS, Stroke 2004;35:116-121](https://doi.org/10.1161/01.STR.0000106480.76217.6F) |
+| Tắc mạch nhỏ vì huyết áp | Giữ huyết áp dưới 130: đột quỵ lại ít hơn khoảng 19%, nhưng chưa chắc chắn. | HR 0,81 (KTC 95%: 0,64-1,03); riêng chảy máu não 0,37 (0,15-0,95); thử nghiệm SPS3, 3.020 người vừa bị tắc mạch nhỏ | [SPS3 Study Group, Lancet 2013;382:507-515](https://doi.org/10.1016/S0140-6736(13)60852-1) |
 | Nhiều điều cùng lúc | Người giữ tốt huyết áp, mỡ máu, đường huyết và lối sống ít bị đột quỵ hơn khoảng 48%. | HR 0,52 (KTC 95%: 0,35-0,76), điểm Life's Simple 7 từ 10 trở lên so với 4 trở xuống; theo dõi 22.914 người Mỹ từ 45 tuổi | [Kulshreshtha và cộng sự, Stroke 2013;44:1909-1914](https://doi.org/10.1161/STROKEAHA.111.000352) |
 
 Đọc bản đầy đủ thì thấy thêm mấy giới hạn, cần nhớ khi giải thích cho người khác:
@@ -162,7 +165,9 @@ chưa mở được bản đầy đủ miễn phí nào của bảy nguồn này
 - **Nhiều điều cùng lúc (Kulshreshtha).** Điểm sức khoẻ chỉ đo một lần, nên nghiên cứu cho thấy người điểm cao ít bị đột quỵ hơn, chưa
   chứng minh được rằng nâng điểm lên thì nguy cơ giảm theo.
 - **Các điều gặp nhau ở động mạch cổ (Parish, Song).** Huyết áp, mỡ xấu và thuốc lá, mỗi thứ đều gắn với mảng xơ vữa ở đó. Nhưng huyết áp
-  còn gây đột quỵ theo đường khác, không chỉ qua mảng xơ vữa: đó là câu chuyện "Huyết áp cao làm vỡ mạch".
+  còn gây đột quỵ theo đường khác, không chỉ qua mảng xơ vữa: đó là hai câu chuyện "Huyết áp cao làm vỡ mạch" và "Tắc mạch nhỏ vì huyết áp".
+- **Tắc mạch nhỏ (SPS3).** Khoảng tin cậy còn chạm 1 (p = 0,08), nên câu cho bệnh nhân nói rõ "chưa chắc chắn". Riêng chảy máu não thì giảm
+  rõ. Đái tháo đường không được nối vào câu chuyện này: so hai nhóm tắc mạch nhỏ và tắc mạch lớn thì tỉ lệ đái tháo đường ngang nhau.
 
 ### Việc cho tuần này
 
@@ -260,8 +265,13 @@ Hai bài này mới đọc phần tóm tắt, tra qua PubMed.
 |---|---|
 | [Kleine và cộng sự, J Neurointerv Surg 2017;9:234-239](https://doi.org/10.1136/neurintsurg-2015-012243) | 279 người tắc động mạch não giữa: nhân sâm chết hay còn là do chỗ tắc chặn những nhánh đậu vân nào; các nhánh này không có đường vòng. Nhánh bị chặn thì vùng của nó chết ở 91% số lần, nhánh không bị chặn thì vùng của nó còn ở 81%. Trên hình, cục máu kẹt sau cả chín nhánh nên nhân bèo còn sống. |
 | [Hemphill và cộng sự, Stroke 2001;32:891-897](https://doi.org/10.1161/01.str.32.4.891) | Thang điểm chảy máu não: khối máu từ 30 ml trở lên là một điểm nặng. Khối máu trên hình khoảng 27 ml. |
+| [Wardlaw và cộng sự, Lancet Neurol 2013;12:483-497](https://doi.org/10.1016/S1474-4422(13)70060-7) | Tắc một mạch nhỏ đi sâu vào não: ổ chết hình ống dọc theo mạch đó, dưới 20 mm, thường ở nhân nền và bao trong. Có triệu chứng hay không là do ổ chết nằm ở đâu, không phải do lớn hay nhỏ. Ổ chết trên hình rộng khoảng 7 mm, vắt qua bao trong. |
 
-Hai bài này mới đọc phần tóm tắt, tra qua PubMed.
+Hai bài đầu mới đọc phần tóm tắt, bài thứ ba đọc bản đầy đủ, đều tra qua PubMed.
+
+**Chưa có trên hình: hẹp mạch trong sọ.** Phim cho mảng xơ vữa mọc ở chỗ chia đôi động mạch cảnh. Ở người châu Á, chỗ hẹp còn hay nằm ở các mạch lớn trong sọ:
+[nghiên cứu CICAS](https://doi.org/10.1161/STROKEAHA.113.003508) (Stroke 2014;45:663-669, mới đọc phần tóm tắt, tra qua PubMed) chụp mạch cho 2.864 người Trung Quốc vừa bị thiếu máu não,
+46,6% có mạch trong sọ hẹp từ một nửa trở lên; trong 1.335 người đó, 261 người hẹp cả động mạch cảnh ở cổ. Cách phòng thì giống nhau, nhưng chỗ hẹp khác.
 
 ### Phần "Phần lớn nguy cơ sửa được" của trang giới thiệu
 
