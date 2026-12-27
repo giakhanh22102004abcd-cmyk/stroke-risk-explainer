@@ -239,7 +239,8 @@
           tone = mix(tone, mix(vec3(.40, .12, .115), vec3(.47, .030, .024), smoothstep(.30, .70, big)) * (1. - wall * .40), uSwollen * .86);
           hot *= 1. - .62 * uTar;`});
       this.lungVeil = veil(this.lung, tinted(T, {...only, transparent: true, plain: true, move: breathe}, {ao: 1}, pick('uBreath'), ''));          // phổi bệnh gần như đặc: không để mặt trong của hai thuỳ lộ ra ở khe
-      flesh('airway', 2, '.84, .75, .58', '.36, .25, .17', {extra: ['uTar', 'uSwollen'], solid: '1. - max(uTar, uSwollen) * smoothstep(.36, .46, abs(v_at.x) - .55 * smoothstep(.8, 1., uSwollen))',          // phổi đặc thì đầu các phế quản nhỏ không được lòi ra
+      flesh('airway', 2, '.84, .75, .58', '.36, .25, .17', {extra: ['uTar', 'uSwollen'], before: 'gl_FragColor.a *= smoothstep(-1.42, -1.74, v_at.y);',          // lưới gốc cắt ngang khí quản ở cổ: cho mờ dần lên trên, không để lộ miệng cắt
+        solid: '1. - max(uTar, uSwollen) * smoothstep(.36, .46, abs(v_at.x) - .55 * smoothstep(.8, 1., uSwollen))',          // phổi đặc thì đầu các phế quản nhỏ không được lòi ra
         move: breathe + 'transformed -= objectNormal * .012 * uSwollen;',
         paint: 'tone = mix(tone, vec3(.86, .10, .06) * (1. - shade * .6), uSwollen * .92); tone = mix(tone, vec3(.16, .13, .13), uTar * .6);'});
       // Gan, tụy, thận vẽ sau mạch máu (1): khi chúng mờ đi thì mạch nằm sau vẫn liền một màu, không gãy khúc ở chỗ nối hai lưới
@@ -858,7 +859,7 @@
         organ('diabetes', ['pancreas'], {x: .12, y: -4.75, z: .2, az: 18, el: 4, w: 2.1, h: 2.1}, {look: {liverDim: .6}, trails: [['gut', 'sugar', 1.4, 7.4]],
           labels: [['Tụy: nơi làm ra insulin', a.pancreas, 'r', 'Pancreas'], ['Đường ở lại trong máu', V(-.05, -4.2, .32), 'l', 'Hyperglycaemia', 2], HEART, NECK]}),
         organ('smoking', ['lung', 'airway'], chest, {look: {tar: .95}, trails: [['air-left', 'smoke', .3, 2.4], ['air-right', 'smoke', .3, 2.4], ['lung', 'smoke', 3, 7.6]],
-          labels: [['Phổi ám khói', a.lung, 'r', 'Left lung'], ['Khí quản', at('airway', 'Khí quản', [-.6, 0, 1], [0, -1.7, 0]), 'l', 'Trachea'], ['Chất độc ngấm vào máu', V(.42, -2.82, -.08), 'r', 'Pulmonary veins', 3.4], NECK]}),
+          labels: [['Phổi ám khói', a.lung, 'r', 'Left lung'], ['Khí quản', at('airway', 'Khí quản', [-.6, 0, 1], [0, -1.86, 0]), 'l', 'Trachea'], ['Chất độc ngấm vào máu', V(.42, -2.82, -.08), 'r', 'Pulmonary veins', 3.4], NECK]}),
         organ('copd', ['lung', 'airway'], chest, {look: {swollen: 1, breath: .55}, trails: [['lung', 'inflame', 1, 7]],
           labels: [['Đường thở viêm và hẹp', at('airway', 'Phế quản thùy trên trái', [.5, .3, .4]), 'r', 'Bronchi'], ['Phổi viêm lâu ngày', at('lung', 'Thùy trên phổi phải', [-1, 0, .5]), 'l', 'Right lung'], ['Chất gây viêm vào máu', V(.42, -2.82, -.08), 'r', 'Pulmonary veins', 3], NECK]}),
         organ('kidney_disease', ['kidney'], {x: .06, y: -4.85, z: 0, az: 14, el: 5, w: 2.5, h: 2.1}, {keys: [[0, {x: .06, y: -4.85, z: 0, az: 14, el: 5, w: 2.5, h: 2.1}], [3.4, {...rise, y: -1.95, h: 7}]], look: {worn: 1, press: .06}, trails: [['kidney', 'salt', 1.4, 7.4]],
@@ -873,7 +874,7 @@
           labels: [['Não phát tín hiệu căng thẳng', V(.02, .09, .1), 'l', 'Hypothalamus'], ['Tuyến thượng thận tiết hormone', a.adrenal, 'r', 'Adrenal gland', 2.6], ['Tim', a.heart, 'r', 'Heart', 5]]}),
         organ('bmi', ['liver', 'pancreas'], {x: 0, y: -4.62, z: .1, az: 30, el: 4, w: 3.6, h: 4.2}, {look: {fat: 1, press: .05, liverHot: .5, pancreasHot: .5}, trails: [['belly', 'fat', 1.6, 7.4], ['gut', 'sugar', 2, 7.6]],
           labels: [['Mỡ trong bụng', V(-.34, -6.02, 1.09), 'l', 'Greater omentum, visceral fat'], ['Ruột già', V(.46, -5.36, .98), 'r', 'Transverse colon'], ['Gan', at('liver', 'Gan', [-1, 0, .3]), 'l', 'Liver'], ['Tụy', a.pancreas, 'r', 'Pancreas'], NECK]}),
-        {key: 'physical_activity', seconds: 8, pose: whole, near: trunk, origin: [], own: {force: .7, rate: .95, press: .03}, look: body([], {force: .7, rate: .95, press: .03}), trails: [['liver', 'fat', 1, 7], ['gut', 'sugar', 1.4, 7.4]],
+        {key: 'physical_activity', seconds: 8, pose: trunk, near: trunk, origin: [], own: {force: .7, rate: .95, press: .03}, look: body([], {force: .7, rate: .95, press: .03}), trails: [['liver', 'fat', 1, 7], ['gut', 'sugar', 1.4, 7.4]],
           labels: [['Đường và mỡ ít được dùng tới', V(-.1, -4.2, .3), 'l', 'Glucose, lipids'], ['Tim', a.heart, 'r', 'Heart'], ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery', 3.6]]},
         organ('heavy_drinking', ['liver', 'heart'], {x: 0, y: -3.7, z: .2, az: 18, el: 4, w: 2.8, h: 3.4}, {look: {fatty: .5, press: .08, force: 1.3, rate: 1.2}, trails: [['gut', 'alcohol', 1.2, 7.2]],
           labels: [['Gan: nơi xử lý rượu', a.liver, 'l', 'Liver'], ['Huyết áp tăng', a.heart, 'r', 'Arterial hypertension', 2.6], NECK]}),
@@ -883,7 +884,7 @@
           labels: [['Lúc trẻ: giãn ra theo mỗi nhịp', arch, 'l', 'Aortic area strain 33%, age 20-29', .6, 3.4], ['Về già: cứng, giãn được rất ít', arch, 'l', 'Aortic area strain 9%, age 60-69', 4.4], ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery'],
             ['Mạch não', at('artery', 'Động mạch não giữa, đoạn M2 trái', [.6, .3, .6]), 'r', 'Middle cerebral artery (MCA)', 7.6]]},
         organ('air', ['lung', 'airway'], chest, {look: {tar: .35, swollen: .35}, trails: [['air-left', 'dust', .3, 2.4], ['air-right', 'dust', .3, 2.4], ['lung', 'dust', 3, 7.6]],
-          labels: [['Bụi mịn vào sâu trong phổi', a.lung, 'r', 'PM2.5'], ['Khí quản', at('airway', 'Khí quản', [-.6, 0, 1], [0, -1.7, 0]), 'l', 'Trachea'], ['Gây viêm, theo máu lan đi', V(.42, -2.82, -.08), 'r', 'Pulmonary veins', 3.4], NECK]}),
+          labels: [['Bụi mịn vào sâu trong phổi', a.lung, 'r', 'PM2.5'], ['Khí quản', at('airway', 'Khí quản', [-.6, 0, 1], [0, -1.86, 0]), 'l', 'Trachea'], ['Gây viêm, theo máu lan đi', V(.42, -2.82, -.08), 'r', 'Pulmonary veins', 3.4], NECK]}),
 
         // --- Nhiều bệnh cùng lúc: mọi thứ theo máu về tim rồi cùng lên động mạch cổ (phần riêng của từng người: xem together) ---
         {key: 'hop-luu', seconds: 8, keys: [[0, trunk], [3, {x: fork.x - .06, y: fork.y - .3, z: fork.z, az: 46, el: 3, w: 1.35, h: 2.1}]], look: body(),
