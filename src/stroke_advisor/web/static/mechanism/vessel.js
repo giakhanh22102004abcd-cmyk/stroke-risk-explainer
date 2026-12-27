@@ -1519,11 +1519,12 @@
   // Mạch nhỏ nằm sâu trong não (mạch xuyên), chỗ gần nơi chia nhánh, bổ dọc, phóng to 1.000 lần (1 đơn vị là 100 µm). Huyết áp cao lâu năm làm cơ trơn trong thành teo đi, đứt đoạn như bị mối ăn, thay bằng chất
   // trong như kính. Từ đó có hai đường: thành dày lên, lòng hẹp rồi tắc (nhồi máu ổ khuyết), hoặc thành rách ra, thường ở gần chỗ chia nhánh (46 trong 48 mạch vỡ, Takebayashi 1983), máu tràn vào mô não.
   const WIDTH = .42, WALL = .17, FORK = [0, .34], ARMS = [[-.6, .8], [.6, .8]], WEAK = [.42, -.06], CLOSE = -.62, SPILT = 260, POOL = [1.36, -.30, .92];
+  const FOG = `float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float fog(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(dice(i), dice(i + vec2(1., 0.)), f.x), mix(dice(i + vec2(0., 1.)), dice(i + 1.), f.x), f.y); }`;          // sương: nhiễu mềm hai chiều cho các mặt cắt
   const TWIG = `vec3 axis(vec2 p) { vec2 fork = vec2(0., ${FORK[1]}), q = p - fork, a = vec2(0., min(p.y, fork.y)), b = fork + vec2(-.6, .8) * max(0., dot(q, vec2(-.6, .8))), c = fork + vec2(.6, .8) * max(0., dot(q, vec2(.6, .8)));
       float da = distance(p, a), db = distance(p, b), dc = distance(p, c); return da < min(db, dc) ? vec3(a, da) : db < dc ? vec3(b, db) : vec3(c, dc); }
     float bore(vec2 q) { return ${WIDTH} * (1. - .16 * uThick - uShut * step(q.y, ${FORK[1]}) * exp(-(q.y + ${-CLOSE}) * (q.y + ${-CLOSE}) / .20)); }
-    float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float fog(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(dice(i), dice(i + vec2(1., 0.)), f.x), mix(dice(i + vec2(0., 1.)), dice(i + 1.), f.x), f.y); }\n`;
+    ${FOG}\n`;
   class Perforator extends Block {
     constructor(T) {
       super(T, 53); const {random} = this, one = value => ({value}), V3 = (...p) => new T.Vector3(...p); this.u = {uThick: one(0), uShut: one(0), uWorn: one(0), uTear: one(0), uPool: one(0), uDie: one(0)};
@@ -1578,6 +1579,88 @@
       const hit = super.name(ray); if (!hit || hit.pro !== 'Cut surface') return hit;
       const {x, y} = this.group.worldToLocal(hit.at.clone()), {worn, pool, wall} = this.now, [d, inner] = this.gap(x, y);
       const [text, pro] = d < wall + (WIDTH - inner) * .55 ? worn > .6 ? ['Thành mạch, cơ trơn đã mất gần hết', 'Hyalinised media'] : ['Thành mạch: cơ trơn', 'Tunica media, smooth muscle'] : Math.hypot(x - mix(WEAK[0], POOL[0], pool), y - mix(WEAK[1], POOL[1], pool)) < POOL[2] * pool ? ['Máu tràn vào mô não', 'Haematoma'] : ['Mô não: tế bào thần kinh nằm trong nhân bèo', 'Putamen']; return {...hit, text, pro};
+    }
+  }
+
+  // Mạch vành (nhánh gian thất trước) bổ dọc ngay chỗ hẹp, cùng cả bề dày thành tim bên dưới; 1 đơn vị là 4 mm. Lòng mạch rộng 3,7 mm (Dodge 1992). Mảng xơ vữa nằm về phía cơ tim, chỗ hay gặp nhất
+  // (Jeremias 2000). Lúc nghỉ, mạch nhỏ phía sau chỗ hẹp đã phải mở sẵn nên máu còn đủ; gắng sức thì phía lành mở thêm được, phía sau chỗ hẹp thì không (Uren 1994). Cơ tim đói máu từ lớp trong cùng trở ra.
+  const LAD = {y: .66, r: .4625, wall: .15}, PINCH = {x: -.30, left: .84, right: .62, shut: .75}, BED = -.05, INNER = -2.35, GAP = 1.28, FIRST = -1.72;
+  const ROOT = [[0, .20, .04, -.62, .062, .050], [.04, -.62, -.32, -1.30, .040, .028], [.04, -.62, .36, -1.22, .042, .030], [-.32, -1.30, -.54, -1.98, .022, .012], [-.32, -1.30, -.12, -2.06, .022, .012], [.36, -1.22, .20, -1.96, .022, .012], [.36, -1.22, .58, -1.90, .024, .012], [.03, -.34, .40, -.64, .022, .010]];          // một nhánh đi sâu: [từ, tới, rộng đầu, rộng cuối]
+  const HEARTWALL = `float hump(float x) { float d = (x - ${PINCH.x}) / (x < ${PINCH.x} ? ${PINCH.left} : ${PINCH.right}); d = abs(d); return exp(-d * d * d) * (1. - .05 * sin(x * 9. + .6) * step(d, 1.2) * (1. - d / 1.2)); }
+    float brim(float x) { return 1.46 + .05 * sin(x * 2.1) + .03 * sin(x * 5.3 + 1.); }
+    float limb(vec2 p, vec2 a, vec2 b, float ra, float rb) { vec2 u = b - a, v = p - a; float h = clamp(dot(v, u) / dot(u, u), 0., 1.); return length(v - u * h) - mix(ra, rb, h); }
+    ${FOG}
+    vec2 comb(vec2 p) { vec2 i = floor(p), f = fract(p); float a = 8., b = 8., id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = vec2(x, y); float d = length(c + .5 + .8 * (vec2(dice(i + c), dice(i + c + 19.)) - .5) - f); if (d < a) { b = a; a = d; id = dice(i + c + 41.); } else b = min(b, d); } return vec2(b - a, id); }
+    // Bó cơ tim: lean là hướng thớ, long_ là bó dài gấp mấy lần bề ngang; vách mỏng giữa các bó màu nhạt
+    vec3 bundle(vec2 p, float lean, float long_) { float s = sin(lean), c = cos(lean); p += .05 * (vec2(fog(p * 3.1), fog(p * 3.1 + 7.)) - .5); vec2 q = vec2((c * p.x + s * p.y) / long_, c * p.y - s * p.x); vec2 cell = comb(q * 10.); float fine = .5 * fog(q * vec2(24., 70.)) + .5 * fog(q * vec2(40., 150.));
+      vec3 tone = mix(vec3(.40, .085, .075), vec3(.66, .20, .16), .25 + .45 * cell.y + .5 * (fine - .5)); return mix(vec3(.80, .50, .42), tone, smoothstep(.0, .075, cell.x)); }\n`;
+  class Coronary extends Block {
+    constructor(T) {
+      super(T, 71); const {random} = this, V3 = (...p) => new T.Vector3(...p), one = value => ({value}), f = v => v.toFixed(4); this.u = {uPull: one(0), uShort: one(0), uBusy: one(0)};
+      // Lòng mạch: nửa ống phía sau mặt cắt. Mảng xơ vữa đẩy đáy ống lên, vách trên giữ nguyên
+      const bore = this.bore = x => { const d = (x - PINCH.x) / (x < PINCH.x ? PINCH.left : PINCH.right); const far = Math.abs(d); return LAD.r * (1 - PINCH.shut * Math.exp(-(far ** 3)) * (1 - (far < 1.2 ? .05 * Math.sin(x * 9 + .6) * (1 - far / 1.2) : 0))); };
+      this.add(new T.Mesh(sheet(T, 130, 26, (i, j) => { const x = mix(-5, 5, i), r = bore(x), a = Math.PI * j; return [x, LAD.y + LAD.r - r - Math.cos(a) * r, -Math.sin(a) * r]; }), tinted(T, {roughness: .5, clearcoat: .25, side: T.DoubleSide, emissive: '#4a1a14', emissiveIntensity: .32, help: HEARTWALL, bumps: '.002 * grain(v_at * 17.)'}, {}, this.u,
+        `float lump = hump(v_at.x) * smoothstep(.25, -.35, (v_at.y - ${f(LAD.y)}) / ${f(LAD.r)} - .9 * hump(v_at.x)); diffuseColor.rgb = mix(mix(vec3(.93, .60, .53), vec3(.84, .42, .37), .5 + .5 * grain(v_at * vec3(3., 9., 9.))), mix(vec3(.95, .80, .52), vec3(.88, .62, .44), fog(v_at.xz * 7.)), lump);`)), 'Lòng mạch vành', 'LAD lumen, intima');
+      // Mặt cắt, từ trên xuống: mỡ quanh tim, thành mạch và mảng xơ vữa, cơ tim với các nhánh đi sâu, buồng tim
+      const roots = ROOT.map(([a, b, c, d, e, g]) => `v = min(v, limb(t, vec2(${f(a)}, ${f(b)}), vec2(${f(c)}, ${f(d)}), ${f(e)} * wide, ${f(g)} * wide));`).join(' ');
+      this.add(new T.Mesh(sheet(T, 60, 24, (i, j) => [mix(-5, 5, i), j < .5 ? mix(-4.6, BED, j * 2) : mix(BED, 1.8, j * 2 - 1), 0]), tinted(T, {roughness: .72, clearcoat: .12, emissive: '#3a1410', emissiveIntensity: .25, side: T.DoubleSide, help: HEARTWALL, relief: '.006 * fog(v_at.xy * 30.)',
+        move: `if (position.y < ${f(BED)}) transformed.y = ${f(BED)} + (position.y - ${f(BED)}) * (1. + .12 * uPull * (1. - .8 * uShort * smoothstep(.1, .9, position.x)));`}, {}, this.u, `vec2 p = v_at.xy; float h = hump(p.x), r = ${f(LAD.r)} * (1. - ${PINCH.shut} * h), mid = ${f(LAD.y + LAD.r)} - r, d = abs(p.y - mid) - r, rim = abs(p.y - ${f(LAD.y)}) - ${f(LAD.r)}; if (d < -.008 || p.y > brim(p.x) + .004) discard;
+        // Mỡ quanh tim
+        float bed = ${f(BED)} + .035 * sin(p.x * 3.1) + .02 * sin(p.x * 7.3 + 1.); vec3 tone = vec3(0.); if (p.y > bed - .02) { tone = mix(vec3(.95, .75, .32), vec3(.88, .62, .20), fog(p * 2.6)); tone = mix(vec3(.98, .88, .60), tone, smoothstep(0., .16, comb(p * 17.).x)); tone = mix(vec3(.90, .72, .62), tone, smoothstep(0., .045, comb(p * 2.3 + 4.).x)); tone = mix(tone, vec3(.96, .88, .84), smoothstep(brim(p.x) - .030, brim(p.x) - .018, p.y)); }
+        // Cơ tim: thớ xiên ở lớp ngoài và lớp trong, cắt ngang ở lớp giữa
+        if (p.y < bed + .02) { float depth = (bed - p.y) / ${f(BED - INNER)}, low = smoothstep(.20, .34, depth), top = smoothstep(.66, .80, depth); vec3 meat = depth < .20 ? bundle(p, .62, 4.5) : depth < .34 ? mix(bundle(p, .62, 4.5), bundle(p, .1, 1.35), low) : depth < .66 ? bundle(p, .1, 1.35) : depth < .80 ? mix(bundle(p, .1, 1.35), bundle(p, -.62, 4.5), top) : bundle(p, -.62, 4.5);
+        float behind = smoothstep(.0, .8, p.x + .5 * (fog(p * 1.7) - .5)), starve = behind * smoothstep(.0, .08, uShort) * smoothstep(-.10, .12, uShort * 1.12 - (1. - depth) + .30 * (fog(p * 2.6) - .5) * min(1., uShort * 3.)); meat *= 1. + .20 * uBusy * (1. - behind); meat = mix(meat, dot(meat, vec3(.36)) * vec3(.92, .66, 1.22), .88 * starve);
+        tone = mix(tone, meat, smoothstep(bed + .012, bed - .012, p.y)); }
+        // Buồng tim: mép lồi lõm, lót một lớp mỏng
+        float sill = ${f(INNER)} + .10 * (fog(vec2(p.x * 2.6, 3.)) - .5) + .05 * sin(p.x * 9.); tone = mix(tone, vec3(.95, .78, .72), smoothstep(sill + .030, sill + .012, p.y)); tone = mix(tone, vec3(.30, .025, .035) + .05 * fog(p * 24.), smoothstep(sill + .006, sill - .006, p.y));
+        // Thành mạch: lớp cơ trơn, lớp áo ngoài
+        float wall = ${f(LAD.wall)}; vec3 coat = mix(mix(vec3(.72, .27, .23), vec3(.86, .46, .38), fog(vec2(p.x * 26., rim * 120.))), mix(vec3(.96, .88, .80), vec3(.84, .68, .60), fog(vec2(p.x * 9., rim * 90.))), smoothstep(.060, .070, rim)); coat = mix(coat, vec3(1., .93, .72), smoothstep(.007, .003, abs(rim - .064)));
+        // Mảng xơ vữa: vỏ xơ, lõi mỡ có khe hình kim, đốm vôi ở đáy, tế bào viêm hai bên vai
+        if (rim < 0.) { float cap = smoothstep(.066, .050, d), base = -rim; coat = mix(vec3(.90, .68, .60), vec3(.96, .82, .74), fog(p * vec2(8., 30.))); vec2 n = mat2(.86, .5, -.5, .86) * p; float fat = smoothstep(.055, .09, d) * smoothstep(.015, .06, base) * smoothstep(.30, .52, h + .16 * (fog(p * 7.) - .3));
+          vec3 oil = mix(vec3(.96, .70, .14), vec3(.80, .46, .07), fog(p * 11.)); oil = mix(oil, vec3(1., .97, .86), smoothstep(.055, .015, abs(fog(n * vec2(9., 46.)) - .5))); coat = mix(coat, oil, fat); coat = mix(coat, vec3(.98, .97, .93), smoothstep(.60, .66, fog(p * 8. + 5.)) * smoothstep(.02, .05, base) * smoothstep(.20, .12, base) * step(.2, h));
+          vec2 c = floor(p * 26.), w = fract(p * 26.) - .5 - .5 * (vec2(dice(c), dice(c + 7.)) - .5); coat = mix(coat, vec3(.40, .22, .50), smoothstep(.22, .15, length(w)) * step(.55, dice(c + 3.)) * smoothstep(.10, .24, h) * smoothstep(.62, .42, h)); coat = mix(coat, vec3(.97, .84, .78), cap); }
+        coat = mix(coat, vec3(.99, .84, .78), smoothstep(.020, .012, d)); tone = mix(tone, coat, smoothstep(wall + .006, wall - .006, rim));
+        // Nhánh đi sâu: chỉ xét nhánh gần nhất. Mở rộng khi cần máu, bị ép lại lúc cơ co
+        vec2 bent = p + .05 * (vec2(fog(p * 2.7), fog(p * 2.7 + 9.)) - .5); float k = floor((bent.x - ${f(FIRST)}) / ${GAP} + .5), v = 9., wide = (k < .5 ? 1. + .55 * uBusy : 1.38) * (1. - .30 * uPull); float own = dice(vec2(k, 3.)); vec2 t = vec2((.86 + .34 * own) * (bent.x - ${f(FIRST)} - k * ${GAP}) * (mod(k, 2.) < .5 ? 1. : -1.), bent.y * (.94 + .16 * dice(vec2(k, 8.))));
+        if (abs(k - 1.) > .5) { ${roots} } v += 9. * step(${f(LAD.y)}, p.y); tone = mix(tone, vec3(.92, .72, .66), smoothstep(.019, .011, v)); tone = mix(tone, mix(vec3(.46, .02, .03), vec3(.80, .09, .07), smoothstep(.0, -.040, v)), smoothstep(.004, -.004, v));
+        diffuseColor.rgb = tone;`)), 'Mặt cắt', 'Cut surface').userData.gone = ({x, y}) => { const r = bore(x); return Math.abs(y - (LAD.y + LAD.r - r)) < r; };
+      // Mặt ngoài quả tim, lùi về phía sau: mỡ nổi thuỳ, một tĩnh mạch đi kèm
+      const brim = x => 1.46 + .05 * Math.sin(x * 2.1) + .03 * Math.sin(x * 5.3 + 1);
+      this.add(new T.Mesh(sheet(T, 90, 22, (i, j) => { const x = mix(-5, 5, i), z = -1.9 * j, vein = Math.exp(-(((z + .82 + .10 * Math.sin(x * 1.7)) / .13) ** 2)); return [x, brim(x) - .16 * z * z + .05 * Math.sin(z * 7 + x * 2) * Math.min(1, j * 5) + .05 * vein, z]; }), tinted(T, {roughness: .35, clearcoat: .8, side: T.DoubleSide, emissive: '#3a2a10', emissiveIntensity: .3, help: HEARTWALL, bumps: '.012 * grain(v_at * 13.)'}, {}, this.u,
+        `vec2 p = v_at.xz; vec3 tone = mix(vec3(.96, .80, .44), vec3(.88, .66, .32), fog(p * 3.)); tone = mix(vec3(.93, .74, .58), tone, smoothstep(0., .12, comb(p * 2.6).x)); float vein = abs(p.y + .82 + .10 * sin(p.x * 1.7)); diffuseColor.rgb = mix(tone, mix(vec3(.36, .40, .62), vec3(.25, .27, .48), fog(p * 6.)), smoothstep(.13, .09, vein));`)), 'Mỡ quanh tim', 'Epicardial fat');
+
+      const red = {color: '#cf2a20', emissive: '#4a0806', emissiveIntensity: .35}; this.reds = this.swarm(redcell(T, .040), this.skin(red), 210, 'Hồng cầu', 'Red blood cell');
+      // Máu không nén được: chỗ hẹp thì chảy nhanh và thưa. where: phần thể tích đã qua -> toạ độ x
+      let sum = 0; const N = 400, pass = Array.from({length: N + 1}, (_, i) => (sum += bore(mix(-4.8, 4.8, i / N)) ** 2)), where = u => { const goal = u * sum; let lo = 0, hi = N; while (hi - lo > 1) { const m = lo + hi >> 1; if (pass[m] < goal) lo = m; else hi = m; } return mix(-4.8, 4.8, (lo + clamp((goal - pass[lo]) / (pass[hi] - pass[lo] || 1))) / N); }; this.where = where;
+      this.flow = Array.from({length: 210}, () => ({at: random(), a: random() * TAU, r: Math.sqrt(random()) * .86, spin: random() * TAU, tilt: random() * TAU}));
+      // Hồng cầu trong các nhánh: mỗi hạt đi một lối từ gốc tới ngọn
+      const lines = [[0, 1, 3], [0, 1, 4], [0, 2, 5], [0, 2, 6]].map(list => this.curve([[0, .42, 0], ...list.map(n => [ROOT[n][2], ROOT[n][3], 0])]));
+      this.drops = Array.from({length: 96}, (_, i) => { const k = [0, 2, 0, 3, -1, 2, 0, 3][i % 8]; return {k, line: lines[Math.floor(random() * 4)], at: random(), side: (random() - .5) * .05, spin: random() * TAU, tilt: random() * TAU}; });
+      const dice = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); }; this.form = k => [.86 + .34 * dice(k, 3), .94 + .16 * dice(k, 8)];
+      this.few = this.swarm(redcell(T, .028), this.skin(red), 96, 'Hồng cầu', 'Red blood cell'); this.ran = [0, 0, 0]; this.then = 0;
+    }
+
+    // hurry: tim đang nghỉ (0) hay đang gắng sức (1); ache: cơ tim đói máu lan tới đâu; beat: nhịp tim, để cơ co và máu chảy từng đợt (mạch vành nhận máu chủ yếu lúc tim giãn)
+    step(time, {hurry, ache}, beat = 0) {
+      const {at, axis, q, u, bore} = this, dt = clamp(time - this.then, 0, .2), p = beat - Math.floor(beat), long = mix(.36, .48, hurry), pull = p < long ? Math.sin(Math.PI * p / long) ** 1.3 : 0, gush = 1.35 - 1.1 * pull; this.then = time;
+      [.075 + .055 * hurry, .20 + .62 * hurry, .20 + .02 * hurry].forEach((speed, i) => { this.ran[i] += dt * gush * speed; });          // quãng máu đã đi: trong mạch vành, trong nhánh lành, trong nhánh sau chỗ hẹp
+      u.uPull.value = pull; u.uShort.value = ache; u.uBusy.value = hurry; const [main, good, poor] = this.ran;
+      this.flow.forEach((it, i) => { const s = (it.at + main * (1.25 - .6 * it.r * it.r)) % 1, x = this.where(s), r = bore(x), wide = Math.max(0, r - .045) * it.r; at.set(x, LAD.y + LAD.r - r + Math.cos(it.a) * wide, Math.sin(it.a) * wide * .9 - .02); q.setFromAxisAngle(axis.set(Math.cos(it.spin), Math.sin(it.spin), .4).normalize(), it.tilt + main * 40 * (it.r - .3)); this.lay(this.reds, i, at, span(s, 0, .02) * span(1 - s, 0, .02)); });
+      this.drops.forEach((it, i) => { const s = (it.at + (it.k < 1 ? good : poor)) % 1; it.line.getPointAt(s, at); const [thin, tall] = this.form(it.k); at.x = FIRST + it.k * GAP + (at.x / thin + it.side * (1 - s)) * (it.k % 2 ? -1 : 1); at.y /= tall; if (at.y < BED) at.y = BED + (at.y - BED) * (1 + .12 * pull * (1 - .8 * ache * span(at.x, .1, .9))); at.z = .012; q.setFromAxisAngle(axis.set(Math.cos(it.spin), Math.sin(it.spin), .4).normalize(), it.tilt + s * 20); this.lay(this.few, i, at, mix(1, .5, s) * span(s, 0, .06) * span(1 - s, 0, .06)); });
+      this.now = {hurry, ache}; this.done();
+    }
+
+    // Điểm này cách mép của nhánh đi sâu gần nhất bao xa (như trong mã bóng)
+    branch(x, y) {
+      const k = Math.round((x - FIRST) / GAP), [thin, tall] = this.form(k), wide = k < 1 ? 1 + .55 * this.now.hurry : 1.38, X = thin * (x - FIRST - k * GAP) * (k % 2 ? -1 : 1), Y = y * tall; if (k === 1) return 9;
+      return Math.min(...ROOT.map(([a, b, c, d, e, g]) => { const u = c - a, v = d - b, h = clamp(((X - a) * u + (Y - b) * v) / (u * u + v * v)); return Math.hypot(X - a - u * h, Y - b - v * h) - mix(e, g, h) * wide; }));
+    }
+
+    // Bấm vào mặt cắt: đang chỉ vào mỡ, thành mạch, mảng xơ vữa, nhánh đi sâu, cơ tim hay buồng tim
+    name(ray) {
+      const hit = super.name(ray); if (!hit || hit.pro !== 'Cut surface') return hit;
+      const {x, y} = this.group.worldToLocal(hit.at.clone()), rim = Math.abs(y - LAD.y) - LAD.r, {ache} = this.now, [text, pro] = y < LAD.y - LAD.r && this.branch(x, y) < .02 ? ['Nhánh mạch đi sâu vào cơ tim', 'Intramural coronary branch'] : rim < 0 ? ['Mảng xơ vữa, lõi có mỡ', 'Atheroma, lipid core'] : rim < LAD.wall ? ['Thành mạch vành', 'Coronary artery wall'] : y > BED ? ['Mỡ quanh tim', 'Epicardial fat'] : y < INNER ? ['Buồng tim trái', 'Left ventricular cavity']
+        : ache > .3 && x > .4 && (BED - y) / (BED - INNER) > 1.1 - 1.12 * ache ? ['Cơ tim đang thiếu máu', 'Ischaemic myocardium'] : ['Cơ tim', 'Left ventricular myocardium']; return {...hit, text, pro};
     }
   }
 
@@ -1723,5 +1806,5 @@
     return new T.Mesh(g, new T.MeshPhysicalMaterial({vertexColors: true, roughness: .45, clearcoat: .55, clearcoatRoughness: .35, transparent: true}));
   }
 
-  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, easel, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, Muscle, Wall, Arteriole, Alveoli, Fat, Glomerulus, Neurons, Thrombus, StillBlood, Perforator, Hepatocyte, clamp, mix, ease, span, TAU, rough};
+  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, easel, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, Muscle, Wall, Arteriole, Alveoli, Fat, Glomerulus, Neurons, Thrombus, StillBlood, Coronary, Perforator, Hepatocyte, clamp, mix, ease, span, TAU, rough};
 })(window);

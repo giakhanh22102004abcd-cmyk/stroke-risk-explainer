@@ -126,6 +126,8 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Gansevoort và cộng sự, Lancet 2013;382:339-352](https://doi.org/10.1016/S0140-6736(13)60595-4) | Vì sao bệnh thận mạn làm hại tim mạch. | Bệnh thận mạn |
 | [Pelisek và cộng sự, Eur J Vasc Endovasc Surg 2010;39:11-16](https://doi.org/10.1016/j.ejvs.2009.09.024) | Mảng xơ vữa ở cổ của người bệnh thận mạn nhiều vôi hơn và hay nứt hơn. | Bệnh thận mạn |
 | [Austin và cộng sự, Clin Sci 2016;130:1039-1050](https://doi.org/10.1042/CS20160043) | Phổi tắc nghẽn mạn và đột quỵ: nghi do viêm toàn thân, cơ chế còn đang nghiên cứu. | Phổi tắc nghẽn mạn |
+| [Uren và cộng sự, N Engl J Med 1994;330:1782-1788](https://doi.org/10.1056/NEJM199406233302503) | Người có một chỗ hẹp mạch vành: lúc nghỉ máu tới cơ tim vẫn như người khoẻ; khi cần nhiều máu thì từ mức hẹp 40% đã kém dần. | Bệnh mạch vành |
+| [Jeremias và cộng sự, Atherosclerosis 2000;152:209-215](https://doi.org/10.1016/s0021-9150(99)00461-x) | Siêu âm trong lòng mạch vành: 63% mảng xơ vữa mọc lệch nằm về phía cơ tim. | Bệnh mạch vành |
 | [Tanimoto và cộng sự, Stroke 2005;36:2094-2098](https://doi.org/10.1161/01.STR.0000185337.82019.9e) | 25,4% người bệnh mạch vành cũng hẹp động mạch cảnh. | Bệnh mạch vành |
 | [Hội Tim Hoa Kỳ, Circulation 2022;146:e205-e223](https://doi.org/10.1161/CIR.0000000000001092) | Cục máu đông trong tâm thất trái sau nhồi máu cơ tim. | Từng nhồi máu cơ tim |
 | [Khuyến cáo ACC/AHA 2023, Circulation 2024;149:e1-e156](https://doi.org/10.1161/CIR.0000000000001193) | Rung nhĩ: cục máu đông hay hình thành nhất ở tiểu nhĩ trái; thuốc chống đông khi nguy cơ đột quỵ từ 2% một năm. | Rung nhĩ |
@@ -294,6 +296,20 @@ Bài của Lanzer đã đọc bản đầy đủ trên PubMed Central; ba bài c
 | [Veinot và cộng sự, Circulation 1997;96:3112-3115](https://doi.org/10.1161/01.cir.96.9.3112) | 500 quả tim lành: phần lớn gờ cơ lược trong tiểu nhĩ trái rộng từ 1 mm trở lên. Tiểu nhĩ thường có vài thuỳ nằm ở nhiều mặt phẳng, nên một mặt cắt không cho thấy hết. Hình vẽ một thuỳ. |
 
 Bài của Shah đã đọc bản đầy đủ trên PubMed Central; bảy bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
+
+### Mạch vành phóng to
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Uren và cộng sự, N Engl J Med 1994;330:1782-1788](https://doi.org/10.1056/NEJM199406233302503) | 35 người có một mạch vành bị hẹp, 21 người khoẻ cùng tuổi, đo máu tới cơ tim bằng PET. Lúc nghỉ: 1,14 so với 1,13 ml mỗi phút cho mỗi gam cơ, dù hẹp 17% hay 87%. Khi giãn mạch tối đa: 2,10 so với 3,37. Sức tăng máu bắt đầu kém từ mức hẹp 40%, và gần như không còn từ mức 80%. |
+| [Duncker và Bache, Physiol Rev 2008;88:1009-1086](https://doi.org/10.1152/physrev.00045.2006) | Gắng sức nặng: tim cần oxy gấp khoảng 6 lần, máu mạch vành tăng khoảng 5 lần. Cơ co ép mạch trong thành tim, mạnh nhất ở lớp trong cùng. |
+| [Jeremias và cộng sự, Atherosclerosis 2000;152:209-215](https://doi.org/10.1016/s0021-9150(99)00461-x) | Siêu âm trong lòng mạch ở 30 người: trong 292 mặt cắt có mảng xơ vữa mọc lệch, 184 (63%) lệch về phía cơ tim, 54 về phía ngoài. |
+| [Ward và cộng sự, Atherosclerosis 2001;154:179-183](https://doi.org/10.1016/s0021-9150(00)00459-7) | Mảng nằm phía cơ tim thì mạch ít phình ra bù lại hơn, vì phía đó có cơ chặn. Nên trên hình, thành mạch dưới mảng không phình. |
+| [Dodge và cộng sự, Circulation 1992;86:232-246](https://doi.org/10.1161/01.cir.86.1.232) | Lòng mạch vành bình thường: đoạn đầu nhánh gian thất trước rộng 3,7 mm (độ lệch chuẩn 0,4). |
+
+Trên hình, lòng mạch rộng 3,7 mm, chỗ hẹp nhất còn chừng 0,9 mm (hẹp khoảng 75%), thành tim dày 9 mm, thớ cơ lớp ngoài và lớp trong nghiêng ngược chiều nhau. Vùng tím lan từ lớp trong ra và
+dừng ở giữa thành tim: đau thắt ngực ổn định thì lớp trong thiếu máu trước. Máu trong mạch vành chảy thành đợt, mạnh lúc tim giãn. Những chỗ vẽ khác thật: hồng cầu vẽ to gấp khoảng 40 lần; các
+nhánh đi sâu vẽ đều và thẳng hơn; việc xảy ra trong vài phút rút lại còn vài giây. Cả năm bài mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Mạch nhỏ nuôi sâu trong não
 

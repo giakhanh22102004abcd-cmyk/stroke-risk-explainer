@@ -63,7 +63,7 @@ class Story:
 
 # Bản phim ngắn bỏ các cảnh này: cảnh phóng to, lát cắt não, và cảnh thuốc làm gì ở bên trong. Mỗi đoạn vẫn còn cảnh chính của nó.
 CLOSER = ("mach-co", "gan-don", "cua-duong", "phe-nang", "mo-phinh", "cau-than", "dan-hoi", "trong-thanh", "dong-mau", "mau-dung", "nho-vo", "nho-tac", "te-bao",
-          "vung-chet", "gan-mo", "co-chay", "dong-mau-it", "chong-dong", "te-bao-ve")
+          "vung-chet", "gan-mo", "co-chay", "mach-vanh", "dong-mau-it", "chong-dong", "te-bao-ve")
 
 # Đoạn "Não" khi tắc mạch lớn: nhìn cả bán cầu, nhìn vào từng tế bào phóng to 2.000 lần, bổ đôi não, rồi tới nửa người bị yếu.
 _DYING = Beat("thieu-mau te-bao vung-chet yeu-liet", "Não", "Vùng não sau chỗ tắc chết dần: mỗi phút mất khoảng 2 triệu tế bào.", CALL, WEAK)
@@ -145,12 +145,12 @@ STORIES: dict[str, Story] = {
               "Biến cố tim mạch gộp: HR 0,93 (KTC 95%: 0,75-1,14); riêng đột quỵ 31 ca so với 33 ca giả dược; thử nghiệm SUMMIT, 16.485 người", "summit"),
         "ochs", "gan", "austin", name="Phổi tắc nghẽn mạn", inputs=("copd",), organ="lung"),
     "coronary_disease": _clogged(
-        Beat("coronary_disease", "Tim", "Mạch nuôi tim đã bị mảng xơ vữa làm hẹp."),
+        Beat("coronary_disease mach-vanh", "Tim", "Mạch nuôi tim đã bị mảng xơ vữa làm hẹp.", then="Nghỉ thì đủ máu, gắng sức thì thiếu, nên đau ngực."),
         "Mạch cổ cũng hay bị: cứ 4 người bệnh này thì 1 người hẹp cả mạch cổ.",
         "Uống thuốc tim đều, và hỏi bác sĩ về siêu âm động mạch cảnh.", "Uống thuốc đều",
         Proof("Uống đều thuốc ức chế men chuyển theo đơn: cứ 100 ca đột quỵ tránh được khoảng 21.",
               "Đột quỵ 2,2% so với 2,8% (p = 0,0004); gộp HOPE, EUROPA và PEACE, 29.805 người bệnh mạch máu ổn định", "dagenais", 21),
-        "tanimoto", name="Bệnh mạch vành", inputs=("coronary_disease",), organ="heart"),
+        "uren", "jeremias", "tanimoto", name="Bệnh mạch vành", inputs=("coronary_disease",), organ="heart"),
     "heart_attack": Story("Từng nhồi máu cơ tim", ("heart_attack",), "heart", (
         Beat("heart_attack", "Tim", "Một vùng cơ tim đã chết, không còn co bóp."),
         Beat("buong-tim", "Buồng tim", "Máu đọng lại ở đó và có thể đông thành cục.", "Siêu âm tim có thể thấy cục máu đông này."),
@@ -377,6 +377,8 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "miller": ("Hạt cực nhỏ hít vào thì có mặt trong máu, và nằm cả trong mảng xơ vữa lấy ra từ động mạch cổ", "Miller và cộng sự, ACS Nano 2017;11:4542-4552", "https://doi.org/10.1021/acsnano.6b08551"),
     "gan": ("Người bị phổi tắc nghẽn mạn có nhiều chất gây viêm trong máu hơn", "Gan và cộng sự, Thorax 2004;59:574-580", "https://doi.org/10.1136/thx.2003.019588"),
     "austin": ("Phổi tắc nghẽn mạn và đột quỵ: nghi do viêm toàn thân, cơ chế còn đang nghiên cứu", "Austin và cộng sự, Clin Sci 2016;130:1039-1050", "https://doi.org/10.1042/CS20160043"),
+    "uren": ("Người có một chỗ hẹp mạch vành: lúc nghỉ máu tới cơ tim vẫn như người khoẻ; khi cần nhiều máu thì từ mức hẹp 40% đã kém dần", "Uren và cộng sự, N Engl J Med 1994;330:1782-1788", "https://doi.org/10.1056/NEJM199406233302503"),
+    "jeremias": ("Siêu âm trong lòng mạch vành: 63% mảng xơ vữa mọc lệch nằm về phía cơ tim", "Jeremias và cộng sự, Atherosclerosis 2000;152:209-215", "https://doi.org/10.1016/s0021-9150(99)00461-x"),
     "tanimoto": ("25,4% người bệnh mạch vành cũng hẹp động mạch cảnh", "Tanimoto và cộng sự, Stroke 2005;36:2094-2098", "https://doi.org/10.1161/01.STR.0000185337.82019.9e"),
     "takebayashi": ("48 mạch nhỏ bị vỡ ở người huyết áp cao: 46 mạch có cơ trơn teo và đứt đoạn, nằm ở chỗ chia nhánh hoặc gần đó", "Takebayashi và Kaneko, Stroke 1983;14:28-36", "https://doi.org/10.1161/01.str.14.1.28"),
     "patrono": ("Aspirin liều thấp khoá men COX-1 của tiểu cầu rất lâu, nên tiểu cầu ít hoạt hoá và ít kết dính", "Patrono, J Am Coll Cardiol 2015;66:74-85", "https://doi.org/10.1016/j.jacc.2015.05.012"),
