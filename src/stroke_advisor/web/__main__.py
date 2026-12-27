@@ -201,6 +201,7 @@ def _serve(args: argparse.Namespace) -> int:
               "  python -m stroke_advisor.web create-admin --username quantri --full-name \"Họ tên\"", file=sys.stderr)
     if args.host == "0.0.0.0" and (address := network_address()):
         print(f"Máy khác và điện thoại trong cùng mạng mở: http://{address}:{args.port}")
+    print(f"Màn hình phòng chờ, phim tự chạy: http://localhost:{args.port}/co-che#phong-cho")
     # Chỉ tin tiêu đề X-Forwarded-For từ proxy được khai: nếu không, mọi người dùng sau proxy (hoặc sau cổng Docker)
     # mang chung một địa chỉ IP, và việc khoá tạm theo IP sau nhiều lần đăng nhập sai sẽ chặn tất cả họ cùng lúc.
     trusted = args.forwarded_allow_ips or os.environ.get("STROKE_WEB_FORWARDED_ALLOW_IPS", "") or "127.0.0.1"

@@ -106,6 +106,12 @@ Cứ 100 người thì khoảng 5 người đột quỵ thật trong 90 ngày, m
 
 Mỗi người một trang A4: hình 3D của chính họ, việc để bắt đầu, khi nào gọi 115. In một lần cho cả danh sách. Hoặc lưu thành ảnh, gửi người nhà qua Zalo; ảnh không ghi tên.
 
+## Phòng chờ có màn hình thì chiếu phim
+
+![Màn hình lớn ở phòng chờ đang chạy phim 3D về tăng huyết áp, chữ to, năm chặng của phim nằm dưới cùng; năm người ngồi xem](docs/anh/35_phong_cho.jpg)
+
+Phim 3D tự chạy vòng, chữ to, xen ba dấu hiệu gọi 115; không có hồ sơ của ai. Chỉ xem phim thì [một tháng sau quên nhiều](docs/04_tai_lieu_tham_khao.md#xem-phim-ở-phòng-chờ), nên còn tờ mang về và lời hỏi thăm.
+
 ## Bác sĩ duyệt được từng câu, từng hình
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
@@ -344,4 +350,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.51 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.52 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

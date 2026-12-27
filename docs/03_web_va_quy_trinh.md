@@ -181,6 +181,13 @@ có, luôn đứng đầu và không kèm con số, vì mô hình không biết 
 Cùng một khối này dùng ở bốn nơi: trang của từng người, trang riêng của bệnh nhân, mục **Cơ thể 3D** (`/co-che`) và trang
 xem thử.
 
+![Màn hình lớn ở phòng chờ đang chạy phim 3D về tăng huyết áp, chữ to, năm chặng của phim nằm dưới cùng](anh/35_phong_cho.jpg)
+
+**Màn hình phòng chờ.** Mở `/co-che` rồi bấm "Chiếu ở phòng chờ"; máy nối với TV thì mở thẳng địa chỉ `/co-che#phong-cho`. Tám phim bản ngắn tự chạy
+vòng, gần 10 phút một vòng, giữa hai phim là ba dấu hiệu gọi 115. Không cần đăng nhập, không có hồ sơ của ai. Chuột nằm yên ba giây thì các nút ẩn đi,
+bấm Esc để thoát. Mở bằng `localhost` hoặc HTTPS thì màn hình không tự tắt; mở qua địa chỉ mạng nội bộ thì nhớ tắt chế độ ngủ của máy. Máy yếu, hay máy đã
+tắt hiệu ứng chuyển động, thì hiện lần lượt từng hình. Mã: `lobby.js`. Chỉ chiếu phim thì chưa đủ: [hai thử nghiệm](04_tai_lieu_tham_khao.md#xem-phim-ở-phòng-chờ).
+
 ![Rung nhĩ: sóng điện chạy loạn trên tâm nhĩ và đường điện tim không đều, máu đọng thành cục trong tiểu nhĩ trái, và khung chia đôi có hay không có thuốc chống đông](anh/17_rung_nhi.jpg)
 
 **Rung nhĩ.** Lưới tâm nhĩ trái của Z-Anatomy có sẵn tiểu nhĩ. Tim trái được bổ theo một mặt phẳng đi qua tiểu nhĩ, giữa van hai lá và mỏm
@@ -555,6 +562,7 @@ nếu có sẽ đưa con số lên 10,6%. Đây là phép thử từng mục, kh
 |---|---|---|
 | `/` | Trang giới thiệu, cùng nội dung với trang xem thử | Công khai |
 | `/co-che` | Cơ thể 3D: bấm một bệnh, xem nó dẫn tới đột quỵ ra sao | Công khai (không có dữ liệu của ai) |
+| `/co-che#phong-cho` | Màn hình phòng chờ: phim tự chạy vòng, chữ to (mục 4) | Công khai (không có dữ liệu của ai) |
 | `/toi/{đường dẫn}` | Trang riêng của một bệnh nhân | Ai có đường dẫn, trong 30 ngày |
 | `/tong-quan` | Các đợt khám và việc đang dở | Đăng nhập |
 | `/dot-kham/moi` | Bước 1 và 2: tệp mẫu, tải tệp, số suất khám, số đo môi trường | Đăng nhập |

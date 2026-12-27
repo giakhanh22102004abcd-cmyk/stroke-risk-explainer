@@ -22,7 +22,8 @@ Ba câu mà máy tính không tự trả lời được: câu chữ và hình c�
 3. **Mời người tới khám hoặc người nhà**, từ 40 tuổi trở lên. Đừng chọn riêng người học y.
 4. **Để họ tự bấm, đừng nhắc bài.** Ghi lại chỗ họ dừng lâu hoặc hỏi lại: đó là chỗ phải sửa.
 5. **Ai đang méo miệng, yếu tay chân, nói khó** thì gọi 115 ngay, không xem phim.
-6. **Muốn dùng số liệu để đăng báo hay dự thi** thì xin hội đồng đạo đức của trường hoặc bệnh viện trước khi mời người đầu tiên.
+6. **Đưa cả tờ mang về, và nói lại điều họ chưa rõ.** Chỉ xem phim thì một tháng sau quên nhiều ([hai thử nghiệm ở Mỹ](04_tai_lieu_tham_khao.md#xem-phim-ở-phòng-chờ)).
+7. **Muốn dùng số liệu để đăng báo hay dự thi** thì xin hội đồng đạo đức của trường hoặc bệnh viện trước khi mời người đầu tiên.
 
 ## Ghi lại
 

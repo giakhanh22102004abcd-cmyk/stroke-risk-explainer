@@ -420,11 +420,11 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     templates.env.filters["so"] = so
     templates.env.filters["phone_tables"] = tables.label_cells
 
-    def mechanism_parts(present: Any = (), profile: Any = None) -> dict[str, Any]:
+    def mechanism_parts(present: Any = (), profile: Any = None, lobby: bool = False) -> dict[str, Any]:
         """Khối 3D và phần nguồn y khoa của nó. ``present``: bệnh của một người (:func:`service.illnesses`), để trống là mọi bệnh.
         ``profile``: hồ sơ của người đó, để vẽ dáng người theo giới tính và BMI."""
         build = mechanism.build_of(profile) if profile else None
-        return {"mechanism_html": Markup(mechanism.section_html(MECHANISM_ASSETS, present, build=build)),
+        return {"mechanism_html": Markup(mechanism.section_html(MECHANISM_ASSETS, present, build=build, lobby=lobby)),
                 "mechanism_sources": Markup(mechanism.sources_html())}
 
     def field_groups() -> list[tuple[str, list[Any]]]:
@@ -521,8 +521,9 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
 
     @app.get("/co-che", response_class=HTMLResponse)
     def mechanism_page(request: Request) -> Response:
-        """Hình 3D về cơ chế đột quỵ: kiến thức chung, không có dữ liệu của ai, nên không cần đăng nhập."""
-        return render(request, "mechanism.html", **mechanism_parts())
+        """Hình 3D về cơ chế đột quỵ: kiến thức chung, không có dữ liệu của ai, nên không cần đăng nhập. ``/co-che#phong-cho``: màn hình
+        phòng chờ, phim tự chạy vòng (lobby.js)."""
+        return render(request, "mechanism.html", signs=Markup(mechanism.signs_html()), **mechanism_parts(lobby=True))
 
     @app.get("/dang-nhap", response_class=HTMLResponse)
     def login_page(request: Request, tiep: str = "") -> Response:
