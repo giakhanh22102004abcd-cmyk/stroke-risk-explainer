@@ -140,7 +140,7 @@ def test_every_story_shows_what_the_dead_area_did():
     """Não trái hỏng thì nửa người bên phải yếu: đoạn "Não" của mọi câu chuyện cho thấy điều đó, đúng bên."""
     for key, story in ALL.items():
         brain = [beat for beat in story.beats if "yeu-liet" in beat.scenes.split()]
-        assert len(brain) == 1 and brain[0].title == "Não" and brain[0].scenes.split()[1] == "yeu-liet", key
+        assert len(brain) == 1 and brain[0].title == "Não" and brain[0].scenes.split()[-1] == "yeu-liet", key
         assert brain[0].then == mechanism.WEAK and "trái" in mechanism.WEAK and "bên phải" in mechanism.WEAK and brain[0].note == mechanism.CALL, key
     scene = SCENE[SCENE.index("{key: 'yeu-liet'"):SCENE.index("{key: 'chan-lai'")]
     for label in ("Vỏ vận động trái đã hỏng", "Khối máu chặn đường thần kinh", "Miệng méo: khoé phải trễ xuống", "Tay phải rơi xuống"):

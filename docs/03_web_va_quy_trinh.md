@@ -181,7 +181,7 @@ trong tiểu nhĩ, và đường nó đi là qua van hai lá, tâm thất trái,
 **Một phim cho cả người.** 71% trong 810.100 hồ sơ của dự án có từ hai điều trở lên. Xem lần lượt từng điều thì từ đoạn "Mạch cổ" trở đi
 gần như lặp lại, nên người có từ hai điều được thêm nút "Xem cả N điều" (`TOGETHER` trong `mechanism.py`, `together` trong
 `mechanism.js`). Máy quay ghé từng cơ quan có bệnh của đúng người đó, mỗi chỗ hơn năm giây. Rồi mọi thứ theo máu về tim và cùng lên động
-mạch cảnh trái (cảnh `hop-luu`), sau đó mới tới cục máu đông, não và cách chặn. Năm điều thì khoảng một phút rưỡi. Trong mọi cảnh, cơ
+mạch cảnh trái (cảnh `hop-luu`), sau đó mới tới cục máu đông, não và cách chặn. Năm điều thì chưa tới hai phút. Trong mọi cảnh, cơ
 thể mang đủ dấu vết của các bệnh: phổi ám khói, thận hỏng, vùng cơ tim đã chết. Phim đi theo đường
 thường gặp nhất, mảng xơ vữa ở cổ. Người từng nhồi máu cơ tim, tăng huyết áp hay uống nhiều rượu bia còn đường khác (cục máu đông từ
 tim, mạch máu trong não bị vỡ), nên hết phim thì nút "Tiếp theo" mời xem đường đó. Vẫn bấm riêng từng điều được.
@@ -194,6 +194,15 @@ xuống, bắt chéo ở phần thấp của hành não, qua tuỷ cổ và đá
 chuyện vỡ mạch, tín hiệu tắt từ chỗ khối máu ép vào bao trong, không phải từ vỏ não. Từ tuỷ cổ trở đi là đường tâm của chính dây giữa, dây trụ, dây quay và dây mặt trong
 Z-Anatomy; khúc trong não nối qua các mốc đo trên lưới (bao trong, cuống não, tháp hành não). Bộ kiểm thử giữ chỗ bắt chéo, bên bị
 yếu, và dây luôn nằm trong cánh tay ở 12 dáng người, tay buông hay tay giơ.
+
+![Não bổ đôi theo mặt đứng ngang. Bên trái, tắc mạch: vùng đen ăn từ vỏ não vào sâu, viền tím còn cứu được, nhân bèo vẫn sống. Bên phải, vỡ mạch: khối máu trong nhân bèo ép bao trong và đẩy lệch đường giữa](anh/20_nao_bo_doi.jpg)
+
+**Não bổ đôi.** Câu chuyện tắc mạch có thêm cảnh `vung-chet`, câu chuyện vỡ mạch có cảnh `chen-ep`: não được cắt theo mặt đứng ngang, như một lát
+phim cộng hưởng từ (`brainSlice` trong `mechanism.js`). Chất xám và các nhân sâm là chỗ mặt phẳng cắt qua lưới giải phẫu (nhân sâm bên phải soi gương từ bên trái); chất trắng, thuỳ đảo, bao trong,
+hải mã và não thất thì lưới gốc không có hoặc không cắt được, nên vẽ thêm theo vị trí giải phẫu. Tắc mạch: vùng chết ăn từ vỏ não qua thuỳ đảo vào chất trắng, cùng
+số liệu với mặt ngoài; nhân bèo và bao trong vẫn sống, vì chín mạch nhỏ nuôi chúng rời động mạch não giữa trước chỗ cục máu kẹt. Vỡ mạch: khối máu
+khoảng 27 ml nằm ở bờ ngoài nhân bèo, mô quanh đó dời ra cho vừa chỗ của máu, nên não thất trái bẹp, bao trong bị ép và đường giữa lệch hơn 4 mm.
+Bấm vào chỗ nào trên mặt cắt cũng đọc được tên. `tests/test_brain_slice.py` giữ các điều này; [nguồn](04_tai_lieu_tham_khao.md#não-bổ-đôi).
 
 **Để yên hay chặn lại.** Đoạn "Cách chặn" chia đôi khung hình: cùng một chỗ trong cơ thể, bên trái để yên, bên phải đã làm theo lời khuyên.
 Hai bên bắt đầu giống hệt nhau, rồi khác dần: mảng xơ vữa lớn lên và nứt, hoặc chậm lại; máu trong tim đông thành cục, hoặc không; mạch
@@ -612,10 +621,10 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 99 câu, 57 hình, chia
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 99 câu, 58 hình, chia
 19 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
-vào Zalo hay email, hoặc "In phiếu" ra 12 trang A4 ngang rồi đánh dấu bằng bút.
+vào Zalo hay email, hoặc "In phiếu" ra 13 trang A4 ngang rồi đánh dấu bằng bút.
 
 **Bác sĩ chỉ có 10 phút** thì đọc trước 26 câu mà sai thì có thể hại người: dấu hiệu gọi 115, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.

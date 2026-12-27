@@ -12,7 +12,7 @@
   function cards({stories, together, of}, steps, extra = []) {
     const said = new Set(), shown = new Set(), once = (set, key) => !set.has(key) && !!set.add(key);
     const told = (key, story, many = 1) => story.beats.flatMap(it => {
-      const parts = it.then ? [[it.say, it.scenes.slice(0, 1)], [it.then, it.scenes.slice(1)]] : [[it.say, it.scenes]];
+      const parts = it.then ? [[it.say, it.scenes.slice(0, -1)], [it.then, it.scenes.slice(-1)]] : [[it.say, it.scenes]];
       return parts.flatMap(([line, scenes], i) => {
         const say = line.replace('{n}', many), proof = i + 1 === parts.length ? it.proof : null;
         const fresh = scenes.filter(scene => !shown.has(`${scene}|${VARIES.includes(scene) ? key : it.pair || ''}`));
@@ -79,7 +79,7 @@
     const columns = [], {units} = card, urgent = i => vital(card, units[i]);
     units.forEach((unit, i) => { const last = columns[columns.length - 1]; if (unit.stack && last && last.stack) last.push(i); else columns.push(Object.assign([i], {stack: unit.stack})); });
     const wide = columns.map(([i]) => Math.max(1, units[i].scenes.length)), all = wide.reduce((sum, one) => sum + one, 0), tail = all === 5 && columns[columns.length - 1].stack;
-    return `<ol class="rv-tiles${all > 5 ? ' is-long' : tail ? ' has-tail' : ''}" style="--n:${all > 5 ? 4 : Math.max(4, all)}">${columns.map((ids, k) => `<li class="${wide[k] > 1 ? 'is-wide ' : ''}${ids.some(urgent) ? 'has-vital' : ''}">${ids.map(i => tile(units[i], n + i, urgent(i))).join('')}</li>`).join('')}</ol>`;
+    return `<ol class="rv-tiles${all > 5 ? ' is-long' : tail ? ' has-tail' : ''}" style="--n:${Math.max(4, all > 5 ? Math.ceil(all / 2) : all)}">${columns.map((ids, k) => `<li class="${wide[k] > 1 ? 'is-wide ' : ''}${ids.some(urgent) ? 'has-vital' : ''}">${ids.map(i => tile(units[i], n + i, urgent(i))).join('')}</li>`).join('')}</ol>`;
   }
 
   const KEY = 'phieu-duyet', today = () => new Date().toLocaleDateString('vi-VN');

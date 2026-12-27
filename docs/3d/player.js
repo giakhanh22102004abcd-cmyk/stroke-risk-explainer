@@ -86,7 +86,7 @@
       root.addEventListener('pagehide', hush);
     }
 
-    const tale = key => key === 'together' ? whole : stories[key], beatsOf = () => tale(disease).beats, lineOf = (it, p) => it.says ? it.says[p] : p && it.then ? it.then : it.say;
+    const tale = key => key === 'together' ? whole : stories[key], beatsOf = () => tale(disease).beats, lineOf = (it, p) => it.says ? it.says[p] : p && p + 1 === it.scenes.length && it.then ? it.then : it.say;
     // it: {say, exact, dots}: chặn được bao nhiêu. 100 chấm cam là 100 ca đột quỵ; ca tránh được thì tắt dần, chỉ còn vòng xanh.
     // name: tên bệnh đang nói tới, chỉ có trong phim gộp.
     function text(line, note = '', it = null, name = '') {
@@ -117,7 +117,7 @@
       disease = null; beat = part = 0; running = done = free = false;
       $('.m3__beats').textContent = ''; bars = []; time.hidden = true; source.hidden = pair.hidden = true;
       const lead = first(), many = each().length;
-      go.innerHTML = `${safe(whole ? `Xem ${whole.name}` : stories[lead].name)} <small>${!whole ? 'khoảng 1 phút' : many < 4 ? 'hơn 1 phút' : many < 9 ? 'khoảng 1 phút rưỡi' : 'gần 2 phút'}</small>`;
+      go.innerHTML = `${safe(whole ? `Xem ${whole.name}` : stories[lead].name)} <small>${!whole ? 'khoảng 1 phút' : many < 5 ? 'khoảng 1 phút rưỡi' : many < 9 ? 'gần 2 phút' : 'hơn 2 phút'}</small>`;
       text(whole ? data.startMany : own.length ? data.startOne : data.start); mark(); fit(); speak();
       if (scene) { scene.paused = false; scene.overview(each()); }
     }

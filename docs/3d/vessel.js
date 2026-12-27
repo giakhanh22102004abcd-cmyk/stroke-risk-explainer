@@ -786,6 +786,26 @@
     return loops.sort((a, b) => b.length - a.length);
   }
 
+  // Mặt phẳng z = level cắt một đoạn lưới (tam giác thứ from tới to) thành các vòng kín [x, y, note]: mỗi cạnh bị cắt cho một điểm, hai điểm của
+  // cùng một tam giác nối với nhau. note: số đi kèm từng đỉnh, nếu có.
+  function slices({position, index, note}, from, to, level) {
+    const SIZE = 1 << 24, spots = new Map(), next = new Map(), all = [], seen = new Set(), link = (a, b) => next.has(a) ? next.get(a).push(b) : next.set(a, [b]);
+    for (let t = from * 3; t < to * 3; t += 3) {
+      const ends = [], up = (position[index[t] * 3 + 2] > level) + (position[index[t + 1] * 3 + 2] > level) + (position[index[t + 2] * 3 + 2] > level);
+      if (!up || up === 3) continue;
+      for (let j = 0; j < 3; j += 1) {
+        const a = index[t + j], b = index[t + (j + 1) % 3], p = position[a * 3 + 2] - level, q = position[b * 3 + 2] - level;
+        if (p > 0 === q > 0) continue;
+        const key = Math.min(a, b) * SIZE + Math.max(a, b);
+        if (!spots.has(key)) spots.set(key, [...[0, 1].map(k => mix(position[a * 3 + k], position[b * 3 + k], p / (p - q))), note ? mix(note[a], note[b], p / (p - q)) : 0]);
+        ends.push(key);
+      }
+      link(...ends); link(ends[1], ends[0]);
+    }
+    for (const start of next.keys()) { const loop = []; for (let at = start; at !== undefined && !seen.has(at); at = next.get(at).find(x => !seen.has(x))) { seen.add(at); loop.push(spots.get(at)); } if (loop.length > 2) all.push(loop); }
+    return all;
+  }
+
   // Lưới gốc của tâm nhĩ trái có hai lớp, mặt ngoài và mặt trong, nối nhau ở miệng các tĩnh mạch phổi. Giữ mặt ngoài (đỉnh nào đi theo
   // mặt lưới tới mép ngoài gần hơn tới mép trong), rồi nối mép ngoài với vòng van hai lá bằng một dải tam giác: được một cái túi rỗng.
   function sac({position, index}) {
@@ -950,5 +970,5 @@
     return new T.Mesh(g, new T.MeshPhysicalMaterial({vertexColors: true, roughness: .45, clearcoat: .55, clearcoatRoughness: .35, transparent: true}));
   }
 
-  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
+  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
 })(window);
