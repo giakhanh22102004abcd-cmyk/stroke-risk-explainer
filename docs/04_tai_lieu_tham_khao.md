@@ -92,8 +92,12 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Roerecke và cộng sự, Lancet Public Health 2017;2:e108-e120](https://doi.org/10.1016/S2468-2667(17)30003-8) | Người uống từ 6 ly mỗi ngày bớt một nửa: huyết áp tâm thu hạ 5,5 mmHg. | Uống nhiều rượu bia |
 | [Nghiên cứu INTERSTROKE, Lancet 2016;388:761-775](https://doi.org/10.1016/S0140-6736(16)30506-2) | Mười yếu tố thay đổi được gắn với 90,0% nguy cơ đột quỵ ở người trên 55 tuổi. | Tuổi từ 55 |
 | [Walzer và cộng sự, Hypertension 2020;76:44-50](https://doi.org/10.1161/HYPERTENSIONAHA.119.14456) | Lọc không khí trong nhà: huyết áp tâm thu hạ khoảng 4 mmHg. | Không khí ô nhiễm |
+| [Kaufman và cộng sự, Lancet 2016;388:696-704](https://doi.org/10.1016/S0140-6736(16)00378-0) | Theo dõi 10 năm: nơi nhiều bụi mịn hơn, vôi ở động mạch vành tăng nhanh hơn; thành động mạch cảnh thì chưa thấy dày lên nhanh hơn. | Không khí ô nhiễm |
 | [Takano và cộng sự, Environ Res 2019;173:23-32](https://doi.org/10.1016/j.envres.2019.03.006) | Phổi người thành phố có đốm than, nhiều hơn khi mỗi ngày ở ngoài đường lâu hơn. | Không khí ô nhiễm |
 | [Hội Xơ vữa động mạch châu Âu, Eur Heart J 2017;38:2459-2472](https://doi.org/10.1093/eurheartj/ehx144) | Mỡ xấu (LDL) gây ra xơ vữa động mạch. | Mỡ máu cao |
+| [Hội Xơ vữa động mạch châu Âu, Eur Heart J 2020;41:2313-2330](https://doi.org/10.1093/eurheartj/ehz962) | Mảng xơ vữa bắt đầu: mỡ xấu chui qua lớp lót rồi mắc lại, bạch cầu ăn mỡ thành tế bào bọt. | Tăng huyết áp, Mỡ máu cao, Đái tháo đường, Hút thuốc, Không khí ô nhiễm |
+| [Nielsen, Atherosclerosis 1996;123:1-15](https://doi.org/10.1016/0021-9150(96)05802-9) | Mỡ xấu vào thành mạch nhiều hay ít: do nồng độ trong máu và do lớp lót; huyết áp cao và khói thuốc có thể làm lớp lót dễ lọt hơn. | Tăng huyết áp, Hút thuốc |
+| [Kornerup và cộng sự, Arterioscler Thromb Vasc Biol 2002;22:1168-1174](https://doi.org/10.1161/01.ATV.0000022849.26083.FA) | Người đái tháo đường típ 2: mỡ xấu lọt khỏi lòng mạch 5,4% mỗi giờ, người khoẻ 4,1%. | Đái tháo đường |
 | [Garvey và cộng sự, J Clin Invest 1998;101:2377-2386](https://doi.org/10.1172/JCI1557) | Insulin gọi cửa cho đường (GLUT4) ra màng sợi cơ: gấp 2,8 lần ở người khoẻ, chỉ 1,5 lần ở người đái tháo đường. | Đái tháo đường |
 | [Beckman và cộng sự, JAMA 2002;287:2570-2581](https://doi.org/10.1001/jama.287.19.2570) | Đái tháo đường làm hỏng mạch máu và thúc đẩy xơ vữa. | Đái tháo đường |
 | [Messner và Bernhard, Arterioscler Thromb Vasc Biol 2014;34:509-515](https://doi.org/10.1161/ATVBAHA.113.300156) | Thuốc lá làm hỏng lớp lót mạch, khiến máu dễ đông; bỏ thuốc hiệu quả nhất. | Hút thuốc |
@@ -283,6 +287,24 @@ Hai bài này mới đọc phần tóm tắt, tra qua PubMed.
 | [Wardlaw và cộng sự, Lancet Neurol 2013;12:483-497](https://doi.org/10.1016/S1474-4422(13)70060-7) | Tắc một mạch nhỏ đi sâu vào não: ổ chết hình ống dọc theo mạch đó, dưới 20 mm, thường ở nhân nền và bao trong. Có triệu chứng hay không là do ổ chết nằm ở đâu, không phải do lớn hay nhỏ. Ổ chết trên hình rộng khoảng 7 mm, vắt qua bao trong. |
 
 Hai bài đầu mới đọc phần tóm tắt, bài thứ ba đọc bản đầy đủ, đều tra qua PubMed.
+
+### Thành động mạch cảnh phóng to
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Hội Xơ vữa động mạch châu Âu, Eur Heart J 2020;41:2313-2330](https://doi.org/10.1093/eurheartj/ehz962) | Các bước, đúng thứ tự: mỡ xấu chui xuyên qua tế bào lót rồi mắc lại ở áo trong; mỡ mắc lại làm lớp lót viêm và mọc móc giữ bạch cầu; bạch cầu lách vào, ăn mỡ, thành tế bào bọt. |
+| [Nielsen, Atherosclerosis 1996;123:1-15](https://doi.org/10.1016/0021-9150(96)05802-9) | Mỡ vào nhiều hay ít là do hai thứ: nồng độ trong máu và độ kín của lớp lót. Nên ở người mỡ máu cao, hình có nhiều mỡ trong máu hơn và mỡ vào trước; ở người tăng huyết áp hay hút thuốc, lớp lót bị hại trước. |
+| [Kornerup và cộng sự, Arterioscler Thromb Vasc Biol 2002;22:1168-1174](https://doi.org/10.1161/01.ATV.0000022849.26083.FA) | 16 người đái tháo đường típ 2 so với 29 người khoẻ: mỡ xấu lọt khỏi lòng mạch 5,4% so với 4,1% mỗi giờ. Đo cho cả cơ thể, không riêng động mạch cổ. |
+| [Nakashima và cộng sự, Arterioscler Thromb Vasc Biol 2007;27:1159-1165](https://doi.org/10.1161/ATVBAHA.106.134080) | Mạch vành của người ở giai đoạn sớm: mỡ lắng ở lớp sâu của áo trong trước, bạch cầu ăn mỡ tới sau. |
+| [Penn và cộng sự, Am J Physiol 1997;272:H1560-H1570](https://doi.org/10.1152/ajpheart.1997.272.4.H1560) | Chuột tăng huyết áp lâu ngày: lớp lót lọt hơn, còn lá đàn hồi trong vẫn chặn lại, nên chất từ máu ứ ở áo trong. Trên hình, không hạt mỡ nào sang tới áo giữa. |
+| [Kaufman và cộng sự, Lancet 2016;388:696-704](https://doi.org/10.1016/S0140-6736(16)00378-0) | Theo dõi 10 năm ở sáu vùng đô thị Mỹ: bụi mịn cao hơn 5 µg/m³ thì vôi ở mạch vành tăng nhanh hơn 4,1 đơn vị Agatston mỗi năm (1,4-6,8). Thành động mạch cảnh thì không thấy dày lên nhanh hơn (-0,9 µm mỗi năm, từ -3,0 đến 1,3), nên trang chỉ nói "có thể". |
+| [Krüger-Genge và cộng sự, Int J Mol Sci 2019;20:4411](https://doi.org/10.3390/ijms20184411) | Tế bào lót dài 30-50 µm, rộng 10-30 µm, ở động mạch chủ dày khoảng 1 µm. Trên hình 34 x 12 µm. |
+| [Downey và cộng sự, J Appl Physiol 1990;69:1767-1778](https://doi.org/10.1152/jappl.1990.69.5.1767) | Bạch cầu đang trôi trong máu rộng 6-8 µm, bạch cầu đơn nhân thuộc loại lớn nhất. Trên hình 8,8 µm, ăn no mỡ thì khoảng 20 µm. |
+| [O'Connell và cộng sự, Matrix Biol 2008;27:171-181](https://doi.org/10.1016/j.matbio.2007.10.008) | Cơ trơn và sợi collagen trong áo giữa nằm vòng quanh lòng mạch, nên cắt dọc mạch thì thấy tế bào cơ bị cắt ngang. Đo ở động mạch chủ bụng của chuột. |
+
+Những chỗ vẽ khác thật: hạt mỡ xấu thật nhỏ hơn 0,07 µm, trên hình to hơn khoảng 100 lần để mắt thấy được; áo trong lúc đầu vẽ mỏng, khoảng 10 µm, để lớp lót, áo trong và áo giữa cùng nằm trong một
+khung; việc kéo dài hàng chục năm rút lại còn hơn mười giây. Chưa tìm được bài đo cỡ tế bào bọt ở động mạch cảnh người. Bài của Hội Xơ vữa động mạch châu Âu và bài của Krüger-Genge đã đọc phần liên quan trong bản
+đầy đủ trên PubMed Central; các bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Sợi cơ và mao mạch
 

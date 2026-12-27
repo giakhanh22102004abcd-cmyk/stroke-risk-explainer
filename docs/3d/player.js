@@ -22,6 +22,13 @@
   const span = minutes => { const h = Math.floor(minutes / 60), m = Math.round(minutes % 60 / 5) * 5; return `${h ? `${h} giờ ` : ''}${m || !h ? `${m} phút` : ''}`.trim(); };
   const clockText = minutes => minutes < 1 ? 'Vừa tắc mạch.' : `Sau ${span(minutes)}: mất khoảng ${vi(Math.round(minutes * 1.9 / 10) * 10)} triệu tế bào não${minutes > 270 ? '. Quá 4,5 giờ, thuốc tan máu đông thường không còn dùng được.' : '.'}`;
 
+  // Đọc khối .m3__data. Đoạn phim có ở nhiều câu chuyện chỉ được ghi một lần, trong `again`; chỗ khác ghi số thứ tự của nó.
+  function read(text) {
+    const data = JSON.parse(text);
+    for (const film of [...Object.values(data.stories), data.together, data.rescue]) film.beats = film.beats.map(it => typeof it === 'number' ? data.again[it] : it);
+    return data;
+  }
+
   // Phim gộp của người có từ hai điều trở lên: đoạn đầu đi qua từng điều của họ, các đoạn sau dùng chung. mine: [{key, organ, text}, ...]
   // mạnh trước yếu sau; {n} trong câu chữ là số điều.
   function compose(mine, together, stories) {
@@ -56,7 +63,7 @@
   // host: khối do mechanism.section_html (Python) dựng. Trả về {person(danh sách bệnh, tự chạy, vóc người), play(khoá bệnh), overview()}.
   function mount(host) {
     const $ = selector => host.querySelector(selector), $$ = selector => [...host.querySelectorAll(selector)];
-    const data = JSON.parse($('.m3__data').textContent), {stories} = data, base = host.dataset.assets;
+    const data = read($('.m3__data').textContent), {stories} = data, base = host.dataset.assets;
     for (const story of [...Object.values(stories), data.together, data.rescue]) story.sources = story.sources.map(key => data.sources[key]);          // mỗi nguồn ghi một lần, dùng ở nhiều bệnh
     const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), proof = $('.m3__proof'), after = $('.m3__next'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), go = $('.m3__go'), source = $('.m3__source'), pair = $('.m3__pair'), todo = $('.m3__todo'), trace = $('.m3__ecg'), paper = trace.firstChild, ink = paper.getContext('2d');
     Object.assign(ink, {lineWidth: 3.2, lineJoin: 'round', strokeStyle: '#8ff0c0'}); trace.lastChild.textContent = data.trace;
@@ -281,7 +288,7 @@
       const list = chosen(), began = Date.now();
       button.disabled = true; rows.forEach(row => note(row, '', ''));
       try {
-        const data = JSON.parse((await open(list[0])).host.querySelector('.m3__data').textContent);
+        const data = read((await open(list[0])).host.querySelector('.m3__data').textContent);
         const done = await papers(base, data, list.map(row => () => find(row, data)), text => { line.textContent = text; });
         line.textContent = `Đã vẽ ${done} tờ trong ${Math.max(1, Math.round((Date.now() - began) / 1000))} giây.`;
       } catch (error) { line.textContent = error.message === 'thiếu WebGL' ? 'Trình duyệt này không vẽ được hình 3D. Hãy mở bằng Chrome hoặc Edge bản mới.' : 'Dừng giữa chừng: không tải được trang của người kế tiếp. Hãy tải lại trang này rồi thử lại.'; }
@@ -290,7 +297,7 @@
     box.addEventListener('change', count); count();
   }
 
-  Object.assign(root.StrokeMechanism, {mount, compose, cast});
+  Object.assign(root.StrokeMechanism, {mount, compose, cast, read});
   // Trang của ứng dụng: thẻ script có data-auto thì tự gắn vào mọi khối 3D (trang không có mã nội tuyến).
   if (document.currentScript && document.currentScript.dataset.auto !== undefined) {
     document.querySelectorAll('.m3').forEach(host => { host.mechanism = mount(host); });

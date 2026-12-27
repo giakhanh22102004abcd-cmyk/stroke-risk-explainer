@@ -167,7 +167,7 @@ def test_the_last_scene_puts_both_futures_side_by_side():
     assert "play: t => ({grow: mix(.4, .45," in split["chan-lai"] and "look: t => ({grow: mix(.4, 1," in split["chan-lai"]
     for text in split.values():                                                                                  # mỗi thứ xấu đi đều bắt đầu sau khi khung đã chia xong (3 giây)
         assert all(float(start) >= 3 for start in re.findall(r"(?:grow: mix\(.4, 1, |crack: |thrombus: |pool: |pocket: |clotted: |bleed: .62 \* |squeeze: |sweet: mix\(.8, [\d.]+, )span\(t, ([\d.]+)", text)), text
-    data = json.loads(mechanism.stories_json().replace("<\\/", "</"))
+    data = mechanism.stories_data()
     assert data["leave"] == mechanism.LEFT_ALONE and all(story["beats"][-1]["pair"] for story in data["stories"].values())
     assert "this.split = left ? span(t, 1.8, 3) : 0" in SCENE and "for (const side of split ? [0, 1] : [1])" in SCENE
 
@@ -225,6 +225,21 @@ def test_a_person_gets_their_own_stories_strongest_first():
     assert all(f"/^({'|'.join(mechanism.MORE)})$/" in text for text in (page, player))
 
 
+@needs_node
+def test_beats_shared_by_many_stories_are_written_once():
+    """Trang nhẹ bớt, nhưng mở ra phải đúng như viết đầy đủ."""
+    text = mechanism.stories_json().replace("<\\/", "</")
+    packed, script = json.loads(text), ("global.window = global; const root = global; root.StrokeMechanismParts = {}; root.StrokeMechanism = {}; global.document = {};"
+                                        "require('vm').runInThisContext(require('fs').readFileSync(process.argv[1], 'utf8'));"
+                                        "process.stdout.write(JSON.stringify(root.StrokeMechanism.read(require('fs').readFileSync(0, 'utf8'))));")
+    done = subprocess.run(["node", "-e", script, str(MECHANISM_DIR / "player.js")], capture_output=True, text=True, encoding="utf-8", input=text)
+    assert done.returncode == 0, done.stderr[-2000:]
+    opened, again = json.loads(done.stdout), packed["again"]
+    assert {key: value for key, value in opened.items() if key != "again"} == mechanism.stories_data()
+    assert len(again) >= 2 and all(sum(index in film["beats"] for film in (*packed["stories"].values(), packed["together"], packed["rescue"])) > 1 for index in range(len(again)))
+    assert len(text) < .85 * len(json.dumps(mechanism.stories_data(), ensure_ascii=False, separators=(",", ":")))
+
+
 def test_section_carries_only_known_stories_and_escapes():
     text = mechanism.section_html('/x"y/', [("hypertension", .5), ("khong_co", 1.0)])
     assert 'data-assets="/x&quot;y/"' in text
@@ -238,7 +253,7 @@ def test_section_carries_only_known_stories_and_escapes():
 @needs_node
 def test_a_person_with_many_illnesses_gets_one_film():
     """Một phim đi qua đúng những điều của người đó, theo đúng thứ tự, rồi mới tới đoạn chung; một điều thì không cần gộp."""
-    data = json.loads(mechanism.stories_json().replace("<\\/", "</"))
+    data = mechanism.stories_data()
     people = [["diabetes"], ["smoking", "copd"], ["age", "heart_attack", "bmi", "hypertension", "air"], [key for key in mechanism.STORIES if key not in mechanism.MORE]]
     script = ("global.window = global; const root = global; root.StrokeMechanismParts = {}; root.StrokeMechanism = {}; global.document = {};"
               "require('vm').runInThisContext(require('fs').readFileSync(process.argv[1], 'utf8'));"

@@ -87,7 +87,7 @@ def test_everyone_can_open_the_film():
     assert "rescue" not in mechanism.STORIES
     for present in ([], [("hypertension", .5)]):
         assert mechanism.section_html("/a/", present).count('data-disease="rescue"') == 1
-    data = json.loads(mechanism.stories_json().replace("<\\/", "</"))
+    data = mechanism.stories_data()
     assert data["rescue"]["name"] == mechanism.RESCUE.name and data["rescue"]["beats"][-1]["leave"] == "Đến muộn"
     assert "data-rescue" in mechanism.signs_html() and "event.target.closest('[data-rescue]')" in READ["player.js"] and "rest.length ? rest[0][0] : 'rescue'" in READ["player.js"]
 

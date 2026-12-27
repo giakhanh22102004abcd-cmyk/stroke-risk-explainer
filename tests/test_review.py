@@ -19,7 +19,7 @@ SCENE = (MECHANISM_DIR / "mechanism.js").read_text(encoding="utf-8")
 
 def run(body: str, **values) -> object:
     """Chạy một đoạn JavaScript với ``R`` là review.js, ``list`` là các thẻ của phiếu và ``input`` là dữ liệu truyền vào."""
-    data = json.loads(mechanism.stories_json().replace("<\\/", "</"))
+    data = mechanism.stories_data()
     steps = {name: {"do": step.do, "careful": step.careful, "source": step.source, "url": step.url} for name, step in guidelines.FIRST_STEPS.items()}
     script = (f"require({json.dumps(str(MECHANISM_DIR / 'review.js'))}); const R = globalThis.StrokeReview;"
               "const {data, steps, ...input} = JSON.parse(require('fs').readFileSync(0, 'utf8')), list = R.cards(data, steps); let out;" + body
@@ -56,7 +56,7 @@ def test_every_picture_on_the_sheet_is_a_real_scene(cards):
     signs, log = 3, 8                                                                          # trang thêm vào: ba ô của thẻ "Gọi 115" (ba dấu hiệu, lúc chờ xe, thanh thời gian) và thẻ "Sổ huyết áp" (test_pressure.py)
     assert f"{sum(len(card['units']) for card in cards) + signs + log} câu, {len(shots)} hình, chia\n{len(cards) + 1} phần" in guide
     first = cards[0]
-    assert first["key"] == "hypertension" and [unit["where"] for unit in first["units"]][:4] == ["Tim", "Mạch cổ", "Cục máu đông", "Não"]      # thẻ đầu kể trọn con đường
+    assert first["key"] == "hypertension" and [unit["where"] for unit in first["units"]][:5] == ["Tim", "Mạch cổ", "Mạch cổ", "Cục máu đông", "Não"]      # thẻ đầu kể trọn con đường
     assert all(card["sources"] for card in cards)
 
 
