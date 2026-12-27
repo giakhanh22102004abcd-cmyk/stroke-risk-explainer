@@ -239,7 +239,9 @@ vài phiến mỏng dọc màng đàn hồi trong. `tests/test_plaque.py` giữ 
 
 **Quả tim và mỡ trong bụng.** Lưới gốc cho hình khối của tim; bề mặt thì dựng lúc chạy: mỡ vàng nằm theo mạch vành, bên thất phải nhiều hơn,
 và thớ cơ lớp ngoài xoắn từ đáy tim xuống mỏm. Bệnh mạch vành làm hẹp thân chính của nhánh gian thất trước, ngay dưới tiểu nhĩ trái. Hai động
-mạch phổi được dựng tiếp từ gốc tới rốn phổi. Người béo phì có thêm đại tràng ngang và tấm mỡ bám vào đó, rủ trước ruột (mạc nối lớn).
+mạch phổi được dựng tiếp từ gốc tới rốn phổi. Với người từng nhồi máu, tâm thất trái được bổ dọc: mặt cắt là chỗ mặt phẳng đi qua mặt trong và
+mặt ngoài của thành cơ trong lưới giải phẫu; vết sẹo ở mỏm trắng, mỏng còn 3 đến 5,5 mm và không bóp, cục máu bám ngay trên đó
+(`tests/test_ventricle.py`). Người béo phì có thêm đại tràng ngang và tấm mỡ bám vào đó, rủ trước ruột (mạc nối lớn).
 `tests/test_heart.py` giữ mỡ không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản,
 và tấm mỡ nằm trong thành bụng.
 
