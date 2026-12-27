@@ -234,7 +234,8 @@ não giữa trái, nên người bệnh yếu nửa người **bên phải** và
 
 **Mặt cắt của thành mạch** vẽ theo từng điểm ảnh, như nhìn một tiêu bản (`CUT` trong `vessel.js`): nội mạc, áo giữa, áo ngoài; mảng xơ
 vữa có vỏ xơ, lõi mỡ, tế bào bọt và tinh thể cholesterol. Vỏ xơ dày khoảng 0,5 mm, chỗ nứt còn khoảng 0,3 mm, theo số đo trên 526 mảng
-thật. Người bệnh thận mạn và người cao tuổi có thêm từng tấm vôi trong áo giữa. Nguồn ở `04_tai_lieu_tham_khao.md`, mục 5.
+thật. Vôi nằm chủ yếu trong mảng xơ vữa: khoảng 7% mảng, và 17% ở người bệnh thận mạn, đúng như đo được trên mảng thật; trong áo giữa chỉ có
+vài phiến mỏng dọc màng đàn hồi trong. `tests/test_plaque.py` giữ các con số này. Nguồn ở `04_tai_lieu_tham_khao.md`, mục 5.
 
 **Quả tim và mỡ trong bụng.** Lưới gốc cho hình khối của tim; bề mặt thì dựng lúc chạy: mỡ vàng nằm theo mạch vành, bên thất phải nhiều hơn,
 và thớ cơ lớp ngoài xoắn từ đáy tim xuống mỏm. Bệnh mạch vành làm hẹp thân chính của nhánh gian thất trước, ngay dưới tiểu nhĩ trái. Hai động

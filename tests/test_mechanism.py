@@ -252,7 +252,7 @@ def test_every_illness_has_a_place_in_the_film():
 
 def test_everything_that_meets_goes_up_the_left_carotid():
     """Câu "gặp nhau ở động mạch cổ" phải đúng với hình: đường nào có mặt ở cảnh gặp nhau cũng đi qua tim, động mạch chủ, động mạch cảnh trái rồi lên não."""
-    assert re.search(r"const toBrain = \[left, valve, [^;]*lines\.aorta\.p[^;]*lines\.cca\.p[^;]*lines\.ica\.p[^;]*lines\.m1\.p", SCENE)
+    assert re.search(r"const toBrain = \[left, valve, [^;]*lines\.aorta\b[^;]*lines\.cca\b[^;]*lines\.ica\b[^;]*lines\.m1\b", SCENE)
     assert re.search(r"const fromLiver = \[[^;]*\.\.\.toBrain\];", SCENE)
     routes = SCENE[SCENE.index("this.routes = {"):SCENE.index("};", SCENE.index("this.routes = {"))]
     ends = {name: end for name, end in re.findall(r"(\w+): (?:\[[^\n]*?)?(toBrain|fromLiver)\b\]?,", routes)}

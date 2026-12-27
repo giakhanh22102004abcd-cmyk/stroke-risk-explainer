@@ -284,14 +284,19 @@ FIGURE = "26_second_survey.svg"
 
 def readme_section(evidence: Mapping[str, Any]) -> str:
     """Một mục của README: câu chốt là tiêu đề, một hình, một câu kết quả. Nhóm nào chưa hơn rõ thì câu chữ nói đúng như vậy."""
-    share, link = pct(local_check.SHARE, 0), "docs/02_huan_luyen_va_kiem_dinh.md#83-thử-trên-khảo-sát-khác-và-riêng-người-gốc-á"
+    from . import vietnam
+
+    share, page = pct(local_check.SHARE, 0), "docs/02_huan_luyen_va_kiem_dinh.md"
     ahead = [evidence["groups"][key]["invite"][f"{local_check.SHARE:g}"]["verdict"] == local_check.AHEAD for key in (EMPLOYED, BOTH_EMPLOYED)]
     title = "Đổi khảo sát, xét riêng người gốc Á: " + ("vẫn hơn" if all(ahead) else "chưa rõ còn hơn không")
-    told = (f"Mời {share} vẫn gặp nhiều người từng đột quỵ hơn xếp theo tuổi: ở khảo sát gặp mặt NHANES, và ở riêng người gốc Á tại Hoa Kỳ." if all(ahead)
-            else f"Mời {share}: ở khảo sát gặp mặt NHANES thì {'vẫn hơn' if ahead[0] else 'chưa rõ'}, ở riêng người gốc Á tại Hoa Kỳ thì {'vẫn hơn' if ahead[1] else 'chưa rõ'}.")
+    alike = vietnam.EVIDENCE.is_file() and vietnam.conclusion(vietnam.stored()) == vietnam.AHEAD and vietnam.stored()["model"] == evidence["model"]
+    imagined = f", và khi [giả lập bệnh nền người Việt]({page}#84-giả-lập-bệnh-nền-và-thuốc-lá-như-người-việt)" if alike else ""
+    told = (f"Mời {share} vẫn gặp nhiều người từng đột quỵ hơn xếp theo tuổi: ở khảo sát NHANES, ở người gốc Á tại Hoa Kỳ{imagined}." if all(ahead)
+            else f"Mời {share}: ở khảo sát NHANES thì {'vẫn hơn' if ahead[0] else 'chưa rõ'}, ở người gốc Á tại Hoa Kỳ thì {'vẫn hơn' if ahead[1] else 'chưa rõ'}.")
     picture = "; ".join(f"{label}: phần mềm {_of_hundred(evidence, key, MODEL)}, đếm yếu tố nguy cơ {_of_hundred(evidence, key, RISK_COUNT)}, xếp theo tuổi {_of_hundred(evidence, key, AGE_ONLY)}"
                         for key, label in ((EMPLOYED, "NHANES"), (BOTH_EMPLOYED, "người gốc Á")))
-    return f"## {title}\n\n![Mời {share} thì cứ 100 người từng đột quỵ gặp được mấy người. {picture}](reports/figures/{FIGURE})\n\n{told} Vẫn chưa phải người ở Việt Nam. [Cách thử]({link})"
+    return (f"## {title}\n\n![Mời {share} thì cứ 100 người từng đột quỵ gặp được mấy người. {picture}](reports/figures/{FIGURE})\n\n"
+            f"{told} Chưa phải dữ liệu Việt Nam. [Cách thử]({page}#83-thử-trên-khảo-sát-khác-và-riêng-người-gốc-á)")
 
 
 def nearest(model: Mapping[str, Any]) -> dict[str, int]:
