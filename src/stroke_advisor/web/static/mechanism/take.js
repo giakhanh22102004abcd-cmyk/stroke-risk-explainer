@@ -7,10 +7,15 @@
   // Mỗi hình một nhãn, thường là nhãn đầu của cảnh. Ở đây ghi cảnh nào nên lấy nhãn khác; null: hình tự nói đủ.
   const POINT = {high_cholesterol: /^Mỡ xấu/, kidney_disease: /^Muối/, 'xo-vua': /^Mảng xơ vữa/, 'thieu-mau': null, 'yeu-liet': /^Tay phải/, 'tieu-nhi': /^Cục máu đông/, 'buong-tim': /^Cục máu đông/};
 
+  // Có nhiều điều thì phim chung đi theo mảng xơ vữa ở mạch cổ. Hai bệnh này đẩy cục máu đông thẳng từ tim, nên lấy hình và câu ở đoạn máu đọng trong
+  // tim: tờ giấy phải nói được vì sao chính bệnh đó dẫn tới đột quỵ. Số là thứ tự các đoạn lấy câu, đoạn cuối cho hình.
+  const FROM_HEART = {atrial_fibrillation: [1], heart_attack: [0, 1]};
+
   // film: phim của người này; own: các điều họ có, mạnh trước yếu sau. Mỗi điều một hình; mỗi chặng chung một hình, một câu; rồi tới cách chặn.
   function board(film, own, stories) {
     const rest = film.beats.slice(1), stop = rest.pop(), last = it => it.scenes[it.scenes.length - 1];
-    return {now: own.slice(0, MOST).map(({key, text}) => ({scene: key, disease: key, title: text, say: stories[key].beats[0].say})), more: own.slice(MOST).map(({text}) => text),
+    const told = key => { const {beats} = stories[key], take = own.length > 1 && FROM_HEART[key] || [0]; return {scene: beats[take[take.length - 1]].scenes[0], say: take.map(i => beats[i].say).join(' ')}; };
+    return {now: own.slice(0, MOST).map(({key, text}) => ({...told(key), disease: key, title: text})), more: own.slice(MOST).map(({text}) => text),
       road: rest.flatMap(it => last(it) === 'yeu-liet' ? [{scene: it.scenes[0], title: it.title, say: it.say}, {scene: last(it), title: 'Cơ thể', say: it.then}] : [{scene: last(it), title: it.title, say: it.say}]),
       stop: {scene: stop.scenes[0], title: stop.title, say: stop.say, pair: stop.pair}};
   }

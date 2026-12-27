@@ -579,8 +579,8 @@
   // Đường đi trên cả cơ thể, từ cơ quan bị bệnh theo dòng máu: tới đâu thì hạt trôi theo tới đó. Trong đường thở là khói, đi tới đáy phổi thì loãng dần.
   const BITS = 460, ROOM = .036;                                         // mỗi đường chia làm bấy nhiêu đoạn; lòng một tĩnh mạch vừa
   class Trail {
-    constructor(T, points, kind, cloud, {air = false, beds = []} = {}) {
-      const {glow} = AGENTS[kind], random = own(97, kind), look = air ? 'puff' : kind === 'blood' ? 'cell' : 'drop', count = {puff: 90, cell: 220, drop: 220}[look], radius = air ? .055 : .017;
+    constructor(T, points, kind, cloud, {air = false, beds = [], thin = 0} = {}) {          // thin: chỉ chừng ấy hồng cầu, không có vệt sáng
+      const {glow} = AGENTS[kind], random = own(97, kind), look = air ? 'puff' : kind === 'blood' ? 'cell' : 'drop', count = thin || {puff: 90, cell: 220, drop: 220}[look], radius = air ? .055 : .017;
       Object.assign(this, {front: 0, alpha: 0, air, beds});
       const marks = points.map(p => p.isVector3 ? p : new T.Vector3(...p));
       this.curve = new T.CatmullRomCurve3(marks, false, 'centripetal');
@@ -605,7 +605,7 @@
             float bed = 1. - smoothstep(.034, .055, vRoom); for (int i = 0; i < 2; i++) bed *= smoothstep(.3, 1., distance(vP, uBeds[i].xyz) / uBeds[i].w);
             gl_FragColor = vec4(uColor * (1. + head * .5), uAlpha * on * soft * bed * (.16 + .20 * run + .55 * head)); }`,
       }));
-      this.line.renderOrder = 11; this.line.frustumCulled = false; this.line.visible = !air;
+      this.line.renderOrder = 11; this.line.frustumCulled = false; this.line.visible = !air && !thin;
       this.motes = motes(T, look, glow, count, cloud, random);
       const cell = look === 'cell'; this.most = cell ? 1 : .68;
       this.items = Array.from({length: count}, (_, i) => ({at: (i + random()) / count, size: cell ? .017 + random() * .010 : .022 + random() ** 2 * .026, pace: .82 + random() * .36, side: new T.Vector3(random() - .5, random() - .5, random() - .5)}));
@@ -779,9 +779,9 @@
 
   // Các mép hở của một mảnh lưới, mép dài đứng trước.
   function rims(index) {
-    const next = new Map(), loops = [];
-    for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k += 1) next.set(`${index[i + k]}>${index[i + (k + 1) % 3]}`, [index[i + k], index[i + (k + 1) % 3]]);
-    const open = new Map([...next.values()].filter(([a, b]) => !next.has(`${b}>${a}`)));
+    const SIZE = 1 << 24, seen = new Set(), open = new Map(), loops = [];          // cạnh a > b ghi thành một số
+    for (let i = 0; i < index.length; i += 1) seen.add(index[i] * SIZE + index[i % 3 === 2 ? i - 2 : i + 1]);
+    for (let i = 0; i < index.length; i += 1) { const a = index[i], b = index[i % 3 === 2 ? i - 2 : i + 1]; if (!seen.has(b * SIZE + a)) open.set(a, b); }
     while (open.size) { const loop = []; let at = open.keys().next().value; while (open.has(at)) { loop.push(at); const to = open.get(at); open.delete(at); at = to; } loops.push(loop); }
     return loops.sort((a, b) => b.length - a.length);
   }
@@ -809,35 +809,87 @@
     return {position, index: made, ring: ring[0]};
   }
 
-  // Van hai lá trên một vòng van cho trước: lá trước (phía van động mạch chủ, front) cao, lá sau thấp và ôm phần vòng còn lại.
+  // Mặt cắt của một cái vỏ dày: mỗi tam giác ở mặt ngoài cùng tam giác cùng số ở mặt trong (inner) kẹp thành một lăng trụ, mặt phẳng cắt lăng trụ
+  // thành một đa giác nhỏ. deep: 0 là mép trong của vết cắt, 1 là mép ngoài; away: hướng ra ngoài của thành ở chỗ đó.
+  const PRISM = [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3], [0, 3], [1, 4], [2, 5]];
+  function section(T, {position, inner, away, index}, plane) {
+    const made = {position: [], deep: [], away: [], normal: [], index: []}, normal = new T.Vector3(plane.x, plane.y, plane.z), u = new T.Vector3(plane.y, plane.z, plane.x).cross(normal).normalize(), w = normal.clone().cross(u);
+    const [out, into] = [position, inner].map(from => Float32Array.from({length: from.length / 3}, (_, i) => from[i * 3] * plane.x + from[i * 3 + 1] * plane.y + from[i * 3 + 2] * plane.z - plane.w));
+    for (let t = 0; t < index.length; t += 3) {
+      const i = index[t], j = index[t + 1], k = index[t + 2], ahead = (out[i] > 0) + (out[j] > 0) + (out[k] > 0) + (into[i] > 0) + (into[j] > 0) + (into[k] > 0);
+      if (!ahead || ahead === 6) continue;
+      const own = [i, j, k], far = [...own.map(i => out[i]), ...own.map(i => into[i])], ring = [];
+      for (const [a, b] of PRISM) if (far[a] > 0 !== far[b] > 0) {
+        const k = far[a] / (far[a] - far[b]), i = own[a % 3] * 3, j = own[b % 3] * 3, from = a < 3 ? position : inner, to = b < 3 ? position : inner;
+        ring.push({at: [0, 1, 2].map(c => mix(from[i + c], to[j + c], k)), deep: mix(a < 3 ? 1 : 0, b < 3 ? 1 : 0, k), away: [0, 1, 2].map(c => mix(away[i + c], away[j + c], k))});
+      }
+      if (ring.length < 3) continue;
+      const mid = ring.reduce((sum, {at}) => sum.add(new T.Vector3(...at)), new T.Vector3()).divideScalar(ring.length), first = made.deep.length;
+      for (const it of ring) { const d = new T.Vector3(...it.at).sub(mid); it.turn = Math.atan2(d.dot(w), d.dot(u)); }
+      ring.sort((a, b) => a.turn - b.turn);
+      for (const it of ring) { made.position.push(...it.at); made.deep.push(it.deep); made.away.push(...it.away); made.normal.push(plane.x, plane.y, plane.z); }
+      for (let i = 1; i < ring.length - 1; i += 1) made.index.push(first, first + i, first + i + 1);
+    }
+    return made;
+  }
+
+  // Van hai lá trên một vòng van cho trước: lá trước (phía van động mạch chủ, front) cao, lá sau thấp, có ba vạt và ôm phần vòng còn lại. Mỗi
+  // lá dày hơn 1 mm. tether() buộc mép van và thân lá trước xuống đầu các cơ nhú bằng dây chằng, mỗi dây chẻ đôi trước khi bám.
   // turn(0) là khép, turn(1) là mở vào tâm thất theo hướng down.
   class Valve {
-    constructor(T, ring, down, front) {
+    constructor(T, ring, down, front, skin) {
       const mid = ring.reduce((sum, p) => sum.add(p), new T.Vector3()).divideScalar(ring.length), x = front.clone().sub(mid); x.addScaledVector(down, -x.dot(down)).normalize();
       const y = down.clone().cross(x), around = ring.map(p => { const d = p.clone().sub(mid); return [Math.atan2(d.dot(y), d.dot(x)), p]; }).sort((a, b) => a[0] - b[0]), size = ring.reduce((sum, p) => sum + p.distanceTo(mid), 0) / ring.length;
       const on = angle => { const w = Math.atan2(Math.sin(angle), Math.cos(angle)), i = around.findIndex(([a]) => a > w), [b, q] = around[(i < 0 ? 0 : i)], [a, p] = around[(i <= 0 ? around.length : i) - 1], turn = v => (v + Math.PI * 4) % (Math.PI * 2); return p.clone().lerp(q, clamp(turn(w - a) / (turn(b - a) || 1))); };
       const horn = 62 * Math.PI / 180, K = [on(-horn), on(horn)].map(p => p.clone().sub(mid));
       const meet = s => { const end = K[s < 0 ? 0 : 1], w = 1 - s * s; return mid.clone().addScaledVector(x, mix(end.dot(x), -.34 * size, w)).addScaledVector(y, mix(0, end.dot(y), Math.abs(s))).addScaledVector(down, mix(end.dot(down), .2 * size, w)); };
-      this.leaves = [[t => mix(-horn, horn, t), t => mix(-1, 1, t), 16], [t => mix(horn, Math.PI * 2 - horn, t), t => mix(1, -1, t), 26]].map(([angle, s, many]) => Array.from({length: many + 1}, (_, i) => {
+      const cleft = t => 1 - .30 * Math.exp(-(((t - 1 / 3) / .05) ** 2)) - .30 * Math.exp(-(((t - 2 / 3) / .05) ** 2));          // lá sau có hai khe, chia thành ba vạt
+      this.leaves = [[t => mix(-horn, horn, t), t => mix(-1, 1, t), 24, () => 1], [t => mix(horn, Math.PI * 2 - horn, t), t => mix(1, -1, t), 40, cleft]].map(([angle, s, many, lobe]) => Array.from({length: many + 1}, (_, i) => {
         const root = on(angle(i / many)), shut = meet(s(i / many)).sub(root), tall = shut.length(), inward = mid.clone().sub(root).normalize();
-        return {root, tall, inward, shut: shut.divideScalar(tall || 1), wide: down.clone().addScaledVector(inward, .22).normalize()};
+        return {root, tall, inward, lobe: lobe(i / many), shut: shut.divideScalar(tall || 1), wide: down.clone().addScaledVector(inward, .22).normalize()};
       }));
-      this.down = down; this.rows = 7;
-      const count = this.leaves.reduce((sum, leaf) => sum + leaf.length * (this.rows + 1), 0), faces = []; let base = 0;
-      for (const leaf of this.leaves) { for (let i = 0; i < leaf.length - 1; i += 1) for (let j = 0; j < this.rows; j += 1) { const a = base + i * (this.rows + 1) + j, b = a + this.rows + 1; faces.push(a, b, a + 1, b, b + 1, a + 1); } base += leaf.length * (this.rows + 1); }
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(count * 3), 3)); g.setIndex(faces);
-      this.mesh = new T.Mesh(g, new T.MeshPhysicalMaterial({color: '#e9c8ae', roughness: .45, clearcoat: .4, side: T.DoubleSide, transparent: true}));
-      this.mesh.frustumCulled = false; this.point = new T.Vector3(); this.turn(0);
+      Object.assign(this, {T, mid, down, x, y, rows: 8, cords: [], point: new T.Vector3()});
+      this.first = [0, this.leaves[0].length * (this.rows + 1)]; this.count = this.first[1] + this.leaves[1].length * (this.rows + 1);
+      const {rows, count} = this, faces = [], quad = (a, b, c, d) => faces.push(a, b, c, b, d, c);
+      this.leaves.forEach((leaf, n) => { const base = this.first[n], last = leaf.length - 1;          // hai mặt của lá, rồi dải nối ở mép tự do
+        for (let i = 0; i < last; i += 1) { for (let j = 0; j < rows; j += 1) { const a = base + i * (rows + 1) + j, b = a + rows + 1; quad(a, b, a + 1, b + 1); quad(b + count, a + count, b + 1 + count, a + 1 + count); } const e = base + i * (rows + 1) + rows; quad(e, e + rows + 1, e + count, e + rows + 1 + count); } });
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(count * 6), 3)); g.setIndex(faces);
+      this.skin = skin || new T.MeshPhysicalMaterial({color: '#e9c8ae', roughness: .45, clearcoat: .4, side: T.DoubleSide, transparent: true});
+      this.mesh = new T.Mesh(g, this.skin); this.mesh.frustumCulled = false; this.grid = new Float32Array(count * 3); this.turn(0);
     }
 
-    turn(open) {
-      const {position} = this.mesh.geometry.attributes, p = this.point; let i = 0;
-      for (const leaf of this.leaves) for (const {root, tall, inward, shut, wide} of leaf) for (let j = 0; j <= this.rows; j += 1) {
-        const r = j / this.rows, belly = Math.sin(Math.PI * r) * tall;
-        p.copy(shut).lerp(wide, open).normalize().multiplyScalar(r * tall).add(root).addScaledVector(this.down, -.12 * belly * (1 - open)).addScaledVector(inward, -.10 * belly * open);
-        position.setXYZ(i, p.x, p.y, p.z); i += 1;
+    // heads: đầu các cơ nhú, side -1 là phía mép van trước ngoài, 1 là phía mép van sau trong
+    tether(heads) {
+      const {T, leaves, rows} = this, spot = (n, i, j = rows) => this.first[n] + i * (rows + 1) + j, load = new Map(), near = (id, side) => heads.filter(it => it.side === side).reduce((best, it) => { const d = it.at.distanceTo(this.point.fromArray(this.grid, id * 3)) + .014 * (load.get(it) || 0); return d < best[0] ? [d, it] : best; }, [1e9])[1];          // đầu cơ gần nhất, nhưng chia đều dây cho các đầu
+      const add = (n, i, j) => { const last = leaves[n].length - 1, side = (n ? i < last / 2 : i > last / 2) ? 1 : -1, id = spot(n, i, j), head = near(id, side); load.set(head, (load.get(head) || 0) + 1); if (head) this.cords.push({head, ends: j === undefined ? [spot(n, i - 1), spot(n, i + 1)] : [id, spot(n, i + 1, j)]}); };
+      for (const i of [2, 5, 8, 11, 13, 16, 19, 22]) add(0, i);
+      for (const i of [2, 6, 10, 15, 18, 22, 25, 30, 34, 38]) add(1, i);
+      add(0, 7, 4); add(0, 16, 4);          // hai dây to bám vào thân lá trước
+      const faces = [], SIDES = 5; for (let k = 0; k < this.cords.length * 3; k += 1) for (let j = 0; j < SIDES; j += 1) { const a = k * SIDES * 2 + j, b = k * SIDES * 2 + (j + 1) % SIDES; faces.push(a, b, a + SIDES, b, b + SIDES, a + SIDES); }
+      const g = new T.BufferGeometry(); for (const key of ['position', 'normal']) g.setAttribute(key, new T.BufferAttribute(new Float32Array(this.cords.length * 3 * SIDES * 6), 3)); g.setIndex(faces);
+      this.ropes = new T.Mesh(g, this.skin); this.ropes.frustumCulled = false; this.mesh.add(this.ropes); this.turn(0);
+    }
+
+    // sway: đầu cơ nhú đi theo thành tâm thất khi tim bóp; plane: phần van ở trước mặt phẳng này đã cắt bỏ, dây chằng của nó cũng bỏ theo
+    turn(open, sway = p => p, plane = null) {
+      const {grid, count, rows, down, first} = this, spots = this.mesh.geometry.attributes.position, p = this.point, at = spots.array; let i = 0;
+      for (const leaf of this.leaves) for (const {root, tall, inward, shut, wide, lobe} of leaf) for (let j = 0; j <= rows; j += 1) {
+        const r = j / rows, belly = Math.sin(Math.PI * r) * tall;
+        p.copy(shut).lerp(wide, open).normalize().multiplyScalar(r * tall * mix(1, lobe, open)).add(root).addScaledVector(down, -.12 * belly * (1 - open)).addScaledVector(inward, -.10 * belly * open).toArray(grid, i * 3); i += 1;
       }
-      position.needsUpdate = true; this.mesh.geometry.computeVertexNormals();
+      this.leaves.forEach((leaf, n) => { for (let i = 0; i < leaf.length; i += 1) for (let j = 0; j <= rows; j += 1) {
+        const id = (first[n] + i * (rows + 1) + j) * 3, a = id + (j < rows ? 3 : 0), b = id - (j ? 3 : 0), c = id + (i < leaf.length - 1 ? (rows + 1) * 3 : 0), d = id - (i ? (rows + 1) * 3 : 0);
+        const ax = grid[a] - grid[b], ay = grid[a + 1] - grid[b + 1], az = grid[a + 2] - grid[b + 2], bx = grid[c] - grid[d], by = grid[c + 1] - grid[d + 1], bz = grid[c + 2] - grid[d + 2];
+        const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, long = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1, half = (.0052 + .0028 * (j / rows) ** 3) / long;
+        at[id] = grid[id] + nx * half; at[id + 1] = grid[id + 1] + ny * half; at[id + 2] = grid[id + 2] + nz * half; at[id + count * 3] = grid[id] - nx * half; at[id + count * 3 + 1] = grid[id + 1] - ny * half; at[id + count * 3 + 2] = grid[id + 2] - nz * half;
+      } });
+      spots.needsUpdate = true; this.mesh.geometry.computeVertexNormals();
+      if (!this.cords.length) return;
+      const {position, normal} = this.ropes.geometry.attributes, T = this.T, from = new T.Vector3(), fork = new T.Vector3(), one = new T.Vector3(), two = new T.Vector3(), way = new T.Vector3(), u = new T.Vector3(), w = new T.Vector3(), out = new T.Vector3(); let k = 0;
+      const rope = (a, b, r, q) => { way.copy(b).sub(a).normalize(); u.set(way.y, way.z, way.x).cross(way).normalize(); w.copy(way).cross(u); for (const [end, wide] of [[a, r], [b, q]]) for (let j = 0; j < 5; j += 1) { const t = j / 5 * TAU; out.copy(u).multiplyScalar(Math.cos(t)).addScaledVector(w, Math.sin(t)); position.setXYZ(k, end.x + out.x * wide, end.y + out.y * wide, end.z + out.z * wide); normal.setXYZ(k, out.x, out.y, out.z); k += 1; } };
+      for (const {head, ends} of this.cords) { sway(from.copy(head.at)); one.fromArray(grid, ends[0] * 3); two.fromArray(grid, ends[1] * 3); fork.copy(one).add(two).multiplyScalar(.5).lerp(from, .34);
+        const [a, b] = [one, two].map(p => !plane || p.x * plane.x + p.y * plane.y + p.z * plane.z < plane.w ? 1 : 0), all = Math.max(a, b); rope(from, fork, .0062 * all, .0046 * all); rope(fork, one, .0040 * a, .0030 * a); rope(fork, two, .0040 * b, .0030 * b); }
+      position.needsUpdate = normal.needsUpdate = true;
     }
   }
 
@@ -898,5 +950,5 @@
     return new T.Mesh(g, new T.MeshPhysicalMaterial({vertexColors: true, roughness: .45, clearcoat: .55, clearcoatRoughness: .35, transparent: true}));
   }
 
-  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, sac, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
+  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
 })(window);
