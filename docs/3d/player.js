@@ -177,12 +177,12 @@
 
     function tell(minutes) { clock.textContent = clockText(minutes); slider.setAttribute('aria-valuetext', span(minutes)); }
 
-    const each = () => cast(own, look, null, data).own;
+    const each = () => cast(own, look, null, data).own, prepare = () => scene.ready(own.length ? own.map(([key]) => key) : Object.keys(stories));
 
     // Bệnh của người đang xem: [[khoá, phần góp vào con số], ...], mạnh trước yếu sau. who: {female, bmi} để vẽ thân người giống họ.
     function person(list, auto = false, who = null) {
       own = list.filter(([key]) => stories[key]); look = who; whole = compose(each(), data.together, stories);
-      if (scene) { scene.wear(look); if (whole) scene.together(each()); }
+      if (scene) { scene.wear(look); if (whole) scene.together(each()); prepare(); }
       const top = Math.max(0, ...own.map(([, weight]) => weight));
       $('.m3__own').innerHTML = (whole ? `<li class="m3__whole"><button type="button" data-disease="together" aria-pressed="false"><span>Xem ${safe(whole.name)}</span></button></li>` : '') + own.map(([key, weight]) => `<li><button type="button" data-disease="${key}" aria-pressed="false"><span>${safe(stories[key].name)}</span>${weight > 0 ? `<u style="--w:${(weight / top * 100).toFixed(1)}"></u>` : ''}</button></li>`).join('');
       $('.m3__mine').hidden = !own.length;
@@ -234,7 +234,7 @@
         if (whole) scene.together(each());
         host.classList.add('is-ready');
         if (disease) show(beat, part); else if (free) { scene.layers = layers(); scene.go('kham-pha'); } else overview();
-        scene.run();
+        scene.run(); prepare();
         new ResizeObserver(fit).observe(film);
       } catch (error) {
         host.classList.add('is-flat'); running = false;

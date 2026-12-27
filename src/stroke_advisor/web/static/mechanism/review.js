@@ -28,7 +28,7 @@
       {key: 'together', title: 'Khi có nhiều điều cùng lúc', units: told('together', together, MANY.length), sources: together.sources}, ...extra].filter(card => card.units.length);
   }
   // Câu mà sai thì có thể hại người: dấu hiệu gọi 115, thuốc đừng tự ngưng, ngưỡng huyết áp. Bác sĩ chỉ có mười phút thì đọc những câu này trước.
-  const DANGER = /115|khám ngay|đi khám|ngưng|chụp phim|ít natri|aspirin|chống đông/i;
+  const DANGER = /115|khám ngay|đi khám|ngưng|chụp phim|ít natri|aspirin|chống đông|huyết áp dưới/i;
   const vital = (card, unit) => !card.key || DANGER.test(`${unit.say} ${unit.note || ''}`);          // thẻ "Gọi 115" và "Sổ huyết áp" không có tên bệnh: tính cả thẻ
   // Dấu của bác sĩ đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính cho câu mới.
   const idOf = unit => [unit.say, unit.note, unit.exact && `(${unit.exact})`].filter(Boolean).join(' ');

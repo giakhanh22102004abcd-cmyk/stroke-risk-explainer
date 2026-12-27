@@ -637,7 +637,7 @@ Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả 
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
 vào Zalo hay email, hoặc "In phiếu" ra 13 trang A4 ngang rồi đánh dấu bằng bút.
 
-**Bác sĩ chỉ có 10 phút** thì đọc trước 26 câu mà sai thì có thể hại người: dấu hiệu gọi 115, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
+**Bác sĩ chỉ có 10 phút** thì đọc trước 27 câu mà sai thì có thể hại người: dấu hiệu gọi 115, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
 Bấm "Cả phiếu" để xem đủ 102 câu và hình.
 
