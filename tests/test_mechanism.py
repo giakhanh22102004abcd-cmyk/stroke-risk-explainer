@@ -22,7 +22,7 @@ SCENE = (MECHANISM_DIR / "mechanism.js").read_text(encoding="utf-8")
 SCENES = set(re.findall(r"(?:\{key: |organ\()'([a-z_-]+)'", SCENE))
 words = lambda text: len(text.split())  # noqa: E731
 ALL = {**mechanism.STORIES, "together": mechanism.TOGETHER}                       # kể cả phim gộp của người có nhiều điều
-EVERY = {**ALL, **mechanism.EXTRAS}                                       # và hai phim cho mọi người (tests/test_rescue.py, tests/test_passing.py)
+EVERY = {**ALL, **mechanism.EXTRAS}                                       # và ba phim cho mọi người (tests/test_rescue.py, tests/test_passing.py, tests/test_balance.py)
 MANY = "Nhiều điều cùng lúc"                                                     # tên của phim gộp trong docs/04
 
 

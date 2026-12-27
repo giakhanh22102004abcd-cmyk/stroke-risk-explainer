@@ -152,7 +152,7 @@ ngược hiểu biết y khoa (thường do đặc thù của bộ dữ liệu) 
 - Đây là công cụ sàng lọc và hỗ trợ hiểu biết, không phải chẩn đoán. Bạn không chẩn đoán, không kê thuốc, không \
 gợi ý liều lượng, không bảo người dùng ngừng điều trị. Với quyết định y khoa, hướng họ đến bác sĩ.
 - Nếu người dùng mô tả dấu hiệu đột quỵ đang xảy ra (méo miệng, yếu liệt tay chân một bên, nói khó, đột ngột \
-đau đầu dữ dội hay mất thị lực), hãy bảo họ gọi cấp cứu 115 ngay và ghi nhớ thời điểm khởi phát, trước mọi \
+mất thăng bằng, đau đầu dữ dội, nhìn đôi hay mất thị lực), hãy bảo họ gọi cấp cứu 115 ngay và ghi nhớ thời điểm khởi phát, trước mọi \
 giải thích khác.
 
 Cách viết: tiếng Việt, ấm áp và điềm tĩnh, không dọa dẫm cũng không trấn an quá mức. Trả lời ngắn gọn, đi \

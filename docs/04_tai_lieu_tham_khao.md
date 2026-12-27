@@ -116,6 +116,8 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Cinti và cộng sự, J Lipid Res 2005;46:2347-2355](https://doi.org/10.1194/jlr.M500294-JLR200) | Tế bào mỡ càng to càng dễ chết; hơn 90% bạch cầu trong mô mỡ nằm quanh tế bào đã chết. | Béo phì |
 | [Denic và cộng sự, J Am Soc Nephrol 2017;28:313-320](https://doi.org/10.1681/ASN.2016020154) | Mỗi thận của người 18-29 tuổi có khoảng 990.000 cầu thận còn tốt, tới 70-75 tuổi còn khoảng 520.000. | Bệnh thận mạn |
 | [Keller và cộng sự, N Engl J Med 2003;348:101-108](https://doi.org/10.1056/NEJMoa020549) | Người tăng huyết áp có số cầu thận chỉ bằng nửa người khoẻ cùng tuổi. | Bệnh thận mạn |
+| [Cabrera và cộng sự, Proc Natl Acad Sci USA 2006;103:2334-2339](https://doi.org/10.1073/pnas.0510790103) | Đảo tụy của người: khoảng 55% là tế bào beta, nằm xen lẫn và phần lớn sát mao mạch. | Đái tháo đường |
+| [Rahier và cộng sự, Diabetes Obes Metab 2008;10 (phụ bản 4):32-42](https://doi.org/10.1111/j.1463-1326.2008.00969.x) | Đái tháo đường típ 2, tế bào beta mất dần: ít hơn 24% ở người bệnh dưới 5 năm, ít hơn 54% ở người bệnh trên 15 năm. | Đái tháo đường |
 | [Garvey và cộng sự, J Clin Invest 1998;101:2377-2386](https://doi.org/10.1172/JCI1557) | Insulin gọi cửa cho đường (GLUT4) ra màng sợi cơ: gấp 2,8 lần ở người khoẻ, chỉ 1,5 lần ở người đái tháo đường. | Đái tháo đường |
 | [Beckman và cộng sự, JAMA 2002;287:2570-2581](https://doi.org/10.1001/jama.287.19.2570) | Đái tháo đường làm hỏng mạch máu và thúc đẩy xơ vữa. | Đái tháo đường |
 | [Messner và Bernhard, Arterioscler Thromb Vasc Biol 2014;34:509-515](https://doi.org/10.1161/ATVBAHA.113.300156) | Thuốc lá làm hỏng lớp lót mạch, khiến máu dễ đông; bỏ thuốc hiệu quả nhất. | Hút thuốc |
@@ -155,6 +157,11 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Hội Đột quỵ Hoa Kỳ (American Stroke Association)](https://www.stroke.org/en/about-stroke/types-of-stroke/tia-transient-ischemic-attack) | Thiếu máu não thoáng qua: cục máu đông thường tự tan, dấu hiệu thường hết sau vài phút, vẫn phải đi khám ngay. | Méo miệng rồi tự hết? |
 | [Shahjouei và cộng sự, JAMA Neurol 2021;78:77-87](https://doi.org/10.1001/jamaneurol.2020.3627) | Sau cơn thiếu máu não thoáng qua: 4,7% bị đột quỵ trong 90 ngày, 2,4% ngay trong 2 ngày đầu. | Méo miệng rồi tự hết? |
 | [Rothwell và cộng sự, Lancet 2007;370:1432-1442](https://doi.org/10.1016/S0140-6736(07)61448-2) | Khám và chữa ngay trong ngày sau cơn thoáng qua hay đột quỵ nhẹ: đột quỵ trong 90 ngày là 2,1%, trước đó 10,3%. | Méo miệng rồi tự hết? |
+| [Biller và cộng sự, tuyên bố khoa học của Hội Tim mạch Hoa Kỳ, Stroke 2014;45:3155-3174](https://doi.org/10.1161/STR.0000000000000016) | Rách động mạch cổ là một trong những nguyên nhân đột quỵ hay gặp ở người trẻ và trung niên. Có liên quan tới nắn vặn cổ, chưa rõ nắn vặn có gây ra hay không. | Đột ngột mất thăng bằng? |
+| [Kawchuk và cộng sự, J Neurol 2008;255:371-377](https://doi.org/10.1007/s00415-008-0667-3) | Động mạch đốt sống hay rách nhất ở đoạn V3, chỗ uốn vòng sát đốt sống cổ 1 và 2. | Đột ngột mất thăng bằng? |
+| [Searls và cộng sự, Arch Neurol 2012;69:346-351](https://doi.org/10.1001/archneurol.2011.2083) | Thiếu máu phần sau của não, 407 người: chóng mặt 47%, yếu một bên 41%, nói khó 31%, đau đầu 28%, nôn 27%. | Đột ngột mất thăng bằng? |
+| [Aroor và cộng sự, Stroke 2017;48:479-481](https://doi.org/10.1161/STROKEAHA.116.015169) | Nhồi máu não: 14,1% ca không méo miệng, không yếu tay, không nói khó; tính thêm mất thăng bằng và mắt nhìn kém thì chỉ còn sót 4,4%. | Đột ngột mất thăng bằng? |
+| [Markus và cộng sự, thử nghiệm CADISS, JAMA Neurol 2019;76:657-664](https://doi.org/10.1001/jamaneurol.2019.0072) | Rách động mạch cảnh hoặc đốt sống, dùng thuốc chặn cục máu đông: 2,4% trong 250 người đột quỵ lại trong một năm. | Đột ngột mất thăng bằng? |
 | [Bộ Y tế, Quyết định 3312/QĐ-BYT, 5/11/2024](https://trungtamthuoc.com/pdf/huong-dan-chan-doan-va-dieu-tri-dot-quy-nao-bo-y-te-05-11-2024-trungtamthuoc.pdf) | Chẩn đoán và điều trị đột quỵ não ở Việt Nam: chụp phim, thuốc tan cục máu, lấy cục máu qua động mạch đùi. | Gọi 115 sớm cứu được gì |
 | [BSCKII Nguyễn Tiến Dũng, Trung tâm Đột quỵ Bệnh viện Bạch Mai, báo Văn Hóa 9/1/2026](https://baovanhoa.vn/doi-song/4-viec-can-lam-va-5-viec-can-tranh-khi-so-cuu-nguoi-dot-quy-tai-nha-196187.html) | Trong lúc chờ xe 115: ghi giờ bắt đầu, nằm nghiêng khi hôn mê hoặc nôn, không ăn uống, không thuốc, không chích máu, không đi xe máy. | Gọi 115 sớm cứu được gì |
 | [Song và cộng sự, Lancet Glob Health 2020;8:e721-e729](https://doi.org/10.1016/S2214-109X(20)30117-0) | Hút thuốc, tăng huyết áp và đái tháo đường đều gắn với mảng xơ vữa ở động mạch cảnh. | Nhiều điều cùng lúc |
@@ -197,6 +204,8 @@ chưa mở được bản đầy đủ miễn phí nào của bảy nguồn này
 | Gọi 115 sớm cứu được gì | Dùng thuốc trong 3 giờ: thêm 10 trong 100 người gần như lành hẳn. Tới 4,5 giờ: còn 5. | mRS 0-1 sau 3-6 tháng: trong 3 giờ 32,9% so với 23,1%, từ 3 đến 4,5 giờ 35,3% so với 30,1%; gộp 9 thử nghiệm alteplase, 6.756 người. Chảy máu não gây tử vong: 2,7% so với 0,4% | [Emberson và cộng sự, Lancet 2014;384:1929-1935](https://doi.org/10.1016/S0140-6736(14)60584-5) |
 | Méo miệng rồi tự hết? | Cứ 100 người thì khoảng 5 người đột quỵ thật trong 90 ngày, một nửa ngay hai ngày đầu. | 4,7% (KTC 95%: 3,3-6,4) trong 90 ngày, 2,4% (1,8-3,2) trong 2 ngày; gộp từ 68 nghiên cứu, 206.455 người | [Shahjouei và cộng sự, JAMA Neurol 2021;78:77-87](https://doi.org/10.1001/jamaneurol.2020.3627) |
 | Méo miệng rồi tự hết? | Nơi chữa ngay trong ngày: đột quỵ sau đó ít đi khoảng 80%. | Đột quỵ trong 90 ngày: 2,1% so với 10,3%, HR 0,20 (KTC 95%: 0,08-0,49); EXPRESS, so trước và sau khi đổi cách làm, 591 người ở Oxford, Anh | [Rothwell và cộng sự, Lancet 2007;370:1432-1442](https://doi.org/10.1016/S0140-6736(07)61448-2) |
+| Đột ngột mất thăng bằng? | Cứ 100 ca nhồi máu não, khoảng 14 ca không méo miệng, không yếu tay, không nói khó. | 14,1% trong 736 ca nhồi máu não ở một bệnh viện Mỹ, năm 2014; tính thêm mất thăng bằng, yếu chân và mắt nhìn kém thì chỉ còn sót 4,4% | [Aroor và cộng sự, Stroke 2017;48:479-481](https://doi.org/10.1161/STROKEAHA.116.015169) |
+| Đột ngột mất thăng bằng? | Rách mạch cổ được chữa: cứ 100 người, khoảng 2 người đột quỵ lại trong một năm. | 6 trong 250 người (2,4%); thử nghiệm CADISS ở Anh và Úc, so hai loại thuốc chặn cục máu đông, không có nhóm để yên | [Markus và cộng sự, thử nghiệm CADISS, JAMA Neurol 2019;76:657-664](https://doi.org/10.1001/jamaneurol.2019.0072) |
 
 Đọc bản đầy đủ thì thấy thêm mấy giới hạn, cần nhớ khi giải thích cho người khác:
 
@@ -463,6 +472,21 @@ Những chỗ vẽ khác thật: ánh vàng là cách vẽ tín hiệu điện, 
 thân tế bào rộng 20 µm là cỡ chọn để vẽ; hạt oxy vẽ to hơn hàng nghìn lần; việc kéo dài từ vài phút tới vài giờ rút lại còn vài giây. Màu tím và đen cùng nghĩa với hình cả bộ não. Bài của Zhang, Murphy, Deitcher và Smith đã đọc phần liên quan trong
 bản đầy đủ trên PubMed Central; hai bài của Saver và Desai mới đọc phần tóm tắt, tra qua PubMed.
 
+### Đảo tụy phóng to
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Cabrera và cộng sự, Proc Natl Acad Sci USA 2006;103:2334-2339](https://doi.org/10.1073/pnas.0510790103) | Đảo tụy của 5 người hiến tạng: khoảng 55% là tế bào beta, 38% là tế bào alpha, còn lại phần lớn là delta. Các loại nằm xen lẫn, không loại nào gom riêng một chỗ; phần lớn nằm sát mao mạch. Trên hình: 55%, 37% và 8%. |
+| [Rahier và cộng sự, Diabetes Obes Metab 2008;10 (phụ bản 4):32-42](https://doi.org/10.1111/j.1463-1326.2008.00969.x) | Khám nghiệm tụy của 57 người châu Âu đái tháo đường típ 2 và 52 người không bệnh: khối tế bào beta ít hơn trung bình 39%; bệnh dưới 5 năm ít hơn 24%, trên 15 năm ít hơn 54%. Trên hình mất 54%. |
+| [Butler và cộng sự, Diabetes 2003;52:102-110](https://doi.org/10.2337/diabetes.52.1.102) | Khám nghiệm tụy của 124 người: người đái tháo đường típ 2 có ít tế bào beta hơn 63% nếu béo, 41% nếu gầy, so với người không bệnh cùng vóc dáng. |
+| [Yoon và cộng sự, J Clin Endocrinol Metab 2003;88:2300-2308](https://doi.org/10.1210/jc.2002-020735) | Ở Hàn Quốc: tế bào beta chiếm 1,4% tuyến tụy ở 25 người đái tháo đường, 1,9% đến 2,1% ở người không bệnh, tức ít hơn chừng 3 phần 10. |
+| [Sakuraba và cộng sự, Diabetologia 2002;45:85-96](https://doi.org/10.1007/s125-002-8248-z) | Ở Nhật, 14 người đái tháo đường típ 2 và 15 người không bệnh: khối tế bào beta ít hơn 30%; khoảng 15% số đảo tụy có lắng chất amyloid. |
+| [Ionescu-Tirgoviste và cộng sự, Sci Rep 2015;5:14634](https://doi.org/10.1038/srep14634) | Tụy của một người 35 tuổi: đảo tụy rộng trung bình 109 µm. Trên hình rộng trung bình 107 µm. |
+
+Con số "sau 15 năm còn khoảng một nửa" lấy từ người châu Âu. Ở người Nhật và Hàn Quốc, số đo trung bình ít hơn chừng 3 phần 10 (không tách theo số năm bệnh); chưa tìm được số đo trên người Việt. Tế bào còn lại cũng làm việc kém đi, hình không vẽ điều này.
+Những chỗ vẽ khác thật: màu xanh, cam, tím là màu chọn để phân biệt, mắt thường không thấy; tế bào beta rộng 12 µm là cỡ chọn để vẽ; hạt insulin và đường vẽ to hơn hàng nghìn lần; việc mất hàng chục năm rút lại còn vài giây (`tests/test_islet.py`).
+Bài của Cabrera và bài của Ionescu-Tirgoviste đã đọc phần liên quan trong bản đầy đủ; bốn bài kia mới đọc phần tóm tắt, tra qua PubMed.
+
 ### Sợi cơ và mao mạch
 
 | Nguồn | Nội dung lấy từ nguồn |
@@ -514,6 +538,23 @@ Phim cho mọi người, vì dấu hiệu tự hết là lúc người ta hay b�
   (Rothwell, mới đọc phần tóm tắt). Đây là so trước và sau, không bốc thăm, và gồm cả người đột quỵ nhẹ; nên trang viết "ít đi khoảng 80%", không viết "tránh được".
 - **Đã hết chưa chắc là không sao.** Chụp cộng hưởng từ thì khoảng một phần ba số người có vết tổn thương mới trong não ([Brazzelli và cộng sự, Ann Neurol 2014;75:67-76](https://doi.org/10.1002/ana.24026), đọc bản đầy đủ).
 - **Những chỗ vẽ khác thật:** hình vẽ cả vùng của động mạch não giữa thiếu máu; thật thì thường chỉ một nhánh nhỏ. Cục máu cũng có khi từ tim, khi đó thuốc là thuốc chống đông, không phải aspirin. Các bài đều tra qua PubMed.
+
+### Đột ngột mất thăng bằng
+
+Phim cho mọi người, vì đột quỵ ở phần sau của não hay bị tưởng là rối loạn tiền đình: miệng có khi không méo, tay có khi không yếu. Từ bản 2.53, "mất thăng bằng" là dấu hiệu thứ tư ở mọi chỗ nhắc gọi 115.
+
+- **Vì sao thêm dấu hiệu thứ tư.** Trong 736 ca nhồi máu não ở một bệnh viện Mỹ, 14,1% không có dấu hiệu nào ở mặt, tay hay lời nói; tính thêm mất thăng bằng, yếu chân và mắt nhìn kém thì chỉ còn sót 4,4% (Aroor). Tổ chức Đột quỵ Thế giới vẫn dùng ba dấu hiệu
+  trong [chiến dịch năm 2026](https://baovanhoa.vn/doi-song/fast-4-yeu-to-phong-chong-dot-quy-can-ghi-nho-280233.html); ở Việt Nam có bệnh viện đã dạy năm dấu hiệu, [BE FAST](https://tamanhhospital.vn/be-fast/). Chóng mặt thì đa số là lành tính, nên trang luôn viết "đột ngột" và nói rõ "đi không vững", không viết "chóng mặt thì gọi 115".
+- **Dấu hiệu nào hay gặp.** 407 người thiếu máu phần sau của não: chóng mặt 47%, yếu một bên 41%, nói khó 31%, đau đầu 28%, nôn 27%; khám thấy đi loạng choạng ở 31% (Searls). Nghĩa là nhiều người vẫn yếu tay hay nói khó: hình chỉ vẽ trường hợp dễ bỏ sót nhất.
+- **Rách thành mạch.** Là một trong những nguyên nhân đột quỵ hay gặp ở người trẻ và trung niên; hay ở đoạn cổ trên; đột quỵ chủ yếu do cục máu từ chỗ rách trôi lên não (Biller). Động mạch đốt sống hay rách nhất ở đoạn V3, chỗ uốn vòng sát đốt sống cổ 1 và 2 (Kawchuk).
+  Phần sau của não còn bị đột quỵ vì xơ vữa và rung nhĩ, như phần trước; phim chọn vẽ chỗ rách vì các phim khác chưa nói.
+- **Vặn, bẻ cổ thì sao.** Phần lớn nghiên cứu thấy có liên quan giữa nắn vặn cổ và rách động mạch đốt sống ở người trẻ, nhưng **chưa chứng minh được nắn vặn gây ra rách**: có người vốn đã rách, đau cổ nên mới đi nắn (Biller).
+  Nguy cơ chung được cho là thấp. Một nghiên cứu lớn trên người Mỹ có bảo hiểm không thấy người vừa đi nắn dễ bị hơn người vừa đi khám ([Whedon và cộng sự, Eur Spine J 2023;32:3497-3504](https://doi.org/10.1007/s00586-023-07844-9)).
+  Trang viết "có khi sau chấn thương cổ" và khuyên đừng để ai bẻ cổ mạnh: đây là lời dặn phòng xa, không phải con số.
+- **Chữa rồi thì sao.** Thử nghiệm CADISS so hai loại thuốc với nhau, không có nhóm để yên, nên trang chỉ viết bao nhiêu người đột quỵ lại, không viết "tránh được". Sau 3 tháng, khoảng 60% người vẫn còn chỗ hẹp trên phim chụp; nửa bên phải của hình vẽ người lành tốt.
+- **Những chỗ vẽ khác thật:** hồng cầu vẽ to hơn khoảng bốn mươi lần; lòng mạch rộng 3,6 mm là cỡ chọn để vẽ; chỗ rách dài gấp mấy lần thế này cũng có; vùng não chết vẽ theo vùng của động mạch tiểu não sau dưới; người thật ngã nhanh hơn. Mạch, xương cổ và tiểu não lấy từ lưới giải phẫu, không vẽ thêm (`tests/test_balance.py`).
+
+Các bài đều mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Hỏi lại sau phim
 

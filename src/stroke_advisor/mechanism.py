@@ -62,7 +62,7 @@ class Story:
 
 
 # Bản phim ngắn bỏ các cảnh này: cảnh phóng to, lát cắt não, và cảnh thuốc làm gì ở bên trong. Mỗi đoạn vẫn còn cảnh chính của nó.
-CLOSER = ("mach-co", "gan-don", "cua-duong", "phe-nang", "mo-phinh", "cau-than", "dan-hoi", "trong-thanh", "dong-mau", "mau-dung", "nho-vo", "nho-tac", "te-bao",
+CLOSER = ("mach-co", "gan-don", "dao-tuy", "cua-duong", "phe-nang", "mo-phinh", "cau-than", "dan-hoi", "trong-thanh", "dong-mau", "mau-dung", "nho-vo", "nho-tac", "te-bao",
           "vung-chet", "gan-mo", "co-chay", "mach-vanh", "dong-mau-it", "chong-dong", "te-bao-ve")
 
 # Đoạn "Não" khi tắc mạch lớn: nhìn cả bán cầu, nhìn vào từng tế bào phóng to 2.000 lần, bổ đôi não, rồi tới nửa người bị yếu.
@@ -104,12 +104,12 @@ STORIES: dict[str, Story] = {
         "goldstein", "reihner", "mustad", "ference", "boren", name="Mỡ máu cao", inputs=("high_cholesterol",), organ="liver", before="gan-mo", leave="Không chữa",
         then="Mỡ xấu trong máu giảm thì mảng xơ vữa chậm lớn."),
     "diabetes": _clogged(
-        Beat("diabetes cua-duong", "Tụy và cơ", "Insulin thiếu hoặc kém tác dụng, đường ở lại trong máu.", then="Cơ mở ít cửa cho đường, nên đường dồn lại trong máu."),
+        Beat("diabetes dao-tuy cua-duong", "Tụy và cơ", "Insulin thiếu hoặc kém tác dụng, đường ở lại trong máu.", then="Cơ mở ít cửa cho đường, nên đường dồn lại trong máu."),
         _wall("Đường cao lâu ngày làm hỏng lớp lót mạch, mỡ xấu dễ chui vào."),
         "Giữ đường huyết, huyết áp và mỡ máu trong mức bác sĩ đặt ra.", "Giữ cả ba số",
         Proof("Huyết áp hạ 10 mmHg: cứ 100 ca đột quỵ ở người đái tháo đường tránh được khoảng 27.",
               "RR 0,73 (KTC 95%: 0,64-0,83) cho mỗi 10 mmHg tâm thu; 40 thử nghiệm, 100.354 người đái tháo đường típ 2", "emdin", 27),
-        "garvey", "beckman", "kornerup", "boren", name="Đái tháo đường", inputs=("diabetes",), organ="pancreas"),
+        "cabrera", "rahier", "garvey", "beckman", "kornerup", "boren", name="Đái tháo đường", inputs=("diabetes",), organ="pancreas"),
     "smoking": _clogged(
         Beat("smoking phe-nang", "Phổi", "Khói vào tận những túi khí nhỏ nhất trong phổi.", then="Vách túi rất mỏng, chất độc lọt sang máu."),
         _wall("Chất độc làm hỏng lớp lót mạch, mỡ xấu dễ chui vào. Máu cũng dễ đông hơn."),
@@ -259,7 +259,20 @@ PASSING = Story("Méo miệng rồi tự hết?", (), "brain", (
         "Nơi chữa ngay trong ngày: đột quỵ sau đó ít đi khoảng 80%.",
         "Đột quỵ trong 90 ngày: 2,1% so với 10,3%, HR 0,20 (KTC 95%: 0,08-0,49); EXPRESS, so trước và sau khi đổi cách làm, 591 người ở Oxford, Anh", "express", 80)),
 ), ("asa", "shahjouei", "express"))
-EXTRAS = {"rescue": RESCUE, "passing": PASSING}          # phim cho mọi người, không thuộc bệnh nào; chiếu theo thứ tự này sau phim của chính họ
+
+# Đột quỵ phía sau não: miệng có thể không méo, tay có thể không yếu, nên hay bị tưởng là rối loạn tiền đình. Cũng dành cho mọi người.
+BALANCE = Story("Đột ngột mất thăng bằng?", (), "brain", (
+    Beat("mach-gay", "Sau cổ", "Hai động mạch chui qua xương cổ, lên nuôi phần sau của não.", "Phần này giữ thăng bằng và điều khiển hai mắt."),
+    Beat("rach-mach", "Thành mạch", "Ở người trẻ và trung niên, lớp lót có khi bị rách, máu chui vào thành mạch.",
+         "Có khi sau chấn thương cổ. Đừng để ai bẻ cổ mạnh."),
+    Beat("tieu-nao nga-nghieng", "Não", "Đột ngột đi không vững, nhìn đôi, chóng mặt. Miệng có thể không méo.", proof=Proof(
+        "Cứ 100 ca nhồi máu não, khoảng 14 ca không méo miệng, không yếu tay, không nói khó.",
+        "14,1% trong 736 ca nhồi máu não ở một bệnh viện Mỹ, năm 2014; tính thêm mất thăng bằng, yếu chân và mắt nhìn kém thì chỉ còn sót 4,4%", "aroor")),
+    Beat("rach-lanh", "Đi ngay", "Gọi 115 ngay. Nói rõ nếu vừa đau cổ hoặc bị vặn cổ.", "Bác sĩ chụp mạch cổ, cho thuốc chặn cục máu đông.", leave="Ở nhà chờ", pair="Chữa ngay", proof=Proof(
+        "Rách mạch cổ được chữa: cứ 100 người, khoảng 2 người đột quỵ lại trong một năm.",
+        "6 trong 250 người (2,4%); thử nghiệm CADISS ở Anh và Úc, so hai loại thuốc chặn cục máu đông, không có nhóm để yên", "cadiss")),
+), ("biller", "kawchuk", "searls", "aroor", "cadiss"))
+EXTRAS = {"rescue": RESCUE, "passing": PASSING, "balance": BALANCE}          # phim cho mọi người, không thuộc bệnh nào; chiếu theo thứ tự này sau phim của chính họ
 
 
 @dataclass(frozen=True)
@@ -313,7 +326,7 @@ def recalled(marks: Mapping[str, int]) -> dict[str, Any] | None:
 # Mỗi thông tin của mô hình -> câu chuyện của nó, hoặc None khi mối liên quan là gián tiếp và không có chỗ nào để chỉ.
 STORY_OF: dict[str, str | None] = {name: next((key for key, story in STORIES.items() if name in story.inputs), None) for name in FEATURE_NAMES}
 
-START = "Cơ thể đang sống: tim đập, phổi thở, máu chảy lên não không ngừng."
+START = "Cơ thể đang sống: tim đập, phổi thở, máu lên não."
 START_ONE = "Màu cam là chỗ bị ảnh hưởng. Bấm để xem nó dẫn tới đột quỵ ra sao."
 START_MANY = "Màu cam là chỗ bị ảnh hưởng."
 TRACE = "Điện tim: nhịp cách nhau không đều"      # cạnh đường điện tim, khi quả tim trong hình rung nhĩ
@@ -370,6 +383,8 @@ SOURCES: dict[str, tuple[str, str, str]] = {
                  "https://doi.org/10.1161/01.ATV.0000022849.26083.FA"),
     "kaufman": ("Theo dõi 10 năm: nơi nhiều bụi mịn hơn, vôi ở động mạch vành tăng nhanh hơn; thành động mạch cảnh thì chưa thấy dày lên nhanh hơn", "Kaufman và cộng sự, Lancet 2016;388:696-704",
                 "https://doi.org/10.1016/S0140-6736(16)00378-0"),
+    "cabrera": ("Đảo tụy của người: khoảng 55% là tế bào beta, nằm xen lẫn và phần lớn sát mao mạch", "Cabrera và cộng sự, Proc Natl Acad Sci USA 2006;103:2334-2339", "https://doi.org/10.1073/pnas.0510790103"),
+    "rahier": ("Đái tháo đường típ 2, tế bào beta mất dần: ít hơn 24% ở người bệnh dưới 5 năm, ít hơn 54% ở người bệnh trên 15 năm", "Rahier và cộng sự, Diabetes Obes Metab 2008;10 (phụ bản 4):32-42", "https://doi.org/10.1111/j.1463-1326.2008.00969.x"),
     "garvey": ("Insulin gọi cửa cho đường (GLUT4) ra màng sợi cơ: gấp 2,8 lần ở người khoẻ, chỉ 1,5 lần ở người đái tháo đường", "Garvey và cộng sự, J Clin Invest 1998;101:2377-2386", "https://doi.org/10.1172/JCI1557"),
     "beckman": ("Đái tháo đường làm hỏng mạch máu và thúc đẩy xơ vữa", "Beckman và cộng sự, JAMA 2002;287:2570-2581", "https://doi.org/10.1001/jama.287.19.2570"),
     "messner": ("Thuốc lá làm hỏng lớp lót mạch, khiến máu dễ đông; bỏ thuốc hiệu quả nhất", "Messner và Bernhard, Arterioscler Thromb Vasc Biol 2014;34:509-515",
@@ -428,6 +443,12 @@ SOURCES: dict[str, tuple[str, str, str]] = {
                 "https://doi.org/10.1016/S0140-6736(07)61448-2"),
     "goyal": ("Kéo cục máu đông ra khỏi mạch lớn trong não: ít tàn tật hơn so với chỉ dùng thuốc", "Nhóm HERMES, Lancet 2016;387:1723-1731", "https://doi.org/10.1016/S0140-6736(16)00163-X"),
     "zhang": ("Chuột bị hết máu nuôi não: sợi nhánh của tế bào não biến dạng trong 10 phút; máu về trong 20-60 phút thì phần lớn lành lại", "Zhang và cộng sự, J Neurosci 2005;25:5333-5338", "https://doi.org/10.1523/JNEUROSCI.1085-05.2005"),
+    "biller": ("Rách động mạch cổ là một trong những nguyên nhân đột quỵ hay gặp ở người trẻ và trung niên. Có liên quan tới nắn vặn cổ, chưa rõ nắn vặn có gây ra hay không",
+               "Biller và cộng sự, tuyên bố khoa học của Hội Tim mạch Hoa Kỳ, Stroke 2014;45:3155-3174", "https://doi.org/10.1161/STR.0000000000000016"),
+    "kawchuk": ("Động mạch đốt sống hay rách nhất ở đoạn V3, chỗ uốn vòng sát đốt sống cổ 1 và 2", "Kawchuk và cộng sự, J Neurol 2008;255:371-377", "https://doi.org/10.1007/s00415-008-0667-3"),
+    "searls": ("Thiếu máu phần sau của não, 407 người: chóng mặt 47%, yếu một bên 41%, nói khó 31%, đau đầu 28%, nôn 27%", "Searls và cộng sự, Arch Neurol 2012;69:346-351", "https://doi.org/10.1001/archneurol.2011.2083"),
+    "aroor": ("Nhồi máu não: 14,1% ca không méo miệng, không yếu tay, không nói khó; tính thêm mất thăng bằng và mắt nhìn kém thì chỉ còn sót 4,4%", "Aroor và cộng sự, Stroke 2017;48:479-481", "https://doi.org/10.1161/STROKEAHA.116.015169"),
+    "cadiss": ("Rách động mạch cảnh hoặc đốt sống, dùng thuốc chặn cục máu đông: 2,4% trong 250 người đột quỵ lại trong một năm", "Markus và cộng sự, thử nghiệm CADISS, JAMA Neurol 2019;76:657-664", "https://doi.org/10.1001/jamaneurol.2019.0072"),
     "byt": ("Chẩn đoán và điều trị đột quỵ não ở Việt Nam: chụp phim, thuốc tan cục máu, lấy cục máu qua động mạch đùi", "Bộ Y tế, Quyết định 3312/QĐ-BYT, 5/11/2024",
             "https://trungtamthuoc.com/pdf/huong-dan-chan-doan-va-dieu-tri-dot-quy-nao-bo-y-te-05-11-2024-trungtamthuoc.pdf"),
     "bachmai": ("Trong lúc chờ xe 115: ghi giờ bắt đầu, nằm nghiêng khi hôn mê hoặc nôn, không ăn uống, không thuốc, không chích máu, không đi xe máy",
@@ -579,12 +600,14 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 </div>'''
 
 
-# Ba dấu hiệu gọi 115: (tên, cách nhận ra, nét vẽ, nét màu cam). Dùng ở trang riêng của bệnh nhân.
+# Bốn dấu hiệu gọi 115: (tên, cách nhận ra, nét vẽ, nét màu cam). Dùng ở trang riêng của bệnh nhân. Dấu hiệu thứ tư là của đột quỵ phía sau não: chỉ nhìn mặt, tay và
+# lời nói thì sót 14 trong 100 ca nhồi máu não, thêm thăng bằng và mắt thì còn sót 4 (SOURCES["aroor"]).
 SIGNS: tuple[tuple[str, str, str, str], ...] = (
     ("Méo miệng", "Cười thấy một bên xệ xuống", "M48 9C28 9 18 23 18 43c0 25 14 44 30 44s30-19 30-44C78 23 68 9 48 9zM32 41h9",
      "M55 45c3 4 8 4 11 0M33 62c6 4 13 4 18 1 6-1 11 6 13 12"),
     ("Yếu tay chân", "Giơ hai tay, một tay rơi xuống", "M45 8a9 9 0 1 0 .01 0zM45 29v32l-10 26M45 61l10 26M45 36 14 34", "M45 36l24 28M83 40v22m-7-7 7 7 7-7"),
     ("Nói khó", "Nói ngọng, hoặc nghe mà không hiểu", "M12 17h72v46H46L29 79V63H12z", "M25 41c4-9 8-9 12 0s8 9 12 0 8-9 12 0 7 7 10 1"),
+    ("Mất thăng bằng", "Đột ngột đi không vững, nhìn mờ hay nhìn đôi", "M59 9a9 9 0 1 0 .01 0zM55 30 45 60 28 86M45 60l13 26M53 37 31 31M53 37l24 7", "M76 14c9 8 12 19 9 31m-8-6 8 7 6-9"),
 )
 
 # Trong lúc chờ xe: (nên hay đừng, câu). Lời khuyên của Trung tâm Đột quỵ, Bệnh viện Bạch Mai (SOURCES["bachmai"]; "cạo gió": VnExpress 22/12/2026), nằm nghiêng
@@ -597,9 +620,12 @@ WAITING: tuple[tuple[bool, str], ...] = (
 )
 
 
+BALANCE_LINK = f'<button type="button" class="link" data-film="balance" aria-label="Xem 3D: {html.escape(BALANCE.name[0].lower() + BALANCE.name[1:])}">Xem 3D</button>'          # dấu hiệu ít người biết nhất có phim riêng
+
+
 def signs_html() -> str:
-    """Ba dấu hiệu đột quỵ, mỗi dấu hiệu một hình vẽ; nút gọi 115, nút mở phim "Gọi 115 sớm cứu được gì", lời nhắc khi dấu hiệu tự hết, và ba dòng cho lúc chờ xe."""
-    items = "".join(f'<li><svg viewBox="0 0 96 96" aria-hidden="true"><path d="{body}"/><path class="hot" d="{hot}"/></svg><b>{name}</b><span>{how}</span></li>'
+    """Bốn dấu hiệu đột quỵ, mỗi dấu hiệu một hình vẽ; nút gọi 115, nút mở phim "Gọi 115 sớm cứu được gì", lời nhắc khi dấu hiệu tự hết, và ba dòng cho lúc chờ xe."""
+    items = "".join(f'<li><svg viewBox="0 0 96 96" aria-hidden="true"><path d="{body}"/><path class="hot" d="{hot}"/></svg><b>{name}</b><span>{how}</span>{BALANCE_LINK if name == SIGNS[3][0] else ""}</li>'
                     for name, how, body, hot in SIGNS)
     waiting = "".join(f'<li class="{kind}">{html.escape(line)}</li>' for kind, line in (("is-do" if do else "is-dont", line) for do, line in WAITING))
     film = html.escape(RESCUE.name[0].lower() + RESCUE.name[1:])
@@ -613,6 +639,6 @@ def sources_html() -> str:
     """Dưới hình: một dòng ghi công, và danh sách nguồn y khoa gập lại. Các dòng nguồn do player.js dựng khi có người mở, từ stories_json."""
     name, url, licence = MESH_CREDIT
     return (f'<p>Hình minh hoạ từ <a href="{url}">Z-Anatomy</a> ({licence}), không phải ảnh chụp cơ thể bạn. '
-            "Dáng theo giới tính và BMI; hạt vẽ to hơn thật.</p>"
+            "Dáng theo hồ sơ; hạt vẽ to hơn thật.</p>"
             f"<details><summary>Nguồn y khoa</summary><ul data-sources><li>Lưới giải phẫu: {html.escape(name)}, giấy phép {licence}, "
             "đã giảm lưới, chỉnh cỡ động mạch cảnh, làm mịn tâm nhĩ trái, nắn dáng người và tô màu lại.</li></ul></details>")

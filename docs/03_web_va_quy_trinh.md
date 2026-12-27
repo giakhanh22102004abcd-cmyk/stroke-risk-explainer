@@ -176,6 +176,10 @@ nghe về ba dấu hiệu ([Truong và cộng sự 2024](04_tai_lieu_tham_khao.m
 cục máu tự tan, tay giơ lại được; nhưng mảng xơ vữa ở cổ vẫn còn nứt. Lúc đã hết là lúc người ta hay bỏ qua nhất, mà nửa số ca đột quỵ sau đó tới ngay trong hai ngày
 đầu ([số liệu và giới hạn](04_tai_lieu_tham_khao.md#méo-miệng-rồi-tự-hết)).
 
+**Miệng không méo thì sao.** Phim "Đột ngột mất thăng bằng?" (`mechanism.BALANCE`, gần một phút) đi từ sau gáy: hai động mạch đốt sống chui qua xương cổ, lớp lót rách ở chỗ uốn vòng dưới sọ (`Tear` trong
+`vessel.js`), máu chui vào thành mạch, cục máu trôi lên tiểu não. Rồi người trong hình ngã về một bên, miệng vẫn cân, hai tay vẫn giơ được. Vì cứ 100 ca nhồi máu não thì khoảng 14 ca không có ba dấu hiệu quen thuộc,
+"mất thăng bằng" thành dấu hiệu thứ tư ở mọi chỗ nhắc gọi 115 ([bằng chứng và giới hạn](04_tai_lieu_tham_khao.md#đột-ngột-mất-thăng-bằng)).
+
 Bệnh có trong hồ sơ của một người (`mechanism.present_stories`) thành các nút lớn, bệnh góp vào con số nhiều hơn đứng trước. Rung nhĩ, nếu
 có, luôn đứng đầu và không kèm con số, vì mô hình không biết bệnh này.
 Cùng một khối này dùng ở bốn nơi: trang của từng người, trang riêng của bệnh nhân, mục **Cơ thể 3D** (`/co-che`) và trang
@@ -183,8 +187,8 @@ xem thử.
 
 ![Màn hình lớn ở phòng chờ đang chạy phim 3D về tăng huyết áp, chữ to, năm chặng của phim nằm dưới cùng](anh/35_phong_cho.jpg)
 
-**Màn hình phòng chờ.** Mở `/co-che` rồi bấm "Chiếu ở phòng chờ"; máy nối với TV thì mở thẳng địa chỉ `/co-che#phong-cho`. Tám phim bản ngắn tự chạy
-vòng, gần 10 phút một vòng, giữa hai phim là ba dấu hiệu gọi 115. Không cần đăng nhập, không có hồ sơ của ai. Chuột nằm yên ba giây thì các nút ẩn đi,
+**Màn hình phòng chờ.** Mở `/co-che` rồi bấm "Chiếu ở phòng chờ"; máy nối với TV thì mở thẳng địa chỉ `/co-che#phong-cho`. Chín phim bản ngắn tự chạy
+vòng, gần 11 phút một vòng, giữa hai phim là bốn dấu hiệu gọi 115. Không cần đăng nhập, không có hồ sơ của ai. Chuột nằm yên ba giây thì các nút ẩn đi,
 bấm Esc để thoát. Mở bằng `localhost` hoặc HTTPS thì màn hình không tự tắt; mở qua địa chỉ mạng nội bộ thì nhớ tắt chế độ ngủ của máy. Máy yếu, hay máy đã
 tắt hiệu ứng chuyển động, thì hiện lần lượt từng hình. Mã: `lobby.js`. Chỉ chiếu phim thì chưa đủ: [hai thử nghiệm](04_tai_lieu_tham_khao.md#xem-phim-ở-phòng-chờ).
 
@@ -310,6 +314,8 @@ Khói và bụi vào máu thế nào: túi phổi phóng to 500 lần (`Alveoli`
 Người hút thuốc thấy lòng túi có đốm than, người ở nơi nhiều bụi thấy chỉ hạt nhỏ nhất lọt qua, người bị phổi tắc nghẽn mạn thấy vách vỡ, nhiều túi thông thành một hốc (`tests/test_lung_sacs.py`).
 Béo phì: mô mỡ phóng to 500 lần (`Fat`). Cũng ngần ấy tế bào, từng cái phình to, một cái chết, bạch cầu kéo tới vây quanh rồi chất gây viêm và mỡ theo mao mạch vào máu. Bệnh thận mạn: cầu thận phóng to 500 lần (`Glomerulus`),
 nước và muối thấm qua búi mao mạch xuống ống thận; quai mạch nào xơ thì tắt, nước lọc ra còn một phần ba, muối ở lại trong máu (`tests/test_fat_kidney.py`).
+Đái tháo đường: một đảo tụy phóng to 1.000 lần (`Islet`). Tế bào beta tô xanh, xen với tế bào alpha và delta; insulin ra từ từng tế bào beta, vào mao mạch gần nhất. Tế bào beta mất dần thì insulin thưa đi,
+rồi đường trong máu mới dồn lại (`tests/test_islet.py`). Sau đó là sợi cơ mở ít cửa cho đường (`Muscle`).
 Cục máu đông mọc ra sao: chỗ nứt của mảng xơ vữa phóng to 4.000 lần (`Thrombus`), chiếu giữa cảnh mảng xơ vữa nứt và cảnh mẩu máu trôi lên não. Tiểu cầu theo dòng máu tới bám vào sợi collagen lộ ra, mọc gai;
 sợi tơ mọc dần từng sợi rồi thành lưới, hồng cầu mắc lại và bị ép méo; máu còn lại phải đi vòng qua. Ở người từng nhồi máu cơ tim, đoạn "Cách chặn" chia đôi cùng chỗ đó để thấy aspirin làm được gì (`tests/test_clot.py`).
 Vì sao từng phút đều quý: tế bào não phóng to 2.000 lần (`Neurons`), chiếu ngay sau cảnh cả bán cầu ở mọi câu chuyện tắc mạch lớn. Máu còn chảy thì oxy thấm ra, tín hiệu vàng chạy dọc các sợi.
@@ -368,7 +374,7 @@ Trang của bệnh nhân (`/toi/...`) viết cho người không học y, mỗi 
 |---|---|---|
 | Đầu trang | "5 điều làm bạn dễ bị đột quỵ." | Cơ thể 3D, chỗ bị ảnh hưởng màu cam; xem cả phim một lượt, hoặc bấm riêng từng điều |
 | Bắt đầu từ một điều | "Chọn một việc để làm trong tuần này. Đừng tự thêm, đổi hay ngưng thuốc." | Mỗi bệnh một việc cụ thể, có nguồn (`guidelines.FIRST_STEPS`) |
-| Khi nào gọi 115 | "Một trong ba dấu hiệu này: gọi 115 ngay." | Méo miệng, yếu tay chân, nói khó |
+| Khi nào gọi 115 | "Một trong bốn dấu hiệu này: gọi 115 ngay." | Méo miệng, yếu tay chân, nói khó, mất thăng bằng |
 
 Vài quyết định có chủ ý:
 
@@ -385,7 +391,7 @@ Vài quyết định có chủ ý:
   135/85 thì đưa bác sĩ xem, dưới 90/60 thì hỏi bác sĩ. Một lần từ 180/120 thì trang nhắc nghỉ một phút rồi đo lại, hai lần liền thì gặp bác
   sĩ ngay hôm đó, có dấu hiệu nguy hiểm thì gọi 115 ([các mốc và nguồn](04_tai_lieu_tham_khao.md#sổ-huyết-áp)). Trang không bảo ai đổi thuốc.
 - **Một ảnh để gửi người nhà.** Ngay dưới phần gọi 115 có nút "Lưu ảnh gửi người nhà", vì lúc đột quỵ có thể người bệnh không tự gọi được. Trang vẽ một ảnh dọc
-  vừa màn hình điện thoại: họ đang có gì, để yên thì ra sao, việc đã chọn, ba dấu hiệu và việc làm lúc chờ xe. Ảnh vẽ ngay trên máy, không gửi đi đâu, và
+  vừa màn hình điện thoại: họ đang có gì, để yên thì ra sao, việc đã chọn, bốn dấu hiệu và việc làm lúc chờ xe. Ảnh vẽ ngay trên máy, không gửi đi đâu, và
   không ghi tên hay tuổi. Máy nào gửi được thẳng qua Zalo thì có nút gửi; máy nào cũng tải về hoặc nhấn giữ để lưu được (`picture` trong `take.js`).
 - **Không dùng điện thoại thì có tờ mang về.** Nhân viên bấm "In tờ mang về" ở trang của bệnh nhân, hoặc bấm một lần cho cả danh sách được
   mời (`/dot-kham/{id}/to-mang-ve`). Mỗi người một trang A4: hình 3D của chính họ, đường đi tới não, cách chặn, việc để bắt đầu, và ba dấu
@@ -713,14 +719,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 141 câu, 94 hình, chia
-23 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 147 câu, 100 hình, chia
+24 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối, và chọn có cho ghi tên mình trên trang của bệnh nhân hay không. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
-vào Zalo hay email, hoặc "In phiếu" ra 18 trang A4 ngang rồi đánh dấu bằng bút.
+vào Zalo hay email, hoặc "In phiếu" ra 20 trang A4 ngang rồi đánh dấu bằng bút.
 
-**Bác sĩ chỉ có 10 phút** thì đọc trước 34 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
+**Bác sĩ chỉ có 10 phút** thì đọc trước 36 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 141 câu và hình.
+Bấm "Cả phiếu" để xem đủ 147 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.
@@ -730,7 +736,7 @@ nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đ
 ra cùng lời của họ. Quản trị viết câu mới, đánh dấu là bác sĩ đã đồng ý, và mọi trang dùng câu đó ngay. Mã nguồn vẫn giữ câu gốc
 (`doctor.py` chỉ thay câu lúc gửi trang đi), nên bỏ lần duyệt là trở về như cũ. Câu có chỗ điền số, như huyết áp trung bình, thì phải sửa trong mã.
 
-Tên bác sĩ chỉ hiện trên trang của bệnh nhân khi đủ bốn điều: họ cho ghi tên, đã xem hết 34 câu mà sai thì nguy hiểm, không còn câu nào
+Tên bác sĩ chỉ hiện trên trang của bệnh nhân khi đủ bốn điều: họ cho ghi tên, đã xem hết 36 câu mà sai thì nguy hiểm, không còn câu nào
 chờ sửa, và những câu đang dùng đúng là những câu họ đã đọc. Điều cuối kiểm bằng "Mã nội dung" trên phiếu: bản sau đổi một chữ là mã đổi,
 và tên thôi hiện cho tới khi có người đọc lại. Mới đọc phiếu 10 phút thì trang ghi đúng như vậy: "Những câu quan trọng nhất trên trang này
 đã được … đọc duyệt." Muốn tên hiện cả trên trang xem thử trong `docs/` thì ghi vào `mechanism.REVIEWS`.
