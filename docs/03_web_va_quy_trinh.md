@@ -188,6 +188,9 @@ trong tiểu nhĩ, và đường nó đi là qua van hai lá, tâm thất trái,
 Sau cảnh cái túi là cảnh nhìn gần, phóng to 4.000 lần (`StillBlood`): máu chậm lại rồi đứng yên, hồng cầu dính thành chồng, sợi tơ mọc từ thành tim ra và giữ chúng lại. Đoạn "Cách chặn" cũng có cảnh nhìn gần, chia đôi: có thuốc chống đông thì
 hồng cầu vẫn dính thành chồng nhưng sợi tơ khó dệt, máu vẫn lỏng (`tests/test_still_blood.py`).
 
+**Mạch vành.** Câu chuyện "Bệnh mạch vành" có thêm cảnh nhìn gần chỗ hẹp (`Coronary`), trả lời điều người bệnh hay thắc mắc: vì sao ngồi thì bình thường mà leo cầu thang lại đau ngực. Lúc nghỉ, máu
+lách qua chỗ hẹp vẫn đủ. Gắng sức thì tim đập nhanh, mạch lành mở rộng thêm, còn phía sau chỗ hẹp thì không thêm được, cơ tim tím dần từ lớp trong ra (`tests/test_coronary.py`).
+
 **Mạch nhỏ trong não.** Hai câu chuyện "Huyết áp cao làm vỡ mạch" và "Tắc mạch nhỏ vì huyết áp" có thêm cảnh nhìn gần một mạch xuyên, phóng to 1.000 lần (`Perforator`): cùng một thành mạch mục dần, một đường thì rách ra
 gần chỗ chia nhánh và máu tràn vào mô não, đường kia thì dày lên tới khi lòng mạch tắc và vùng phía sau hết máu (`tests/test_small_vessel.py`).
 
@@ -683,14 +686,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 135 câu, 89 hình, chia
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 136 câu, 90 hình, chia
 22 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
 vào Zalo hay email, hoặc "In phiếu" ra 18 trang A4 ngang rồi đánh dấu bằng bút.
 
 **Bác sĩ chỉ có 10 phút** thì đọc trước 33 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 135 câu và hình.
+Bấm "Cả phiếu" để xem đủ 136 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.
