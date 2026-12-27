@@ -17,7 +17,7 @@ pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="cần Node.js 
 
 SCENE = (MECHANISM_DIR / "mechanism.js").read_text(encoding="utf-8")
 # Node không có canvas: nét vẽ được nhớ dưới dạng đường gấp khúc, đủ để hỏi một điểm nằm trong nét nào.
-RUN = """
+CANVAS = """
 global.window = global; global.matchMedia = () => ({matches: false}); for (const file of process.argv.slice(1)) require('vm').runInThisContext(require('fs').readFileSync(file, 'utf8'));
 global.Path2D = class { constructor() { this.lines = []; } moveTo(x, y) { this.lines.push([[x, y]]); } lineTo(x, y) { this.lines.at(-1).push([x, y]); } closePath() { const l = this.lines.at(-1); l.push(l[0]); }
   bezierCurveTo(a, b, c, d, x, y) { const [p, q] = this.lines.at(-1).at(-1); for (let i = 1; i <= 8; i += 1) { const t = i / 8, s = 1 - t; this.lineTo(s * s * s * p + 3 * s * s * t * a + 3 * s * t * t * c + t * t * t * x, s * s * s * q + 3 * s * s * t * b + 3 * s * t * t * d + t * t * t * y); } } };
@@ -27,6 +27,8 @@ const pen = canvas => new Proxy({canvas, lineWidth: 1}, {get: (own, key) => key 
   isPointInStroke: (path, x, y) => path.lines.some(l => l.some(([c, d], i) => { if (!i) return false; const [a, b] = l[i - 1], t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 || 1))); return Math.hypot(a + (c - a) * t - x, b + (d - b) * t - y) <= own.lineWidth / 2; })),
 })[key] || (() => {}), set: (own, key, value) => { own[key] = value; return true; }});
 global.document = {createElement: () => { const canvas = {}; canvas.getContext = () => pen(canvas); return canvas; }};
+"""
+RUN = CANVAS + """
 (async () => {
   const T = THREE, {unpack, slices} = StrokeMechanismParts, {groups} = await unpack(STROKE_ANATOMY), shades = {uBleed: {value: new T.Vector3()}}, kept = [];
   const mesh = name => { const {position, index, fields, parts} = groups[name], g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(position, 3)); if (fields.harm) g.setAttribute('harm', new T.BufferAttribute(fields.harm, 1)); g.setIndex(new T.BufferAttribute(index, 1)); const m = new T.Mesh(g); m.userData.parts = parts; return m; };

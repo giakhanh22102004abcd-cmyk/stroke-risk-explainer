@@ -24,7 +24,10 @@ global.window = global; global.matchMedia = () => ({matches: false}); for (const
   me.apex = me.tip('heart', 'Tâm thất trái', [.55, -.62, .5]); me.sliced = me.ventricle();
   const {fine, inner, cut, plane, comb} = me.atrium.userData, valve = me.mitral, spot = id => flat(valve.grid.subarray(id * 3, id * 3 + 3)); valve.turn(0);
   const leaf = id => id < valve.first[1] ? 0 : 1, wall = me.beyond.userData.wall.map(hits => hits ? hits[1] - hits[0] : null), base = me.beyond.children[1].geometry.attributes, tones = {}; for (const d of base.deep.array) if (d > 1.5) tones[d] = (tones[d] || 0) + 1;
-  process.stdout.write(JSON.stringify({plane: list(plane), apex: list(me.apex), mid: list(me.cavity.mid), valve: list(valve.mid), ring: valve.leaves.flat().map(it => list(it.root)), p: flat(fine.position), f: flat(fine.index), inner: flat(inner), cut: {p: cut.position, deep: cut.deep}, comb: comb.position, chest, wall, tones,
+  me.state = {atrium: 1, slice: 0, dead: 0}; shades.uPlane.value.copy(plane); const out = new T.Vector3(plane.x, plane.y, plane.z), at = (p, back = .004) => p.clone().addScaledVector(out, plane.w - p.dot(out) - back);          // chiếu lên mặt cắt rồi lùi vào trong một chút
+  const tap = p => { const got = me.inside(new T.Raycaster(p.clone().addScaledVector(out, 1), out.clone().negate())); return got && got.text; }; for (const mesh of [me.atrium, me.beyond, me.pillars, me.mitral.mesh]) { mesh.visible = true; mesh.updateMatrixWorld(true); }
+  const taps = {van: tap(valve.leaves[0][0].root.clone().lerp(valve.mid, .3)), nhu: valve.cords.map(({head}) => tap(at(head.at.clone().add(new T.Vector3(.04, -.06, .04))))), tui: tap(new T.Vector3(.455, -2.690, .235)), nhi: tap(new T.Vector3(.17, -2.90, -.14)), that: tap(me.apex.clone().lerp(me.cavity.mid, .12))};
+  process.stdout.write(JSON.stringify({taps, plane: list(plane), apex: list(me.apex), mid: list(me.cavity.mid), valve: list(valve.mid), ring: valve.leaves.flat().map(it => list(it.root)), p: flat(fine.position), f: flat(fine.index), inner: flat(inner), cut: {p: cut.position, deep: cut.deep}, comb: comb.position, chest, wall, tones,
     cords: valve.cords.map(({head, ends}) => ({side: head.side, head: list(head.at), ends: ends.map(spot), leaf: leaf(ends[0])})), flatness: Math.max(...Array.from({length: base.position.count}, (_, i) => Math.abs(base.position.getX(i) * plane.x + base.position.getY(i) * plane.y + base.position.getZ(i) * plane.z - plane.w)))}));
 })();
 """
@@ -93,3 +96,10 @@ def test_the_chest_aorta_runs_behind_the_atrium(left):
     aorta = np.array(left["chest"])
     near = aorta[(aorta[:, 1] < -2.6) & (aorta[:, 1] > -3.45)]
     assert len(near) > 40 and not within(near, left["p"], left["f"]).any()
+
+
+def test_tapping_the_opened_heart_reads_the_right_part(left):
+    """Bấm vào tim đang bổ dọc thì đọc được tên phần nhìn thấy, không phải tên của phần thành tim đã bỏ đi."""
+    taps = left["taps"]
+    assert taps["nhi"] == "Tâm nhĩ trái" and taps["tui"].startswith("Tiểu nhĩ trái") and taps["that"] == "Cơ tâm thất trái"
+    assert taps["van"] == "Van hai lá và dây chằng" and "Cơ nhú" in taps["nhu"]

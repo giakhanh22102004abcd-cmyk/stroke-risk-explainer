@@ -806,6 +806,33 @@
     return all;
   }
 
+  // Giá vẽ cho một lát cắt: vẽ lên canvas theo toạ độ của chính lát cắt (một đơn vị là 100 mm; x0, y1 là góc trên bên trái, W là bề ngang tính bằng điểm
+  // ảnh), và nhớ tên từng nét, để bấm vào thì đọc được. flip = -1: soi gương qua đường giữa.
+  function easel(x0, y1, wide, tall, W) {
+    const k = W / wide, H = Math.round(tall * k), X = x => (x - x0) * k, Y = y => (y1 - y) * k, names = [];
+    const board = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const ink = c.getContext('2d', {willReadFrequently: true}); ink.lineJoin = ink.lineCap = 'round'; return ink; };
+    const ink = board(W, H), probe = board(1, 1);
+    return {
+      W, H, X, Y, board, ink,
+      shape(loops, flip = 1) { const p = new Path2D(); for (const loop of loops) { loop.forEach(([x, y], i) => p[i ? 'lineTo' : 'moveTo'](X(x * flip), Y(y))); p.closePath(); } return p; },
+      curve(points, flip = 1, closed = false) {
+        const p = new Path2D(), q = points.map(([x, y]) => [X(x * flip), Y(y)]), n = q.length, at = i => closed ? q[(i + n) % n] : q[clamp(i, 0, n - 1)]; p.moveTo(...q[0]);
+        for (let i = 0; i < n - !closed; i += 1) { const [a, b, c, d] = [-1, 0, 1, 2].map(j => at(i + j)); p.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]); }
+        if (closed) p.closePath(); return p;
+      },
+      line(path, color, wide, on = ink) { on.strokeStyle = color; on.lineWidth = wide; on.stroke(path); },
+      flesh(path, color, edge = 'rgba(96, 48, 42, .55)', wide = 1.6) { ink.fillStyle = color; ink.fill(path, 'evenodd'); if (edge) this.line(path, edge, wide); },
+      dot(x, y, r, color) { ink.fillStyle = color; ink.beginPath(); ink.arc(X(x), Y(y), r, 0, Math.PI * 2); ink.fill(); },
+      named(text, pro, path, wide = 0) { names.push([text, pro, path, wide]); return path; },
+      find(x, y) { const at = [X(x), Y(y)]; for (const [text, pro, path, wide] of names.slice().reverse()) { probe.lineWidth = wide || 1; if (wide ? probe.isPointInStroke(path, ...at) : probe.isPointInPath(path, ...at, 'evenodd')) return [text, pro]; } return null; },          // nét vẽ sau nằm trên
+      // Ảnh cho card đồ hoạ. Chỗ trong suốt mang màu blank, để viền không bị sẫm.
+      texture(T, blank) {
+        const map = ink.getImageData(0, 0, W, H).data; for (let i = 0; i < map.length; i += 4) if (!map[i + 3]) [map[i], map[i + 1], map[i + 2]] = blank;
+        return Object.assign(new T.DataTexture(new Uint8Array(map.buffer), W, H), {colorSpace: T.SRGBColorSpace, magFilter: T.LinearFilter, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true});
+      },
+    };
+  }
+
   // Lưới gốc của tâm nhĩ trái có hai lớp, mặt ngoài và mặt trong, nối nhau ở miệng các tĩnh mạch phổi. Giữ mặt ngoài (đỉnh nào đi theo
   // mặt lưới tới mép ngoài gần hơn tới mép trong), rồi nối mép ngoài với vòng van hai lá bằng một dải tam giác: được một cái túi rỗng.
   function sac({position, index}) {
@@ -970,5 +997,5 @@
     return new T.Mesh(g, new T.MeshPhysicalMaterial({vertexColors: true, roughness: .45, clearcoat: .55, clearcoatRoughness: .35, transparent: true}));
   }
 
-  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
+  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, easel, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, TAU, rough};
 })(window);
