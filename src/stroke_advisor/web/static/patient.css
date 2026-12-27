@@ -3,7 +3,7 @@
 .mine { font-size: 1.125rem; }
 .mine__top { padding-block: clamp(22px, 3.2vw, 44px) clamp(40px, 5vw, 72px); }
 .mine__staff { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 20px; padding-inline: max(18px, 4vw); background: #04262d; color: #b6ced0; font-size: 1rem; }
-.mine__staff a { display: inline-flex; align-items: center; min-height: 44px; color: #f1f8f7; }
+.mine__staff :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: #f1f8f7; text-decoration: underline; }
 .mine__who { margin-bottom: 10px; font-size: 1.125rem; color: #b6ced0; } .mine__top h1 { color: #f1f8f7; }
 .mine .m3__hint, .mine .m3__head, .mine .m3__foot { display: none; }      /* câu mở đầu trang đã nói "bấm từng điều"; cách tính là việc của nhân viên */
 .invited { background: var(--hot); color: var(--on-hot); font-size: clamp(1.1875rem, 1.8vw, 1.4375rem); font-weight: 600; line-height: 1.35; } .invited .wrap { display: block; padding-block: 18px; }

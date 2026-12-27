@@ -24,7 +24,7 @@
 <script src="/static/app.js?v={{ version }}" defer></script>
 </head>
 <body class="mine">
-{% if not until %}<nav class="mine__staff" aria-label="Nhân viên"><a href="/nguoi/{{ person['id'] }}">Về hồ sơ làm việc</a></nav>{% endif %}
+{% if not until %}<nav class="mine__staff" aria-label="Nhân viên"><a href="/nguoi/{{ person['id'] }}">Về hồ sơ làm việc</a>{% if count %}<button type="button" data-take>In tờ mang về</button>{% endif %}</nav>{% endif %}
 <header class="night mine__top"><div class="wrap wrap--wide">
   <p class="mine__who">{{ person['label'] }}{% if person['gender_text'] %}, {{ person['gender_text']|lower }}{% endif %}, {{ person['age_text'] }} tuổi</p>
   {% if count %}
@@ -77,7 +77,7 @@
   <form method="post" action="{{ base }}/ho-so" id="ho-so"><input type="hidden" name="csrf" value="{{ csrf }}">
     {% if wish %}<p role="status">Đã gửi: {{ wish['words']|lower }}. Nơi khám phải trả lời bạn trước {{ wish['reply_by'] }}. <button class="link" name="xin" value="">Rút lại</button></p>
     {% else %}<p>Hồ sơ này là của bạn{% if kept %}, nơi khám giữ tới {{ kept }}{% endif %}. Thấy sai, hoặc không muốn lưu nữa: {% for kind, words in wishes.items() %}<button class="link" name="xin" value="{{ kind }}">{{ words }}</button>{% endfor %}</p>{% endif %}</form>
-  <p><button type="button" class="link" data-print>In trang này</button></p>
+  <p><button type="button" class="link" {{ 'data-take' if count else 'data-print' }}>{{ 'In tờ mang về, một trang có hình' if count else 'In trang này' }}</button></p>
 </div></footer>
 </body>
 </html>

@@ -699,3 +699,10 @@ q { quotes: "\201C" "\201D"; color: var(--text); }
 .access { max-width: 640px; } .access__picks { display: grid; gap: 10px; margin-top: 14px; } .access:has([name="ai"][value="moi"]:checked) .access__picks { display: none; }
 .late { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px 24px; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
 #tuy-chon .form-row + .check, #tuy-chon fieldset { margin-top: 16px; }
+
+/* --- Tờ mang về cho cả danh sách: đánh dấu ai thì vẽ tờ của người đó --------------------------------------------- */
+.papers__go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 14px; } .papers__go p { margin: 0; font-variant-numeric: tabular-nums; }
+.papers ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0 32px; }
+.papers li { display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: none; border-top: 1px solid var(--line); } .papers li label { display: flex; align-items: center; gap: 12px; min-height: 52px; flex: 1; cursor: pointer; }
+.papers li input { flex: none; width: 20px; height: 20px; } .papers li small { display: block; color: var(--muted); font-size: var(--t-sm); } .papers li i { color: var(--muted); font-size: var(--t-sm); font-style: normal; text-align: right; } .papers .is-done i { color: var(--ink); font-weight: 600; } .papers .is-done i::before { content: "✓ "; }
+.papers__pages { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px; } .papers__pages [aria-current] { color: var(--text); font-weight: 600; text-decoration: none; }

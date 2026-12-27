@@ -21,7 +21,7 @@ from . import guidelines
 from .guidelines import AFIB
 from .schema import FEATURE_NAMES
 
-ASSETS = ("three.slim.min.js", "anatomy.js", "body.js", "vessel.js", "mechanism.js", "player.js", "review.js", "review.css", "mechanism.css", "poster.jpg", "GIAY-PHEP.md")
+ASSETS = ("three.slim.min.js", "anatomy.js", "body.js", "vessel.js", "mechanism.js", "player.js", "take.js", "take.css", "review.js", "review.css", "mechanism.css", "poster.jpg", "GIAY-PHEP.md")
 
 CALL = "Đột ngột méo miệng, yếu tay chân, nói khó: gọi 115 ngay."
 EARLY = "Chưa thấy khó chịu gì. Khám lúc này có ích nhất."

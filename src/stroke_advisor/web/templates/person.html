@@ -27,6 +27,7 @@
     <details class="more"><summary class="btn btn--quiet btn--lg">Thêm</summary>
       <div class="more__menu">
         {% if single %}<a href="/nguoi/{{ person['id'] }}/sua">Sửa hồ sơ</a>{% endif %}
+        <a href="/nguoi/{{ person['id'] }}/trang-benh-nhan#in">In tờ mang về cho bệnh nhân</a>
         <a href="/kham/{{ person['id'] }}">Phiếu khám của bác sĩ</a>
         <a href="/nguoi/{{ person['id'] }}/bao-cao" target="_blank" rel="noopener">Báo cáo in</a>
         {% if user['role'] == 'admin' %}<a href="/nguoi/{{ person['id'] }}/xoa">Xoá hồ sơ</a>{% endif %}

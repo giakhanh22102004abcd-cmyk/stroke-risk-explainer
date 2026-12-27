@@ -1263,6 +1263,16 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                       view=view, views=service.EXAM_VIEWS, query=q[:80], page=max(1, trang),
                       pages=max(1, math.ceil(total / service.PER_PAGE)), first_waiting=first)
 
+    @app.get("/dot-kham/{campaign_id}/to-mang-ve", response_class=HTMLResponse)
+    def take_home_page(request: Request, campaign_id: int, trang: int = 1, user: Any = Depends(require_user)) -> Response:
+        """In tờ mang về cho nhiều người được mời một lần. Hình vẽ ngay trên máy đang mở trang này; trang của từng người chỉ được tải khi tới
+        lượt họ, nên nhật ký truy cập vẫn ghi đủ đã mở hồ sơ của ai."""
+        with database.connect() as conn:
+            row = load_campaign(conn, campaign_id)
+            items, total = service.exam_list(conn, campaign_id, "tat-ca", "", max(1, trang))
+        return render(request, "take_home.html", campaign=row, people=[item for item in items if not item["legacy"]], total=total, assets=MECHANISM_ASSETS,
+                      page=max(1, trang), pages=max(1, math.ceil(total / service.PER_PAGE)), per_page=service.PER_PAGE)
+
     def exam_context(conn: Any, item: dict[str, Any]) -> dict[str, Any]:
         """Mọi thứ phiếu khám cần: lý do được mời, việc nên xử lý, toàn bộ thông tin đầu vào, vị trí trong hàng chờ."""
         context: dict[str, Any] = {"explained": False, "reasons_up": [], "reasons_down": [], "notes": [],
