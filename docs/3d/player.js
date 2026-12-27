@@ -22,10 +22,11 @@
   const span = minutes => { const h = Math.floor(minutes / 60), m = Math.round(minutes % 60 / 5) * 5; return `${h ? `${h} giờ ` : ''}${m || !h ? `${m} phút` : ''}`.trim(); };
   const clockText = minutes => minutes < 1 ? 'Vừa tắc mạch.' : `Sau ${span(minutes)}: mất khoảng ${vi(Math.round(minutes * 1.9 / 10) * 10)} triệu tế bào não${minutes > 270 ? '. Quá 4,5 giờ, thuốc tan máu đông thường không còn dùng được.' : '.'}`;
 
-  // Đọc khối .m3__data. Đoạn phim có ở nhiều câu chuyện chỉ được ghi một lần, trong `again`; chỗ khác ghi số thứ tự của nó.
+  // Đọc khối .m3__data. Đoạn phim có ở nhiều câu chuyện chỉ được ghi một lần, trong `again`; chỗ khác ghi số thứ tự của nó. Nguồn ghi gọn: [tên bài, mã DOI].
   function read(text) {
     const data = JSON.parse(text);
     for (const film of [...Object.values(data.stories), data.together, data.rescue]) film.beats = film.beats.map(it => typeof it === 'number' ? data.again[it] : it);
+    data.sources = Object.fromEntries(Object.entries(data.sources).map(([key, [cite, url]]) => [key, {cite, url: url.startsWith('10.') ? 'https://doi.org/' + url : url}]));
     return data;
   }
 

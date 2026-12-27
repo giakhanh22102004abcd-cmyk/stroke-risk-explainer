@@ -132,4 +132,4 @@ def test_cortex_pyramids_and_calyces_are_where_they_belong(cut):
 
 def test_the_cut_is_shown_for_kidney_disease_only():
     scene = SCENE[SCENE.index("organ('kidney_disease'"):][:700]
-    assert "half: 1" in scene and "onKidney(" in scene and SCENE.count("half: 1") == 1
+    assert "half: 1" in scene and "onKidney(" in scene and SCENE.count("half: 1") == 2 and "half: 1" in SCENE[SCENE.index("{key: 'cau-than'"):][:400]

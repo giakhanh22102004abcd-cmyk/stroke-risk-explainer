@@ -107,6 +107,14 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Goldstein và Brown, Cell 2015;161:161-172](https://doi.org/10.1016/j.cell.2015.01.036) | Mỡ xấu (LDL) rời khỏi máu phần lớn qua thụ thể ở gan; thụ thể tụ ở các hố nhỏ, bắt mỡ rồi chìm vào trong tế bào. | Mỡ máu cao |
 | [Reihnér và cộng sự, N Engl J Med 1990;323:224-228](https://doi.org/10.1056/NEJM199007263230403) | Uống pravastatin 3 tuần: thụ thể bắt mỡ xấu ở gan tăng 180%, mỡ xấu trong máu giảm 39%. | Mỡ máu cao |
 | [Mustad và cộng sự, J Lipid Res 1997;38:459-468](https://pubmed.ncbi.nlm.nih.gov/9101427/) | Ăn ít mỡ no (từ 15% xuống 6% năng lượng): thụ thể bắt mỡ xấu tăng 10,5%, mỡ xấu trong máu giảm 11,8%. | Mỡ máu cao |
+| [Ochs và cộng sự, Am J Respir Crit Care Med 2004;169:120-124](https://doi.org/10.1164/rccm.200308-1107OC) | Phổi người có khoảng 480 triệu túi khí, mỗi túi rộng chừng 0,2 mm. | Hút thuốc, phổi tắc nghẽn mạn |
+| [Knudsen và Ochs, Histochem Cell Biol 2018;150:661-676](https://doi.org/10.1007/s00418-018-1747-9) | Lớp ngăn không khí với máu ở phổi người dày khoảng 2 phần nghìn mm. | Hút thuốc, không khí ô nhiễm |
+| [Miller và cộng sự, ACS Nano 2017;11:4542-4552](https://doi.org/10.1021/acsnano.6b08551) | Hạt cực nhỏ hít vào thì có mặt trong máu, và nằm cả trong mảng xơ vữa lấy ra từ động mạch cổ. | Không khí ô nhiễm |
+| [Gan và cộng sự, Thorax 2004;59:574-580](https://doi.org/10.1136/thx.2003.019588) | Người bị phổi tắc nghẽn mạn có nhiều chất gây viêm trong máu hơn. | Phổi tắc nghẽn mạn |
+| [Spalding và cộng sự, Nature 2008;453:783-787](https://doi.org/10.1038/nature06902) | Ở người lớn, số tế bào mỡ gần như không đổi dù béo lên hay gầy đi; béo lên là do tế bào to ra. | Béo phì |
+| [Cinti và cộng sự, J Lipid Res 2005;46:2347-2355](https://doi.org/10.1194/jlr.M500294-JLR200) | Tế bào mỡ càng to càng dễ chết; hơn 90% bạch cầu trong mô mỡ nằm quanh tế bào đã chết. | Béo phì |
+| [Denic và cộng sự, J Am Soc Nephrol 2017;28:313-320](https://doi.org/10.1681/ASN.2016020154) | Mỗi thận của người 18-29 tuổi có khoảng 990.000 cầu thận còn tốt, tới 70-75 tuổi còn khoảng 520.000. | Bệnh thận mạn |
+| [Keller và cộng sự, N Engl J Med 2003;348:101-108](https://doi.org/10.1056/NEJMoa020549) | Người tăng huyết áp có số cầu thận chỉ bằng nửa người khoẻ cùng tuổi. | Bệnh thận mạn |
 | [Garvey và cộng sự, J Clin Invest 1998;101:2377-2386](https://doi.org/10.1172/JCI1557) | Insulin gọi cửa cho đường (GLUT4) ra màng sợi cơ: gấp 2,8 lần ở người khoẻ, chỉ 1,5 lần ở người đái tháo đường. | Đái tháo đường |
 | [Beckman và cộng sự, JAMA 2002;287:2570-2581](https://doi.org/10.1001/jama.287.19.2570) | Đái tháo đường làm hỏng mạch máu và thúc đẩy xơ vữa. | Đái tháo đường |
 | [Messner và Bernhard, Arterioscler Thromb Vasc Biol 2014;34:509-515](https://doi.org/10.1161/ATVBAHA.113.300156) | Thuốc lá làm hỏng lớp lót mạch, khiến máu dễ đông; bỏ thuốc hiệu quả nhất. | Hút thuốc |
@@ -346,6 +354,33 @@ Tất cả các bài này mới đọc phần tóm tắt, tra qua PubMed.
 Ở cảnh chia đôi, bên không chữa có 5 hố còn tay bắt, bên có thuốc 14 hố: gấp 2,8 lần, đúng mức tăng 180%. Mỡ xấu trôi trong máu bên có thuốc ít hơn 39% (`tests/test_liver_cell.py`). Cảnh nguyên nhân chưa có số đo riêng
 ở người mỡ máu cao nên nhãn không ghi số. Những chỗ vẽ khác thật: không vẽ lớp lót có lỗ nằm giữa dòng máu và tế bào gan; các hố ở gần nhau hơn; một lượt bắt mỡ mất vài phút, trên hình còn 6 giây.
 Bài của Goldstein và Brown đã đọc bản đầy đủ trên PubMed Central; các bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
+
+### Túi phổi phóng to
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Ochs và cộng sự, Am J Respir Crit Care Med 2004;169:120-124](https://doi.org/10.1164/rccm.200308-1107OC) | Đếm trên 6 lá phổi người lớn: trung bình 480 triệu túi khí, mỗi túi 4,2 triệu µm³. Tính ra một túi tròn rộng 200 µm, đúng cỡ trên hình. |
+| [Knudsen và Ochs, Histochem Cell Biol 2018;150:661-676](https://doi.org/10.1007/s00418-018-1747-9) | Mao mạch nằm trong vách chung giữa hai túi. Lớp ngăn không khí với máu ở người dày khoảng 2 µm, chỗ mỏng chưa tới 1 µm; diện tích khoảng 140 m². Hình vẽ 2,3 µm. |
+| [Miller và cộng sự, ACS Nano 2017;11:4542-4552](https://doi.org/10.1021/acsnano.6b08551) | 14 người khoẻ hít hạt vàng rộng khoảng 4 nm trong 2 giờ: một ngày sau, 12 người có vàng trong máu. Hạt rộng 34 nm vào máu ít hơn. Ở người vừa đột quỵ được mổ lấy mảng xơ vữa động mạch cổ, có vàng nằm trong mảng. |
+| [Gan và cộng sự, Thorax 2004;59:574-580](https://doi.org/10.1136/thx.2003.019588) | Gộp 14 nghiên cứu: người bị phổi tắc nghẽn mạn có CRP, fibrinogen, bạch cầu và TNF-alpha trong máu cao hơn người khoẻ. |
+
+Hạt vàng là hạt dùng để thử, không phải bụi ngoài đường; bài của Miller cho thấy hạt cỡ đó đi được từ phổi vào máu người, còn bụi mịn làm đúng như vậy tới mức nào thì chưa đo được hết. Những chỗ vẽ khác thật:
+hạt khói và bụi vẽ to hơn hàng chục lần để mắt thấy được; mặt cắt chỉ có một mao mạch chạy dọc, các mao mạch khác bị cắt ngang; vách vỡ trong vài giây, thật ra mất nhiều năm (`tests/test_lung_sacs.py`).
+Bài của Knudsen và bài của Miller đã đọc phần liên quan trong bản đầy đủ trên PubMed Central; hai bài kia mới đọc phần tóm tắt, tra qua PubMed.
+
+### Mô mỡ và cầu thận phóng to
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Spalding và cộng sự, Nature 2008;453:783-787](https://doi.org/10.1038/nature06902) | Ở người lớn, số tế bào mỡ giữ nguyên dù gầy hay béo, kể cả sau khi giảm cân nhiều; mỗi năm khoảng 10% được thay mới. Nên trên hình không thêm tế bào nào, chỉ to ra. |
+| [Cinti và cộng sự, J Lipid Res 2005;46:2347-2355](https://doi.org/10.1194/jlr.M500294-JLR200) | Ở chuột béo và người béo, hơn 90% bạch cầu trong mô mỡ nằm quanh tế bào mỡ đã chết. Tế bào càng to càng dễ chết. |
+| [Weisberg và cộng sự, J Clin Invest 2003;112:1796-1808](https://doi.org/10.1172/JCI19246) | Bạch cầu trong mô mỡ nhiều lên theo cỡ tế bào mỡ và cân nặng, ở chuột và cả ở mỡ dưới da của người; chúng tiết TNF-alpha và IL-6. |
+| [Stenkula và Erlanson-Albertsson, Am J Physiol 2018;315:R284-R295](https://doi.org/10.1152/ajpregu.00257.2017) | Tế bào mỡ phình to hoạt động kém và kém nghe lời insulin; ăn bớt, vận động làm nó nhỏ lại. |
+| [Denic và cộng sự, J Am Soc Nephrol 2017;28:313-320](https://doi.org/10.1681/ASN.2016020154) | 1.638 người hiến thận: 18-29 tuổi có trung bình 990.661 cầu thận còn tốt mỗi bên, 70-75 tuổi còn 520.410. |
+| [Keller và cộng sự, N Engl J Med 2003;348:101-108](https://doi.org/10.1056/NEJMoa020549) | 10 người tăng huyết áp và 10 người khoẻ, đều mất vì tai nạn: số cầu thận mỗi bên là 702.379 so với 1.429.200. Cầu thận người khoẻ 2,79 phần nghìn mm³, tính ra rộng 175 µm, đúng cỡ trên hình. |
+
+Tế bào mỡ vẽ rộng 90 µm lúc gầy và 124 µm lúc béo: đây là cỡ chọn để vẽ, chưa tìm được bài đo đọc được trọn vẹn. Những chỗ vẽ khác thật: việc mất nhiều năm rút lại còn vài giây; hạt chất gây viêm, mỡ, nước và muối vẽ to
+hơn hàng nghìn lần; búi mạch thật có nhiều quai hơn; bệnh thận mạn còn có nhiều kiểu hỏng khác, hình chỉ vẽ kiểu xơ từng quai mạch (`tests/test_fat_kidney.py`). Tất cả các bài này mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Sợi cơ và mao mạch
 

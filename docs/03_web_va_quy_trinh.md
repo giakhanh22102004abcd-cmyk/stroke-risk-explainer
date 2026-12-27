@@ -287,6 +287,10 @@ dày lên đúng tỉ lệ đo trên người, vạch trắng cho thấy lòng m
 nên không ghi số (`tests/test_arteriole.py`).
 Vì sao mỡ máu cao: mặt một tế bào gan phóng to 100.000 lần, cắt dọc để thấy bên trong (`Hepatocyte` trong `vessel.js`). Thụ thể LDL, trên trang gọi là "tay bắt mỡ", giữ hạt mỡ xấu; hố lõm xuống thành túi, túi nhập vào
 túi tiêu, tay bắt lại lên mặt tế bào. Ít tay bắt thì mỡ ở lại trong máu. Đoạn "Cách chặn" chia đôi: có thuốc thì tay bắt nhiều gấp 2,8 lần và mỡ xấu ít hơn 39%, đúng số đo trên gan người (`tests/test_liver_cell.py`).
+Khói và bụi vào máu thế nào: túi phổi phóng to 500 lần (`Alveoli` trong `vessel.js`). Túi là hình đa giác sát nhau, vách chung có mao mạch; máy quay lại gần một vách để thấy hạt đi qua lớp ngăn 2 µm vào hàng hồng cầu.
+Người hút thuốc thấy lòng túi có đốm than, người ở nơi nhiều bụi thấy chỉ hạt nhỏ nhất lọt qua, người bị phổi tắc nghẽn mạn thấy vách vỡ, nhiều túi thông thành một hốc (`tests/test_lung_sacs.py`).
+Béo phì: mô mỡ phóng to 500 lần (`Fat`). Cũng ngần ấy tế bào, từng cái phình to, một cái chết, bạch cầu kéo tới vây quanh rồi chất gây viêm và mỡ theo mao mạch vào máu. Bệnh thận mạn: cầu thận phóng to 500 lần (`Glomerulus`),
+nước và muối thấm qua búi mao mạch xuống ống thận; quai mạch nào xơ thì tắt, nước lọc ra còn một phần ba, muối ở lại trong máu (`tests/test_fat_kidney.py`).
 `tests/test_heart.py` giữ mỡ không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản,
 và tấm mỡ nằm trong thành bụng.
 
@@ -660,14 +664,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 118 câu, 76 hình, chia
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 123 câu, 81 hình, chia
 21 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
 vào Zalo hay email, hoặc "In phiếu" ra 16 trang A4 ngang rồi đánh dấu bằng bút.
 
 **Bác sĩ chỉ có 10 phút** thì đọc trước 29 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 118 câu và hình.
+Bấm "Cả phiếu" để xem đủ 123 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.
