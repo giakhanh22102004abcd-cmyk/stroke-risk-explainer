@@ -30,6 +30,8 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 
 ![Cùng một lát cắt não, ba kiểu đột quỵ. Tắc mạch lớn: vùng đen ăn từ vỏ não vào sâu. Tắc mạch nhỏ: một ổ chết nhỏ nằm giữa đường vận động. Vỡ mạch: khối máu đẩy lệch não. Hình cuối: cả ba kiểu đều có thể làm nửa người yếu, miệng méo](docs/anh/20_nao_bo_doi.jpg)
 
+![Động mạch não giữa mở ra, ngay trong sọ. Bên trái, mảng xơ vữa làm lòng mạch hẹp lại, máu vẫn còn chảy qua. Bên phải, máu đông bám vào chỗ hẹp, phía sau không còn máu tới](docs/anh/23_hep_mach_trong_so.jpg)
+
 ![Tim và thận bổ đôi. Bên trái, sau nhồi máu cơ tim: phần cơ ở mỏm đã chết thành sẹo mỏng, máu xoáy chậm và cục máu đông bám ngay trên đó. Bên phải, bệnh thận mạn: vỏ thận mỏng và có sẹo, các tháp thận, đài và bể thận](docs/anh/21_tim_than_bo_doi.jpg)
 
 ![Phổi phải bổ dọc. Bên trái, người hút thuốc: đốm than đen nằm giữa các tiểu thuỳ, dày ở thuỳ trên. Bên phải, phổi tắc nghẽn mạn: phế nang vỡ thành hốc khí, thành phế quản dày lên và có đờm](docs/anh/22_phoi_bo_doc.jpg)
@@ -292,4 +294,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.34 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.35 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

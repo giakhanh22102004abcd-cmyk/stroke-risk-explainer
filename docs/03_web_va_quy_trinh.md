@@ -207,6 +207,12 @@ khoảng 27 ml nằm ở bờ ngoài nhân bèo, mô quanh đó dời ra cho v�
 Tắc mạch nhỏ (cảnh `o-khuyet`): một mạch đậu vân bị bít, ổ chết hình ống dọc theo chính mạch đó, bề ngang khoảng 7 mm, vắt qua bao trong.
 Bấm vào chỗ nào trên mặt cắt cũng đọc được tên. `tests/test_brain_slice.py` giữ các điều này; [nguồn](04_tai_lieu_tham_khao.md#não-bổ-đôi).
 
+![Động mạch não giữa mở ra, ngay trong sọ. Bên trái, mảng xơ vữa làm lòng mạch hẹp lại, máu vẫn còn chảy qua. Bên phải, máu đông bám vào chỗ hẹp, phía sau không còn máu tới](anh/23_hep_mach_trong_so.jpg)
+
+**Hẹp mạch trong sọ.** Các cảnh `noi-so`, `noi-tac` và `noi-yen` mở đoạn đầu của động mạch não giữa, dùng lại cách dựng mảng xơ vữa của mạch cổ ở cỡ nhỏ hơn.
+Chỗ hẹp dài khoảng 7 mm, lòng mạch còn chừng bốn phần mười bề ngang, máu chảy nhanh lên khi qua đó. `tests/test_plaque.py` giữ các số này;
+[nguồn](04_tai_lieu_tham_khao.md#hẹp-mạch-trong-sọ).
+
 **Để yên hay chặn lại.** Đoạn "Cách chặn" chia đôi khung hình: cùng một chỗ trong cơ thể, bên trái để yên, bên phải đã làm theo lời khuyên.
 Hai bên bắt đầu giống hệt nhau, rồi khác dần: mảng xơ vữa lớn lên và nứt, hoặc chậm lại; máu trong tim đông thành cục, hoặc không; mạch
 nhỏ trong não căng rồi vỡ, hoặc được nghỉ (`pair` trong `mechanism.py` và `mechanism.js`). Xoay hay phóng to thì cả hai bên cùng xoay, để
