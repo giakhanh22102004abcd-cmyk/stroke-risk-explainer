@@ -67,3 +67,15 @@ def test_cap_is_as_thick_as_in_real_plaques():
     """Redgrave và cộng sự 2008: vỏ xơ dày trung vị 0,5 mm ở mảng chưa nứt, 0,3 mm ở mảng đã nứt (1 đơn vị là 100 mm)."""
     whole, torn = (float(x) for x in re.search(r"thick = \((\.\d+) \+ [^;]*?\) \* \(1\. - (\.\d+) \* uTear", VESSEL).groups())
     assert whole * 100 == pytest.approx(.5, abs=.05) and whole * 100 * (1 - torn) == pytest.approx(.3, abs=.03)
+
+
+def test_the_plaque_inside_the_skull_sits_where_it_usually_does():
+    """Hẹp mạch trong sọ: đoạn đầu của động mạch não giữa, nơi hay hẹp nhất (Banerjee 2017, đọc bản đầy đủ), ngay trước cục máu. Thuốc không làm mất mảng xơ vữa, nên
+    hai nửa của cảnh cuối hẹp như nhau, chỉ khác là máu có đông lại hay không."""
+    at, half, narrow = map(float, re.search(r"plaque: \{at: stopAt - ([\d.]+), length: ([\d.]+), narrow: ([\d.]+),", SCENE).groups())
+    before, after = map(float, re.search(r"from: Math\.max\(\.02, stopAt - ([\d.]+)\), to: stopAt \+ ([\d.]+), outer: s => m1Track", SCENE).groups())
+    assert half < at < before - 2 * half and after > .08 and 5 < 200 * half < 10 and .5 < narrow < .7                # đơn vị của cảnh là 100 mm: mảng dài chừng 7 mm, hẹp hơn một nửa
+    seen = {key: SCENE[SCENE.index(f"{{key: '{key}'"):].split("{key: '", 2)[1] for key in ("noi-so", "noi-tac", "noi-yen")}
+    assert "narrowed: span(" in seen["noi-so"] and "embolus" not in seen["noi-so"] and "clotted: span(" in seen["noi-tac"] and "narrowed: 1" in seen["noi-tac"]
+    left = re.search(r"pair: \{(.*)", seen["noi-yen"]).group(1).split("//")[0]
+    assert "narrowed: .8" in seen["noi-yen"] and "narrowed" not in left and "clotted: span(" in left and "embolus" not in seen["noi-yen"].split("pair:")[0]

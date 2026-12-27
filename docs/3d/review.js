@@ -23,7 +23,7 @@
     });
     const weekly = key => Object.keys(of).filter(name => of[name] === key && steps[name] && once(said, steps[name].do)).map(name =>
       ({where: 'Việc cho tuần này', say: steps[name].do, note: steps[name].careful, sources: [{cite: steps[name].source, url: steps[name].url}], scenes: [], stack: true}));
-    const first = ['hypertension', 'bleeding', 'lacunar'], order = [...first, ...Object.keys(stories).filter(key => !first.includes(key))];
+    const first = ['hypertension', 'bleeding', 'lacunar', 'intracranial'], order = [...first, ...Object.keys(stories).filter(key => !first.includes(key))];
     return [...order.map(key => ({key, title: stories[key].name, units: [...told(key, stories[key]), ...weekly(key)], sources: stories[key].sources})),
       {key: 'together', title: 'Khi có nhiều điều cùng lúc', units: told('together', together, MANY.length), sources: together.sources}, ...extra].filter(card => card.units.length);
   }

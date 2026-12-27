@@ -112,6 +112,10 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Pantoni, Lancet Neurol 2010;9:689-701](https://doi.org/10.1016/S1474-4422(10)70104-6) | Bệnh mạch nhỏ trong não do tuổi và tăng huyết áp, có thể gây chảy máu. | Uống nhiều rượu bia, Huyết áp cao làm vỡ mạch |
 | [Wardlaw và cộng sự, Lancet Neurol 2013;12:483-497](https://doi.org/10.1016/S1474-4422(13)70060-7) | Tắc mạch nhỏ trong não: ổ chết dưới 20 mm, khoảng 1/4 số ca tắc mạch não. | Tắc mạch nhỏ vì huyết áp |
 | [SPS3 Study Group, Lancet 2013;382:507-515](https://doi.org/10.1016/S0140-6736(13)60852-1) | Hạ huyết áp sau khi bị tắc mạch nhỏ. | Tắc mạch nhỏ vì huyết áp |
+| [Banerjee và Chimowitz, Circ Res 2017;120:502-513](https://doi.org/10.1161/CIRCRESAHA.116.308441) | Mảng xơ vữa ở mạch lớn trong sọ: máu đông tại chỗ, và những đường khác làm tắc mạch não. | Hẹp mạch ngay trong sọ |
+| [Nghiên cứu CICAS, Stroke 2014;45:663-669](https://doi.org/10.1161/STROKEAHA.113.003508) | 46,6% trong 2.864 người Trung Quốc vừa thiếu máu não có mạch trong sọ hẹp từ một nửa trở lên. | Hẹp mạch ngay trong sọ |
+| [Sun và cộng sự, Eur J Neurol 2020;27:729-735](https://doi.org/10.1111/ene.14144) | Người Trung Quốc từ 40 tuổi chưa đột quỵ: 7,6% đã hẹp mạch trong sọ; tăng huyết áp và đái tháo đường đều gắn với chỗ hẹp đó. | Hẹp mạch ngay trong sọ |
+| [Thử nghiệm SAMMPRIS, N Engl J Med 2011;365:993-1003](https://doi.org/10.1056/NEJMoa1105335) | Hẹp nặng mạch trong sọ: điều trị bằng thuốc tốt hơn thêm đặt stent. | Hẹp mạch ngay trong sọ |
 | [Khuyến cáo AHA/ASA 2022](https://doi.org/10.1161/STR.0000000000000407) | Chảy máu trong não. | Huyết áp cao làm vỡ mạch |
 | [Lakatta và Levy, Circulation 2003;107:139-146](https://doi.org/10.1161/01.cir.0000048892.83521.58) | Động mạch già đi mở đường cho bệnh mạch máu. | Tuổi từ 55 |
 | [Hội Tim Hoa Kỳ, Circulation 2010;121:2331-2378](https://doi.org/10.1161/CIR.0b013e3181dbece1) | Bụi mịn PM2.5 và bệnh tim mạch. | Không khí ô nhiễm |
@@ -150,6 +154,7 @@ chưa mở được bản đầy đủ miễn phí nào của bảy nguồn này
 | Không khí ô nhiễm | Dùng máy lọc không khí trong nhà: huyết áp hạ khoảng 4 mmHg. | -3,94 mmHg tâm thu (KTC 95%: -7,00 đến -0,89) sau trung vị 13,5 ngày; 10 thử nghiệm, 604 người không hút thuốc | [Walzer và cộng sự, Hypertension 2020;76:44-50](https://doi.org/10.1161/HYPERTENSIONAHA.119.14456) |
 | Huyết áp cao làm vỡ mạch | Người từng đột quỵ uống thuốc huyết áp: cứ 100 ca chảy máu não tránh được khoảng 50. | Giảm 50% (KTC 95%: 26-67); thử nghiệm PROGRESS, 6.105 người từng đột quỵ hoặc thiếu máu não thoáng qua, 3,9 năm | [Thử nghiệm PROGRESS, Stroke 2004;35:116-121](https://doi.org/10.1161/01.STR.0000106480.76217.6F) |
 | Tắc mạch nhỏ vì huyết áp | Nhóm giữ huyết áp dưới 130 ít đột quỵ lại hơn khoảng 19%, nhưng chưa chắc chắn. | HR 0,81 (KTC 95%: 0,64-1,03); riêng chảy máu não 0,37 (0,15-0,95); thử nghiệm SPS3, 3.020 người vừa bị tắc mạch nhỏ | [SPS3 Study Group, Lancet 2013;382:507-515](https://doi.org/10.1016/S0140-6736(13)60852-1) |
+| Hẹp mạch ngay trong sọ | Thuốc tốt hơn stent: sau 30 ngày, 6 so với 15 trong 100 người đột quỵ hoặc chết. | 5,8% so với 14,7% (p = 0,002); thử nghiệm SAMMPRIS, 451 người vừa đột quỵ hoặc thiếu máu não thoáng qua, mạch trong sọ hẹp 70-99% | [Thử nghiệm SAMMPRIS, N Engl J Med 2011;365:993-1003](https://doi.org/10.1056/NEJMoa1105335) |
 | Nhiều điều cùng lúc | Người giữ tốt huyết áp, mỡ máu, đường huyết và lối sống ít bị đột quỵ hơn khoảng 48%. | HR 0,52 (KTC 95%: 0,35-0,76), điểm Life's Simple 7 từ 10 trở lên so với 4 trở xuống; theo dõi 22.914 người Mỹ từ 45 tuổi | [Kulshreshtha và cộng sự, Stroke 2013;44:1909-1914](https://doi.org/10.1161/STROKEAHA.111.000352) |
 
 Đọc bản đầy đủ thì thấy thêm mấy giới hạn, cần nhớ khi giải thích cho người khác:
@@ -165,7 +170,7 @@ chưa mở được bản đầy đủ miễn phí nào của bảy nguồn này
 - **Nhiều điều cùng lúc (Kulshreshtha).** Điểm sức khoẻ chỉ đo một lần, nên nghiên cứu cho thấy người điểm cao ít bị đột quỵ hơn, chưa
   chứng minh được rằng nâng điểm lên thì nguy cơ giảm theo.
 - **Các điều gặp nhau ở động mạch cổ (Parish, Song).** Huyết áp, mỡ xấu và thuốc lá, mỗi thứ đều gắn với mảng xơ vữa ở đó. Nhưng huyết áp
-  còn gây đột quỵ theo đường khác, không chỉ qua mảng xơ vữa: đó là hai câu chuyện "Huyết áp cao làm vỡ mạch" và "Tắc mạch nhỏ vì huyết áp".
+  còn gây đột quỵ theo đường khác, không chỉ qua mảng xơ vữa: đó là các câu chuyện "Huyết áp cao làm vỡ mạch", "Tắc mạch nhỏ vì huyết áp" và "Hẹp mạch ngay trong sọ".
 - **Tắc mạch nhỏ (SPS3).** Khoảng tin cậy còn chạm 1 (p = 0,08), nên câu cho bệnh nhân nói rõ "chưa chắc chắn". Riêng chảy máu não thì giảm
   rõ. Đái tháo đường không được nối vào câu chuyện này: so hai nhóm tắc mạch nhỏ và tắc mạch lớn thì tỉ lệ đái tháo đường ngang nhau.
 
@@ -269,9 +274,16 @@ Hai bài này mới đọc phần tóm tắt, tra qua PubMed.
 
 Hai bài đầu mới đọc phần tóm tắt, bài thứ ba đọc bản đầy đủ, đều tra qua PubMed.
 
-**Chưa có trên hình: hẹp mạch trong sọ.** Phim cho mảng xơ vữa mọc ở chỗ chia đôi động mạch cảnh. Ở người châu Á, chỗ hẹp còn hay nằm ở các mạch lớn trong sọ:
-[nghiên cứu CICAS](https://doi.org/10.1161/STROKEAHA.113.003508) (Stroke 2014;45:663-669, mới đọc phần tóm tắt, tra qua PubMed) chụp mạch cho 2.864 người Trung Quốc vừa bị thiếu máu não,
-46,6% có mạch trong sọ hẹp từ một nửa trở lên; trong 1.335 người đó, 261 người hẹp cả động mạch cảnh ở cổ. Cách phòng thì giống nhau, nhưng chỗ hẹp khác.
+### Hẹp mạch trong sọ
+
+Mảng xơ vữa không chỉ mọc ở mạch cổ. Trong 2.864 người Trung Quốc vừa bị thiếu máu não, 46,6% có mạch lớn trong sọ hẹp từ một nửa trở lên; trong 1.335
+người đó, 261 người hẹp cả động mạch cảnh ở cổ (CICAS). Người từ 40 tuổi chưa đột quỵ thì 7,6% đã hẹp sẵn, và tỉ số chênh là 2,40 với tăng huyết áp,
+1,68 với đái tháo đường (Sun). Vì vậy câu chuyện này hiện cho người có một trong hai bệnh đó.
+
+Trên hình, chỗ hẹp nằm ở đoạn đầu của động mạch não giữa, nơi hay hẹp nhất trong sọ, và cục máu đông tại chỗ. Đó chỉ là một trong vài đường: ở 657 người Hàn
+Quốc đột quỵ vì hẹp mạch trong sọ, chụp phim đoán 19,0% tắc ngay tại chỗ hẹp, 46,3% do cục máu rời đi tắc phía trên, 21,0% do bít miệng các mạch nhỏ (theo
+bài tổng quan của Banerjee). Bốn nguồn nằm ở bảng trên; ba nghiên cứu mới đọc phần tóm tắt, bài của Banerjee đọc bản đầy đủ, đều tra qua PubMed. Chưa tìm
+được số liệu của người Việt.
 
 ### Phần "Phần lớn nguy cơ sửa được" của trang giới thiệu
 

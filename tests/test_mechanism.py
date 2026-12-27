@@ -161,11 +161,11 @@ def test_the_last_scene_puts_both_futures_side_by_side():
     for key, story in ALL.items():
         assert [bool(beat.pair) for beat in story.beats] == [False] * (len(story.beats) - 1) + [True] and words(story.beats[-1].pair) <= 4, key
         assert f"{{key: '{story.beats[-1].scenes}'" in SCENE and "tránh được" not in story.beats[-1].pair, key
-    split = {key: SCENE[SCENE.index(f"{{key: '{key}'"):SCENE.index(f"{{key: '{after}'")] for key, after in (("chan-lai", "tim-khoe"), ("tim-khoe", "nhi-yen"), ("nhi-yen", "mach-yen"), ("mach-yen", "kham-pha"))}
+    split = {key: SCENE[SCENE.index(f"{{key: '{key}'"):SCENE.index(f"{{key: '{after}'")] for key, after in (("chan-lai", "tim-khoe"), ("tim-khoe", "noi-yen"), ("noi-yen", "nhi-yen"), ("nhi-yen", "mach-yen"), ("mach-yen", "kham-pha"))}
     assert {story.beats[-1].scenes for story in ALL.values()} == set(split) and all("pair: {w:" in text for text in split.values())
     assert "play: t => ({grow: mix(.4, .45," in split["chan-lai"] and "look: t => ({grow: mix(.4, 1," in split["chan-lai"]
     for text in split.values():                                                                                  # mỗi thứ xấu đi đều bắt đầu sau khi khung đã chia xong (3 giây)
-        assert all(float(start) >= 3 for start in re.findall(r"(?:grow: mix\(.4, 1, |crack: |thrombus: |pool: |pocket: |bleed: .62 \* )span\(t, ([\d.]+)", text)), text
+        assert all(float(start) >= 3 for start in re.findall(r"(?:grow: mix\(.4, 1, |crack: |thrombus: |pool: |pocket: |clotted: |bleed: .62 \* )span\(t, ([\d.]+)", text)), text
     data = json.loads(mechanism.stories_json().replace("<\\/", "</"))
     assert data["leave"] == mechanism.LEFT_ALONE and all(story["beats"][-1]["pair"] for story in data["stories"].values())
     assert "this.split = left ? span(t, 1.8, 3) : 0" in SCENE and "for (const side of split ? [0, 1] : [1])" in SCENE
@@ -212,8 +212,16 @@ def test_a_person_gets_their_own_stories_strongest_first():
     found = mechanism.present_stories(profile, parts)
     assert [key for key, _ in found] == ["diabetes", "hypertension", "age", "air", *mechanism.MORE]
     assert dict(found)["air"] == pytest.approx(.003)                 # hai số đo không khí gộp thành một câu chuyện
-    assert mechanism.present_stories({**profile, "hypertension": 0}, parts)[-1][0] not in mechanism.MORE
+    assert [key for key, _ in mechanism.present_stories({**profile, "hypertension": 0}, parts) if key in mechanism.MORE] == ["intracranial"]          # đái tháo đường cũng gắn với hẹp mạch trong sọ
+    assert not {key for key, _ in mechanism.present_stories({**profile, "hypertension": 0, "diabetes": "no"}, parts)} & set(mechanism.MORE)
     assert mechanism.present_stories(profile)[0][0] == "hypertension"         # không có phần góp thì theo thứ tự chung
+    static = MECHANISM_DIR.parent                                             # trang xem thử và trình phát phải cùng luật với Python
+    page, player = ((static / name).read_text(encoding="utf-8") for name in ("page/page.js", "mechanism/player.js"))
+    for key, causes in mechanism.MORE.items():
+        rule = next(line for line in page.splitlines() if f"['{key}', 0]" in line)
+        assert set(re.findall(r"'(\w+)' in weight", rule)) == set(causes), key
+        assert f'[data-disease="{key}"]' in (static / "patient.css").read_text(encoding="utf-8"), key                # in ra giấy thì chỉ còn tên bệnh
+    assert all(f"/^({'|'.join(mechanism.MORE)})$/" in text for text in (page, player))
 
 
 def test_section_carries_only_known_stories_and_escapes():
