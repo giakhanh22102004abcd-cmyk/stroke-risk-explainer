@@ -112,7 +112,7 @@ def _drinks_per_week(raw: pd.DataFrame) -> pd.Series:
 
 
 def read_cycle(tables: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
-    """Một đợt khảo sát -> mỗi người một dòng: 19 thông tin của mô hình, cộng ``stroke``, ``working``, ``asian``, ``weight``, ``cluster``."""
+    """Một đợt khảo sát -> mỗi người một dòng: 19 thông tin của mô hình, cộng ``stroke``, ``working``, ``asian``, ``weight``, ``cluster``, ``seqn``."""
     raw = tables["DEMO"]
     for name in TABLES[1:]:
         extra = [column for column in tables[name].columns if column == "SEQN" or column not in raw.columns]
@@ -137,7 +137,7 @@ def read_cycle(tables: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
         "physical_activity": np.select([active.max(axis=1) == 1, active.notna().all(axis=1)], ["yes", "no"], "Unknown"),
         "stroke": _yes(raw["MCQ160F"]), "working": raw["OCD150"].isin(WORKING), "asian": raw["RIDRETH3"] == ASIAN,
         "weight": raw["WTINT2YR"] * 2 if "WTINT2YR" in raw else raw["WTINTPRP"] * 3.2,                    # đợt cuối dài 3,2 năm
-        "cluster": raw["SDMVSTRA"] * 10 + raw["SDMVPSU"],
+        "cluster": raw["SDMVSTRA"] * 10 + raw["SDMVPSU"], "seqn": raw["SEQN"],
     })
     needed = ["stroke", "gender", "hypertension", "diabetes", "heart_attack", "coronary_disease", "kidney_disease", "copd"]
     return out[out["age"] >= 20].dropna(subset=needed).reset_index(drop=True)

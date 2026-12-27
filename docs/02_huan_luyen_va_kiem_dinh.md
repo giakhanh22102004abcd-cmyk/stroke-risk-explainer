@@ -538,6 +538,62 @@ Tỉ lệ ở Việt Nam lấy từ khảo sát STEPS của Bộ Y tế và Tổ
 Bài đầu không in phần của mỗi giới và mỗi nhóm tuổi, nên suy ngược từ tỉ lệ chung: nam 49,5%; bốn nhóm tuổi lần lượt 29,0%, 27,7%, 24,1%,
 19,3%. Các phần này dựng lại đúng bốn tỉ lệ chung mà bài in ra (lệch dưới 0,02 điểm phần trăm).
 
+### 8.5. Nhìn về sau: người chưa đột quỵ, theo dõi tới 20 năm
+
+Mô hình học từ người đã từng đột quỵ. Với người chưa đột quỵ thì sao? CDC nối từng người dự NHANES từ 1999 đến 2014 với
+[giấy chứng tử](https://www.cdc.gov/nchs/data-linkage/mortality-public.htm), theo tới hết năm 2019. `mortality.py` lấy người từ 20 tuổi chưa
+từng đột quỵ, chấm bằng đúng mô hình đang dùng, rồi xem về sau ai chết vì đột quỵ.
+
+**Kế hoạch viết trước khi chạy** (nguyên văn ở đầu `src/stroke_advisor/mortality.py`). Phép thử chính so người cùng đợt khảo sát, cùng giới,
+cùng tuổi, nên phần hơn không thể là do tuổi: mỗi nhóm như vậy chia đôi theo con số của phần mềm, rồi so nửa trên với nửa dưới. Phép thử thứ
+hai dùng đúng luật của mục 8.2: mời 10% mỗi đợt, đếm người về sau chết nằm trong phần được mời.
+
+<!-- ve-sau:bat-dau -->
+| Nhóm | Ca | Cùng đợt, giới, tuổi: nửa trên gấp mấy lần nửa dưới | Có trọng số khảo sát | Bỏ hai năm đầu | Gặp khi mời 10%: mô hình, đếm, tuổi | So với xếp theo tuổi (điểm phần trăm) | Theo luật |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Mọi người từ 20 tuổi: 41.306 người | 390 chết vì đột quỵ | 1,74 (1,44 đến 2,11) | 1,60 (1,27 đến 2,08) | 1,68 (1,39 đến 2,03) | 131, 153, 169 | -9,7 (-15,3 đến -4,1) | kém |
+| Mọi người từ 20 tuổi: 41.306 người | 2.287 chết vì tim hoặc đột quỵ | 1,94 (1,77 đến 2,12) | 2,21 (1,94 đến 2,49) | 1,93 (1,75 đến 2,13) | 928, 907, 1.071 | -6,3 (-8,7 đến -3,8) | kém |
+| Từ 20 đến 64 tuổi: 31.575 người | 94 chết vì đột quỵ | 1,90 (1,31 đến 2,85) | 1,54 (0,94 đến 2,96) | 1,74 (1,18 đến 2,66) | 38, 36, 34 | 4,3 (-6,8 đến 15,1) | quá ít ca |
+| Từ 20 đến 64 tuổi: 31.575 người | 553 chết vì tim hoặc đột quỵ | 2,90 (2,42 đến 3,51) | 3,36 (2,59 đến 4,47) | 2,69 (2,24 đến 3,27) | 247, 245, 182 | 11,8 (6,7 đến 16,8) | hơn |
+| Người đang đi làm: 23.172 người | 64 chết vì đột quỵ | 1,20 (0,74 đến 1,94) | 0,93 (0,55 đến 2,03) | 1,14 (0,68 đến 1,86) | 24, 27, 31 | -10,9 (-23,6 đến 2,4) | quá ít ca |
+| Người đang đi làm: 23.172 người | 398 chết vì tim hoặc đột quỵ | 2,07 (1,63 đến 2,57) | 2,18 (1,63 đến 3,01) | 2,09 (1,63 đến 2,62) | 181, 185, 186 | -1,3 (-6,8 đến 4,3) | chưa rõ |
+| 30 đến 74 tuổi, chưa có bệnh tim mạch: 24.220 người | 135 chết vì đột quỵ | 2,10 (1,47 đến 3,09) | 1,66 (1,10 đến 2,89) | 2,03 (1,43 đến 3,05) | 46, 49, 51 | -3,7 (-13,5 đến 6,2) | chưa rõ |
+| 30 đến 74 tuổi, chưa có bệnh tim mạch: 24.220 người | 656 chết vì tim hoặc đột quỵ | 2,45 (2,11 đến 2,91) | 2,53 (2,09 đến 3,15) | 2,39 (2,04 đến 2,84) | 210, 212, 209 | 0,2 (-4,4 đến 4,7) | chưa rõ |
+<!-- ve-sau:ket-thuc -->
+
+"Đếm" là đếm yếu tố nguy cơ. Khoảng trong ngoặc là khoảng tin cậy 95%; ba cột tỉ số lấy mẫu lại theo cụm khảo sát.
+
+<!-- doc-ve-sau:bat-dau -->
+- **Có nhìn trước được.** Cùng tuổi, cùng giới, nửa xếp cao về sau chết vì đột quỵ gấp 1,74 (1,44 đến 2,11) lần nửa xếp thấp. Tính theo trọng số khảo sát, hay bỏ hai năm đầu để loại người đã bệnh nặng sẵn, đều cho kết quả cùng chiều.
+- **Chọn trong mọi lứa tuổi thì phần mềm kém cả hai cách xếp kia.** Mời 10%: phần mềm gặp 131, đếm yếu tố nguy cơ 153, xếp theo tuổi 169 trên 390 ca. 296 ca là người từ 65 tuổi lúc khảo sát, 196 ca từ 75 tuổi. Mô hình học từ người còn sống sau đột quỵ nên coi nhẹ tuổi hơn. Danh sách nhiều người trên 75 tuổi thì nên xếp theo tuổi.
+- **Trong tuổi lao động.** Ca chết vì đột quỵ chưa đủ 100 để kết luận (20 đến 64 tuổi: 94 ca; đang đi làm: 64 ca). Gộp cả chết vì tim thì ở người 20 đến 64 tuổi phần mềm hơn xếp theo tuổi, ngang đếm yếu tố nguy cơ.
+- **Riêng người đang đi làm.** Tỉ số của đột quỵ chưa rõ: 1,20 (0,74 đến 1,94). Gộp cả tim thì cùng tuổi vẫn gấp 2,07 (1,63 đến 2,57) lần, nhưng mời 10% thì ngang cả hai cách xếp kia; nhóm này có cả người trên 65 tuổi còn đi làm.
+- **Tính lại bằng cách khác** (thêm sau khi đã xem kết quả): hồi quy Cox chỉ so người cùng đợt, giới, tuổi cho 1,81 (1,48 đến 2,22) lần. Mỗi khi mức chênh của con số gấp đôi, nguy cơ chết vì đột quỵ gấp 1,47 (1,33 đến 1,63) lần.
+<!-- doc-ve-sau:ket-thuc -->
+
+**So với thang Framingham 2008** ([D'Agostino 2008](https://doi.org/10.1161/CIRCULATIONAHA.107.699579), bản dùng BMI, hệ số lấy ở
+[trang của Framingham Heart Study](https://www.framinghamheartstudy.org/fhs-risk-functions/cardiovascular-disease-10-year-risk/)). Thang này cần số đo
+huyết áp, phần mềm thì không. So trong đúng nhóm mà thang ấy được lập, 30 đến 74 tuổi, chưa có bệnh tim mạch:
+
+<!-- thang-framingham:bat-dau -->
+| Ca | Phần mềm này: AUC; gặp khi mời 10% | Đếm yếu tố nguy cơ: AUC; gặp khi mời 10% | Xếp theo tuổi: AUC; gặp khi mời 10% | Thang Framingham: AUC; gặp khi mời 10% | Phần mềm hơn thang Framingham (điểm phần trăm) |
+|---|---:|---:|---:|---:|---:|
+| 135 chết vì đột quỵ | 0,797; 46 | 0,784; 49 | 0,793; 51 | 0,813; 54 | -5,9 (-15,4 đến 3,7) |
+| 656 chết vì tim hoặc đột quỵ | 0,784; 210 | 0,774; 212 | 0,758; 209 | 0,796; 236 | -4,0 (-8,1 đến 0,2) |
+<!-- thang-framingham:ket-thuc -->
+
+Thang Framingham gặp nhiều hơn phần mềm một chút; khoảng tin cậy còn chứa số 0 nên chưa rõ là hơn thật. Nơi nào đo được huyết áp cho mọi người thì thang
+này ít nhất cũng tốt ngang. Phần mềm hợp với lúc chỉ có bệnh sử. Thang của WHO cho Đông Nam Á chưa thử.
+
+**Phép này không nói được gì.** Chỉ đếm người chết vì đột quỵ, không đếm người đột quỵ mà qua khỏi. Đây là người Hoa Kỳ. Mời ai trước có làm bớt đột
+quỵ hay không thì vẫn chưa đo. Tệp công khai đã được CDC thay ngày hoặc nguyên nhân tử vong ở một ít hồ sơ để không nhận ra được người. NHANES ghi
+chung mọi người từ 80 tuổi (trước 2007 là 85) một con số. Năm số đo không khí để trống; ba đợt đầu không hỏi trầm cảm nên ghi "không"; trước 2007 câu
+vận động hỏi 30 ngày qua, giống BRFSS hơn.
+
+Tệp chứng tử đọc từ bản sao của khoá học [EpiMethods](https://github.com/ehsanx/EpiMethods) (Đại học British Columbia), ghim đúng một lần chụp. Cỡ của cả
+tám tệp khớp với [danh mục của CDC](https://ftp.cdc.gov/pub/health_statistics/NCHs/datalinkage/linked_mortality/). CDC chỉ cho dùng dữ liệu này để thống
+kê, không được tìm cách nhận ra ai.
+
 ## 9. Yếu tố môi trường đóng góp bao nhiêu
 
 Ba câu hỏi, ba câu trả lời đo được:
@@ -651,7 +707,9 @@ Vì vậy mô hình triển khai không đổi. Các phép thử chạy bằng k
 ## 12. Giới hạn
 
 - Nhãn là "đã từng được chẩn đoán đột quỵ" do tự khai, không phải "sẽ đột quỵ trong N năm tới". Mô hình xếp hạng
-  mức độ giống với người đã từng đột quỵ; nó dùng để ưu tiên khám tầm soát, không dùng để chẩn đoán.
+  mức độ giống với người đã từng đột quỵ; nó dùng để ưu tiên khám tầm soát, không dùng để chẩn đoán. Mục 8.5 thử
+  thứ hạng này trên người chưa đột quỵ được theo dõi tới 20 năm: cùng tuổi thì có ích, chọn trong mọi lứa tuổi thì kém
+  xếp theo tuổi.
 - Dữ liệu là người trưởng thành ở các vùng đô thị Hoa Kỳ. Dùng cho quần thể khác, chẳng hạn Việt Nam, cần kiểm
   định lại. Nồng độ bụi mịn ở nhiều thành phố châu Á nằm ngoài khoảng mô hình đã học; ứng dụng cảnh báo khi đó.
 - Môi trường đo ở cấp vùng đô thị, trung bình ba năm trước khảo sát, không phải phơi nhiễm của từng người.
@@ -688,6 +746,7 @@ Vì vậy mô hình triển khai không đổi. Các phép thử chạy bằng k
 | `python scripts/10_real_list.py` | Hình "danh sách phòng nhân sự" của README, vẽ từ câu trả lời của ứng dụng |
 | `python scripts/11_nhanes.py` | Phép thử trên NHANES và người gốc Á (mục 8.3): tải 4 MB, khoảng hai phút |
 | `python scripts/12_vietnam.py` | Phép giả lập theo bệnh nền và thuốc lá của người Việt (mục 8.4), khoảng một phút |
+| `python scripts/13_mortality.py` | Người chưa đột quỵ, theo dõi tới 20 năm (mục 8.5): tải 15 MB, chưa tới một phút |
 | `python scripts/run_pipeline.py` | Các bước từ 02 đến 08 theo đúng thứ tự |
 | `stroke-advisor verify` | Tính lại các con số đã công bố rồi so với README, báo cáo và trang xem thử (khoảng 10 giây) |
 | `stroke-advisor verify --full` | Thêm: huấn luyện lại 5 lượt kiểm định chéo, chọn lại bốn ngưỡng |

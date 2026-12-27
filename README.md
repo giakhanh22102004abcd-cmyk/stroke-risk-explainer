@@ -97,6 +97,14 @@ Phần hơn nằm ở người dưới 60 tuổi, nơi có 667 trên 1.224 ca: c
 Mời 10% vẫn gặp nhiều người từng đột quỵ hơn xếp theo tuổi: ở khảo sát NHANES, ở người gốc Á tại Hoa Kỳ, và khi [giả lập bệnh nền người Việt](docs/02_huan_luyen_va_kiem_dinh.md#84-giả-lập-bệnh-nền-và-thuốc-lá-như-người-việt). Chưa phải dữ liệu Việt Nam. [Cách thử](docs/02_huan_luyen_va_kiem_dinh.md#83-thử-trên-khảo-sát-khác-và-riêng-người-gốc-á)
 <!-- khao-sat-khac:ket-thuc -->
 
+<!-- ve-sau:bat-dau -->
+## Cùng tuổi, xếp cao thì chết vì đột quỵ nhiều hơn
+
+![Người chưa từng đột quỵ, theo dõi tới 20 năm. Cùng tuổi, cùng giới: nửa xếp cao chết vì đột quỵ gấp 1,7 lần nửa xếp thấp. Mời 10%, cứ 100 người về sau chết thì gặp: từ 20 đến 64 tuổi, vì tim hoặc đột quỵ, phần mềm này 45, đếm yếu tố nguy cơ 44, xếp theo tuổi 33; mọi lứa tuổi, vì đột quỵ, phần mềm này 34, đếm yếu tố nguy cơ 39, xếp theo tuổi 43](reports/figures/27_later_deaths.svg)
+
+CDC theo dõi 41.306 người Hoa Kỳ chưa từng đột quỵ, tới 20 năm. Mời 10%: dưới 65 tuổi thì hơn xếp theo tuổi, ngang đếm yếu tố nguy cơ; mọi lứa tuổi thì kém cả hai. [Cách thử](docs/02_huan_luyen_va_kiem_dinh.md#85-nhìn-về-sau-người-chưa-đột-quỵ-theo-dõi-tới-20-năm)
+<!-- ve-sau:ket-thuc -->
+
 <!-- tieu-chi:bat-dau -->
 ## Đạt 4 trên 7 tiêu chí, chưa thử ở Việt Nam
 
@@ -238,13 +246,14 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 ## Chưa làm được gì
 
 - **Chưa thử ở Việt Nam.** Dữ liệu là người Hoa Kỳ.
-- **Không biết ai sẽ đột quỵ.** Khảo sát chỉ hỏi ai đã từng.
+- **Không biết chắc ai sẽ đột quỵ.** Xếp cao chỉ là nguy cơ cao hơn.
 - **Không phải xác suất.** Con số chỉ để xếp thứ tự.
 
 <details>
 <summary>Giải thích từng giới hạn</summary>
 
 - Khảo sát chỉ gặp người còn sống, trả lời được điện thoại. Dự án dùng "giống người từng đột quỵ" để xếp thứ tự mời khám; việc mời theo thứ tự này có làm giảm đột quỵ hay không thì chưa ai đo.
+- Phần mềm dành cho người trong tuổi lao động. Muốn tìm người sẽ chết vì đột quỵ ở mọi lứa tuổi thì xếp theo tuổi trúng nhiều hơn; nơi nào đo được huyết áp cho mọi người thì thang Framingham ít nhất cũng tốt ngang ([mục 8.5](docs/02_huan_luyen_va_kiem_dinh.md#85-nhìn-về-sau-người-chưa-đột-quỵ-theo-dõi-tới-20-năm)).
 - Khảo sát không hỏi rung nhĩ, một nguyên nhân lớn của đột quỵ do cục máu đông từ tim, nên mô hình không biết bệnh này. Phần mềm hỏi riêng, nhận ra cả chữ "rung nhĩ" trong cột Điện tim, và mời những người đó trước. Ai chưa từng đo điện tim thì phần mềm không biết được.
 - Giả lập theo bệnh nền và thuốc lá của người Việt thì vẫn hơn xếp theo tuổi, nhưng chưa thấy hơn đếm yếu tố nguy cơ ([mục 8.4](docs/02_huan_luyen_va_kiem_dinh.md#84-giả-lập-bệnh-nền-và-thuốc-lá-như-người-việt)).
 - Ở người đang đi làm, con số cao hơn tỉ lệ thật khoảng 1,4 lần; riêng người gốc Á đang đi làm thì khoảng 2,1 lần.
@@ -267,4 +276,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.24 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.25 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
