@@ -69,6 +69,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 - **Phóng to 1.000 lần.** Đái tháo đường: cơ mở ít cửa nên đường kẹt lại trong máu. Đi bộ thì cơ tự mở thêm cửa. Số cửa vẽ đúng tỉ lệ [đo được trên cơ người](docs/04_tai_lieu_tham_khao.md#sợi-cơ-và-mao-mạch).
 - **Để yên hay chặn lại, thấy ngay.** Đoạn cuối chia đôi khung hình: hai bên bắt đầu giống hệt nhau, rồi khác dần trước mắt.
 - **Chặn được bao nhiêu, có số.** Dưới đó là 100 chấm, tức 100 ca đột quỵ, ca tránh được thì tắt đi. Mỗi con số đọc từ [một nghiên cứu](docs/04_tai_lieu_tham_khao.md#chặn-được-bao-nhiêu-con-số-ở-đoạn-cách-chặn); bệnh nào chưa có bằng chứng thì hình nói là chưa có.
+- **Xem xong, trang hỏi lại.** Ba câu, bấm thẳng lên cơ thể 3D: mạch hẹp ở đâu, khi nào gọi 115, thuốc có được tự ngưng không. Câu nào chưa rõ thì nhân viên thấy để nói lại đúng câu đó. [Vì sao làm vậy](docs/04_tai_lieu_tham_khao.md#hỏi-lại-sau-phim).
 - **Một việc cho tuần này.** Mỗi bệnh có một việc cụ thể, có [nguồn](docs/04_tai_lieu_tham_khao.md#việc-cho-tuần-này), như đo huyết áp 7 ngày liền. Bảy ngày sau, tên họ hiện trong danh sách Hỏi thăm của nhân viên, kèm đúng việc cần hỏi.
 - **Lưu huyết áp ngay trên trang.** Ai chọn đo huyết áp thì lưu số ở đó: đủ 3 ngày là có trung bình, từ 135/85 thì đưa bác sĩ xem, từ 180/120 thì đo lại và tên họ lên đầu danh sách Hỏi thăm ngay lúc đó. Bác sĩ thấy đúng bảng đó trên phiếu khám. [Mốc nào, theo nguồn nào](docs/04_tai_lieu_tham_khao.md#sổ-huyết-áp).
 - **Cần giúp thì bấm một nút.** "Tôi cần giúp" trên trang của bệnh nhân đưa họ lên đầu danh sách đó ngay.
@@ -98,7 +99,7 @@ Mỗi người một trang A4: hình 3D của chính họ, việc để bắt đ
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
 
-**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Có 10 phút thì đọc 31 câu mà sai thì nguy hiểm, in vừa 2 trang A4; cả phiếu có 126 câu, 17 trang.
+**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Có 10 phút thì đọc 33 câu mà sai thì nguy hiểm, in vừa 2 trang A4; cả phiếu có 135 câu, 18 trang.
 
 ## Càng ít suất, mô hình càng đáng dùng
 
@@ -325,4 +326,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.46 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.47 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

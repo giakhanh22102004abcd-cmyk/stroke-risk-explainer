@@ -79,7 +79,7 @@ def _day(stamp: str) -> date:
 
 # Bệnh nhân nhập tay không tới cùng một ngày, nên hạn của mỗi người tính riêng: từ lần cuối nơi khám hoặc chính họ ghi gì vào hồ sơ. Ai còn
 # đang được theo dõi thì chưa xong việc, nên chưa hết hạn.
-_TOUCHED = ("MAX(consent_at, COALESCE(updated_at, ''), first_step_at, asked_at, data_ask_at,"
+_TOUCHED = ("MAX(consent_at, COALESCE(updated_at, ''), first_step_at, asked_at, data_ask_at, recall_at,"
             " COALESCE((SELECT MAX(at) FROM readings WHERE person_id = people.id), ''))")
 
 

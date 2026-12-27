@@ -35,7 +35,8 @@
   function compose(mine, together, stories) {
     if (mine.length < 2) return null;
     const counted = line => line.replace('{n}', mine.length);
-    return {...together, name: counted(together.name), beats: together.beats.map((it, i) => i ? {...it, say: counted(it.say)}
+    const all = mine.map(({key}) => stories[key].asks).join(' '), asks = ['co', 'goi', ...['thuoc', 'hut'].filter(it => all.includes(it)).slice(0, 1)].join(' ');
+    return {...together, asks, name: counted(together.name), beats: together.beats.map((it, i) => i ? {...it, say: counted(it.say)}
       : {...it, scenes: mine.map(({key}) => key), says: mine.map(({key}) => stories[key].beats[0].say), names: mine.map(({text}) => text)})};
   }
 
@@ -72,9 +73,9 @@
     // Danh sách nguồn y khoa ở dưới hình: có người mở ra mới dựng, từ chính dữ liệu của phần 3D
     for (const list of document.querySelectorAll('[data-sources]')) list.parentElement.addEventListener('toggle', () => list.prepend(...[...Object.values(data.sources), ...data.common].map(({cite, url, what}) => { const row = document.createElement('li'), link = document.createElement('a'); link.href = url; link.textContent = cite; row.append(`${what}: `, link); return row; })), {once: true});
     for (const story of [...Object.values(stories), data.together, data.rescue]) story.sources = story.sources.map(key => data.sources[key]);          // mỗi nguồn ghi một lần, dùng ở nhiều bệnh
-    const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), proof = $('.m3__proof'), after = $('.m3__next'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), go = $('.m3__go'), quick = $('.m3__quick'), source = $('.m3__source'), pair = $('.m3__pair'), todo = $('.m3__todo'), trace = $('.m3__ecg'), paper = trace.firstChild, ink = paper.getContext('2d');
+    const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), proof = $('.m3__proof'), after = $('.m3__next'), check = $('.m3__check'), box = $('.m3__ask'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), go = $('.m3__go'), quick = $('.m3__quick'), source = $('.m3__source'), pair = $('.m3__pair'), todo = $('.m3__todo'), trace = $('.m3__ecg'), paper = trace.firstChild, ink = paper.getContext('2d');
     Object.assign(ink, {lineWidth: 3.2, lineJoin: 'round', strokeStyle: '#8ff0c0'}); trace.lastChild.textContent = data.trace;
-    let scene = null, disease = null, beat = 0, part = 0, running = false, done = false, free = false, own = [], look = null, timer = 0, bars = [], spoken = '', whole = null, brief = false, told = [];
+    let scene = null, disease = null, beat = 0, part = 0, running = false, done = false, free = false, own = [], look = null, timer = 0, bars = [], spoken = '', whole = null, brief = false, told = [], quiz = null, tried = new Set();
 
     // Máy yếu, máy không có 3D, hoặc người xem đã tắt chuyển động: không chạy phim, mỗi lần bấm nút là sang hình (hay câu) kế tiếp.
     const stepwise = () => still.matches || host.classList.contains('is-flat') || !!(scene && scene.calm);
@@ -86,7 +87,7 @@
     function hush() { if (synth && reading) { reading = null; synth.cancel(); } }
     function speak() {
       hush();
-      if (!voice || !aloud() || (disease && !running && !stepwise())) return;
+      if (!voice || !aloud() || (disease && !running && !stepwise() && !quiz)) return;
       const words = new root.SpeechSynthesisUtterance([spoken, tag.hidden ? '' : tag.textContent, proof.hidden ? '' : proof.querySelector('p').textContent].join(' ').trim()
         .replace(/mmHg/g, 'mi li mét thủy ngân').replace(/mmol\/L/g, 'mi li mon trên lít').replace(/%/g, ' phần trăm'));
       Object.assign(words, {voice, lang: voice.lang, rate: .95});
@@ -116,13 +117,15 @@
       const now = disease === 'together' && beatsOf()[beat].says ? beatsOf()[beat].scenes[part] : null;
       $$('[data-disease]').forEach(el => { el.setAttribute('aria-pressed', el.dataset.disease === disease); el.classList.toggle('is-now', el.dataset.disease === now); });
       bars.forEach((el, i) => { el.classList.toggle('is-on', i === beat); el.style.setProperty('--p', i < beat ? 1 : 0); el.firstChild.setAttribute('aria-current', i === beat ? 'step' : 'false'); });
-      host.classList.toggle('is-running', running);
+      host.classList.toggle('is-running', running); host.classList.toggle('is-asking', !!quiz);
       button.setAttribute('aria-label', !disease ? 'Xem' : done ? 'Xem lại' : running ? 'Dừng' : 'Xem tiếp');
       go.hidden = !!disease || free; quick.hidden = go.hidden || !quick.textContent;
       // Phim gộp đi đường mảng xơ vữa ở cổ. Người đó còn đường khác (cục máu đông từ tim, mạch máu trong não bị vỡ) thì mời xem tiếp.
       const at = own.findIndex(([key]) => key === disease), rest = disease === 'together' ? own.filter(([key]) => stories[key].beats[1].title !== 'Mạch cổ') : at < 0 ? [] : own.slice(at + 1), next = !done || disease === 'rescue' ? null : rest.length ? rest[0][0] : 'rescue';          // sau cùng: nếu đột quỵ vẫn xảy ra thì làm gì
-      todo.hidden = !done || !duty(); todo.textContent = data.choose;
-      after.hidden = !next; if (next) { after.dataset.disease = next; after.textContent = `Tiếp theo: ${tale(next).name}`; }
+      const ready = done && !quiz && disease !== 'rescue' && !tried.has(disease);          // hết phim: hỏi lại trước, rồi mới mời chọn việc
+      check.hidden = !ready && (!quiz || quiz.open); if (!check.hidden) check.textContent = !quiz ? data.check[0].replace('{n}', questions().length) : quiz.at + 1 < questions().length ? 'Câu tiếp' : 'Xong';
+      todo.hidden = !done || !!quiz || !duty(); todo.textContent = data.choose;
+      after.hidden = !next || !!quiz || ready; if (next) { after.dataset.disease = next; after.textContent = `Tiếp theo: ${tale(next).name}`; }
     }
 
     // Phim dài bao lâu: cộng độ dài thật của từng cảnh, làm tròn tới nửa phút. Phần 3D chưa mở xong thì chưa biết.
@@ -134,7 +137,7 @@
     // Cả cơ thể; cơ quan có bệnh của người đang xem thì sáng lên, ghi tên bệnh ngay cạnh.
     function overview() {
       clearTimeout(timer);
-      disease = null; beat = part = 0; running = done = free = brief = false;
+      disease = null; beat = part = 0; running = done = free = brief = false; hide();
       $('.m3__beats').textContent = ''; bars = []; time.hidden = true; source.hidden = pair.hidden = true;
       const lead = first(), long = lasts(lead), less = lasts(lead, shorter(tale(lead).beats, data.closer));
       go.innerHTML = `${safe(whole ? `Xem ${whole.name}` : stories[lead].name)} <small>${long}</small>`; quick.innerHTML = less === long ? '' : `Bản ngắn <small>${less.replace('khoảng ', '')}</small>`;
@@ -142,13 +145,41 @@
       if (scene) { scene.paused = false; scene.overview(each()); }
     }
 
+    const halves = it => { pair.hidden = !it.pair; pair.firstChild.textContent = it.leave || data.leave; pair.lastChild.textContent = it.pair || ''; };          // tên hai nửa khung
+
+    // --- Hỏi lại sau phim. Không chấm điểm người bệnh: câu nào họ còn phân vân thì nơi khám biết để nói lại câu đó ---
+    // quiz: {at: câu thứ mấy, open: đang chờ trả lời, marks: {khoá câu: đúng ngay từ lần đầu}}
+    const questions = () => (tale(disease).asks || '').split(' '), hide = () => { quiz = null; box.hidden = true; }, form = () => document.querySelector('[data-recall]');
+    function question(at) {
+      const [line, picks, , , view] = data.asks[questions()[at]], names = picks || data.places;
+      quiz = {at, open: true, marks: quiz ? quiz.marks : {}};
+      text(line, !at && form() ? data.check[1] : ''); spoken = [line, ...names].join('. ').replace('?.', '?'); time.hidden = true; pair.hidden = true;
+      box.innerHTML = names.map((name, n) => `<button type="button" data-pick="${n}">${safe(name)}</button>`).join(''); box.classList.toggle('is-spots', !picks); box.hidden = false;
+      if (scene) { scene.paused = false; if (!picks) scene.ask(names, answer); else if (view) scene.go(view, disease); else scene.overview(each()); }
+      mark(); fit(); speak();
+    }
+    function answer(n) {
+      if (!quiz || !quiz.open) return;
+      const key = questions()[quiz.at], [, , right, why, , back] = data.asks[key], beats = tale(disease).beats, [end] = shorter(beats, data.closer).slice(-1), view = back || end.scenes[end.scenes.length - 1];
+      quiz.open = false; quiz.marks[key] = Number(n === right);
+      [...box.children].forEach((el, i) => { el.disabled = true; el.className = i === right ? 'is-good' : i === n ? 'is-bad' : ''; el.hidden = !el.className; });
+      text(`${n === right ? 'Đúng rồi.' : 'Chưa đúng.'} ${why}`); halves([...beats, ...data.rescue.beats].find(it => it.scenes.includes(view)));
+      if (scene) scene.go(view, disease);
+      mark(); fit(); speak(); check.focus({preventScroll: true});
+    }
+    function finish() {
+      const {marks} = quiz, left = Object.values(marks).filter(ok => !ok).length, paper = form();
+      if (paper) { paper.elements.cau.value = JSON.stringify(marks); fetch(paper.action, {method: 'POST', body: new URLSearchParams(new FormData(paper))}).catch(() => {}); }          // chỉ trang riêng của bệnh nhân mới có chỗ gửi
+      tried.add(disease); hide(); text(left ? data.check[3].replace('{n}', left) : data.check[2]); mark(); fit(); speak();
+    }
+
     function show(b, p) {
-      beat = b; part = p;
+      beat = b; part = p; hide();
       const it = beatsOf()[b];
       done = stepwise() && b + 1 === beatsOf().length && p + 1 === it.scenes.length;
       text(lineOf(it, p), it.note, it.proof, it.names && it.names[p]); time.hidden = it.scenes[p] !== 'thieu-mau'; mark();
       if (done) bars[b].style.setProperty('--p', 1);
-      pair.hidden = !it.pair; pair.firstChild.textContent = it.leave || data.leave; pair.lastChild.textContent = it.pair || '';
+      halves(it);
       if (scene) { scene.paused = false; scene.go(it.scenes[p], disease); }
       centre(); fit(); if (!p || it.then || it.says) speak();
     }
@@ -201,7 +232,7 @@
 
     // Bệnh của người đang xem: [[khoá, phần góp vào con số], ...], mạnh trước yếu sau. who: {female, bmi} để vẽ thân người giống họ.
     function person(list, auto = false, who = null) {
-      own = list.filter(([key]) => stories[key]); look = who; whole = compose(each(), data.together, stories);
+      own = list.filter(([key]) => stories[key]); look = who; tried.clear(); whole = compose(each(), data.together, stories);
       if (scene) { scene.wear(look); if (whole) scene.together(each()); prepare(); }
       const top = Math.max(0, ...own.map(([, weight]) => weight));
       $('.m3__own').innerHTML = (whole ? `<li class="m3__whole"><button type="button" data-disease="together" aria-pressed="false"><span>Xem ${safe(whole.name)}</span></button></li>` : '') + own.map(([key, weight]) => `<li><button type="button" data-disease="${key}" aria-pressed="false"><span>${safe(stories[key].name)}</span>${weight > 0 ? `<u style="--w:${(weight / top * 100).toFixed(1)}"></u>` : ''}</button></li>`).join('');
@@ -224,6 +255,8 @@
     });
     go.addEventListener('click', () => begin(first())); quick.addEventListener('click', () => begin(first(), true));
     document.addEventListener('click', event => { if (event.target.closest('[data-rescue]')) begin('rescue'); });
+    check.addEventListener('click', () => { if (!quiz) question(0); else if (quiz.at + 1 < questions().length) question(quiz.at + 1); else finish(); });
+    host.addEventListener('click', event => { const pick = event.target.closest('[data-pick]'); if (pick) answer(Number(pick.dataset.pick)); });
     todo.addEventListener('click', () => duty().scrollIntoView({behavior: still.matches ? 'auto' : 'smooth'}));
     button.addEventListener('click', () => {
       if (!disease) play(first());

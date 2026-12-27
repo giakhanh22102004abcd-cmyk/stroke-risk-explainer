@@ -52,6 +52,15 @@
 .m3__next { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--m-hot); border-radius: 8px; background: none; color: var(--m-hot); font-weight: 600; }
 .m3__todo { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--m-hot); font-weight: 600; } .m3 .m3__todo { color: #351004; } .m3__todo:hover { background: #ffb196; }
 .m3__todo:not([hidden]) + .m3__next { padding: 0 2px; border-color: transparent; text-align: left; text-decoration: underline; text-underline-offset: 4px; font-size: .9375rem; font-weight: 500; }
+/* Hỏi lại sau phim: mỗi lựa chọn một nút lớn; trả lời rồi thì còn lại câu đúng (dấu ✓) và câu chọn nhầm (dấu ✕) */
+.m3__check { min-height: 48px; padding: 0 20px; border: 0; border-radius: 8px; background: var(--m-hot); font-weight: 600; } .m3 .m3__check { color: #351004; } .m3__check:hover { background: #ffb196; }
+.m3__check:not([hidden]) + .m3__todo { padding: 0 2px; background: none; text-align: left; text-decoration: underline; text-underline-offset: 4px; } .m3 .m3__check:not([hidden]) + .m3__todo { color: var(--m-hot); }
+.m3__ask { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); gap: 8px; } .m3__ask.is-spots { grid-template-columns: repeat(4, minmax(0, 7rem)); }
+.m3__ask button { min-height: 50px; padding: 6px 16px; border: 1.5px solid rgb(255 255 255 / .34); border-radius: 10px; background: rgb(8 26 32 / .7); text-align: left; font-size: 1.125rem; font-weight: 500; line-height: 1.25; } .is-spots button { padding: 6px; text-align: center; }
+@media (hover: hover) { .m3__ask button:hover:enabled { background: #14414b; } } .m3__ask button:disabled { cursor: default; } .m3__ask .is-good { border-color: var(--m-good); background: rgb(139 227 205 / .16); } .m3 .m3__ask .is-bad { border-color: transparent; color: var(--m-soft); text-decoration: line-through; }
+.m3__ask .is-good::before { content: "✓\a0"; color: var(--m-good); } .m3__ask .is-bad::before { content: "✕\a0"; }
+.is-asking .m3__tag { padding: 0; background: none; color: var(--m-soft); font-weight: 400; }
+.m3__labels [data-pick] { padding: 9px 16px; border: 1.5px solid var(--m-hot); border-radius: 10px; pointer-events: auto; cursor: pointer; font-weight: 600; }
 .m3 [hidden] { display: none; }
 .m3__bar { display: flex; align-items: center; gap: 14px; }
 .m3__play { flex: none; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: var(--m-ink); }
@@ -102,6 +111,7 @@
   .m3__film { padding: 40px 14px 14px; } .m3__beats { gap: 6px; } .m3__beats button { font-size: .8125rem; } .m3__bar { gap: 10px; align-items: flex-start; } .m3__play { width: 48px; height: 48px; } .m3__quick { padding: 5px 13px; }
   .m3__tag { padding: 6px 12px; font-size: .9375rem; }
 }
+@media (min-width: 700px) { .m3__ask { order: 1; } }          /* màn hình rộng: nút "Câu tiếp" nằm cùng hàng với lời kể */
 @media (min-width: 900px) {
   .m3 { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); }
   .m3__stage { height: var(--m-tall); }

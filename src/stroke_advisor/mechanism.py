@@ -249,6 +249,55 @@ RESCUE = Story("Gọi 115 sớm cứu được gì", (), "brain", (
         "mRS 0-1 sau 3-6 tháng: trong 3 giờ 32,9% so với 23,1%, từ 3 đến 4,5 giờ 35,3% so với 30,1%; gộp 9 thử nghiệm alteplase, 6.756 người. Chảy máu não gây tử vong: 2,7% so với 0,4%", "emberson")),
 ), ("emberson", "goyal", "zhang", "byt", "bachmai"))
 
+
+@dataclass(frozen=True)
+class Ask:
+    """Một câu hỏi lại sau phim. Không phải chấm điểm người bệnh, mà để biết mình nói đã rõ chưa: câu nào họ còn phân vân thì nơi khám nói lại câu đó."""
+
+    ask: str
+    picks: tuple[str, ...]      # các lựa chọn; PLACES thì bấm được ngay trên cơ thể 3D
+    right: int                  # lựa chọn đúng là cái thứ mấy, tính từ 0
+    why: str                    # nói lại, hiện sau khi bấm, dù đúng hay sai
+    topic: str                  # nhân viên đọc: điều cần nói lại
+    scene: str = ""             # cảnh lúc hỏi; trống là cả cơ thể
+    back: str = ""              # cảnh chiếu lại khi trả lời; trống là cảnh cuối của phim
+    exact: str = ""             # con số gốc của câu nói lại, cho bác sĩ duyệt
+    cite: str = ""              # tên bài báo của con số đó, có trong COMMON_SOURCES
+
+
+PLACES = ("Đầu", "Cổ", "Tim", "Bụng")               # đi cùng SPOTS trong mechanism.js
+_WHERE = "chỗ bệnh làm hại mạch máu"
+ASKS: dict[str, Ask] = {
+    "co": Ask("Phim vừa rồi, mạch máu hẹp dần ở đâu?", PLACES, 1, "Mảng xơ vữa làm hẹp động mạch cổ, đường máu lên não.", _WHERE, back="xo-vua"),
+    "tim": Ask("Phim vừa rồi, cục máu đông hình thành ở đâu?", PLACES, 2, "Máu đọng trong buồng tim, đông lại rồi trôi lên não.", _WHERE, back="buong-tim"),
+    "nhi": Ask("Phim vừa rồi, máu đọng lại ở đâu?", PLACES, 2, "Máu đọng trong một túi nhỏ của tim, đông lại rồi trôi lên não.", _WHERE, back="tieu-nhi"),
+    "vo": Ask("Phim vừa rồi, mạch máu vỡ ở đâu?", PLACES, 0, "Mạch nhỏ nằm sâu trong não vỡ ra, máu tràn vào não.", _WHERE, back="vo-mach"),
+    "nho": Ask("Phim vừa rồi, mạch máu tắc ở đâu?", PLACES, 0, "Mạch nhỏ nằm sâu trong não dày lên rồi tắc.", _WHERE, back="mach-nho"),
+    "so": Ask("Phim vừa rồi, mạch máu hẹp dần ở đâu?", PLACES, 0, "Mảng xơ vữa làm hẹp mạch nằm ngay trong sọ.", _WHERE, back="noi-so"),
+    # Hai lựa chọn sai là việc người nhà hay làm: cho nằm nghỉ, chích máu đầu ngón tay (Truong và cộng sự 2024, 328 ca ở Thanh Hóa)
+    "goi": Ask("Người nhà bỗng méo miệng, yếu một tay. Làm gì trước?", ("Cho nằm nghỉ, chờ đỡ", "Gọi 115 ngay", "Chích máu đầu ngón tay"), 1,
+               "Mỗi phút chậm mất khoảng 2 triệu tế bào não. Đừng chờ.", "gọi 115 ngay khi méo miệng, yếu tay chân, nói khó", "yeu-liet", "te-bao-ve"),
+    "thuoc": Ask("Thấy người khỏe rồi. Thuốc bác sĩ kê thì sao?", ("Uống tiếp, muốn đổi thì hỏi bác sĩ", "Ngưng, vì đã khỏi", "Uống bớt một nửa"), 0,
+                 "Khỏe chưa phải là hết bệnh. Người uống thuốc không đều hay bị đột quỵ hơn.", "đừng tự ngưng hay bớt thuốc",
+                 exact="Tử vong vì đột quỵ: OR 3,01 (KTC 95%: 2,37-3,83) sau 10 năm; 73.527 người tăng huyết áp, Phần Lan",
+                 cite="Herttua và cộng sự, Eur Heart J 2013;34:2933-2939"),
+    "hut": Ask("Hút ít đi một nửa đã đủ chưa?", ("Đủ rồi", "Chưa, phải bỏ hẳn"), 1, "Bỏ hẳn thì đột quỵ ít đi khoảng 23%. Hút bớt thì chưa thấy giảm.", "phải bỏ hẳn thuốc lá, hút bớt chưa đủ"),
+}
+_WHERE_OF = {AFIB: "nhi", "heart_attack": "tim", "bleeding": "vo", "heavy_drinking": "vo", "lacunar": "nho", "intracranial": "so"}
+_PILLS = ("hypertension", "high_cholesterol", "diabetes", "kidney_disease", "coronary_disease", "heart_attack", AFIB, "bleeding", "lacunar", "intracranial")
+
+
+def asks_of(key: str) -> tuple[str, ...]:
+    """Hỏi gì sau phim của một bệnh: bệnh làm hại chỗ nào, khi nào gọi 115, và điều hay làm sai nhất của riêng bệnh đó nếu có."""
+    return (_WHERE_OF.get(key, "co"), "goi", *(["thuoc"] if key in _PILLS else ["hut"] if key == "smoking" else []))
+
+
+def recalled(marks: Mapping[str, int]) -> dict[str, Any] | None:
+    """Đọc lại câu trả lời đã lưu, cho nhân viên: nhớ đúng mấy câu, và nên nói lại điều gì."""
+    known = {key: ok for key, ok in marks.items() if key in ASKS}
+    return {"clear": sum(map(bool, known.values())), "of": len(known), "again": [ASKS[key].topic for key, ok in known.items() if not ok]} if known else None
+
+
 # Mỗi thông tin của mô hình -> câu chuyện của nó, hoặc None khi mối liên quan là gián tiếp và không có chỗ nào để chỉ.
 STORY_OF: dict[str, str | None] = {name: next((key for key, story in STORIES.items() if name in story.inputs), None) for name in FEATURE_NAMES}
 
@@ -258,6 +307,10 @@ START_MANY = "Màu cam là chỗ bị ảnh hưởng."
 TRACE = "Điện tim: nhịp cách nhau không đều"      # cạnh đường điện tim, khi quả tim trong hình rung nhĩ
 LEFT_ALONE = "Để yên"                                # tên nửa trái của khung chia đôi; nửa phải là Beat.pair
 CHOOSE = "Chọn một việc để bắt đầu"                 # nút hiện khi hết phim, trên trang có danh sách việc nên làm
+CHECK = "Thử nhớ lại: {n} câu"                      # nút hiện khi hết phim, mở phần hỏi lại
+CHECK_SEEN = "Nơi khám sẽ thấy câu nào còn chưa rõ, để nói lại với bạn."      # nói trước khi hỏi, trên trang riêng của bệnh nhân
+CHECK_CLEAR = "Bạn nắm rõ rồi. Kể lại cho người nhà cùng biết nhé."
+CHECK_AGAIN = "Còn {n} điều chưa rõ. Bạn hỏi lại nơi khám, hoặc xem lại phim."
 LAYERS = (("skin", "Da", True), ("skull", "Sọ", False), ("cortex", "Não", True), ("artery", "Mạch máu", True), ("heart", "Tim", True),
           ("lung", "Phổi", True), ("belly", "Gan, tụy, thận", True))
 
@@ -377,6 +430,8 @@ COMMON_SOURCES: tuple[tuple[str, str, str], ...] = (
      "https://daibieunhandan.vn/moi-nam-viet-nam-khoang-200-000-ca-dot-quy-10296621.html"),
     ("Thanh Hóa: 55,4% trong 328 người đột quỵ tới viện sau 4,5 giờ, 2,4% đi xe cấp cứu, 91,4% chưa từng nghe về ba dấu hiệu", "Truong và cộng sự, Cureus 2024;16:e73361",
      "https://doi.org/10.7759/cureus.73361"),
+    ("Người tăng huyết áp uống thuốc không đều: tử vong vì đột quỵ cao gấp 3,8 lần sau 2 năm, 3,0 lần sau 10 năm", "Herttua và cộng sự, Eur Heart J 2013;34:2933-2939", "https://doi.org/10.1093/eurheartj/eht219"),
+    ("Nhờ người bệnh nói lại điều vừa nghe: 19 trong 20 nghiên cứu thấy có ích; người hỏi là nhân viên y tế", "Talevski và cộng sự, PLoS One 2020;15:e0231350", "https://doi.org/10.1371/journal.pone.0231350"),
     ("222 ca mới trên 100.000 người Việt trong năm 2019", "Tran và cộng sự, Global Epidemiology 2025;9:100199", "https://doi.org/10.1016/j.gloepi.2025.100199"),
 )
 MESH_CREDIT = ("Z-Anatomy, dựng từ BodyParts3D (The Database Center for Life Science)", "https://www.z-anatomy.com/", "CC BY-SA 4.0")
@@ -430,14 +485,15 @@ def build_of(profile: Mapping[str, Any]) -> dict[str, Any] | None:
 
 def stories_data() -> dict[str, Any]:
     """Mọi câu chuyện và chữ của phần 3D, viết đầy đủ."""
-    def told(story: Story) -> dict[str, Any]:
-        return {"name": story.name, "organ": story.organ, "beats": [{
+    def told(story: Story, **asks: str) -> dict[str, Any]:
+        return {"name": story.name, "organ": story.organ, **asks, "beats": [{
             "scenes": beat.scenes.split(), "title": beat.title, "say": beat.say, **{key: text for key, text in (("note", beat.note), ("then", beat.then), ("pair", beat.pair), ("leave", beat.leave)) if text},
             **({"proof": {"say": beat.proof.say, "exact": beat.proof.exact, **({"dots": beat.proof.dots} if beat.proof.dots else {})}} if beat.proof else {})} for beat in story.beats],
             "sources": list(story.sources)}
 
-    return {"start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "closer": [*CLOSER], "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
-            "stories": {key: told(story) for key, story in STORIES.items()}, "together": told(TOGETHER), "rescue": told(RESCUE),
+    asks = {key: [it.ask, [*it.picks] if it.picks != PLACES else 0, it.right, it.why, it.scene, it.back, *([it.exact, it.cite] if it.exact else [])] for key, it in ASKS.items()}
+    return {"asks": asks, "places": [*PLACES], "check": [CHECK, CHECK_SEEN, CHECK_CLEAR, CHECK_AGAIN], "start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "closer": [*CLOSER], "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
+            "stories": {key: told(story, asks=" ".join(asks_of(key))) for key, story in STORIES.items()}, "together": told(TOGETHER), "rescue": told(RESCUE),
             "sources": {key: {"cite": cite, "url": url, "what": what} for key, (what, cite, url) in SOURCES.items()}, "common": [{"cite": cite, "url": url, "what": what} for what, cite, url in COMMON_SOURCES]}
 
 
@@ -483,7 +539,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 <div class="m3__view"><label class="m3__pro"><input type="checkbox"><span>Tên chuyên môn</span></label><button type="button" data-m3-view="in" aria-label="Phóng to">+</button><button type="button" data-m3-view="out" aria-label="Thu nhỏ">−</button><button type="button" data-m3-view="home" aria-label="Về góc nhìn ban đầu">{_REPLAY}</button></div>
 <div class="m3__film">
 <p class="m3__ecg" hidden><canvas width="680" height="104" aria-hidden="true"></canvas><span></span></p>
-<div class="m3__line"><p class="m3__say" aria-live="polite">{html.escape(START)}</p><button type="button" class="m3__voice" aria-pressed="false" hidden>{_SPEAKER}<span>Nghe</span></button><p class="m3__tag" hidden></p><div class="m3__proof" hidden><svg viewBox="0 0 250 40" aria-hidden="true"></svg><p></p><small></small></div><button type="button" class="m3__todo" hidden></button><button type="button" class="m3__next" hidden></button></div>
+<div class="m3__line"><p class="m3__say" aria-live="polite">{html.escape(START)}</p><button type="button" class="m3__voice" aria-pressed="false" hidden>{_SPEAKER}<span>Nghe</span></button><p class="m3__tag" hidden></p><div class="m3__proof" hidden><svg viewBox="0 0 250 40" aria-hidden="true"></svg><p></p><small></small></div><div class="m3__ask" role="group" aria-label="Chọn một câu trả lời" hidden></div><button type="button" class="m3__check" hidden></button><button type="button" class="m3__todo" hidden></button><button type="button" class="m3__next" hidden></button></div>
 <label class="m3__time" hidden><span class="m3__clock">Vừa tắc mạch.</span><input type="range" min="0" max="600" step="5" value="0" aria-label="Thời gian từ lúc tắc mạch"></label>
 <div class="m3__bar"><button type="button" class="m3__play" aria-label="Xem"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="on" d="M6 3.6v12.8L16.4 10z"/><path class="off" d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"/></svg></button><button type="button" class="m3__go" hidden></button><button type="button" class="m3__quick" hidden></button><ol class="m3__beats"></ol></div>
 </div>

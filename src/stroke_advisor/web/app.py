@@ -148,6 +148,7 @@ AUDIT_LABELS = {
     "nhap_benh_nhan": "Nhập một bệnh nhân", "sua_benh_nhan": "Sửa hồ sơ bệnh nhân", "xoa_benh_nhan": "Xoá hồ sơ bệnh nhân",
     "tao_trang_benh_nhan": "Mở trang riêng cho bệnh nhân",
     "dong_trang_benh_nhan": "Đóng trang riêng của bệnh nhân", "benh_nhan_mo_trang": "Bệnh nhân mở trang của mình", "benh_nhan_chon_viec": "Bệnh nhân chọn việc làm trước",
+    "benh_nhan_nho_lai": "Bệnh nhân trả lời câu hỏi sau phim",
     "hoi_tham": "Hỏi thăm bệnh nhân", "xem_hoi_tham": "Xem danh sách hỏi thăm", "benh_nhan_tra_loi": "Bệnh nhân báo về việc đã chọn",
     "ghi_huyet_ap": "Ghi huyết áp đo ở nhà",
     "xin_ve_ho_so": "Bệnh nhân xin về hồ sơ của mình", "xu_ly_yeu_cau": "Xử lý yêu cầu về hồ sơ", "ghi_dong_y": "Ghi nhận sự đồng ý",
@@ -1029,6 +1030,34 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         check_csrf(request, csrf)
         keep_first_step(request, person_id, viec, user)
         return redirect(f"/nguoi/{person_id}/trang-benh-nhan#viec")
+
+    # --- Hỏi lại sau phim: câu nào bệnh nhân còn chưa rõ thì nơi khám nói lại câu đó ---------------------------------
+    def keep_recall(request: Request, person_id: int, text: str, user: Any = None) -> Response:
+        """``text``: JSON {khoá câu hỏi: 1 đúng ngay từ đầu, 0 chưa}. Chỉ nhận câu có trong mechanism.ASKS."""
+        try:
+            marks = json.loads(text[:500])
+        except ValueError:
+            marks = None
+        if not isinstance(marks, dict) or not marks or any(key not in mechanism.ASKS or value not in (0, 1) for key, value in marks.items()):
+            raise HTTPException(400, "Câu trả lời này không đọc được. Hãy tải lại trang rồi thử lại.")
+        with database.connect() as conn:
+            item = load_scored(conn, person_id)
+        database.keep_recall(person_id, json.dumps({key: int(value) for key, value in marks.items()}))
+        log(request, user, "benh_nhan_nho_lai", f"đợt #{item['campaign_id']}, dòng {item['row_no']}")
+        return Response(status_code=204)
+
+    @app.post("/toi/{token}/nho-lai")
+    def patient_recall(request: Request, token: str, csrf: str = Form(""), cau: str = Form("")) -> Response:
+        """Bệnh nhân trả lời xong trên trang của mình; phần 3D gửi ngầm, trang không tải lại."""
+        check_csrf(request, csrf)
+        found, closed = by_link(request, token, opened=False)
+        return closed if closed is not None else keep_recall(request, found["person_id"], cau)
+
+    @app.post("/nguoi/{person_id}/nho-lai")
+    def patient_recall_here(request: Request, person_id: int, user: Any = Depends(require_user), csrf: str = Form(""), cau: str = Form("")) -> Response:
+        """Bệnh nhân trả lời ngay trên màn hình của nhân viên."""
+        check_csrf(request, csrf)
+        return keep_recall(request, person_id, cau, user)
 
     # --- Hỏi thăm: việc bệnh nhân đã chọn, bảy ngày sau có người hỏi lại --------------------------------------------
     def keep_answer(request: Request, person_id: int, word: str, user: Any = None) -> None:

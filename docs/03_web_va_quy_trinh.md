@@ -362,6 +362,10 @@ Vài quyết định có chủ ý:
   "Đo huyết áp 7 ngày liền", chứ không chung chung kiểu "theo dõi huyết áp định kỳ". Không việc nào nêu liều thuốc hay bảo đổi thuốc. Bệnh
   nhân bấm chọn một việc thì việc đó lên đầu trang của họ, và nhân viên hỏi lại đúng việc đó sau bảy ngày ([mục 6](#6-theo-dõi)). Họ
   cũng tự bấm được "Tôi làm xong rồi" hoặc "Tôi cần giúp". Việc đã làm xuống cuối trang, và trang mời chọn việc tiếp theo. Lời khuyên đầy đủ theo khuyến cáo (`guidelines.action_items`) vẫn nằm ở trang của nhân viên.
+- **Xem xong thì hỏi lại.** Hết phim có nút "Thử nhớ lại": hai hoặc ba câu, bấm thẳng lên cơ thể 3D hoặc bấm nút. Bệnh làm hại chỗ nào, khi nào gọi 115, thuốc có
+  được tự ngưng không. Trả lời xong, hình chiếu lại đúng đoạn đó. Trang báo trước rằng nơi khám sẽ thấy câu nào còn chưa rõ; nhân viên thấy "Nên nói lại: …" ở
+  trang của người đó, ở phiếu khám và ở danh sách Hỏi thăm. Chỉ lưu lần gần nhất: câu nào đúng ngay, câu nào chưa. Trang giới thiệu cũng có phần này nhưng không
+  gửi gì đi. Câu hỏi nằm ở `mechanism.ASKS`; [vì sao hỏi như vậy](04_tai_lieu_tham_khao.md#hỏi-lại-sau-phim).
 - **Lưu huyết áp ngay trên trang.** Ai chọn "Đo huyết áp 7 ngày liền" thì có chỗ lưu số ngay dưới việc đó: số trên, số dưới, buổi đo (lưu bù
   được 14 buổi gần nhất). Mỗi lần đo là một vạch trên bảng bảy ngày. Đủ 3 ngày và 12 lần thì trang nói trung bình, không tính ngày đầu: từ
   135/85 thì đưa bác sĩ xem, dưới 90/60 thì hỏi bác sĩ. Một lần từ 180/120 thì trang nhắc nghỉ một phút rồi đo lại, hai lần liền thì gặp bác
@@ -679,14 +683,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 126 câu, 89 hình, chia
-21 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 135 câu, 89 hình, chia
+22 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
-vào Zalo hay email, hoặc "In phiếu" ra 17 trang A4 ngang rồi đánh dấu bằng bút.
+vào Zalo hay email, hoặc "In phiếu" ra 18 trang A4 ngang rồi đánh dấu bằng bút.
 
-**Bác sĩ chỉ có 10 phút** thì đọc trước 31 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
+**Bác sĩ chỉ có 10 phút** thì đọc trước 33 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 126 câu và hình.
+Bấm "Cả phiếu" để xem đủ 135 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.

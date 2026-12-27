@@ -206,7 +206,9 @@ _ADDED_COLUMNS = {
                ("asked", "TEXT NOT NULL DEFAULT ''"), ("asked_at", "TEXT NOT NULL DEFAULT ''"), ("done_steps", "TEXT NOT NULL DEFAULT '{}'"),
                # consent_at: lúc bệnh nhân nhập tay đồng ý cho lưu. data_ask: họ xin sửa hay xoá hồ sơ (privacy.ASKS), data_told_at: đã trả lời họ lúc nào.
                ("consent_at", "TEXT NOT NULL DEFAULT ''"), ("data_ask", "TEXT NOT NULL DEFAULT ''"), ("data_ask_at", "TEXT NOT NULL DEFAULT ''"),
-               ("data_told_at", "TEXT NOT NULL DEFAULT ''")],
+               ("data_told_at", "TEXT NOT NULL DEFAULT ''"),
+               # recall: câu trả lời khi được hỏi lại sau phim, JSON {khoá của mechanism.ASKS: 1 đúng ngay từ đầu, 0 chưa}; chỉ giữ lần gần nhất.
+               ("recall", "TEXT NOT NULL DEFAULT '{}'"), ("recall_at", "TEXT NOT NULL DEFAULT ''")],
 }
 # Giá trị của cột mới trên dữ liệu đã có: đợt cũ mời theo ngưỡng, nên diện mời khám là người vượt ngưỡng.
 _BACKFILL = {("people", "in_plan"): "UPDATE people SET in_plan = flagged"}
@@ -451,6 +453,11 @@ class Database:
         with self.connect() as conn:
             conn.execute("UPDATE people SET first_step = ?, first_step_at = ?, asked = '', asked_at = '', done_steps = json_remove(done_steps, ?) WHERE id = ?",
                          (name, stamp() if name else "", f'$."{name}"', person_id))
+
+    def keep_recall(self, person_id: int, marks: str) -> None:
+        """Bệnh nhân vừa được hỏi lại sau phim: ghi câu nào họ còn chưa rõ, thay cho lần trước."""
+        with self.connect() as conn:
+            conn.execute("UPDATE people SET recall = ?, recall_at = ? WHERE id = ?", (marks, stamp(), person_id))
 
     # --- Nhật ký truy cập -------------------------------------------------------
     def log(self, user: Any, action: str, detail: str = "", ip: str = "") -> None:

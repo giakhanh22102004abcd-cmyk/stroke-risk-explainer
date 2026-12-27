@@ -9,7 +9,7 @@
 
   // data: dữ liệu của phần 3D (mechanism.stories_json); steps: việc cho tuần này theo từng thông tin của hồ sơ. Câu và hình nào đã nằm ở
   // thẻ trước thì thẻ sau không hỏi lại, nên thẻ đầu kể trọn con đường, các thẻ sau chỉ còn phần riêng.
-  function cards({stories, together, rescue, of}, steps, extra = []) {
+  function cards({stories, together, rescue, of, asks, places, common}, steps, extra = []) {
     const said = new Set(), shown = new Set(), once = (set, key) => !set.has(key) && !!set.add(key);
     const told = (key, story, many = 1) => story.beats.flatMap(it => {
       const parts = it.then ? [[it.say, it.scenes.slice(0, -1)], [it.then, it.scenes.slice(-1)]] : [[it.say, it.scenes]];
@@ -23,9 +23,11 @@
     });
     const weekly = key => Object.keys(of).filter(name => of[name] === key && steps[name] && once(said, steps[name].do)).map(name =>
       ({where: 'Việc cho tuần này', say: steps[name].do, note: steps[name].careful, sources: [{cite: steps[name].source, url: steps[name].url}], scenes: [], stack: true}));
+    // Câu hỏi sau phim: đọc liền câu hỏi, câu đúng, các câu sai và lời nói lại
+    const recall = Object.values(asks).map(([line, picks, right, why, , , exact, cite]) => ({where: 'Câu hỏi sau phim', say: `${line} ${(picks || places)[right]}.`, note: `${picks ? `Sai: ${picks.filter((_, n) => n !== right).join('; ')}. ` : ''}${why}`, exact, sources: common.filter(it => it.cite === cite), scenes: []}));
     const first = ['hypertension', 'bleeding', 'lacunar', 'intracranial'], order = [...first, ...Object.keys(stories).filter(key => !first.includes(key))];
     return [...order.map(key => ({key, title: stories[key].name, units: [...told(key, stories[key]), ...weekly(key)], sources: stories[key].sources})),
-      {key: 'together', title: 'Khi có nhiều điều cùng lúc', units: told('together', together, MANY.length), sources: together.sources}, ...extra, {key: 'rescue', title: 'Gọi 115', units: told('rescue', rescue), sources: rescue.sources}].filter(card => card.units.length);
+      {key: 'together', title: 'Khi có nhiều điều cùng lúc', units: told('together', together, MANY.length), sources: together.sources}, {key: 'recall', title: 'Hỏi lại sau phim', units: recall, sources: common.filter(({cite}) => /^Talevski/.test(cite))}, ...extra, {key: 'rescue', title: 'Gọi 115', units: told('rescue', rescue), sources: rescue.sources}].filter(card => card.units.length);
   }
   // Câu mà sai thì có thể hại người: dấu hiệu gọi 115, thuốc đừng tự ngưng, ngưỡng huyết áp. Bác sĩ chỉ có mười phút thì đọc những câu này trước.
   const DANGER = /115|khám ngay|đi khám|ngưng|chụp phim|ít natri|aspirin|chống đông|huyết áp dưới/i;
@@ -108,7 +110,7 @@
       <div class="rv-bar"><div class="wrap"><p role="status"></p><button type="button" class="btn btn--line" data-do="copy">Chép kết quả</button><button type="button" class="btn btn--hot" data-do="print">In phiếu</button></div>
         <div class="wrap rv-out" hidden><label>Kết quả<textarea rows="8" readonly></textarea></label></div></div>`;
     // Mở trang của bệnh nhân với đúng phim của thẻ này; data-own là các bệnh có trong phim.
-    function stories({key}) { return key ? `<button type="button" class="rv-film" data-show="${key}" data-own="${key === 'together' ? MANY.join(' ') : key === 'rescue' ? 'hypertension' : key}">Xem phim 3D</button>` : ''; }
+    function stories({key}) { return key && key !== 'recall' ? `<button type="button" class="rv-film" data-show="${key}" data-own="${key === 'together' ? MANY.join(' ') : key === 'rescue' ? 'hypertension' : key}">Xem phim 3D</button>` : ''; }
     const $ = selector => box.querySelector(selector), form = $('.rv-who'), told = $('.rv-bar p'), out = $('.rv-out');
     for (const name of ['who', 'field', 'day']) form.elements[name].value = person[name];
     $('[data-general]').value = person.general;

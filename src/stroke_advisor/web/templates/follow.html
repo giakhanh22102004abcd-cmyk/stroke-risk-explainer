@@ -36,7 +36,7 @@
     <li{% if person['asked'] == help_word %} class="is-help"{% endif %}>
       <div class="asks__who"><a class="rowlink" href="/nguoi/{{ person['id'] }}">{{ person['label'] }}</a><span class="small muted">{{ person['gender_text'] }}, {{ person['age_text'] }} tuổi</span>
         {% if person['phone'] %}<a class="asks__call" href="tel:{{ person['phone'] }}">Gọi {{ phone_text(person['phone']) }}</a>{% endif %}</div>
-      <div class="asks__what">{% if person['asked'] == help_word %}<strong class="asks__help">Cần giúp</strong>{% endif %}<p>{{ person['chosen'][1].do }}</p>{% if person['home'] %}<p><strong>{{ person['home'] }}</strong></p>{% endif %}<span class="small muted">Chọn {% if person['days'] %}{{ person['days'] }} ngày trước{% else %}hôm nay{% endif %}{% if person['asked'] == 'chua' %}, lần trước chưa làm{% endif %}</span></div>
+      <div class="asks__what">{% if person['asked'] == help_word %}<strong class="asks__help">Cần giúp</strong>{% endif %}<p>{{ person['chosen'][1].do }}</p>{% if person['home'] %}<p><strong>{{ person['home'] }}</strong></p>{% endif %}{% if person['recall'] and person['recall']['again'] %}<p><strong>Nên nói lại:</strong> {{ person['recall']['again']|join('; ') }}.</p>{% endif %}<span class="small muted">Chọn {% if person['days'] %}{{ person['days'] }} ngày trước{% else %}hôm nay{% endif %}{% if person['asked'] == 'chua' %}, lần trước chưa làm{% endif %}</span></div>
       {{ asking(person, csrf, 'hoi-tham') }}
     </li>
     {% endfor %}

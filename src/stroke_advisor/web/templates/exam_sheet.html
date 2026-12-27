@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import chosen_step, home_pressure, fold, threshold_ruler %}
+{% from "_ui.html" import chosen_step, home_pressure, recalled, fold, threshold_ruler %}
 {% from "_charts.html" import waterfall, domain_chips, peer_strip, age_curve, scenario_table %}
 {% block title %}Phiếu khám: {{ person['label'] }}{% endblock %}
 {% block head %}
@@ -42,6 +42,7 @@
 
     <section class="box" aria-labelledby="xu-ly">
       <h2 id="xu-ly">Nên xử lý theo khuyến cáo</h2>
+      {{ recalled(person) }}
       {{ chosen_step(person, csrf, 'kham') }}
       {{ home_pressure(home) }}
       {% if actions %}
