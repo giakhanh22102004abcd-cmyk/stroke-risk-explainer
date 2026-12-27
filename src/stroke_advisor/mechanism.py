@@ -200,7 +200,7 @@ STORIES["lacunar"] = Story("Tắc mạch nhỏ vì huyết áp", (), "brain", (
     Beat("mach-nho", "Mạch nhỏ", "Thành những mạch nhỏ nằm sâu trong não dày lên, lòng mạch hẹp dần.", EARLY),
     Beat("o-khuyet yeu-liet", "Não", "Một mạch nhỏ tắc lại. Ổ chết chưa tới 2 cm, nhưng nằm đúng đường vận động.", CALL, WEAK),
     Beat("mach-yen", "Cách chặn", "Uống thuốc huyết áp đều, đừng tự ngưng khi thấy khoẻ.", pair="Hạ huyết áp", proof=Proof(
-        "Giữ huyết áp dưới 130: đột quỵ lại ít hơn khoảng 19%, nhưng chưa chắc chắn.",
+        "Nhóm giữ huyết áp dưới 130 ít đột quỵ lại hơn khoảng 19%, nhưng chưa chắc chắn.",
         "HR 0,81 (KTC 95%: 0,64-1,03); riêng chảy máu não 0,37 (0,15-0,95); thử nghiệm SPS3, 3.020 người vừa bị tắc mạch nhỏ", "sps3")),
 ), ("wardlaw", "sps3"))
 

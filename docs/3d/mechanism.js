@@ -6,7 +6,9 @@
   const {cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, easel, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, rough} = root.StrokeMechanismParts;
   // Mặt phẳng bổ tim khi rung nhĩ: đi qua tiểu nhĩ trái, giữa van hai lá, giữa lòng thất trái và mỏm tim (mặt cắt hai buồng của siêu âm tim)
   // Lát cắt đứng ngang của não, đi qua nhân bèo; ổ máu của người tăng huyết áp nằm ở bờ ngoài nhân đó: [x, y, bán kính]
-  const CORONAL = .04, BLEED = [.222, .330, 0], AHEAD = ['thieu-mau', 'vo-mach', 'mach-nho'], FLAT = {at: [0, 0, CORONAL], right: [1, 0, 0], up: [0, 1, 0], out: [0, 0, 1]};
+  const CORONAL = .04, BLEED = [.222, .330, 0], FLAT = {at: [0, 0, CORONAL], right: [1, 0, 0], up: [0, 1, 0], out: [0, 0, 1]};
+  // Câu chuyện nào cần mặt cắt nào: [tên, hàm dựng]. Mặt cắt não thì câu chuyện nào cũng cần.
+  const LUNG = ['bellows', 'lungSlice'], CUTS = {smoking: LUNG, copd: LUNG, kidney_disease: ['nephros', 'kidneySlice']};
   // Mặt phẳng bổ đôi thận trái: đi qua cả bể thận và các đài thận (hướng lưới bể thận dẹt nhất). at: tâm; right, up: hai cạnh của mặt cắt; out: hướng ra trước.
   const HILUM = {at: [.609, -4.888, -.194], right: [.983, .005, -.183], up: [-.041, .980, -.194], out: [.179, .198, .964]}, onKidney = (...spot) => onPlane(HILUM, ...spot), onLung = (...spot) => onPlane(CARINA, ...spot);
   // Mặt phẳng bổ dọc phổi phải: khớp sát nhất với khí quản, phế quản chính phải và các phế quản thuỳ của lưới gốc.
@@ -1407,7 +1409,14 @@
       return own ? {...step, ...own, look: {...step.look, ...own.look}, labels: [...(own.labels || []), ...step.labels.slice(0, own.keep)]} : step;          // keep: giữ mấy nhãn chung
     },
 
-    // Mặt cắt của não và của thận chỉ dựng khi có người xem tới; mất chừng 0,1 giây nên dựng sẵn từ cảnh ngay trước (AHEAD), để lúc cắt hình không khựng.
+    // Mỗi mặt cắt dựng mất 0,2 giây, điện thoại rẻ thì hơn nửa giây. Dựng sẵn những mặt mà các câu chuyện này cần, từng mặt một, lúc người xem
+    // còn đang đọc: đợi tới khi họ bấm mới dựng thì hình khựng lại.
+    ready(stories) {
+      const jobs = new Map([...stories.map(key => CUTS[key]).filter(Boolean), ['slab', 'brainSlice']]), later = run => root.requestIdleCallback ? root.requestIdleCallback(run, {timeout: 2000}) : setTimeout(run, 400);
+      const next = () => { const [job] = jobs; if (!job) return; jobs.delete(job[0]); this.renderer.compile(this.opened(...job), this.camera, this.scene); later(next); };
+      later(next);
+    },
+
     opened(name, make) { if (!this[name]) { this[name] = this[make](); this[name].visible = false; this.scene.add(this[name]); } return this[name]; },
 
     // Mở một cảnh. people: cơ quan cần sáng lên ở cảnh cả cơ thể, kèm chữ của nó.
@@ -1428,7 +1437,6 @@
       if (like) { this.mirror(); for (const kind of this.left.agents) this.agent(kind, this.second); }
       for (const [route, kind] of [...this.step.trails || [], ...pair && pair.trails || []]) this.trail(route, kind);
       this.setLabels(this.step.labels);
-      if (!now && !this.slab && AHEAD.includes(key)) setTimeout(() => { if (this.step.key === key) this.renderer.compile(this.opened('slab', 'brainSlice'), this.camera, this.scene); }, 1500);
       this.host.dataset.step = key;
       this.dirty = true;
     },
