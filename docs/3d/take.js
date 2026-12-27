@@ -49,7 +49,7 @@
 
   // Một tờ, chữ lấy từ trang của chính người đó (page: trang đang mở, hoặc trang vừa tải ngầm về). Đo rồi bớt cho vừa một trang giấy.
   async function sheet({page, own}, {now, more, road, stop}) {
-    const text = (el, selector) => ((el && el.querySelector(selector)) || {textContent: ''}).textContent.trim(), signs = page.querySelector('.signs'), wait = page.querySelector('.wait ul');
+    const text = (el, selector) => ((el && el.querySelector(selector)) || {textContent: ''}).textContent.trim(), signs = page.querySelector('.signs'), wait = page.querySelector('.wait ul'), worst = text(page, '.signs__more b');
     const item = (title, what, careful) => `<li><b>${safe(title)}</b><span>${safe(what)}</span>${careful ? `<em>${safe(careful)}</em>` : ''}</li>`, [invited, how] = text(page, '.invited').replace('. ', '.\n').split('\n');
     const tasks = [...invited ? [item(invited.slice(0, -1), how)] : [], ...[...page.querySelectorAll('.tasks > li:not(.is-done)')].slice(0, 3).map(li => item(text(li, 'b'), text(li, 'span'), text(li, 'em')))].join('');
     const paper = document.createElement('div');
@@ -58,7 +58,7 @@
       <h2>Bạn đang có${own.length > 1 ? ` ${own.length} điều` : ''}</h2><ol class="take__row is-${now.length}">${now.map(card).join('')}</ol>${more.length ? `<p class="take__more">Và: ${safe(more.join(', '))}.</p>` : ''}
       <h2>Nếu để yên</h2><ol class="take__row take__road">${road.map(card).join('')}</ol>
       <div class="take__act"><div><h2>${safe(stop.title)}</h2><img src="${stop.src}" alt=""><p>${safe(stop.say)}</p></div>${tasks ? `<div><h2>Bắt đầu từ một điều</h2><ul>${tasks}</ul><p>Đừng tự thêm, đổi hay ngưng thuốc.</p></div>` : ''}</div>
-      ${signs ? `<div class="take__call"><h2>${safe(text(signs.closest('section'), 'h2'))}</h2><ul class="signs">${signs.innerHTML}</ul>${wait ? `<ul class="take__wait">${wait.innerHTML}</ul>` : ''}</div>` : ''}
+      ${signs ? `<div class="take__call"><h2>${safe(text(signs.closest('section'), 'h2'))}</h2><ul class="signs">${signs.innerHTML}</ul>${worst ? `<p class="take__worst">${safe(worst)}</p>` : ''}${wait ? `<ul class="take__wait">${wait.innerHTML}</ul>` : ''}</div>` : ''}
       <footer>Tờ này giúp bạn hiểu bệnh của mình. Nó không phải chẩn đoán, và hình 3D không phải ảnh chụp cơ thể bạn.</footer>`;
     document.body.append(paper);
     await Promise.all([...paper.querySelectorAll('img')].map(img => img.decode().catch(() => {})));
@@ -78,7 +78,7 @@
   async function picture({page, own}, {now, more, road}) {
     const text = (el, selector) => ((el && el.querySelector(selector)) || {textContent: ''}).textContent.trim(), paper = document.createElement('canvas'), ink = paper.getContext('2d'), face = getComputedStyle(document.body).fontFamily, inner = WIDE - 2 * SIDE;
     const load = src => new Promise((done, fail) => { const img = new Image(); img.onload = () => done(img); img.onerror = fail; img.src = src; }), seen = new Map(await Promise.all([...now, ...road].map(async it => [it, await load(it.src)])));
-    const tasks = [...page.querySelectorAll('.tasks > li:not(.is-done)')], picked = tasks.filter(li => li.classList.contains('is-mine')), mine = picked.length ? picked : tasks, box = page.querySelector('.signs'), wait = [...page.querySelectorAll('.wait li')];
+    const tasks = [...page.querySelectorAll('.tasks > li:not(.is-done)')], picked = tasks.filter(li => li.classList.contains('is-mine')), mine = picked.length ? picked : tasks, box = page.querySelector('.signs'), worst = text(page, '.signs__more b'), wait = [...page.querySelectorAll('.wait li')];
     // Viết một đoạn, tự xuống dòng; trả về chỗ viết tiếp
     const say = (words, x, y, width, size, weight = 400, color = INK, lead = 1.28) => {
       ink.font = `${weight} ${size}px ${face}`; ink.fillStyle = color; const rows = [''];
@@ -94,7 +94,7 @@
       if (more.length) y = say(`Và: ${more.join(', ')}.`, SIDE, y + 8, inner, 33);
       y = row(road, say('Nếu để yên', SIDE, y + 30, inner, 42, 700) + 10, 40, 32); const h = (inner - 40 * (road.length - 1)) / road.length;
       if (mine.length) { y = say(text(mine[0].closest('section'), 'h2').replace(/\.$/, ''), SIDE, y + 30, inner, 42, 700); for (const li of mine.slice(0, most)) { y = say(text(li, 'span'), SIDE, say(text(li, 'b'), SIDE, y + 10, inner, 36, 650), inner, 33); if (text(li, 'em')) y = say(text(li, 'em'), SIDE, y + 2, inner, 33, 500, WARN); } }
-      const top = y + 34, inside = call => { let at = say(text(box.closest('section'), 'h2'), SIDE, top + 34, inner, 46, 700, '#fff', 1.2); at = say([...box.querySelectorAll('b')].map(el => el.textContent.trim()).join(' · '), SIDE, at + 6, inner, 42, 650, '#fff'); for (const li of wait) { say(li.classList.contains('is-dont') ? '✕' : '✓', SIDE, at + 10, 60, 33, 700, '#fff'); at = say(li.textContent.trim(), SIDE + 50, at + 10, inner - 50, 33, 500, '#fff'); } return at + 34; };
+      const top = y + 34, inside = call => { let at = say(text(box.closest('section'), 'h2'), SIDE, top + 34, inner, 46, 700, '#fff', 1.2); at = say([...box.querySelectorAll('b')].map(el => el.textContent.trim()).join(' · '), SIDE, at + 6, inner, 42, 650, '#fff'); if (worst) at = say(worst, SIDE, at + 8, inner, 36, 650, '#fff'); for (const li of wait) { say(li.classList.contains('is-dont') ? '✕' : '✓', SIDE, at + 10, 60, 33, 700, '#fff'); at = say(li.textContent.trim(), SIDE + 50, at + 10, inner - 50, 33, 500, '#fff'); } return at + 34; };
       const end = inside(); ink.fillStyle = '#b5380b'; ink.fillRect(0, top, WIDE, end - top); inside();          // đo trước, tô nền, rồi viết lên
       return say('Ảnh này giúp hiểu bệnh, không phải chẩn đoán. Hình 3D không phải ảnh chụp cơ thể.', SIDE, end + 18, inner, 24, 400, '#4c676d') + 18;
     };

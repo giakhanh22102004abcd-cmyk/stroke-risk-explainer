@@ -106,6 +106,12 @@ Cứ 100 người thì khoảng 5 người đột quỵ thật trong 90 ngày, m
 
 Cứ 100 ca nhồi máu não, khoảng 14 ca không méo miệng, không yếu tay, không nói khó. Nên trang có thêm dấu hiệu thứ tư: đột ngột mất thăng bằng. [Nguồn và giới hạn](docs/04_tai_lieu_tham_khao.md#đột-ngột-mất-thăng-bằng).
 
+## Đau đầu dữ dội, đột ngột cũng là đột quỵ
+
+![Túi phình mạch não. Từ trái sang: túi phình ở động mạch thông trước; túi bổ dọc lúc vỡ, máu tràn vào khoang quanh não; máu loang khắp mặt não, miệng không méo; để yên thì vỡ lần nữa, lấp bằng cuộn kim loại thì máu không vào được](docs/anh/37_dau_dau.jpg)
+
+Cứ 100 người đau đầu kiểu này đi khám, khoảng 25 người đang chảy máu quanh não. Chụp trong 6 giờ đầu thì không sót ca nào. [Nguồn và giới hạn](docs/04_tai_lieu_tham_khao.md#đột-ngột-đau-đầu-dữ-dội).
+
 ## Không dùng điện thoại thì có tờ mang về
 
 ![Ba tờ A4 in cho ba bệnh nhân: hình 3D của chính họ, đường từ bệnh lên não, cách chặn, việc để bắt đầu, và ba dấu hiệu gọi 115](docs/anh/19_to_mang_ve.jpg)
@@ -122,7 +128,7 @@ Phim 3D tự chạy vòng, chữ to, xen bốn dấu hiệu gọi 115; không c�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
 
-**Chưa bác sĩ nào duyệt.** Mở phiếu, đọc 36 câu mà sai thì nguy hiểm: 10 phút, 2 trang A4. Dán kết quả vào ứng dụng: trang của bệnh nhân ghi tên bác sĩ, câu họ sửa dùng ngay.
+**Chưa bác sĩ nào duyệt.** Mở phiếu, đọc 37 câu mà sai thì nguy hiểm: 10 phút, 2 trang A4. Dán kết quả vào ứng dụng: trang của bệnh nhân ghi tên bác sĩ, câu họ sửa dùng ngay.
 
 ## Càng ít suất, mô hình càng đáng dùng
 
@@ -356,4 +362,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.53 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.54 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

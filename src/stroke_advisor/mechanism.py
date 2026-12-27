@@ -272,7 +272,24 @@ BALANCE = Story("Đột ngột mất thăng bằng?", (), "brain", (
         "Rách mạch cổ được chữa: cứ 100 người, khoảng 2 người đột quỵ lại trong một năm.",
         "6 trong 250 người (2,4%); thử nghiệm CADISS ở Anh và Úc, so hai loại thuốc chặn cục máu đông, không có nhóm để yên", "cadiss")),
 ), ("biller", "kawchuk", "searls", "aroor", "cadiss"))
-EXTRAS = {"rescue": RESCUE, "passing": PASSING, "balance": BALANCE}          # phim cho mọi người, không thuộc bệnh nào; chiếu theo thứ tự này sau phim của chính họ
+
+# Dạng đột quỵ thứ ba, sau nhồi máu não và chảy máu trong não: túi phình ở đáy não vỡ, máu tràn quanh não. Người bệnh có khi chỉ đau đầu.
+# Cứ 100 người thì vài người có túi mà không biết, nên phim phải nói luôn là nhiều túi nằm yên; số ở Thượng Hải cao gấp đôi số gộp trên thế giới, ghi cả hai.
+HEADACHE = Story("Đột ngột đau đầu dữ dội?", (), "brain", (
+    Beat("tui-phinh", "Đáy não", "Chỗ mạch não chia nhánh có khi phình thành một cái túi.", "Phần lớn rất nhỏ, và nhiều túi nằm yên.", proof=Proof(
+        "Cứ 100 người lớn, khoảng 3 đến 7 người có túi này mà không biết.",
+        "3,2% (1,9 đến 5,2%), gộp 94.912 người ở 21 nước; ở Thượng Hải 7,0% (6,3 đến 7,7%) trong 4.813 người 35 đến 75 tuổi, 90,2% túi nhỏ hơn 5 mm (Li và cộng sự 2013)", "vlak")),
+    Beat("tui-mong", "Thành túi", "Có túi mỏng dần vì thành không có lớp cơ. Hút thuốc, huyết áp cao thì dễ vỡ hơn.", proof=Proof(
+        "Hút thuốc: hay bị chảy máu kiểu này gấp khoảng 2 lần. Huyết áp cao: khoảng 2,5 lần.",
+        "Theo dõi dọc: đang hút thuốc 2,2 lần (1,3 đến 3,6), tăng huyết áp 2,5 lần (2,0 đến 3,1), uống nhiều rượu 2,1 lần (1,5 đến 2,8); gộp 14 nghiên cứu", "feigin")),
+    Beat("vo-tui mau-quanh-nao", "Túi vỡ", "Túi vỡ, máu phun ra quanh não.", "Miệng có thể không méo, tay có thể không yếu.", then="Đau đầu dữ dội ngay lập tức, như chưa từng đau.", proof=Proof(
+        "Cứ 100 người đau đầu kiểu này, khoảng 25 người đang chảy máu quanh não.",
+        "25% (18 đến 32%) trong 148 người đau đầu dữ dội đột ngột tới khám bác sĩ gia đình ở Hà Lan; tính cả các bệnh nặng khác là 37%", "linn")),
+    Beat("dat-cuon", "Đi ngay", "Gọi 115 ngay. Bác sĩ lấp kín túi trước khi nó vỡ lần nữa.", "Luồn cuộn kim loại rất nhỏ, hoặc mổ kẹp cổ túi.", leave="Ở nhà chờ", pair="Chữa ngay", proof=Proof(
+        "Chụp não trong 6 giờ đầu: không sót ca nào. Chụp muộn hơn: sót khoảng 14 trong 100 ca.",
+        "Trong 6 giờ: thấy 121 trong 121 ca, độ nhạy 100% (97 đến 100%). Sau 6 giờ: sót 17 trong 119 ca, độ nhạy 85,7% (78,3 đến 90,9%). 3.132 người đau đầu ở 11 bệnh viện Canada, chụp cắt lớp", "perry")),
+), ("vlak", "minghua", "frosen", "feigin", "linn", "perry", "luong"))
+EXTRAS = {"rescue": RESCUE, "passing": PASSING, "balance": BALANCE, "headache": HEADACHE}          # phim cho mọi người, không thuộc bệnh nào; chiếu theo thứ tự này sau phim của chính họ
 
 
 @dataclass(frozen=True)
@@ -326,7 +343,7 @@ def recalled(marks: Mapping[str, int]) -> dict[str, Any] | None:
 # Mỗi thông tin của mô hình -> câu chuyện của nó, hoặc None khi mối liên quan là gián tiếp và không có chỗ nào để chỉ.
 STORY_OF: dict[str, str | None] = {name: next((key for key, story in STORIES.items() if name in story.inputs), None) for name in FEATURE_NAMES}
 
-START = "Cơ thể đang sống: tim đập, phổi thở, máu lên não."
+START = "Cơ thể đang sống: tim đập, máu lên não."
 START_ONE = "Màu cam là chỗ bị ảnh hưởng. Bấm để xem nó dẫn tới đột quỵ ra sao."
 START_MANY = "Màu cam là chỗ bị ảnh hưởng."
 TRACE = "Điện tim: nhịp cách nhau không đều"      # cạnh đường điện tim, khi quả tim trong hình rung nhĩ
@@ -449,6 +466,13 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "searls": ("Thiếu máu phần sau của não, 407 người: chóng mặt 47%, yếu một bên 41%, nói khó 31%, đau đầu 28%, nôn 27%", "Searls và cộng sự, Arch Neurol 2012;69:346-351", "https://doi.org/10.1001/archneurol.2011.2083"),
     "aroor": ("Nhồi máu não: 14,1% ca không méo miệng, không yếu tay, không nói khó; tính thêm mất thăng bằng và mắt nhìn kém thì chỉ còn sót 4,4%", "Aroor và cộng sự, Stroke 2017;48:479-481", "https://doi.org/10.1161/STROKEAHA.116.015169"),
     "cadiss": ("Rách động mạch cảnh hoặc đốt sống, dùng thuốc chặn cục máu đông: 2,4% trong 250 người đột quỵ lại trong một năm", "Markus và cộng sự, thử nghiệm CADISS, JAMA Neurol 2019;76:657-664", "https://doi.org/10.1001/jamaneurol.2019.0072"),
+    "vlak": ("Túi phình mạch não chưa vỡ: 3,2% người lớn, gộp 68 nghiên cứu ở 21 nước", "Vlak và cộng sự, Lancet Neurol 2011;10:626-636", "https://doi.org/10.1016/S1474-4422(11)70109-0"),
+    "minghua": ("Túi phình mạch não ở người Thượng Hải 35 đến 75 tuổi: 7,0%; phần lớn nhỏ hơn 5 mm", "Li và cộng sự, Ann Intern Med 2013;159:514-521", "https://doi.org/10.7326/0003-4819-159-8-201310150-00004"),
+    "frosen": ("Thành túi phình: có túi nằm yên lâu dài, có túi mất dần tế bào, chỉ còn sợi rồi vỡ", "Frösen và cộng sự, Acta Neuropathol 2012;123:773-786", "https://doi.org/10.1007/s00401-011-0939-3"),
+    "feigin": ("Chảy máu quanh não: hút thuốc gấp 2,2 lần, tăng huyết áp 2,5 lần, uống nhiều rượu 2,1 lần", "Feigin và cộng sự, Stroke 2005;36:2773-2780", "https://doi.org/10.1161/01.STR.0000190838.02954.e8"),
+    "linn": ("148 người đau đầu dữ dội đột ngột đi khám: 25% đang chảy máu quanh não", "Linn và cộng sự, Lancet 1994;344:590-593", "https://doi.org/10.1016/S0140-6736(94)91970-4"),
+    "perry": ("Chụp cắt lớp trong 6 giờ đầu: thấy đủ 121 ca chảy máu quanh não; sau 6 giờ sót 17 trong 119 ca", "Perry và cộng sự, BMJ 2011;343:d4277", "https://doi.org/10.1136/bmj.d4277"),
+    "luong": ("Hà Nội, 168 người vỡ túi phình: 87,5% đau đầu dữ dội đột ngột; hơn một nửa tới bệnh viện trung ương sau 24 giờ", "Luong và cộng sự, PLoS One 2021;16:e0256150", "https://doi.org/10.1371/journal.pone.0256150"),
     "byt": ("Chẩn đoán và điều trị đột quỵ não ở Việt Nam: chụp phim, thuốc tan cục máu, lấy cục máu qua động mạch đùi", "Bộ Y tế, Quyết định 3312/QĐ-BYT, 5/11/2024",
             "https://trungtamthuoc.com/pdf/huong-dan-chan-doan-va-dieu-tri-dot-quy-nao-bo-y-te-05-11-2024-trungtamthuoc.pdf"),
     "bachmai": ("Trong lúc chờ xe 115: ghi giờ bắt đầu, nằm nghiêng khi hôn mê hoặc nôn, không ăn uống, không thuốc, không chích máu, không đi xe máy",
@@ -594,7 +618,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 <p class="m3__rescue">{extra}</p>
 {'<p class="m3__tv"><a href="#phong-cho">Chiếu ở phòng chờ</a></p>' if lobby else ''}<p class="m3__source" hidden></p>
 <div class="m3__foot">{foot}</div>
-<details class="m3__free"><summary>Tự xem từng lớp</summary><fieldset class="m3__layers"><legend>Bấm vào một chỗ để xem tên</legend>{boxes}</fieldset></details>
+<details class="m3__free"><summary>Tự xem từng lớp</summary><fieldset class="m3__layers"><legend>Bấm để xem tên</legend>{boxes}</fieldset></details>
 </div>
 <script type="application/json" class="m3__data">{stories_json()}</script>
 </div>'''
@@ -623,13 +647,18 @@ WAITING: tuple[tuple[bool, str], ...] = (
 BALANCE_LINK = f'<button type="button" class="link" data-film="balance" aria-label="Xem 3D: {html.escape(BALANCE.name[0].lower() + BALANCE.name[1:])}">Xem 3D</button>'          # dấu hiệu ít người biết nhất có phim riêng
 
 
+# Dạng đột quỵ thứ ba không có dấu hiệu nào ở trên, chỉ đau đầu: một dòng riêng, đặt ngay dưới bốn dấu hiệu.
+WORST = "Đau đầu dữ dội, đột ngột, chưa từng có: cũng gọi 115."
+
+
 def signs_html() -> str:
-    """Bốn dấu hiệu đột quỵ, mỗi dấu hiệu một hình vẽ; nút gọi 115, nút mở phim "Gọi 115 sớm cứu được gì", lời nhắc khi dấu hiệu tự hết, và ba dòng cho lúc chờ xe."""
+    """Bốn dấu hiệu đột quỵ, mỗi dấu hiệu một hình vẽ; một dòng cho cơn đau đầu dữ dội; nút gọi 115, nút mở phim "Gọi 115 sớm cứu được gì", lời nhắc khi dấu hiệu tự hết, và ba dòng cho lúc chờ xe."""
     items = "".join(f'<li><svg viewBox="0 0 96 96" aria-hidden="true"><path d="{body}"/><path class="hot" d="{hot}"/></svg><b>{name}</b><span>{how}</span>{BALANCE_LINK if name == SIGNS[3][0] else ""}</li>'
                     for name, how, body, hot in SIGNS)
     waiting = "".join(f'<li class="{kind}">{html.escape(line)}</li>' for kind, line in (("is-do" if do else "is-dont", line) for do, line in WAITING))
     film = html.escape(RESCUE.name[0].lower() + RESCUE.name[1:])
-    return (f'<ul class="signs">{items}</ul><p class="signs__go"><a class="btn btn--hot" href="tel:115">Gọi 115</a>'
+    headache = html.escape(HEADACHE.name[0].lower() + HEADACHE.name[1:])
+    return (f'<ul class="signs">{items}</ul><p class="signs__gone signs__more"><b>{WORST}</b> <button type="button" class="link" data-film="headache" aria-label="Xem 3D: {headache}">Xem 3D</button></p><p class="signs__go"><a class="btn btn--hot" href="tel:115">Gọi 115</a>'
             f'<span>Mỗi phút chậm mất khoảng 2 triệu tế bào não.</span><button type="button" class="link" data-film="rescue" aria-label="Xem 3D: {film}">Xem 3D</button></p>'
             '<p class="signs__gone"><b>Tự hết rồi cũng phải đi ngay.</b> <button type="button" class="link" data-film="passing" aria-label="Xem 3D: méo miệng rồi tự hết">Xem 3D</button></p>'
             f'<div class="wait"><h3>Trong lúc chờ xe</h3><ul>{waiting}</ul></div>')
@@ -639,6 +668,6 @@ def sources_html() -> str:
     """Dưới hình: một dòng ghi công, và danh sách nguồn y khoa gập lại. Các dòng nguồn do player.js dựng khi có người mở, từ stories_json."""
     name, url, licence = MESH_CREDIT
     return (f'<p>Hình minh hoạ từ <a href="{url}">Z-Anatomy</a> ({licence}), không phải ảnh chụp cơ thể bạn. '
-            "Dáng theo hồ sơ; hạt vẽ to hơn thật.</p>"
+            "Hạt vẽ to hơn thật.</p>"
             f"<details><summary>Nguồn y khoa</summary><ul data-sources><li>Lưới giải phẫu: {html.escape(name)}, giấy phép {licence}, "
             "đã giảm lưới, chỉnh cỡ động mạch cảnh, làm mịn tâm nhĩ trái, nắn dáng người và tô màu lại.</li></ul></details>")

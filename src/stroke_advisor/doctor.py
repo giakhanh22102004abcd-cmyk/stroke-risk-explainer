@@ -29,7 +29,7 @@ class NotAResult(ValueError):
 def content_id() -> str:
     """Tám ký tự đại diện cho mọi câu trên phiếu duyệt: đổi một chữ là đổi mã."""
     words = [mechanism.stories_data(), {name: [step.do, step.careful, step.source] for name, step in guidelines.FIRST_STEPS.items()},
-             home_pressure.WORDS, [sign[:2] for sign in mechanism.SIGNS], mechanism.WAITING]
+             home_pressure.WORDS, [sign[:2] for sign in mechanism.SIGNS], mechanism.WAITING, mechanism.WORST]
     return hashlib.sha256(json.dumps(words, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:8]
 
 

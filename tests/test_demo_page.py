@@ -224,7 +224,7 @@ def test_each_part_of_the_page_makes_one_point(real):
     count = lambda texts: len(" ".join(texts).split())  # noqa: E731
     # Trần số chữ viết sẵn trong trang của từng phần; độ dài từng câu kể của phần 3D được giữ trong tests/test_mechanism.py.
     most = {"dau-trang": 95, "danh-sach": 100, "ho-so": 75, "vi-sao": 70, "sua-duoc": 85, "tieu-chi": 125, "chay": 170,
-            "benh-nhan": 30, "viec": 20, "dau-hieu": 116}                       # ba phần cuối là trang riêng của bệnh nhân; phần gọi 115 có bốn dấu hiệu và ba dòng cho lúc chờ xe: lời dặn an toàn, không cắt cho vừa
+            "benh-nhan": 30, "viec": 20, "dau-hieu": 131}                       # ba phần cuối là trang riêng của bệnh nhân; phần gọi 115 có bốn dấu hiệu, một dòng cho cơn đau đầu dữ dội và ba dòng cho lúc chờ xe: lời dặn an toàn, không cắt cho vừa
     assert list(outline.parts) == list(most)
     for name, part in outline.parts.items():
         assert 1 <= count(part["title"]) <= 10, (name, part["title"])           # câu chốt ngắn, chỉ một câu cho mỗi phần

@@ -1,7 +1,7 @@
 // Màn hình phòng chờ: phim 3D tự chạy vòng, chữ to đọc được từ xa, giữa hai phim là bốn dấu hiệu gọi 115. Chỉ có kiến thức chung, không có hồ sơ của ai.
 (function (root) {
   'use strict';
-  const FILMS = ['rescue', 'hypertension', 'passing', 'smoking', 'high_cholesterol', 'balance', 'bleeding', 'diabetes', 'atrial_fibrillation'];
+  const FILMS = ['rescue', 'hypertension', 'passing', 'smoking', 'high_cholesterol', 'balance', 'bleeding', 'headache', 'diabetes', 'atrial_fibrillation'];
   const REST = 3, CALL = 11, SLIDE = 9, IDLE = 3000;          // giây: nghỉ sau câu cuối, bảng gọi 115, mỗi hình khi máy không chạy được phim; mili giây: chuột nằm yên bao lâu thì ẩn nút
 
   // Mỗi nhịp hỏi một lần: đang ở đâu thì làm gì tiếp. calling: đang hiện bảng gọi 115; mark: lúc phim hết hay lúc bảng hiện ra; it: phim đang ra sao; want: phim đáng lẽ đang chạy.
@@ -15,9 +15,9 @@
   // host: khối 3D (.m3); film: {start, next, name, now, home} của player.js
   root.StrokeLobby = (host, film) => {
     if (host.classList.contains('is-lobby')) return;
-    const box = document.createElement('div'), name = document.createElement('p'), signs = [...document.querySelectorAll('.signs li')].map(li => li.outerHTML).join(''), say = host.querySelector('.m3__say');
+    const box = document.createElement('div'), name = document.createElement('p'), signs = [...document.querySelectorAll('.signs li')].map(li => li.outerHTML).join(''), worst = document.querySelector('.signs__more b'), say = host.querySelector('.m3__say');
     box.className = 'lb'; name.className = 'lb__name';
-    box.innerHTML = `<div class="lb__call" hidden><h2>Đột ngột có một trong bốn dấu hiệu này: gọi 115 ngay</h2><ul>${signs}</ul></div>
+    box.innerHTML = `<div class="lb__call" hidden><h2>Đột ngột có một trong bốn dấu hiệu này: gọi 115 ngay</h2><ul>${signs}</ul>${worst ? `<p>${worst.innerHTML}</p>` : ''}</div>
       <div class="lb__bar"><button type="button" data-lb="hold">Dừng</button><button type="button" data-lb="skip">Phim kế tiếp</button><button type="button" data-lb="full">Toàn màn hình</button><button type="button" data-lb="out">Thoát</button></div>`;
     const [call] = box.children, clock = () => performance.now() / 1000, button = what => box.querySelector(`[data-lb=${what}]`);
     let at = 0, mark = 0, slide = 0, held = false, lock = null, idle = 0;
