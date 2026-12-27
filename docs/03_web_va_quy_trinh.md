@@ -280,7 +280,13 @@ dù; sợi cơ có vân sáng tối, mỗi đốt 2,9 µm. Cửa cho đường v
 màng vẽ đúng tỉ lệ đo được: gấp 2,8 lần ở người khoẻ, 1,5 lần ở người đái tháo đường, 1,74 lần khi vận động (`tests/test_muscle.py`).
 Tăng huyết áp, mỡ máu cao, đái tháo đường, hút thuốc, không khí ô nhiễm, và phim gộp của người có nhiều điều, có cảnh phóng to 500 lần vào thành động mạch cổ (`Wall` trong `vessel.js`), đặt đúng chỗ và
 đúng hướng nơi mảng xơ vữa sẽ mọc ở cảnh kế tiếp. Lớp lót một tầng tế bào, áo trong, lá đàn hồi trong, áo giữa với cơ trơn và lá đàn hồi; bấm vào lớp nào thì đọc được tên lớp đó. Khói thuốc, đường, huyết
-áp làm hại lớp lót trước rồi mỡ mới vào nhiều; mỡ máu cao thì mỡ vào trước rồi lớp lót mới viêm (`tests/test_wall.py`).
+áp làm hại lớp lót trước rồi mỡ mới vào nhiều; mỡ máu cao thì mỡ vào trước rồi lớp lót mới viêm (`tests/test_wall.py`). Người từ 55 tuổi thấy cũng thành mạch đó nhưng các lá đàn hồi đứt dần, và
+thành mạch giãn ít hơn theo nhịp tim.
+Vì sao huyết áp cao: một động mạch nhỏ ở cẳng tay, nửa trên mở ra (`Arteriole` trong `vessel.js`). Cơ trơn quấn vòng quanh, mỗi tế bào là một con thoi nằm so le; dây thần kinh giao cảm chạy bên ngoài. Thành mạch
+dày lên đúng tỉ lệ đo trên người, vạch trắng cho thấy lòng mạch lúc khoẻ rộng tới đâu, máu chậm lại, rồi tim phải đẩy mạnh hơn. Trầm cảm và uống nhiều rượu bia dùng chung cảnh này, nhưng chưa có số đo riêng
+nên không ghi số (`tests/test_arteriole.py`).
+Vì sao mỡ máu cao: mặt một tế bào gan phóng to 100.000 lần, cắt dọc để thấy bên trong (`Hepatocyte` trong `vessel.js`). Thụ thể LDL, trên trang gọi là "tay bắt mỡ", giữ hạt mỡ xấu; hố lõm xuống thành túi, túi nhập vào
+túi tiêu, tay bắt lại lên mặt tế bào. Ít tay bắt thì mỡ ở lại trong máu. Đoạn "Cách chặn" chia đôi: có thuốc thì tay bắt nhiều gấp 2,8 lần và mỡ xấu ít hơn 39%, đúng số đo trên gan người (`tests/test_liver_cell.py`).
 `tests/test_heart.py` giữ mỡ không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản,
 và tấm mỡ nằm trong thành bụng.
 
@@ -654,14 +660,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 112 câu, 70 hình, chia
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 118 câu, 76 hình, chia
 21 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
-vào Zalo hay email, hoặc "In phiếu" ra 15 trang A4 ngang rồi đánh dấu bằng bút.
+vào Zalo hay email, hoặc "In phiếu" ra 16 trang A4 ngang rồi đánh dấu bằng bút.
 
 **Bác sĩ chỉ có 10 phút** thì đọc trước 29 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 112 câu và hình.
+Bấm "Cả phiếu" để xem đủ 118 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.
