@@ -13,7 +13,7 @@
 
   // film: phim của người này; own: các điều họ có, mạnh trước yếu sau. Mỗi điều một hình; mỗi chặng chung một hình, một câu; rồi tới cách chặn.
   function board(film, own, stories) {
-    const rest = film.beats.slice(1), stop = rest.pop(), last = it => it.scenes[it.scenes.length - 1];
+    const rest = film.beats.slice(1), stop = rest.pop(), last = it => it.scenes.filter(name => name !== 'mau-dung').pop();          // cảnh nhìn gần đứng cuối đoạn thì lấy cảnh trước nó: trên giấy cần thấy cục máu nằm trong tim
     const told = key => { const {beats} = stories[key], take = own.length > 1 && FROM_HEART[key] || [0]; return {scene: beats[take[take.length - 1]].scenes[0], say: take.map(i => beats[i].say).join(' ')}; };
     return {now: own.slice(0, MOST).map(({key, text}) => ({...told(key), disease: key, title: text})), more: own.slice(MOST).map(({text}) => text),
       road: rest.flatMap(it => last(it) === 'yeu-liet' ? [{scene: it.scenes[0], title: it.title, say: it.say}, {scene: last(it), title: 'Cơ thể', say: it.then}] : [{scene: last(it), title: it.title, say: it.say}]),

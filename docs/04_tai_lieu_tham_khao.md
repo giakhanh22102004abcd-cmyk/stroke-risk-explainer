@@ -130,6 +130,7 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Hội Tim Hoa Kỳ, Circulation 2022;146:e205-e223](https://doi.org/10.1161/CIR.0000000000001092) | Cục máu đông trong tâm thất trái sau nhồi máu cơ tim. | Từng nhồi máu cơ tim |
 | [Khuyến cáo ACC/AHA 2023, Circulation 2024;149:e1-e156](https://doi.org/10.1161/CIR.0000000000001193) | Rung nhĩ: cục máu đông hay hình thành nhất ở tiểu nhĩ trái; thuốc chống đông khi nguy cơ đột quỵ từ 2% một năm. | Rung nhĩ |
 | [Phong và cộng sự, J Clin Med 2023;12:5516](https://doi.org/10.3390/jcm12175516) | Bệnh viện Bạch Mai: 369 trong 2.038 người đột quỵ thiếu máu não hoặc thiếu máu não thoáng qua có rung nhĩ (18,1%). | Rung nhĩ |
+| [Wysokinski và cộng sự, J Thromb Haemost 2004;2:1637-1644](https://doi.org/10.1111/j.1538-7836.2004.00899.x) | Cục máu của 22 người rung nhĩ: phần sợi tơ (fibrin) nhiều hơn phần tiểu cầu. | Rung nhĩ |
 | [Hart và cộng sự, Ann Intern Med 2007;146:857-867](https://doi.org/10.7326/0003-4819-146-12-200706190-00007) | Người rung nhĩ uống warfarin chỉnh liều: đột quỵ giảm 64%. | Rung nhĩ |
 | [Penninx, Neurosci Biobehav Rev 2017;74:277-286](https://doi.org/10.1016/j.neubiorev.2016.07.003) | Trầm cảm và tim mạch: hormone căng thẳng, viêm và lối sống. | Trầm cảm |
 | [Ulrich-Lai và Herman, Nat Rev Neurosci 2009;10:397-409](https://doi.org/10.1038/nrn2647) | Não báo tuyến thượng thận qua tuỷ sống khi căng thẳng. | Trầm cảm |
@@ -256,6 +257,8 @@ Ai chọn đo huyết áp 7 ngày thì lưu số ngay trên trang của mình (`
 | [Redheuil và cộng sự, Hypertension 2010;55:319-326](https://doi.org/10.1161/HYPERTENSIONAHA.109.141275) | Động mạch chủ người già giãn theo nhịp tim ít hơn hẳn người trẻ. 111 người chưa có triệu chứng bệnh tim mạch, chụp cộng hưởng từ: mỗi nhịp tim, tiết diện động mạch chủ lên giãn 33% ở tuổi 20 đến 29, còn 9% ở tuổi 60 đến 69. Cảnh "Tuổi từ 55" đi từ số đầu tới số sau. Đọc bản đầy đủ trên PubMed Central. |
 | [van der Zwan và cộng sự, J Neurosurg 1992;77:927-940](https://doi.org/10.3171/jns.1992.77.6.0927) | Vùng não của từng động mạch, và nó khác nhau ở mỗi người. |
 | [Chernysh và cộng sự, Sci Rep 2020;10:5112](https://doi.org/10.1038/s41598-020-59526-x) | Cục máu trong động mạch người gồm 43% sợi tơ (fibrin), 31% tiểu cầu, 17% hồng cầu, phần lớn bị ép méo. |
+| [Fatkin và cộng sự, Circulation 1997;96:889-896](https://doi.org/10.1161/01.cir.96.3.889) | Máu người chảy thật chậm thì hồng cầu dính thành chồng; aspirin, heparin hay warfarin không đổi được điều đó. |
+| [Gauer và cộng sự, Res Pract Thromb Haemost 2020;4:1269-1281](https://doi.org/10.1002/rth2.12443) | Thuốc chống đông làm sợi tơ (fibrin) bắt đầu dệt chậm hơn, lưới thưa hơn. |
 | [Saver, Stroke 2006;37:263-266](https://doi.org/10.1161/01.STR.0000196957.55928.ab) | 1,9 triệu tế bào thần kinh mỗi phút. |
 | [Khuyến cáo AHA/ASA 2026](https://doi.org/10.1161/STR.0000000000000513) | Mốc 4,5 giờ của thuốc tan cục máu đông. |
 | [Khuyến cáo AHA/ASA 2024](https://www.ahajournals.org/doi/10.1161/STR.0000000000000475) | Dự phòng đột quỵ lần đầu. |
@@ -396,6 +399,19 @@ hơn hàng nghìn lần; búi mạch thật có nhiều quai hơn; bệnh thận
 Hồng cầu vẽ rộng 7,5 µm, tiểu cầu 2,5 µm. Những chỗ vẽ khác thật: vỏ xơ ở chỗ nứt vẽ dày khoảng 20 µm để thấy được cả lòng mạch lẫn lõi mỡ trong một khung, còn vỏ xơ của mảng đã nứt ở động mạch cảnh dày trung vị 0,3 mm (Redgrave 2008);
 sợi tơ và gai tiểu cầu vẽ dày hơn thật để mắt thấy được, và vẽ thưa hơn nhiều; cục máu thật đặc kín, ở đây để hở cho thấy bên trong; việc kéo dài nhiều phút rút lại còn vài giây. Cảnh aspirin cho thấy thuốc làm gì, không phải tỉ lệ: con số là 19 trong 100 ca
 đột quỵ tránh được. Bài của Chernysh đã đọc phần liên quan trong bản đầy đủ trên PubMed Central; hai bài kia mới đọc phần tóm tắt, tra qua PubMed.
+
+### Máu đứng yên trong tiểu nhĩ, phóng to
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Watson, Shantsila và Lip, Lancet 2009;373:155-166](https://doi.org/10.1016/S0140-6736(09)60040-4) | Ba thứ gộp lại làm máu đông trong tâm nhĩ rung: máu ứ, lớp lót tim hỏng, máu dễ đông hơn. |
+| [Fatkin và cộng sự, Circulation 1997;96:889-896](https://doi.org/10.1161/01.cir.96.3.889) | Máu người trong ống nghiệm: chảy chậm thì hồng cầu dính nhau, càng nhiều fibrinogen càng dính. Khử tiểu cầu hay cho aspirin, heparin, warfarin đều không làm mất. Đây là làn "khói" bác sĩ thấy trên siêu âm tim. |
+| [Wysokinski và cộng sự, J Thromb Haemost 2004;2:1637-1644](https://doi.org/10.1111/j.1538-7836.2004.00899.x) | 22 cục máu lấy khi mổ thay van hoặc lấy cục tắc: phần giàu sợi tơ nhiều hơn phần giàu tiểu cầu, hợp với việc warfarin chặn được nhiều đột quỵ. |
+| [Gauer và cộng sự, Res Pract Thromb Haemost 2020;4:1269-1281](https://doi.org/10.1002/rth2.12443) | Huyết tương có warfarin, rivaroxaban hay apixaban, kích đông bằng yếu tố mô: bắt đầu đông muộn hơn; lưới thưa hơn, rõ nhất với rivaroxaban. Lí do là sinh ra ít thrombin hơn. |
+
+Hồng cầu rộng 7,5 µm, trong chồng cách nhau 2,5 µm; vân cơ tim cách nhau 1,9 µm. Những chỗ vẽ khác thật: hồng cầu vẽ thưa hơn nhiều; lớp mô dưới lớp lót tim vẽ mỏng hơn để thấy được cả cơ tim; sợi tơ vẽ dày hơn và thưa hơn;
+thành tâm nhĩ ở đây không rung; việc kéo dài nhiều giờ rút lại còn vài giây. Trong cảnh chia đôi, hồng cầu ở cả hai bên đều dính thành chồng: thuốc chống đông chỉ làm sợi tơ khó dệt. Bài của Gauer đã đọc phần liên quan trong bản đầy đủ trên
+PubMed Central; ba bài kia mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Tế bào não phóng to
 

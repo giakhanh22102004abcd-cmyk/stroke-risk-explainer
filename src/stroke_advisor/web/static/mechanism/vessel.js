@@ -1411,6 +1411,10 @@
     }
   }
 
+  // Sợi tơ (fibrin) mọc dần. knit: lúc sợi bắt đầu mọc, đã đi được bao xa trên sợi.
+  const thread = (T, line, r, when) => { const n = line.points.length > 3 ? 40 : 8, m = 5; line.arcLengthDivisions = 2 * n; const g = new T.TubeGeometry(line, n, r, m), tag = new Float32Array((n + 1) * (m + 1) * 3); for (let i = 0; i < tag.length / 3; i += 1) tag.set([when, Math.floor(i / (m + 1)) / n, 0], i * 3); g.setAttribute('knit', new T.BufferAttribute(tag, 3)); return g; };
+  const web = (T, strands, u) => new T.Mesh(joined(T, strands, ['knit']), tinted(T, {roughness: .4, clearcoat: .5, emissive: '#6b5a34', emissiveIntensity: .30}, {knit: 3}, u, `if (v_knit.y > (uWoven - v_knit.x) * 5.) discard; diffuseColor.rgb = mix(vec3(.86, .78, .60), vec3(1., .97, .88), .5 + .5 * grain(v_at * 34.));`));
+
   // Cục máu đông mọc ở chỗ nứt của mảng xơ vữa, phóng to 4.000 lần (1 đơn vị là 25 µm). Bên trái là máu đang chảy lên, bên phải là vỏ xơ bị rách, trong cùng là lõi mỡ. Hồng cầu rộng 7,5 µm, tiểu cầu 2,5 µm.
   // Cục máu trong động mạch người: 43% là sợi tơ (fibrin), quá nửa chập thành bó, 31% là tiểu cầu, 17% là hồng cầu bị ép méo (Chernysh 2020).
   const RIP = .80, LID = .56, LUMP = {at: [.66, 0, -.34], r: [1.16, .98, .86]}, PLATELETS = 560, LINKS = 420;
@@ -1443,13 +1447,13 @@
       this.caught = rank(caught).map(it => ({...it, axis: wild(1).normalize(), size: V3(.86 + .2 * random(), 1.1 + .5 * random(), .72 + .3 * random())})); this.stream = kind => Array.from({length: kind}, () => ({x: mix(-2.0, .12, random() ** 1.15), z: mix(-1.35, .42, random()), y: random(), spin: random() * TAU, tilt: random() * TAU, late: random()})); this.lanes = [this.stream(40), this.stream(34)];
 
       // Lưới sợi tơ: nối các tiểu cầu gần nhau, và những bó dài vắt qua cả khối. knit: lúc sợi bắt đầu mọc, đã đi được bao xa
-      const strands = [], lace = (points, r, when) => { const line = new T.CatmullRomCurve3(points), n = points.length > 3 ? 40 : 8, m = 5; line.arcLengthDivisions = 2 * n; const g = new T.TubeGeometry(line, n, r, m), tag = new Float32Array((n + 1) * (m + 1) * 3); for (let i = 0; i < tag.length / 3; i += 1) tag.set([when, Math.floor(i / (m + 1)) / n, 0], i * 3); g.setAttribute('knit', new T.BufferAttribute(tag, 3)); strands.push(g); };
+      const strands = [], lace = (points, r, when) => strands.push(thread(T, new T.CatmullRomCurve3(points), r, when));
       for (let i = 0; i < LINKS; i += 1) { const a = this.seats[Math.floor(random() * this.seats.length)], near = this.seats.filter(b => b !== a && b.p.distanceToSquared(a.p) < .16), b = near[Math.floor(random() * near.length)]; if (b) lace([a.p, a.p.clone().lerp(b.p, .5).add(wild(.10)), b.p], .0045 + .006 * random() ** 2, .85 * Math.max(a.when, b.when)); }
       const skin = (a, b, out = 1.03) => { const q = V3(c[0] - e[0] * Math.cos(a) * Math.cos(b) * out, c[1] + e[1] * Math.sin(a) * out, c[2] + e[2] * Math.cos(a) * Math.sin(b) * out); q.x = Math.min(q.x, rimAt(q.y, q.z) - .015); return q; };
       const knots = Array.from({length: 150}, () => ({a: Math.asin(mix(-.99, .99, random())), b: mix(-1.5, 1.5, random())})); knots.forEach(it => { it.p = skin(it.a, it.b); });
       knots.forEach((it, i) => { const near = knots.map((o, k) => ({k, d: o.p.distanceToSquared(it.p)})).filter(o => o.k !== i && o.d < .5).sort((x, y) => x.d - y.d).slice(0, 5); for (const {k} of near) if (k > i || random() < .35) { const o = knots[k]; lace([it.p, skin((it.a + o.a) / 2 + .10 * (random() - .5), (it.b + o.b) / 2 + .10 * (random() - .5), 1.05), o.p], .0055 + .009 * random() ** 2, .22 + .62 * random()); } });
       for (let i = 0; i < 16; i += 1) { const [a0, b0, a1, b1] = [mix(-1.3, .2, random()), mix(-1.4, 1.4, random()), mix(-.2, 1.3, random()), mix(-1.4, 1.4, random())]; lace(Array.from({length: 6}, (_, k) => skin(mix(a0, a1, k / 5), mix(b0, b1, k / 5), 1.05 + .02 * Math.sin(k * 2.4 + i))), .013 + .012 * random(), .30 + .5 * random()); }
-      this.add(new T.Mesh(joined(T, strands, ['knit']), tinted(T, {roughness: .4, clearcoat: .5, emissive: '#6b5a34', emissiveIntensity: .30}, {knit: 3}, this.u, `if (v_knit.y > (uWoven - v_knit.x) * 5.) discard; diffuseColor.rgb = mix(vec3(.86, .78, .60), vec3(1., .97, .88), .5 + .5 * grain(v_at * 34.));`)), 'Sợi tơ dệt thành lưới', 'Fibrin').userData.gone = () => this.u.uWoven.value < .45;          // chưa dệt xong thì bấm xuyên qua
+      this.add(web(T, strands, this.u), 'Sợi tơ dệt thành lưới', 'Fibrin').userData.gone = () => this.u.uWoven.value < .45;          // chưa dệt xong thì bấm xuyên qua
     }
 
     // stuck: phần tiểu cầu đã tới bám; woven: phần lưới sợi tơ đã dệt xong
@@ -1458,6 +1462,56 @@
       this.seats.forEach((it, i) => { const come = clamp((stuck * 1.12 - it.when) / .12); const go = ease(come); at.set(mix(it.from.x, it.p.x, go ** 1.7), mix(it.from.y, it.p.y, go ** .7), mix(it.from.z, it.p.z, go)); q.setFromAxisAngle(it.spin, it.turn + (1 - come) * 5); this.lay(this.stuck, i, at, it.big * span(come, 0, .25)); });
       this.caught.forEach((it, i) => { const come = clamp((woven * 1.15 - it.when * .8 - .15) / .16); const go = ease(come); at.set(mix(Math.min(it.p.x, -.62), it.p.x, go ** 1.5), mix(it.p.y - 1.5, it.p.y, go ** .8), it.p.z); q.setFromUnitVectors(up, it.axis); this.kept.setMatrixAt(i, m.compose(at, q, size.copy(it.size).multiplyScalar(Math.max(1e-5, span(come, 0, .3))))); });
       [this.reds, this.loose].forEach((mesh, k) => this.lanes[k].forEach((it, i) => { const pace = .30 * (1.15 - ((it.x + 2) / 2.9) ** 2), y = mix(-2.3, 2.3, (it.y + time * pace / 4.6 * 1.9) % 1), room = bulge(y) - (k ? .10 : .20); at.set(Math.min(it.x, room), y, it.z); q.setFromAxisAngle(axis.set(Math.cos(it.spin), Math.sin(it.spin), .4).normalize(), it.tilt + time * (.5 + .7 * it.late)); this.lay(mesh, i, at, span(2.3 - Math.abs(y), 0, .2)); }));
+      this.done();
+    }
+  }
+
+  // Máu đứng yên trong tiểu nhĩ khi rung nhĩ, phóng to 4.000 lần (1 đơn vị là 25 µm). Bên phải là lớp lót trong tim và cơ tâm nhĩ, cắt ngang. Máu chảy chậm hẳn thì hồng cầu dính thành chồng (Fatkin 1997),
+  // rồi sợi tơ dệt lưới giữ chúng lại: cục máu ở đây nhiều sợi tơ hơn tiểu cầu (Wysokinski 2004), nên thuốc cần dùng là thuốc chống đông chứ không phải aspirin.
+  const NOOK = {at: [.14, 0, -.34], r: [1.12, 1.14, .90]}, STACKS = 54, KNOTS = 300, SPENT = 2.2;
+  const nookAt = (y, z) => .80 - .50 * span(Math.abs(y + .12 * noise(1, z * 1.3, 8)), .80, 1.75) + .045 * noise(y * 1.7, z * 1.9, 4);
+  class StillBlood extends Block {
+    constructor(T) {
+      super(T, 91); const {random} = this, one = value => ({value}), V3 = (...p) => new T.Vector3(...p), wild = k => V3(random() - .5, random() - .5, random() - .5).multiplyScalar(k), {at: c, r: e} = NOOK, inside = p => ((p.x - c[0]) / e[0]) ** 2 + ((p.y - c[1]) / e[1]) ** 2 + ((p.z - c[2]) / e[2]) ** 2; this.u = {uWoven: one(0)};
+      // Lớp lót trong tim (nội tâm mạc), và mặt cắt: lớp lót mỏng, mô liên kết, rồi các sợi cơ tâm nhĩ có vân ngang cách nhau 1,9 µm
+      const FRONT = .36, tall = i => { const u = 2 * i - 1; return 4.6 * Math.sign(u) * Math.abs(u) ** 1.7; }, hue = {roughness: .48, clearcoat: .4, emissive: '#5a2a22', emissiveIntensity: .45};
+      this.add(new T.Mesh(sheet(T, 130, 26, (i, j) => { const y = tall(i), z = mix(FRONT, -1.9, j); return [nookAt(y, z), y, z]; }), tinted(T, {...hue, bumps: '.012 * grain(v_at * vec3(5., 7., 7.))'}, {}, this.u, `vec2 tile = vec2(v_at.y * 1.5 + .5 * floor(v_at.z * 1.8), v_at.z * 1.8); vec3 lining = mix(vec3(.84, .50, .46), vec3(.95, .72, .66), .5 + .5 * grain(v_at * 4.)); diffuseColor.rgb = mix(lining, vec3(.54, .28, .48), .75 * smoothstep(1., .62, length((fract(tile) - .5) / vec2(.19, .21))));`)), 'Lớp lót trong tim', 'Endocardium');
+      this.add(new T.Mesh(sheet(T, 130, 8, (i, j) => { const y = tall(i); return [mix(3.4, nookAt(y, FRONT), j), y, FRONT]; }, 'deep', (i, j) => { const y = tall(i), x = nookAt(y, FRONT); return mix(3.4, x, j) - x; }), tinted(T, {...hue, emissiveIntensity: .12}, {deep: 1}, this.u, `float d = v_deep, y = v_at.y, wave = d * 60. + 4. * sin(y * 2.2 + d * 3.) + 3. * grain(v_at * 4.);
+        vec3 fibre = mix(vec3(.80, .54, .50), vec3(.96, .82, .76), smoothstep(-.9, .9, sin(wave)) * .8 + .2 * grain(v_at * vec3(5., 2., 1.)));
+        float col = (d - .34 + .04 * sin(y * 1.3)) / .44, me = floor(col), in_x = fract(col) - .5, slide = me * 1.7 + 3.1, along = fract((y + slide) / 3.6) - .5, gap = smoothstep(.40, .47, abs(in_x)), disc = smoothstep(.0050, .0016, abs(along - .47 + .0045 * sign(sin(in_x * 40.))));
+        float band = smoothstep(-.55, .55, sin(y * 83. + 1.8 * grain(v_at * 3.) + 1.1 * sin(floor(in_x * 9.) * 2.4))), bundle = smoothstep(.06, .20, abs(fract(in_x * 9.) - .5) * -1. + .5);
+        vec3 beef = mix(vec3(.52, .13, .13), vec3(.80, .35, .30), band * (.55 + .25 * grain(v_at * vec3(3., 1.4, 1.))) + .12) * mix(.80, 1., bundle);
+        beef = mix(beef, vec3(.36, .17, .42), smoothstep(1., .72, length(vec2(in_x / .17, along / .070)))); beef = mix(mix(beef, vec3(.30, .06, .08), disc), vec3(.93, .74, .70), gap);
+        vec3 edge = mix(vec3(.88, .46, .42), vec3(.45, .20, .44), smoothstep(1., .75, length(vec2((fract(y * 1.5) - .5) / .17, (d - .040) / .030))));
+        diffuseColor.rgb = mix(mix(fibre, beef, smoothstep(.30, .34, d + .04 * sin(y * 1.3))), edge, 1. - smoothstep(.066, .082, d));`)), 'Cơ tâm nhĩ, cắt ngang', 'Atrial myocardium');
+
+      // Hồng cầu: mỗi chồng 4 đến 8 cái áp mặt vào nhau; chồng nào nằm trong góc khuất thì về sau bị lưới giữ lại
+      const cells = [], pile = () => { const p = V3(mix(-2.0, .62, random()), mix(-2.9, 2.9, random()), mix(-1.05, .20, random())), n = 4 + Math.floor(5 * random()), axis = wild(1).normalize(); return Array.from({length: n}, (_, i) => p.clone().addScaledVector(axis, (i - (n - 1) / 2) * .098).add(wild(.016))).map(at => ({p: at, axis})); };
+      for (let tries = 0, made = 0; made < STACKS && tries < 3000; tries += 1) { const next = pile(); if (next.some(({p}) => p.x > nookAt(p.y, p.z) - .15 || p.z > .30 || cells.some(o => o.p.distanceToSquared(p) < .066))) continue; cells.push(...next); made += 1; }
+      const still = it => ({...it, pose: new T.Quaternion().setFromUnitVectors(this.up, it.axis), spin: wild(1).normalize(), tilt: random() * TAU, loose: wild(1.1), late: random(), big: it.big || .94 + .12 * random()});
+      const held = cells.filter(it => inside(it.p) < 1).map(still), free = cells.filter(it => inside(it.p) >= 1).map(still), red = {color: '#cf2a20', emissive: '#4a0806', emissiveIntensity: .35}; this.tones = ['#cf2a20', '#8c1512'].map(tone => new T.Color(tone));
+      this.kept = this.swarm(redcell(T, .150), this.skin(red), held.length, 'Hồng cầu dính thành chồng', 'Rouleaux'); this.reds = this.swarm(redcell(T, .150), this.skin(red), free.length, 'Hồng cầu', 'Red blood cell');
+      // Vài tiểu cầu, và một bạch cầu hạt nhân nhiều thuỳ
+      const few = Array.from({length: 32}, () => still({p: V3(mix(-1.5, .55, random()), mix(-2.6, 2.6, random()), mix(-1.0, .26, random())), axis: wild(1).normalize()})).filter(({p}) => p.x < nookAt(p.y, p.z) - .06); this.specks = this.swarm(new T.SphereGeometry(.052, 12, 8).scale(1, .36, 1), this.skin({color: '#c9b3e6', emissive: '#4b3470', emissiveIntensity: .22}), few.length, 'Tiểu cầu', 'Platelet');
+      const guard = [still({p: V3(-.42, .52, .16), axis: V3(0, 1, 0), big: 1})], lobes = [[-.075, .03, .02], [.02, -.05, .04], [.085, .045, 0]].map(([x, y, z]) => new T.SphereGeometry(.076, 14, 10).translate(x, y, z)); this.core = this.swarm(joined(T, lobes), this.skin({color: '#6a3f8c', emissive: '#2a1240', emissiveIntensity: .4}), 1, 'Bạch cầu', 'Neutrophil');
+      this.coat = this.swarm(new T.SphereGeometry(.215, 28, 20), this.skin({color: '#efe3f2', transparent: true, opacity: .42, depthWrite: false}), 1);
+      this.crowd = [[this.kept, held], [this.reds, free], [this.specks, few], [this.core, guard], [this.coat, guard]];
+
+      // Lưới: các nút rải trong góc khuất, dày ở gần thành tim; mỗi nút nối với những nút gần nhất, mọc từ thành tim ra
+      const knots = []; for (let tries = 0; knots.length < KNOTS && tries < 9000; tries += 1) { const p = V3(c[0] + e[0] * (2 * random() - 1), c[1] + e[1] * (2 * random() - 1), Math.min(.34, c[2] + e[2] * (2 * random() - 1))), rim = nookAt(p.y, p.z); if (inside(p) > 1 || p.x > rim) continue; if (random() < .16) p.x = rim; knots.push({p, when: .72 * clamp((rim - p.x) / 1.5) + .10 * random()}); }
+      const strands = [], tie = (a, b, r) => { const [from, to] = a.when < b.when ? [a, b] : [b, a]; strands.push(thread(T, new T.CatmullRomCurve3([from.p, from.p.clone().lerp(to.p, .5).add(wild(.10)), to.p]), r, from.when)); };
+      knots.forEach((a, i) => knots.map((b, k) => ({b, k, d: a.p.distanceToSquared(b.p)})).filter(o => o.k !== i && o.d < .34).sort((x, y) => x.d - y.d).slice(0, 5).forEach(({b, k}) => { if (k > i || random() < .25) tie(a, b, .0052 + .009 * random() ** 2); }));
+      for (let i = 0; i < 18; i += 1) { const y = mix(-1.0, 1.0, random()), z = mix(-.7, .26, random()), to = V3(c[0] - e[0] * .9 * Math.sqrt(Math.max(.05, 1 - (y / 1.2) ** 2)), y * .8 + .5 * (random() - .5), Math.min(.33, z + .4 * (random() - .5))), from = V3(nookAt(y, z), y, z); strands.push(thread(T, new T.CatmullRomCurve3([0, .25, .5, .75, 1].map(k => from.clone().lerp(to, k).add(wild(k % 1 ? .16 : 0)))), .011 + .009 * random(), .10 + .4 * random())); }
+      this.add(web(T, strands, this.u), 'Sợi tơ dệt thành lưới', 'Fibrin').userData.gone = () => this.u.uWoven.value < .45;
+    }
+
+    // drift: máu đã trôi được bao xa (tới SPENT là đứng lại); piled: hồng cầu đã dính thành chồng tới đâu; woven: lưới đã dệt tới đâu
+    step(time, {drift, piled, woven}) {
+      const {at, axis, q, up} = this; this.u.uWoven.value = woven; this.kept.material.color.lerpColors(...this.tones, .85 * span(woven, .2, 1));
+      for (const [mesh, list] of this.crowd) list.forEach((it, i) => {
+        const go = ease(clamp(piled * 1.4 - it.late * .4)); at.copy(it.p).addScaledVector(it.loose, 1 - go); const y = at.y + drift - SPENT; at.y = y - 6 * Math.floor((y + 3) / 6); at.x = Math.min(at.x, nookAt(at.y, at.z) - .16); at.z = Math.min(at.z, .30);
+        q.setFromAxisAngle(it.spin, it.tilt + time * .7).slerp(it.pose, go); this.lay(mesh, i, at, it.big * span(3 - Math.abs(at.y), 0, .2));
+      });
       this.done();
     }
   }
@@ -1604,5 +1658,5 @@
     return new T.Mesh(g, new T.MeshPhysicalMaterial({vertexColors: true, roughness: .45, clearcoat: .55, clearcoatRoughness: .35, transparent: true}));
   }
 
-  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, easel, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, Muscle, Wall, Arteriole, Alveoli, Fat, Glomerulus, Neurons, Thrombus, Hepatocyte, clamp, mix, ease, span, TAU, rough};
+  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, easel, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, Muscle, Wall, Arteriole, Alveoli, Fat, Glomerulus, Neurons, Thrombus, StillBlood, Hepatocyte, clamp, mix, ease, span, TAU, rough};
 })(window);

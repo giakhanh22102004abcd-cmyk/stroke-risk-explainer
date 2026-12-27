@@ -185,6 +185,8 @@ tim, đúng mặt cắt "hai buồng" mà bác sĩ siêu âm tim hay dùng (`cha
 đúng như số đo trên tim người (`tests/test_left_heart.py`). Máu chỉ qua van khi van mở, còn trong cái túi thì xoay tại chỗ. Tâm nhĩ thôi bóp và
 chỉ còn rung, tâm thất đập lúc nhanh lúc chậm; đường điện tim bên dưới chạy đúng nhịp của quả tim trong hình, không còn sóng P. Cục máu đông nằm
 trong tiểu nhĩ, và đường nó đi là qua van hai lá, tâm thất trái, van động mạch chủ rồi mới lên cổ. Bên có thuốc chống đông tim vẫn rung: thuốc không chữa nhịp, chỉ giữ cho máu không đông lại.
+Sau cảnh cái túi là cảnh nhìn gần, phóng to 4.000 lần (`StillBlood`): máu chậm lại rồi đứng yên, hồng cầu dính thành chồng, sợi tơ mọc từ thành tim ra và giữ chúng lại. Đoạn "Cách chặn" cũng có cảnh nhìn gần, chia đôi: có thuốc chống đông thì
+hồng cầu vẫn dính thành chồng nhưng sợi tơ khó dệt, máu vẫn lỏng (`tests/test_still_blood.py`).
 
 **Một phim cho cả người.** 71% trong 810.100 hồ sơ của dự án có từ hai điều trở lên. Xem lần lượt từng điều thì từ đoạn "Mạch cổ" trở đi
 gần như lặp lại, nên người có từ hai điều được thêm nút "Xem cả N điều" (`TOGETHER` trong `mechanism.py`, `together` trong
@@ -296,6 +298,7 @@ sợi tơ mọc dần từng sợi rồi thành lưới, hồng cầu mắc lạ
 Vì sao từng phút đều quý: tế bào não phóng to 2.000 lần (`Neurons`), chiếu ngay sau cảnh cả bán cầu ở mọi câu chuyện tắc mạch lớn. Máu còn chảy thì oxy thấm ra, tín hiệu vàng chạy dọc các sợi.
 Máu ngừng thì hết oxy, tín hiệu tắt (tím), gai mất, sợi nhánh nổi hạt, rồi từng tế bào chết (đen), mỗi tế bào chịu được tới một mức riêng (`doom`). Phim "Gọi 115 sớm" chia đôi cùng chỗ đó: máu về sớm thì tín hiệu
 chạy lại, về muộn thì chết hết (`tests/test_nerve_cells.py`). Dòng "khoảng mấy phút" cạnh nút xem phim được cộng từ độ dài thật của các cảnh.
+Bên phải có nút **Bản ngắn**, chừng một phút: bỏ các cảnh nhìn gần (`CLOSER` trong `mechanism.py`), giữ cảnh chính và lời dặn cuối của từng đoạn. Nút chỉ hiện khi bản ngắn thật sự ngắn hơn (`tests/test_brief_film.py`).
 Danh sách "Nguồn y khoa" không viết sẵn trong trang: có người mở ra thì `player.js` mới dựng từ dữ liệu của phần 3D, nhờ vậy trang nhẹ đi gần 10 KB.
 `tests/test_heart.py` giữ mỡ không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản,
 và tấm mỡ nằm trong thành bụng.
@@ -670,14 +673,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 124 câu, 85 hình, chia
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 126 câu, 87 hình, chia
 21 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
 vào Zalo hay email, hoặc "In phiếu" ra 17 trang A4 ngang rồi đánh dấu bằng bút.
 
 **Bác sĩ chỉ có 10 phút** thì đọc trước 31 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 124 câu và hình.
+Bấm "Cả phiếu" để xem đủ 126 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.
