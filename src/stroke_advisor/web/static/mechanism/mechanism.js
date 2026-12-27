@@ -46,6 +46,7 @@
     isle: 0, waned: 0,          // đảo tụy phóng to: phần tế bào beta đã mất
     rent: 0, ripped: 0, peeled: 0, knotted: 0, freed: 0,          // rách thành động mạch đốt sống, bổ dọc: chỗ rách mở, máu tách thành mạch, cục máu đông mọc, mẩu vỡ trôi đi
     bag: 0, grown: 1, thinned: 0, burst: 0, spilt: 0, probed: 0, packed: 0,          // túi phình bổ dọc: túi lớn tới đâu, thành mỏng tới đâu, chỗ vỡ, máu tràn, ống thông, cuộn kim loại
+    round: 0,          // lát cắt ngang của động mạch cảnh, đặt cạnh mặt cắt dọc
     bud: 0, flood: 0,          // túi phình nhỏ trên động mạch thông trước, máu loang quanh não tới đâu
     hind: 0, chip: -1, roll: 0,          // tiểu não trái chết tới đâu, mẩu cục máu đi tới đâu trên đường lên đó, thân mình nghiêng mấy độ
     crown: 0, hurry: 0, ache: 0,          // mạch vành bổ dọc trên thành tim: đang nghỉ hay gắng sức, cơ tim đói máu lan tới đâu
@@ -397,6 +398,11 @@
       }
       this.carotid.grow = -1; this.carotid.shape(0, 0);
       scene.add(this.carotid.group);
+      // Lát cắt ngang đặt cạnh mạch; một vòng trắng ôm quanh mạch và một nét nối cho biết cắt ở đâu
+      const {p: hub, e1: near1, e2: side1, outer: girth1} = rowAt(this.carotid.plaque.crack), chalk = new T.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: .85, depthWrite: false});
+      this.hoop = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length: 24}, (_, i) => hub.clone().addScaledVector(near1, Math.cos(i / 24 * TAU) * girth1 * 1.06).addScaledVector(side1, Math.sin(i / 24 * TAU) * girth1 * 1.06)), true), 72, .0009, 6, true), chalk);
+      this.lead = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(0, 0, 0), new T.Vector3(0, 1, 0)]), 1, .0007, 5), chalk); this.hub = {hub, side: side1, outer: girth1}; this.cutAt = hub.clone();
+      this.hoop.renderOrder = this.lead.renderOrder = 4; scene.add(this.carotid.round, this.hoop, this.lead);
       this.cells = new Cells(T, this.carotid, 210, .0062, 7);
       scene.add(this.cells.mesh);
       yield;
@@ -1419,9 +1425,9 @@
 
         // --- Trong lòng động mạch cảnh ---
         {key: 'xo-vua', seconds: 8, pose: {x: fork.x, y: fork.y + .02, z: fork.z, az: 68, el: 4, w: .36, h: .56}, look: {skull: .2, window: 1, quiet: 1, twin: 1},
-          play: t => ({grow: span(t, 1.4, 6.8)}),
+          play: t => ({grow: span(t, 1.4, 6.8), round: span(t, .5, 1.5)}),
           labels: [['Mảng xơ vữa trong thành mạch', full(it => it.core(V(), q.at + .02)), 'r', 'Atheroma, outer wall of the carotid sinus'], ['Lòng mạch hẹp dần', inside(q.at - .01, q.angle, -.35), 'l', 'Lumen'],
-            ['Động mạch cảnh trong, lên não', line(this.neck, this.fork + .27), 'r', 'Internal carotid artery (ICA)'], ['Động mạch cảnh ngoài, nuôi mặt', this.twinAt, 'l', 'External carotid artery (ECA)'], ['Động mạch cảnh chung', line(this.neck, this.fork - .2), 'r', 'Common carotid artery (CCA)']],
+            ['Động mạch cảnh trong, lên não', line(this.neck, this.fork + .27), 'r', 'Internal carotid artery (ICA)'], ['Động mạch cảnh ngoài, nuôi mặt', this.twinAt, 'l', 'External carotid artery (ECA)'], ['Động mạch cảnh chung', line(this.neck, this.fork - .2), 'r', 'Common carotid artery (CCA)'], ['Cắt ngang chỗ hẹp', this.cutAt, 'r', 'Cross-section at the plaque', 1.8]],
           by: (() => {
             this.lumen = inside(this.fork - .15, 2.4, .25);
             const seen = (text, pro) => [[text, this.lumen, 'l', pro]];
@@ -1441,9 +1447,9 @@
             };
           })()},
         {key: 'cuc-mau', seconds: 7.4, pose: {x: fork.x, y: fork.y + .05, z: fork.z, az: 62, el: 2, w: .32, h: .5}, look: {skull: .2, window: 1, grow: 1, quiet: 1, twin: 1},
-          play: t => ({crack: span(t, .5, 1.5), thrombus: span(t, 1.4, 4.2), embolus: t < 4.6 ? -1 : mix(0, .17, span(t, 4.6, 7.2))}),
+          play: t => ({round: 1, crack: span(t, .5, 1.5), thrombus: span(t, 1.4, 4.2), embolus: t < 4.6 ? -1 : mix(0, .17, span(t, 4.6, 7.2))}),
           labels: [['Lớp vỏ nứt, máu đông lại', this.thrombus.children[1].position.clone(), 'l', 'Thrombus'], ['Mảng xơ vữa', full(it => it.core(V(), q.at + .03)), 'r', 'Atheroma'],
-            ['Một mẩu vỡ ra, trôi lên não', this.route.getPointAt(.15), 'l', 'Embolus', 4.6]]},
+            ['Một mẩu vỡ ra, trôi lên não', this.route.getPointAt(.15), 'l', 'Embolus', 4.6], ['Cắt ngang: máu đông bịt gần kín', this.cutAt, 'r', 'Occlusive thrombus, cross-section', 3.6]]},
 
         // --- Cục máu đông từ tim ---
         {key: 'buong-tim', seconds: 7.5, pose: {x: .44, y: -3.20, z: .28, az: 30, el: 26, w: 1.12, h: 1.12}, look: {skin: .3, flesh: 0, trunk: 1, heart: 1, heartGhost: .84, slice: 1, dead: 1, artery: 1, quiet: 1, focus: 1},
@@ -1559,10 +1565,10 @@
 
         // --- Chặn lại: khung hình chia đôi, cùng một chỗ. Trái là khi để yên, phải là khi đã chặn; hai bên bắt đầu giống nhau rồi khác
         // dần. pair.look: diễn biến của nửa trái; like: nửa trái mang thêm dấu vết bệnh của người đó như ở cảnh nào; w: bề ngang nhìn thấy ---
-        {key: 'chan-lai', seconds: 12.5, pose: {x: fork.x, y: fork.y + .02, z: fork.z, az: 68, el: 4, w: .36, h: .56}, look: {skull: .2, window: 1, quiet: 1, twin: 1, press: .02}, play: t => ({grow: mix(.4, .45, span(t, 3, 9))}),
-          pair: {w: .25, like: 'xo-vua', look: t => ({grow: mix(.4, 1, span(t, 3, 8.6)), crack: span(t, 8.7, 9.5), thrombus: span(t, 9.3, 11.6)})},
+        {key: 'chan-lai', seconds: 12.5, pose: {x: fork.x, y: fork.y + .02, z: fork.z, az: 68, el: 4, w: .36, h: .56}, look: {skull: .2, window: 1, quiet: 1, twin: 1, press: .02}, play: t => ({grow: mix(.4, .45, span(t, 3, 9)), round: span(t, .3, 1.2)}),
+          pair: {w: .25, like: 'xo-vua', look: t => ({grow: mix(.4, 1, span(t, 3, 8.6)), round: span(t, .3, 1.2), crack: span(t, 8.7, 9.5), thrombus: span(t, 9.3, 11.6)})},
           labels: [['Mảng xơ vữa lớn dần', full(it => it.core(V(), q.at + .02)), 'l', 'Atheroma, luminal stenosis', 4.6], ['Dễ sinh cục máu đông', this.thrombus.children[1].position.clone(), 'l', 'Thrombus', 9.6],
-            ['Mảng xơ vữa chậm lớn', full(it => it.core(V(), q.at + .02)), 'r', 'Atheroma', 4.6]]},
+            ['Mảng xơ vữa chậm lớn', full(it => it.core(V(), q.at + .06)), 'r', 'Atheroma', 4.6]]},
         // Cơ co thì tự gọi thêm cửa ra màng, không cần thêm insulin: tăng khoảng 74% (8 thành 14 cửa) sau 45-60 phút đạp xe, ở cả người đái tháo đường (Kennedy 1999)
         {key: 'dong-mau-it', seconds: 11, rest: 10, pose: {...knotted, w: 2.6}, look: {}, play: t => ({...deep3(t), stuck: .34 * span(t, 3, 7.5), woven: .26 * span(t, 4.4, 9)}),
           pair: {w: 2.5, look: t => ({...deep3(t), stuck: span(t, 3, 7.5), woven: span(t, 4.4, 9.4)})},
@@ -1813,7 +1819,7 @@
     mirror() {
       if (this.second) return;
       const vessel = new OpenVessel(this.T, {...this.neckLike, plaque: {...this.carotid.plaque}}), cells = new Cells(this.T, vessel, 210, .0062, 7);
-      this.scene.add(vessel.group, cells.mesh);
+      this.scene.add(vessel.group, vessel.round, cells.mesh);
       this.second = {vessel, cells, agents: new Map()};
     },
 
@@ -1921,6 +1927,13 @@
       }
       const free = midOpen && (s.narrowed > .01 && (s.embolus < 0 || s.clotted < .6) || s.rescue > OUT), gone = .32 * ease(span(s.rescue, .56, OUT));          // gone: cục máu đã được kéo lùi bao xa
       this.middle.group.visible = midOpen; this.queue.mesh.visible = midOpen && !free; this.stream.mesh.visible = free;
+      const {vessel: cutOpen} = !side && two && other ? other : mine, cutOut = cutOpen.round, shown = neckOpen ? ease(s.round) : 0; if (other) other.vessel.round.visible = false; this.carotid.round.visible = false; cutOut.visible = this.hoop.visible = this.lead.visible = shown > .02;
+      if (cutOut.visible) {
+        // Khung rộng thì lát cắt to và xa mạch hơn; khung hẹp thì nhỏ lại cho vừa phần trống bên phải
+        const {hub, side: right, outer} = this.hub, aspect = mix(this.width, this.width / 2, this.split || 0) / Math.max(120, this.height - this.inset), wide = clamp((aspect - .8) / .5), slim = clamp((.72 - aspect) / .22), size = mix(mix(1.42, .98, slim), 2.15, wide) * shown, away = mix(mix(.104, .080, slim), .150, wide), {v} = this.scratch;
+        cutOut.position.copy(hub).addScaledVector(right, away); cutOut.position.y -= mix(.062, .026, wide); cutOut.rotation.set(-.50, 66 * RAD, 0, 'YXZ'); this.cutAt.copy(cutOut.position).addScaledVector(right, outer * size * .45); this.cutAt.y -= outer * size * .78; cutOut.scale.setScalar(size); cutOpen.uPlug.value = s.thrombus;
+        v.copy(right).multiplyScalar(-outer * size).add(cutOut.position); this.lead.position.copy(hub).addScaledVector(right, outer * 1.06); v.sub(this.lead.position); this.lead.scale.set(1, Math.max(1e-4, v.length()), 1); this.lead.quaternion.setFromUnitVectors(this.up, v.normalize());
+      }
       if (midOpen) this.middle.shape(Math.round(s.narrowed * 60) / 60, 0);
       if (free) this.stream.mesh.count = Math.round(110 * (s.rescue ? span(s.rescue, OUT, OUT + .09) : 1));
       if (free && (flowing || !this.streamPlaced)) { this.stream.step(flowing ? dt : 0, .1 * surge); this.streamPlaced = true; }
@@ -2073,6 +2086,7 @@
         const far = (dot(at, out) - dot(from, out)) / dot(way, out), spot = from.map((v, k) => v + way[k] * far), off = spot.map((v, k) => v - at[k]), found = far > 0 && (!hit || far < hit.distance + .01) && mesh.userData.name(dot(off, right), dot(off, up));
         if (found) return {text: found[0], pro: found[1], at: new this.T.Vector3(...spot)};
       }
+      const cutOut = [this.carotid, this.second && this.second.vessel].find(it => it && it.round.visible), slice = cutOut && ray.intersectObjects(cutOut.round.children, false)[0]; if (slice) { const [text, pro] = cutOut.layerAt(slice.point); return {text, pro, at: slice.point.clone()}; }
       const inner = this.inside(ray); if (inner && (!hit || inner.far < hit.distance)) return inner;
       const found = hit && part(hit);
       return found && {...found, at: hit.point.clone()};

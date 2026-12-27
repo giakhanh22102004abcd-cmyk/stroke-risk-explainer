@@ -26,7 +26,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 
 ![Trang của bệnh nhân trên điện thoại: năm điều làm họ dễ bị đột quỵ, phổi ám khói, để yên hay sửa dần đặt cạnh nhau, và một việc được chọn để làm trong tuần này](docs/anh/13_trang_benh_nhan.jpg)
 
-![Sáu cảnh của hình 3D: tim đẩy máu với áp lực cao, tụy thiếu insulin, phổi ám khói thuốc, mảng xơ vữa ở mạch cổ, cục máu đông trong tim khi rung nhĩ, vùng não chết dần](docs/anh/10_co_che_3d.jpg)
+![Sáu cảnh của hình 3D: tim đẩy máu với áp lực cao, tụy thiếu insulin, phổi ám khói thuốc, mảng xơ vữa ở mạch cổ kèm lát cắt ngang cho thấy đường máu còn rất nhỏ, cục máu đông trong tim khi rung nhĩ, vùng não chết dần](docs/anh/10_co_che_3d.jpg)
 
 ![Cùng một lát cắt não, ba kiểu đột quỵ. Tắc mạch lớn: vùng đen ăn từ vỏ não vào sâu. Tắc mạch nhỏ: một ổ chết nhỏ nằm giữa đường vận động. Vỡ mạch: khối máu đẩy lệch não. Hình cuối: cả ba kiểu đều có thể làm nửa người yếu, miệng méo](docs/anh/20_nao_bo_doi.jpg)
 
@@ -52,7 +52,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 
 ![Phổi phải bổ dọc. Bên trái, người hút thuốc: đốm than đen nằm giữa các tiểu thuỳ, dày ở thuỳ trên. Bên phải, phổi tắc nghẽn mạn: phế nang vỡ thành hốc khí, thành phế quản dày lên và có đờm](docs/anh/22_phoi_bo_doc.jpg)
 
-![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và khung hình chia đôi, bên trái để yên, bên phải đã hạ huyết áp](docs/anh/15_yeu_liet_va_cach_chan.jpg)
+![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và khung hình chia đôi, bên trái để yên, bên phải đã hạ huyết áp, mỗi bên kèm một lát cắt ngang của mạch cổ](docs/anh/15_yeu_liet_va_cach_chan.jpg)
 
 - **Một phim cho cả người.** Có năm điều thì không phải xem năm đoạn gần giống nhau: một phim khoảng hai phút đi qua từng cơ quan có bệnh của chính người đó. Ai ít thời gian thì bấm **Bản ngắn**, chừng một phút.
 - **18 câu chuyện, mỗi câu chuyện bốn hoặc năm đoạn.** Từ cơ quan bị bệnh, theo dòng máu tới mạch cổ, cục máu đông, não, rồi cách chặn. Có cả hẹp mạch ngay trong sọ, kiểu hay gặp ở người châu Á. Mỗi câu chuyện kèm [nguồn y khoa](docs/04_tai_lieu_tham_khao.md#5-hình-3d-bệnh-này-dẫn-tới-đột-quỵ-thế-nào) của riêng nó.
@@ -362,4 +362,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.54 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.55 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

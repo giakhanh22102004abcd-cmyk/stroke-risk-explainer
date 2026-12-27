@@ -405,8 +405,51 @@
       }
       const cap = new T.BufferGeometry(); cap.setAttribute('position', new T.BufferAttribute(Float32Array.from(ends), 3)); cap.setIndex(disc);
       this.shell.add(new T.Mesh(cap, new T.MeshBasicMaterial({color: '#3f0c0d', side: T.DoubleSide})));
+      if (plaque) this.round = this.slice({...live, ...own});
       this.grow = -1;
       this.shape(0, 0);
+    }
+
+    // Lát cắt ngang ngay chỗ mảng xơ vữa sẽ nứt, cũng là chỗ hẹp nhất, tách ra bên cạnh để thấy lòng mạch còn lại bao nhiêu. Cùng số đo, cùng cách tô với mặt cắt dọc.
+    // Nhìn từ trên xuống: bên phải của lát là bên phải của mặt cắt dọc, phía dưới của lát là phía gần người xem.
+    slice(uniforms) {
+      const {T, plaque} = this, NA = 120, NR = 16, group = new T.Group(), plain = (n, size) => new T.BufferAttribute(new Float32Array(n * size), size);
+      const face = new T.BufferGeometry(), index = [], n = (NA + 1) * (NR + 1); face.setAttribute('position', plain(n, 3)); face.setAttribute('normal', plain(n, 3)); face.setAttribute('cut', plain(n, 4));
+      for (let i = 0; i < NA; i += 1) for (let j = 0; j < NR; j += 1) { const k = i * (NR + 1) + j, q = k + NR + 1; index.push(k, k + 1, q, q, k + 1, q + 1); } face.setIndex(index);
+      const pool = new T.BufferGeometry(), fan = [], m = NA + 2; pool.setAttribute('position', plain(m, 3)); pool.setAttribute('normal', plain(m, 3)); pool.setAttribute('spot', plain(m, 3)); for (let i = 0; i < NA; i += 1) fan.push(0, i + 1, i + 2); pool.setIndex(fan);
+      for (const g of [face, pool]) { const at = g.attributes.normal; for (let i = 0; i < at.count; i += 1) at.setXYZ(i, 0, 0, 1); }
+      const band = new T.BufferGeometry(), strip = []; band.setAttribute('position', plain((NA + 1) * 2, 3)); band.setAttribute('normal', plain((NA + 1) * 2, 3)); for (let i = 0; i < NA; i += 1) strip.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); band.setIndex(strip);
+      this.uPlug = {value: 0};
+      const wall = new T.Mesh(face, tinted(T, {side: T.DoubleSide, roughness: .5, clearcoat: .4, relief: '.0012 * mist(v_cut.zw * 20.)'}, {cut: 4}, uniforms, CUT));
+      const blood = new T.Mesh(pool, tinted(T, {side: T.DoubleSide, roughness: .32, clearcoat: .8}, {spot: 3}, {uTime: uniforms.uTime, uCloud: uniforms.uCloud, uPlug: this.uPlug}, `
+        // Máu chảy xuyên qua lát cắt: hồng cầu hiện ra rồi đi qua. spot: vị trí trong lát, và cách miệng chỗ nứt bao xa
+        vec2 g = v_spot.xy / .0050; float cells = 0.; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 o = floor(g) + vec2(float(i), float(j)); vec3 h = chance(o); float far = length(g - o - .2 - .6 * h.xy), on = .5 + .5 * sin(uTime * (2.2 + 2. * h.z) + h.x * 40.); cells = max(cells, (1. - smoothstep(.40, .52, far)) * on * (.62 + .38 * smoothstep(.0, .30, far))); }
+        diffuseColor.rgb = mix(vec3(.30, .018, .022), vec3(.80, .13, .09), cells);
+        float clot = smoothstep(.0, .16, uPlug * 1.12 - v_spot.z + .22 * (mist(v_spot.xy * 21.) - .5)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.085, .006, .010), vec3(.34, .11, .09), .8 * smoothstep(.58, .74, mist(v_spot.xy * vec2(46., 17.)))), clot);`));
+      const side = new T.Mesh(band, new T.MeshPhysicalMaterial({color: '#c2543f', roughness: .45, clearcoat: .5, side: T.DoubleSide}));
+      group.add(wall, blood, side); Object.assign(this, {NA, NR, disc: {face, pool, band}}); return group;
+    }
+
+    across(grow) {
+      const {NA, NR, plaque, disc: {face, pool, band}} = this, s = plaque.crack, outer = this.outer(s), {free, radius, shift} = this.bore(s, grow), at = plaque.angle, cx = -shift * Math.cos(at), cy = -shift * Math.sin(at), {position: p, cut} = face.attributes, thick = outer * .42;
+      const lip = [(free - 2 * shift) * Math.cos(at), (free - 2 * shift) * Math.sin(at)], flat = (a, b) => [b, -a, 0];          // chỗ mảng xơ vữa dày nhất chạm lòng mạch: máu đông mọc từ đây
+      pool.attributes.position.setXYZ(0, ...flat(cx, cy)); pool.attributes.spot.setXYZ(0, cy, -cx, Math.hypot(cx - lip[0], cy - lip[1]) / (2 * radius));
+      for (let i = 0; i <= NA; i += 1) {
+        const angle = i / NA * TAU, c = Math.cos(angle), d = Math.sin(angle), a0 = cx + radius * c, b0 = cy + radius * d;
+        for (let j = 0; j <= NR; j += 1) { const t = j / NR, a = mix(a0, outer * c, t), b = mix(b0, outer * d, t), k = i * (NR + 1) + j; p.setXYZ(k, ...flat(a, b)); cut.setXYZW(k, (Math.hypot(a, b) - free) / (outer - free), Math.hypot(a - a0, b - b0), plaque.crack - a * Math.sin(at) + b * Math.cos(at), a * Math.cos(at) + b * Math.sin(at)); }
+        pool.attributes.position.setXYZ(i + 1, ...flat(a0, b0)); pool.attributes.spot.setXYZ(i + 1, b0, -a0, Math.hypot(a0 - lip[0], b0 - lip[1]) / (2 * radius));
+        const x = outer * d, y = -outer * c; band.attributes.position.setXYZ(i * 2, x, y, 0); band.attributes.position.setXYZ(i * 2 + 1, x, y, -thick); for (const k of [0, 1]) band.attributes.normal.setXYZ(i * 2 + k, d, -c, 0);
+      }
+      for (const g of [face, pool, band]) for (const name of Object.keys(g.attributes)) g.attributes[name].needsUpdate = true;
+      for (const g of [face, pool, band]) g.computeBoundingSphere();
+    }
+
+    // Bấm vào lát cắt: đang chỉ vào lớp nào
+    layerAt(point) {
+      const {x, y} = this.round.worldToLocal(point.clone()), a = -y, b = x, {plaque} = this, outer = this.outer(plaque.crack), {free, radius, shift} = this.bore(plaque.crack), r = Math.hypot(a, b), deep = Math.hypot(a + shift * Math.cos(plaque.angle), b + shift * Math.sin(plaque.angle)) - radius;
+      if (deep < 0) return this.uPlug.value > .6 ? ['Cục máu đông trong lòng mạch', 'Occlusive thrombus'] : ['Lòng mạch còn lại', 'Residual lumen'];
+      if (r < free) return deep < .0055 ? ['Vỏ xơ của mảng xơ vữa', 'Fibrous cap'] : ['Lõi mỡ của mảng xơ vữa', 'Lipid-rich necrotic core'];
+      const layer = (r - free) / (outer - free); return layer < .16 ? ['Lớp lót lòng mạch', 'Intima'] : layer < .67 ? ['Lớp cơ trơn', 'Tunica media'] : ['Lớp áo ngoài', 'Adventitia'];
     }
 
     // Lòng mạch tại một vị trí: bán kính và độ lệch tâm (mảng xơ vữa đẩy lòng mạch sang phía đối diện).
@@ -453,6 +496,7 @@
           }
         });
       }
+      if (this.round) this.across(grow);
       for (const mesh of this.group.children) {
         mesh.geometry.attributes.position.needsUpdate = mesh.geometry.attributes.color.needsUpdate = true;
         mesh.geometry.computeVertexNormals();

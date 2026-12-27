@@ -305,6 +305,9 @@ Ai chọn đo huyết áp 7 ngày thì lưu số ngay trên trang của mình (`
 | [Pelisek và cộng sự, Eur J Vasc Endovasc Surg 2010;39:11-16](https://doi.org/10.1016/j.ejvs.2009.09.024) | 41 người bệnh thận mạn so với 56 người thận khoẻ: vôi chiếm 17% mảng xơ vữa ở động mạch cảnh, so với 7%; mảng đã nứt 59% so với 36%. Vôi trên hình chiếm đúng hai tỉ lệ này (`tests/test_plaque.py`). Nghiên cứu nhỏ, nhìn lại hồ sơ, nên lời kể chỉ viết "có thể dễ nứt hơn". |
 | [Lanzer và cộng sự, Eur Heart J 2014;35:1515-1525](https://doi.org/10.1093/eurheartj/ehu163) | Vôi trong áo giữa đọng dọc màng đàn hồi trong, ở người bệnh thận mạn, đái tháo đường và người cao tuổi, nhiều nhất ở mạch tay chân. Bài không nói tới động mạch cảnh ở cổ, nên ở đó hình chỉ vẽ vài phiến mỏng sát màng này. |
 
+**Lát cắt ngang** (từ bản 2.55) nằm cạnh mặt cắt dọc, ở ba cảnh: mảng xơ vữa lớn dần, mảng nứt, và khung hình chia đôi "để yên" với "sửa dần". Nó cắt đúng chỗ mảng sẽ nứt, cũng là chỗ hẹp nhất, và dùng cùng số đo với mặt cắt dọc: cùng lòng mạch, cùng bề dày thành,
+cùng vỏ xơ (`tests/test_slice.py`). Lúc mảng lớn nhất, đường kính lòng mạch còn 30%, nên diện tích chỉ còn khoảng 9%: hình vẽ một ca nặng cho dễ thấy. Mạch của từng người hẹp bao nhiêu thì phải siêu âm mới biết.
+
 Bài của Lanzer đã đọc bản đầy đủ trên PubMed Central; ba bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Quả tim
@@ -565,7 +568,7 @@ Phim cho mọi người, vì đột quỵ ở phần sau của não hay bị tư
 - **Chữa rồi thì sao.** Thử nghiệm CADISS so hai loại thuốc với nhau, không có nhóm để yên, nên trang chỉ viết bao nhiêu người đột quỵ lại, không viết "tránh được". Sau 3 tháng, khoảng 60% người vẫn còn chỗ hẹp trên phim chụp; nửa bên phải của hình vẽ người lành tốt.
 - **Những chỗ vẽ khác thật:** hồng cầu vẽ to hơn khoảng bốn mươi lần; lòng mạch rộng 3,6 mm là cỡ chọn để vẽ; chỗ rách dài gấp mấy lần thế này cũng có; vùng não chết vẽ theo vùng của động mạch tiểu não sau dưới; người thật ngã nhanh hơn. Mạch, xương cổ và tiểu não lấy từ lưới giải phẫu, không vẽ thêm (`tests/test_balance.py`).
 
-Các bài đều mới đọc phần tóm tắt, tra qua PubMed.
+Kết quả của thử nghiệm CADISS đã đối chiếu với bản đầy đủ trên PubMed Central; các bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Đột ngột đau đầu dữ dội
 
