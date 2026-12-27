@@ -349,7 +349,7 @@
         g.setIndex(grid(NS, across, flip));
         const {paint = '', ...look} = options;
         return new T.Mesh(g, tinted(T, {vertexColors: true, side: T.DoubleSide, roughness: .42, clearcoat: .5, clearcoatRoughness: .3,
-          move: 'float swell = uPress * beatAt(axis.w); transformed = axis.xyz + (transformed - axis.xyz) * (1. + swell);', ...look}, {axis: 4, ...more}, {...live, ...own}, paint));
+          move: 'float swell = uPress * (1. - .85 * min(1., uHard * 1.3)) * beatAt(axis.w); transformed = axis.xyz + (transformed - axis.xyz) * (1. + swell);', ...look}, {axis: 4, ...more}, {...live, ...own}, paint));
       };
       const hard = `float lime = uHard * smoothstep(.15, .6, sin(v_at.y * 61. + sin(v_at.x * 90.) * 2.) * sin(v_at.z * 74. + v_at.y * 33.));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .90, .80), lime * .85);`;

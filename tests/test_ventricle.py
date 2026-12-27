@@ -29,7 +29,10 @@ global.window = global; global.matchMedia = () => ({matches: false}); for (const
   const bed = me.apex.clone().lerp(me.centre('heart', 'Tâm thất trái'), near), low = bed.clone().sub(mid), floor = wall[0][0] + thin * gone(spot(0, wall[0][0])), P = slab.geometry.attributes.position.array, off = [];
   for (let i = 0; i < P.length; i += 3) off.push(Math.abs(P[i] * face.x + P[i + 1] * face.y + P[i + 2] * face.z - face.dot(mid)));
   const label = me.scar(-.18), deep = bowl.geometry.attributes.deep.array;
-  process.stdout.write(JSON.stringify({rows, share: rows.length / wall.length, clot: {down: low.dot(down), side: Math.hypot(low.dot(across), low.dot(face)), floor}, flat: Math.max(...off), label: {dead: gone(label), off: Math.abs(label.dot(face) - face.dot(mid))}, deep: [Math.min(...deep), Math.max(...deep)], bad: [...deep, ...P].filter(x => !Number.isFinite(x)).length}));
+  // Hồng cầu quẩn trong lòng thất: đo từng hạt ở nhiều thời điểm, xem còn cách mặt trong của thành và mặt cắt bao xa
+  const swirl = new StrokeMechanismParts.Swirl(T, ...me.eddy), at = new T.Vector3(), M = new T.Matrix4(), blood = {gap: 9, front: -9};
+  for (let time = 0; time < 24; time += .4) { swirl.step(time, 1, 1); for (let i = 0; i < swirl.group.count; i += 1) { swirl.group.getMatrixAt(i, M); at.setFromMatrixPosition(M).sub(mid); const x = at.dot(down), y = at.dot(across), hits = wall[Math.round((Math.atan2(y, x) / (Math.PI * 2) + 1) % 1 * (wall.length - 1))]; if (hits) blood.gap = Math.min(blood.gap, hits[0] - Math.hypot(x, y)); blood.front = Math.max(blood.front, at.dot(face)); } }
+  process.stdout.write(JSON.stringify({blood, rows, share: rows.length / wall.length, clot: {down: low.dot(down), side: Math.hypot(low.dot(across), low.dot(face)), floor}, flat: Math.max(...off), label: {dead: gone(label), off: Math.abs(label.dot(face) - face.dot(mid))}, deep: [Math.min(...deep), Math.max(...deep)], bad: [...deep, ...P].filter(x => !Number.isFinite(x)).length}));
 })();
 """
 
@@ -51,10 +54,10 @@ def test_the_cut_shows_a_whole_wall_of_real_thickness(built):
 
 
 def test_the_old_scar_is_as_thin_as_it_gets_in_patients(built):
-    """Shah và cộng sự 2013 gọi thành mỏng từ 5,5 mm trở xuống là vùng mỏng đi sau nhồi máu cũ; nơi cơ còn sống thì không được mỏng theo."""
+    """Shah và cộng sự 2013: thành mỏng là từ 5,5 mm trở xuống, và chỗ có nhiều sẹo dày trung bình 4,1 mm. Nơi cơ còn sống thì không được mỏng theo."""
     dead = [row["now"] * 100 for row in built["rows"] if row["dead"] > .98]
     alive = [row["now"] * 100 for row in built["rows"] if row["dead"] < .02]
-    assert len(dead) > 10 and 3 < min(dead) and max(dead) < 5.6
+    assert len(dead) > 10 and 3 < min(dead) and max(dead) < 5.5 and abs(np.mean(dead) - 4.1) < .3
     assert len(alive) > 40 and min(alive) > 6
 
 
@@ -67,3 +70,8 @@ def test_the_clot_sits_on_the_scar_at_the_apex(built):
 def test_the_scar_label_points_at_the_scar(built):
     assert built["label"]["dead"] > .9 and built["label"]["off"] < 1e-6
     assert "['Cơ tim đã chết: mỏng, không bóp', this.scar(-.18)" in SCENE
+
+
+def test_the_slow_blood_stays_inside_the_cavity(built):
+    """Hồng cầu bán kính 1,35 mm: không hạt nào lún vào thành cơ, kể cả lúc thành dày lên vì co bóp, và không hạt nào trôi ra trước mặt cắt."""
+    assert built["blood"]["gap"] * 100 > 1.35 + 1.5 and built["blood"]["front"] < 0
