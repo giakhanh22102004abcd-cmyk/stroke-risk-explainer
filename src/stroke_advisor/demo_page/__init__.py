@@ -31,7 +31,7 @@ from typing import TYPE_CHECKING, Any, Mapping
 
 import numpy as np
 
-from .. import __version__, batch, config, content, goal, guidelines, home_pressure, mechanism, support
+from .. import __version__, batch, config, content, doctor, goal, guidelines, home_pressure, mechanism, support
 from ..formatting import pct, vi_number
 from ..preprocessing import encoded_feature_groups
 from ..schema import (
@@ -431,10 +431,13 @@ def _parts(engine: "PredictionEngine", evidence: Mapping[str, Any]) -> dict[str,
         "people": vi_number(PEOPLE, 0),
         "people_slots": vi_number(PEOPLE_SLOTS, 0),
         "version": __version__,
-        "reviewed": _e(mechanism.reviewed_text() or "Chưa bác sĩ nào duyệt."),
+        "content": doctor.content_id(),
+        "reviewed": _e(mechanism.reviewed_text() or UNREVIEWED),
     }
 
 
+# Ứng dụng thay câu này bằng tên bác sĩ khi nơi khám đã có người duyệt (web/app.py, hàm landing).
+UNREVIEWED = "Chưa bác sĩ nào duyệt."
 # Chỗ trống trong cột bệnh của khối 3D: page.js điền tên người, thứ tự được mời và cách tính.
 _WHO, _CALC = '<div id="who" aria-live="polite"></div>', '<div id="calc"></div>'
 _FONTS = """<link rel="preconnect" href="https://fonts.googleapis.com">

@@ -388,8 +388,8 @@ Vài quyết định có chủ ý:
 
   ![Ba tờ A4 in cho ba bệnh nhân: hình 3D của chính họ, đường từ bệnh lên não, cách chặn, việc để bắt đầu, và ba dấu hiệu gọi 115](anh/19_to_mang_ve.jpg)
 
-- **Nói rõ khi chưa có bác sĩ duyệt.** Lúc lấy đường dẫn để gửi, trang nhắc nhân viên rằng chữ và hình chưa có bác sĩ duyệt. Có người
-  duyệt thì ghi tên họ vào `mechanism.REVIEWS`: lời nhắc tự mất, và trang của bệnh nhân hiện tên người đó (mục 12).
+- **Nói rõ khi chưa có bác sĩ duyệt.** Lúc lấy đường dẫn để gửi, trang nhắc nhân viên rằng chữ và hình chưa có bác sĩ duyệt. Bác sĩ
+  duyệt xong thì dán kết quả vào `/quan-tri/duyet`: lời nhắc tự mất, và trang của bệnh nhân hiện tên người đó (mục 12).
 - **Không nêu con số.** Con số chỉ để xếp thứ tự; bệnh nhân rất dễ đọc nó thành xác suất bị đột quỵ.
 - **Không cần tài khoản, nhưng kín.** Đường dẫn dài 43 ký tự ngẫu nhiên, hết hạn sau 30 ngày, đóng lại được bất cứ lúc nào, và
   chỉ hiện đúng một lần cho nhân viên. Cách giữ kín: mục 10.
@@ -575,6 +575,7 @@ nếu có sẽ đưa con số lên 10,6%. Đây là phép thử từng mục, kh
 | `/cham-nhanh/anh` | Nhận ảnh bệnh án, đọc thành hồ sơ rồi phân tích ngay | Đăng nhập |
 | `/tai-khoan`, `/tai-lieu-api` | Đổi mật khẩu, khoá API, tài liệu API | Đăng nhập |
 | `/quan-tri/nguoi-dung`, `/quan-tri/du-lieu`, `/quan-tri/nhat-ky` | Tài khoản, bản sao lưu và nhật ký thao tác | Quản trị |
+| `/quan-tri/duyet` | Dán kết quả bác sĩ duyệt, đổi câu theo lời bác sĩ | Quản trị |
 
 Hai vai trò: **Quản trị** (thêm, khoá, đặt lại tài khoản; giao đợt khám cho đúng người và đặt hạn giữ; xoá đợt khám, xoá
 một người; tải bản sao lưu; xem nhật ký) và **Nhân viên y tế, nhân sự** (mọi việc còn lại, trong những đợt họ được xem).
@@ -706,7 +707,7 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 141 câu, 94 hình, chia
 23 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
-"Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
+"Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối, và chọn có cho ghi tên mình trên trang của bệnh nhân hay không. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
 vào Zalo hay email, hoặc "In phiếu" ra 18 trang A4 ngang rồi đánh dấu bằng bút.
 
 **Bác sĩ chỉ có 10 phút** thì đọc trước 34 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
@@ -716,6 +717,15 @@ Bấm "Cả phiếu" để xem đủ 141 câu và hình.
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.
 `tests/test_review.py` kiểm rằng không sót câu nào.
+
+**Bác sĩ gửi kết quả lại thì dán vào ứng dụng:** trang Quản trị, mục Bác sĩ duyệt (`/quan-tri/duyet`). Câu nào bác sĩ muốn sửa thì hiện
+ra cùng lời của họ. Quản trị viết câu mới, đánh dấu là bác sĩ đã đồng ý, và mọi trang dùng câu đó ngay. Mã nguồn vẫn giữ câu gốc
+(`doctor.py` chỉ thay câu lúc gửi trang đi), nên bỏ lần duyệt là trở về như cũ. Câu có chỗ điền số, như huyết áp trung bình, thì phải sửa trong mã.
+
+Tên bác sĩ chỉ hiện trên trang của bệnh nhân khi đủ bốn điều: họ cho ghi tên, đã xem hết 34 câu mà sai thì nguy hiểm, không còn câu nào
+chờ sửa, và những câu đang dùng đúng là những câu họ đã đọc. Điều cuối kiểm bằng "Mã nội dung" trên phiếu: bản sau đổi một chữ là mã đổi,
+và tên thôi hiện cho tới khi có người đọc lại. Mới đọc phiếu 10 phút thì trang ghi đúng như vậy: "Những câu quan trọng nhất trên trang này
+đã được … đọc duyệt." Muốn tên hiện cả trên trang xem thử trong `docs/` thì ghi vào `mechanism.REVIEWS`.
 
 ### Cách trang được giữ gọn và đúng
 

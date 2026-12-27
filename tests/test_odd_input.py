@@ -40,7 +40,7 @@ def test_no_page_and_no_form_breaks_on_odd_values(admin, app, seed):  # noqa: F8
     tokens = [re.search(r"/toi/([\w-]+)", admin.post(f"/nguoi/{person}/trang-rieng", data={"csrf": csrf(admin)}).text).group(1) for person in people[:3]]
     fields = defaultdict(set)                                                    # tên ô lấy từ biểu mẫu thật trên trang
     for page in (f"/dot-kham/{campaign}", f"/dot-kham/{campaign}/quyen", f"/nguoi/{people[0]}", f"/nguoi/{people[0]}/sua", f"/kham/{people[0]}", "/dot-kham/moi", "/hoi-tham",
-                 "/cham-nhanh", "/tai-khoan", "/quan-tri/nguoi-dung", "/quan-tri/du-lieu", f"/toi/{tokens[0]}"):
+                 "/cham-nhanh", "/tai-khoan", "/quan-tri/nguoi-dung", "/quan-tri/du-lieu", "/quan-tri/duyet", f"/toi/{tokens[0]}"):
         for tag, body in re.findall(r"<form([^>]*)>(.*?)</form>", admin.get(page).text, flags=re.S):
             action = html.unescape((re.findall(r'action="([^"]*)"', tag) or [page])[0])
             fields[shape(action)] |= set(re.findall(r'name="([^"]+)"', body))

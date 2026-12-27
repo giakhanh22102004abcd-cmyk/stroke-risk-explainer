@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_ui.html" import admin_tabs %}
+{% block title %}Bác sĩ duyệt{% endblock %}
+{% block content %}
+{{ admin_tabs('duyet') }}
+{% set last = rows[0] if rows else none %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Bác sĩ duyệt</h1>
+    <p class="lead-line">
+      {% if holding %}<strong>{{ holding['name'] or 'Bác sĩ' }} đã duyệt.</strong> {% if reviewed %}Trang của bệnh nhân có ghi tên bác sĩ.{% else %}Bác sĩ chưa cho ghi tên, nên trang của bệnh nhân không nhắc tới.{% endif %}{% if todo %} Còn {{ todo|length }} câu chờ sửa.{% endif %}
+      {% elif last and last['standing'] == 'con-sua' %}<strong>Còn {{ todo|length }} câu bác sĩ muốn sửa.</strong> Sửa xong mới tính là đã duyệt.
+      {% elif last and last['standing'] == 'chua-du' %}<strong>Mới đọc {{ last['urgent_read'] }} trên {{ last['urgent'] }} câu mà sai thì nguy hiểm.</strong> Nhờ bác sĩ đọc nốt.
+      {% elif last %}<strong>Có câu đã đổi từ lần duyệt trước.</strong> Nhờ bác sĩ đọc lại phiếu.
+      {% else %}<strong>Chưa có bác sĩ nào duyệt.</strong> Phiếu ngắn chỉ mất 10 phút.{% endif %}
+    </p>
+  </div>
+  <div class="actions"><a class="btn {{ 'btn--secondary' if rows else 'btn--primary' }} btn--lg" href="/#duyet">Mở phiếu cho bác sĩ</a></div>
+</div>
+
+<div class="cols cols--aside">
+<div class="stack">
+{% for row, fix in todo %}
+{% set at = row['id'] ~ '-' ~ fix['n'] %}
+{% set wrong_here = wrong_fix and wrong_fix[0] == row['id'] and wrong_fix[1] == fix['n'] %}
+<section class="box fix" id="cau-{{ at }}" aria-labelledby="h-{{ at }}">
+  <h2 id="h-{{ at }}">{{ fix['where'] }}</h2>
+  <dl class="dl"><dt>Đang dùng</dt><dd>{{ fix['parts']|map(attribute=1)|join(' ') or fix['said'] }}</dd><dt>Bác sĩ viết</dt><dd>{{ fix['note'] or 'Chưa ghi cách sửa. Hãy hỏi lại.' }}</dd></dl>
+  {% if wrong_here %}<p class="notice notice--error" role="alert">{{ wrong_fix[2] }}</p>{% endif %}
+  <form class="form" method="post" action="/quan-tri/duyet/{{ row['id'] }}/cau/{{ fix['n'] }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for old, now in fix['parts'] %}
+    <div class="field"><label for="c-{{ at }}-{{ loop.index }}">{% if fix['parts']|length > 1 %}Câu mới, đoạn {{ loop.index }}{% else %}Câu mới{% endif %}</label>
+      <textarea id="c-{{ at }}-{{ loop.index }}" name="cau" rows="2" maxlength="{{ room(old) }}">{{ written[loop.index0] if wrong_here and written and loop.index0 < written|length else suggest(fix, loop.index0, now) }}</textarea></div>
+    {% else %}
+    <p class="small muted">Câu này không sửa ở đây được: nó nằm trong mã, hoặc đã đổi từ lúc bác sĩ đọc. Hãy gửi lời bác sĩ cho người làm phần mềm.</p>
+    {% endfor %}
+    <label class="check"><input type="checkbox" name="dong_y" value="1"><span>Bác sĩ đồng ý đúng như vậy</span></label>
+    <div class="actions">{% if fix['parts'] %}<button class="btn btn--primary" name="cach" value="moi">Dùng câu mới</button>{% endif %}<button class="btn btn--secondary" name="cach" value="giu">Giữ câu cũ</button></div>
+  </form>
+</section>
+{% endfor %}
+
+{% if done %}
+<section class="box" aria-labelledby="da-doi">
+  <h2 id="da-doi">{{ done|length }} câu đang dùng theo bác sĩ</h2>
+  <ul class="swapped">{% for row, fix, old, new in done %}<li><p><del>{{ old }}</del><ins>{{ new }}</ins></p>
+    <form method="post" action="/quan-tri/duyet/{{ row['id'] }}/cau/{{ fix['n'] }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn--secondary btn--sm" name="cach" value="lai">Sửa lại</button></form></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="box" aria-labelledby="dan">
+  <h2 id="dan">{% if rows %}Dán kết quả khác{% else %}Dán kết quả bác sĩ gửi lại{% endif %}</h2>
+  {% if wrong %}<p class="notice notice--error" role="alert">{{ wrong }}</p>{% endif %}
+  <form class="form" method="post" action="/quan-tri/duyet"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="field"><label class="sr-only" for="ket-qua">Kết quả của phiếu duyệt</label><textarea id="ket-qua" name="ket_qua" rows="{{ 4 if rows else 9 }}" required placeholder="PHIẾU DUYỆT NỘI DUNG Y KHOA…">{{ pasted }}</textarea></div>
+    <div class="actions"><button class="btn {{ 'btn--secondary' if rows else 'btn--primary' }}">Đọc kết quả</button></div>
+  </form>
+</section>
+</div>
+
+<aside class="stack">
+  {% for row in rows %}
+  <section class="box" aria-labelledby="lan-{{ row['id'] }}">
+    <h2 id="lan-{{ row['id'] }}">{{ row['name'] or 'Không ghi tên' }}</h2>
+    <p class="small">{{ [row['field'], row['day']]|select|join(', ') }}</p>
+    <p class="small">Đúng {{ row['good'] }} câu, cần sửa {{ row['fixes']|length }}, chưa xem {{ row['left'] }}.{% if row['standing'] == 'khac-ban' %} <strong>Đọc bản {{ row['version'] }}, nay đã đổi câu.</strong>{% endif %}</p>
+    {% if row['general'] %}<p class="small">“{{ row['general'] }}”</p>{% endif %}
+    <details class="topic"><summary>Bỏ lần duyệt này</summary><p class="small">Tên bác sĩ và các câu sửa theo lần này sẽ không còn trên trang của bệnh nhân.</p>
+      <form method="post" action="/quan-tri/duyet/{{ row['id'] }}/bo"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn--danger btn--sm">Bỏ lần duyệt</button></form></details>
+  </section>
+  {% else %}
+  <section class="box" aria-labelledby="ba-buoc"><h2 id="ba-buoc">Ba bước</h2><ol class="steps"><li>Bác sĩ mở phiếu, đánh dấu từng câu.</li><li>Bấm “Chép kết quả”, gửi lại qua Zalo.</li><li>Dán vào trang này.</li></ol><p class="small muted">Bác sĩ đánh dấu trên giấy? Mở phiếu, bấm lại theo giấy.</p></section>
+  <section class="box" aria-labelledby="duoc-gi"><h2 id="duoc-gi">Duyệt xong thì được gì</h2><p>Trang của bệnh nhân ghi tên bác sĩ. Câu bác sĩ sửa dùng được ngay.</p></section>
+  {% endfor %}
+</aside>
+</div>
+{% endblock %}

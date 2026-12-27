@@ -712,3 +712,7 @@ q { quotes: "\201C" "\201D"; color: var(--text); }
 .papers li { display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: none; border-top: 1px solid var(--line); } .papers li label { display: flex; align-items: center; gap: 12px; min-height: 52px; flex: 1; cursor: pointer; }
 .papers li input { flex: none; width: 20px; height: 20px; } .papers li small { display: block; color: var(--muted); font-size: var(--t-sm); } .papers li i { color: var(--muted); font-size: var(--t-sm); font-style: normal; text-align: right; } .papers .is-done i { color: var(--ink); font-weight: 600; } .papers .is-done i::before { content: "✓ "; }
 .papers__pages { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px; } .papers__pages [aria-current] { color: var(--text); font-weight: 600; text-decoration: none; }
+/* Trang "Bác sĩ duyệt": câu bác sĩ muốn sửa, và câu đang dùng theo bác sĩ */
+.fix .dl { grid-template-columns: 7rem minmax(0, 1fr); } .fix .dl dd { font-size: var(--t-md); color: var(--ink); }
+.swapped { list-style: none; margin: 0; padding: 0; } .swapped li { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; align-items: center; max-width: none; padding: 12px 0; border-top: 1px solid var(--line); } .swapped p { flex: 1 1 20rem; margin: 0; display: grid; gap: 4px; }
+.swapped del { color: var(--muted); } .swapped ins { color: var(--ink); text-decoration: none; font-weight: 500; }
