@@ -150,7 +150,7 @@
 
   // Lớp vỏ "kính": chỉ rõ ở viền, để thấy hình dáng đầu, sọ mà vẫn nhìn được mạch máu bên trong.
   function glass(T, color, power, floor, lift = limbs(T)) {
-    const uniforms = {...lift, uColor: {value: new T.Color(color)}, uAlpha: {value: 0}, uPower: {value: power}, uFloor: {value: floor}, uLow: {value: -3.2}, uBreath: {value: 0}, uBelly: {value: 0}, uArms: {value: 0}, uSolid: {value: 0}, uDroop: {value: 0}};
+    const uniforms = {...lift, uColor: {value: new T.Color(color)}, uAlpha: {value: 0}, uPower: {value: power}, uFloor: {value: floor}, uLow: {value: -3.2}, uBreath: {value: 0}, uBelly: {value: 0}, uArms: {value: 0}, uSolid: {value: 0}, uFlesh: {value: 0}, uDroop: {value: 0}};
     // Yếu mặt do não: chỉ nửa dưới mặt bên phải trễ xuống, trán vẫn cử động; khoé miệng bên lành bị kéo lên.
     const vertexShader = `${LIMB} attribute float ao; uniform float uBreath, uBelly, uDroop; varying vec3 vN, vV, vAt; varying float vAo, vBelly, vArm;
       float around(vec2 c, float r) { vec2 d = position.xy - c; return exp(-dot(d, d) / (r * r)) * smoothstep(.35, .70, position.z); }
@@ -161,7 +161,7 @@
         raise(at, n);
         vec4 p = modelViewMatrix * vec4(at, 1.); vN = normalMatrix * n; vV = -p.xyz; vAt = position; vAo = ao; vArm = limb.x; gl_Position = projectionMatrix * p; }`;
     const skin = new T.ShaderMaterial({transparent: true, depthWrite: false, side: T.FrontSide, uniforms, vertexShader,
-      fragmentShader: `uniform vec3 uColor; uniform float uAlpha, uPower, uFloor, uLow, uBelly, uArms, uSolid; varying vec3 vN, vV, vAt; varying float vAo, vBelly, vArm;
+      fragmentShader: `uniform vec3 uColor; uniform float uAlpha, uPower, uFloor, uLow, uBelly, uArms, uSolid, uFlesh; varying vec3 vN, vV, vAt; varying float vAo, vBelly, vArm;
         void main() { vec3 n = normalize(vN), v = normalize(vV); float face = abs(dot(n, v)), rim = pow(1. - face, uPower), key = dot(n, normalize(vec3(-.35, .7, .6)));
           float light = .55 + .45 * clamp(key, 0., 1.), fat = uBelly * vBelly, low = mix(smoothstep(uLow, uLow + .9, vAt.y), 1., uArms * smoothstep(.5, .9, vArm));
           float a = (uFloor + (1. - uFloor) * rim) * uAlpha * low + fat * .3 * uAlpha;
@@ -169,7 +169,15 @@
           // Nửa dưới khuôn mặt đặc lại như tượng, mờ dần lên phía mắt để vẫn thấy não
           float clay = uSolid * smoothstep(-.02, -.34, vAt.y) * smoothstep(-1.75, -1.15, vAt.y) * smoothstep(-.35, .5, vAt.z);
           vec3 stone = uColor * (.10 + .62 * clamp(key * .75 + .25, 0., 1.) + .20 * pow(1. - face, 3.)) * (1. - .5 * vAo);
-          gl_FragColor = vec4(mix(tone, stone, clay), mix(a, .94, clay)); }`});
+          // Da thật: nửa dưới mặt, vai và hai cánh tay có màu da; đỉnh đầu, cổ và thân để trong, thấy não, mạch và cơ quan. uFlesh = 1 thì cổ cũng có da.
+          float neck = smoothstep(.9, 1., uFlesh), chin = max(smoothstep(-1.65, -1.15, vAt.y), neck * smoothstep(-2.3, -1.5, vAt.y)), warm = clamp(key * .8 + .3, 0., 1.);
+          float top = smoothstep(.75, 1.3, abs(vAt.x) + (vAt.y + 2.3) * .9) * smoothstep(-3.2, -2.6, vAt.y) * smoothstep(-1.35, -1.6, vAt.y);
+          float skin = uFlesh * max(max(smoothstep(-.02, -.34, vAt.y) * chin * smoothstep(-.95, -.35, vAt.z), top), max(smoothstep(.25, .95, vArm), low * pow(1. - face, 1.6)));
+          vec3 real = mix(mix(vec3(.17, .07, .055), vec3(.60, .345, .25), smoothstep(0., .55, warm)), vec3(.85, .645, .53), smoothstep(.35, 1., warm)) * (1. - .45 * vAo)
+            + vec3(.40, .19, .14) * pow(1. - face, 3.) * .4 + vec3(.9, .85, .8) * pow(clamp(dot(n, normalize(vec3(-.35, .7, .6) + v)), 0., 1.), 36.) * .07;
+          real = mix(real, real * vec3(.94, .70, .68), exp(-pow(vAt.x / .25, 4.) - pow((vAt.y + .735) / .05, 2.)) * smoothstep(.55, .8, vAt.z));      // môi
+          tone = mix(mix(tone, stone, clay), real, skin);
+          gl_FragColor = vec4(tone, mix(mix(a, .94, clay), mix(.80, .96, 1. - vArm), skin)); }`});
     // Ghi độ sâu trước, để chỉ thấy lớp da ngoài cùng
     skin.userData.depth = new T.ShaderMaterial({uniforms, vertexShader, fragmentShader: 'void main() { gl_FragColor = vec4(0.); }', colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 4});
     return skin;

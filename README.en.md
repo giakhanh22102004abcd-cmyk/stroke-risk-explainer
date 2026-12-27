@@ -27,6 +27,7 @@ A nurse enters a record and sends a private link. Patients see how their own con
 | | |
 | --- | --- |
 | **Checked** | Tested on 83,382 working adults surveyed in 2025, a year the model never saw |
+| **Checked** | Still ahead of inviting by age on a second survey, done in person, and among Asian Americans: 56 against 25 of every 100, with 10% invited |
 | **Checked** | Every published number is worked out again on each change to the code |
 | **Checked** | The 3D scenes draw in Chrome, Firefox and Safari's engine |
 | **Not yet** | Nothing has been measured on people in Vietnam |
@@ -51,4 +52,4 @@ stroke-advisor app --demo
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.17
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.18

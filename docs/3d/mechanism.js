@@ -15,7 +15,8 @@
     rate: 1, force: 1, breath: 1, press: .02, harm: 0, hard: 0, dose: 0, tar: 0, swollen: 0, fatty: 0, worn: 0, fat: 0, dead: 0, coronary: 0, aged: 0,
     quiver: 0, uneven: 0, atrium: 0, pocket: 0,                                                     // rung nhĩ: tâm nhĩ rung, nhịp không đều, mở vỏ tâm nhĩ trái, cục máu đông trong tiểu nhĩ
     window: 0, grow: 0, crack: 0, thrombus: 0, embolus: -1, ride: -1, emboluslit: 0, m1: 0, front: 0, pen: 0, core: 0, bleed: 0, strain: 0, pool: 0,
-    nerve: 0, cut: 0, block: 0, arms: 0, liftR: 0, liftL: 0, solid: 0, droop: 0};          // đường vận động, tín hiệu mất từ đâu (block) tới đâu (cut), hai tay, mặt
+    nerve: 0, cut: 0, block: 0, arms: 0, liftR: 0, liftL: 0, solid: 0, flesh: 0, droop: 0};          // đường vận động, tín hiệu mất từ đâu (block) tới đâu (cut), hai tay, mặt
+  const dressed = look => ({...REST, flesh: .88 * (look.trunk || 0), ...look});          // thấy cả thân thì mặt, vai, tay có da thật; cảnh nhìn vào trong tim hay mạch cổ thì để trong
   const EXACT = new Set(['embolus', 'ride', 'cut', 'block', 'liftR', 'liftL', 'droop']);          // không trộn với cảnh trước
   // Cả cơ thể: cơ quan được nhắc tới thì rõ và sáng lên, phần còn lại lùi thành bóng, mạch máu vẫn thấy.
   function body(focus = [], more = {}) {
@@ -710,7 +711,7 @@
         origin: focus, own: more.look || {}, look: body(focus, more.look)});
       const NEAR = {lung: 0, airway: 0, skin: .3, liver: 0};          // nhìn sát tim: bỏ những lớp che ngang
       const deep = {x: nucleus.x + .02, y: nucleus.y - .02, z: nucleus.z + .06, az: 34, el: 2, w: .95, h: .95};
-      const atrial = {x: .40, y: -2.84, z: .16, az: 62, el: 14, w: 1.02, h: 1.02}, inAtrium = {skin: .3, trunk: 1, heart: 1, heartGhost: .84, atrium: 1, quiver: 1, uneven: 1, rate: 1.45, artery: 1, quiet: 1, focus: 1};
+      const atrial = {x: .40, y: -2.84, z: .16, az: 62, el: 14, w: 1.02, h: 1.02}, inAtrium = {skin: .3, flesh: 0, trunk: 1, heart: 1, heartGhost: .84, atrium: 1, quiver: 1, uneven: 1, rate: 1.45, artery: 1, quiet: 1, focus: 1};
       const steps = [
         {key: 'co-the', seconds: 6, pose: whole, look: body(), labels: [['Não', a.brain, 'l', 'Brain'], ['Động mạch cảnh trái', a.artery, 'r', 'Left common carotid artery'], ['Phổi', a.lung, 'r', 'Left lung'], ['Tim', at('heart', 'Tâm thất phải', [-.3, .1, 1]), 'l', 'Heart'],
           ['Gan', a.liver, 'l', 'Liver'], ['Tụy', a.pancreas, 'r', 'Pancreas'], ['Thận', at('kidney', 'Thận phải', [-1, -.3, .2]), 'l', 'Right kidney']]},
@@ -780,19 +781,19 @@
             ['Một mẩu vỡ ra, trôi lên não', this.route.getPointAt(.15), 'l', 'Embolus', 4.6]]},
 
         // --- Cục máu đông từ tim ---
-        {key: 'buong-tim', seconds: 7.5, pose: {x: apex.x - .16, y: apex.y + .2, z: .3, az: 30, el: 2, w: 1.15, h: 1.15}, look: {skin: .3, trunk: 1, heart: 1, heartGhost: .74, dead: 1, artery: 1, quiet: 1, focus: 1},
+        {key: 'buong-tim', seconds: 7.5, pose: {x: apex.x - .16, y: apex.y + .2, z: .3, az: 30, el: 2, w: 1.15, h: 1.15}, look: {skin: .3, flesh: 0, trunk: 1, heart: 1, heartGhost: .74, dead: 1, artery: 1, quiet: 1, focus: 1},
           play: t => ({pool: span(t, 1.6, 6)}), trails: [['swirl', 'blood', .2, 1.4]],
           labels: [['Máu xoáy chậm trong tâm thất trái', this.heartClot.position.clone().add(V(-.06, .2, 0)), 'l', 'Left ventricle'], ['Cục máu đông', this.heartClot.position.clone(), 'r', 'Left ventricular thrombus', 2.6]]},
-        {key: 'tu-tim', seconds: 7.6, rest: 5.9, pose: {x: fork.x, y: fork.y + .1, z: fork.z, az: 46, el: 3, w: 1, h: 1.5}, look: {skin: .6, trunk: 1, cortex: 1, ghost: .9, stem: 1, heart: 1, heartGhost: .82, dead: 1, quiet: .55, focus: 2, emboluslit: 1},
+        {key: 'tu-tim', seconds: 7.6, rest: 5.9, pose: {x: fork.x, y: fork.y + .1, z: fork.z, az: 46, el: 3, w: 1, h: 1.5}, look: {skin: .6, flesh: 0, trunk: 1, cortex: 1, ghost: .9, stem: 1, heart: 1, heartGhost: .82, dead: 1, quiet: .55, focus: 2, emboluslit: 1},
           play: t => ({ride: ease(clamp((t - .6) / 6.6)), pool: 1 - .45 * span(t, .4, 1)}), follow: t => { const w = this.state.ride < 0 ? 0 : this.state.ride; return {at: this.ways.ventricle.getPointAt(clamp(w)), h: mix(2.1, 1.15, w), az: mix(28, 50, w)}; },
-          labels: []},
+          labels: [['Cục máu đông', this.embolus.position, 'r', 'Cardiac embolus', .9], ['Động mạch cảnh chung trái', a.neck, 'l', 'Left common carotid artery', 4.6]]},
 
         // --- Cục máu đông từ tiểu nhĩ trái, khi rung nhĩ ---
         {key: 'tieu-nhi', seconds: 8.5, pose: atrial, look: {...inAtrium}, play: t => ({pocket: span(t, 2.4, 7)}), trails: [['pocket', 'blood', .2, 1.4]],
           labels: [['Tiểu nhĩ trái: túi nhỏ, máu đọng', V(.55, -2.70, .30), 'r', 'Left atrial appendage (LAA)'], ['Cục máu đông', this.pocketClot.position.clone(), 'l', 'LAA thrombus', 3], ['Tâm nhĩ trái', V(.20, -3.03, -.24), 'r', 'Left atrium']]},
-        {key: 'tu-nhi', seconds: 8.4, rest: 6.6, way: 'atrium', pose: {x: fork.x, y: fork.y + .1, z: fork.z, az: 46, el: 3, w: 1, h: 1.5}, look: {skin: .6, trunk: 1, cortex: 1, ghost: .9, stem: 1, heart: 1, heartGhost: .82, atrium: 1, quiver: 1, uneven: 1, quiet: .55, focus: 2, emboluslit: 1},
+        {key: 'tu-nhi', seconds: 8.4, rest: 6.6, way: 'atrium', pose: {x: fork.x, y: fork.y + .1, z: fork.z, az: 46, el: 3, w: 1, h: 1.5}, look: {skin: .6, flesh: 0, trunk: 1, cortex: 1, ghost: .9, stem: 1, heart: 1, heartGhost: .82, atrium: 1, quiver: 1, uneven: 1, quiet: .55, focus: 2, emboluslit: 1},
           play: t => ({ride: ease(clamp((t - .6) / 7.4)), pocket: 1 - span(t, .4, .8), atrium: 1 - .75 * span(t, 2.6, 3.8)}), follow: t => { const w = this.state.ride < 0 ? 0 : this.state.ride; return {at: this.ways.atrium.getPointAt(clamp(w)), h: mix(1.55, 1.15, w), az: mix(56, 50, w)}; },
-          labels: [['Van hai lá', V(.225, -3.165, -.04), 'l', 'Mitral valve', 1.2, 3.4]]},
+          labels: [['Cục máu đông', this.embolus.position, 'r', 'Cardiac embolus', .9], ['Van hai lá', V(.225, -3.165, -.04), 'l', 'Mitral valve', 1.2, 3.4], ['Động mạch cảnh chung trái', a.neck, 'l', 'Left common carotid artery', 5.4]]},
         {key: 'tac-mach', seconds: 8, pose: {x: .165, y: .075, z: .17, az: 18, el: -10, w: .74, h: .66}, look: {ghost: 1, cortex: .34, grow: 1, crack: 1, thrombus: 1},
           play: t => ({embolus: t < 3.6 ? mix(.17, 1, ease(t / 3.6)) : 1, emboluslit: 1 - span(t, 3.4, 4), m1: span(t, 3.3, 3.8), window: 1 - span(t, .8, 1.6), front: 4.2 * span(t, 4, 7.5)}),
           follow: t => { const w = ease(clamp(1 - t / 3.9)); return {at: this.route.getPointAt(clamp(this.state.embolus)), h: 1, az: 58, part: w}; },
@@ -819,7 +820,7 @@
         // --- Não trái điều khiển nửa người bên phải: tín hiệu mất thì miệng méo, tay phải rơi xuống ---
         {key: 'yeu-liet', seconds: 11.5, keys: [[0, {x: 0, y: -.32, z: 0, az: 17, el: 3, w: 2.9, h: 3.2}], [4.6, {x: .06, y: -2.4, z: 0, az: 8, el: 2, w: 9.8, h: 9.3}], [7.2, {x: .42, y: -2.4, z: 0, az: 8, el: 2, w: 9.6, h: 9.3}]],
           look: {skin: .62, trunk: 1, cortex: 1, stem: 1, front: 4.2, embolus: 1, pen: .93, core: .55, nerve: 1, arms: 1, liftL: 1},
-          play: t => ({artery: .16 * (1 - span(t, .6, 1.6)), cut: 14 * span(t, .8, 5.2) ** 1.7, solid: span(t, 1.8, 3), droop: span(t, 2.6, 4), liftR: 1 - ease(span(t, 7, 8.5)) * .97, liftL: 1 - .03 * Math.sin(t * 1.7) ** 2}),
+          play: t => ({artery: .16 * (1 - span(t, .6, 1.6)), cut: 14 * span(t, .8, 5.2) ** 1.7, solid: span(t, 1.8, 3), flesh: mix(.88, 1, span(t, 1.8, 3)), droop: span(t, 2.6, 4), liftR: 1 - ease(span(t, 7, 8.5)) * .97, liftL: 1 - .03 * Math.sin(t * 1.7) ** 2}),
           labels: [['Dây thần kinh bắt chéo ở đây', V(0, -.55, -.2), 'r', 'Pyramidal decussation', 1], ['Miệng méo: khoé phải trễ xuống', V(-.3, -.8, .86), 'l', 'Right central facial palsy', 3.2], ['Tay phải rơi xuống', this.palm, 'l', 'Right arm drift (hemiparesis)', 7.6],
             ['Vỏ vận động trái đã hỏng', at('cortex', 'Hồi trước trung tâm (vỏ vận động), trái', [1, .3, .4]), 'r', 'Left precentral gyrus', 1]],
           by: Object.fromEntries(['bleeding', 'heavy_drinking'].map(key => [key, {look: {pen: 0, core: 0, front: 0, embolus: -1, bleed: 1.5, cortex: .62, ghost: .9, deep: .5, block: .5}, keep: 3,
@@ -831,7 +832,7 @@
           pair: {w: .25, like: 'xo-vua', look: t => ({grow: mix(.4, 1, span(t, 3, 8.6)), crack: span(t, 8.7, 9.5), thrombus: span(t, 9.3, 11.6)})},
           labels: [['Mảng xơ vữa lớn dần', full(it => it.core(V(), q.at + .02)), 'l', 'Atheroma, luminal stenosis', 4.6], ['Dễ sinh cục máu đông', this.thrombus.children[1].position.clone(), 'l', 'Thrombus', 9.6],
             ['Mảng xơ vữa chậm lớn', full(it => it.core(V(), q.at + .02)), 'r', 'Atheroma', 4.6]]},
-        {key: 'tim-khoe', seconds: 12.5, pose: {x: apex.x - .16, y: apex.y + .2, z: .3, az: 30, el: 2, w: 1.15, h: 1.15}, look: {skin: .3, trunk: 1, heart: 1, heartGhost: .74, dead: 1, artery: 1, quiet: 1, focus: 1}, trails: [['heart', 'blood', 2.6, 5]],
+        {key: 'tim-khoe', seconds: 12.5, pose: {x: apex.x - .16, y: apex.y + .2, z: .3, az: 30, el: 2, w: 1.15, h: 1.15}, look: {skin: .3, flesh: 0, trunk: 1, heart: 1, heartGhost: .74, dead: 1, artery: 1, quiet: 1, focus: 1}, trails: [['heart', 'blood', 2.6, 5]],
           pair: {w: .72, look: t => ({pool: span(t, 3.4, 9)}), trails: [['swirl', 'blood', .2, 1.4]]},
           labels: [['Máu dễ đông thành cục', this.heartClot.position.clone(), 'l', 'Left ventricular thrombus', 5.6], ['Máu không đông lại', this.heartClot.position.clone().add(V(0, .24, 0)), 'r', 'Left ventricle', 3.4]]},
         {key: 'nhi-yen', seconds: 12.5, pose: atrial, look: {...inAtrium}, trails: [['pocket', 'blood', .2, 1.4]],
@@ -962,7 +963,7 @@
 
     // Trạng thái muốn có của cảnh hiện tại sau t giây.
     wanted(t) {
-      return {...REST, ...this.step.look, ...(this.layers && this.step.free ? this.layers : {}), ...(this.step.play ? this.step.play(t) : {})};
+      return {...dressed(this.step.look), ...(this.layers && this.step.free ? this.layers : {}), ...(this.step.play ? this.step.play(t) : {})};
     },
 
     // rest: cảnh nào kết thúc khi vật chính đã đi khuất thì khung đứng yên dừng ở giây này.
@@ -976,7 +977,7 @@
       const to = this.poseAt(t), {left} = this;
       this.split = left ? span(t, 1.8, 3) : 0;
       if (left) {
-        const bad = {...REST, ...left.base, ...left.look(t)};
+        const bad = {...dressed(left.base), ...left.look(t)};
         for (const key of Object.keys(REST)) left.state[key] = EXACT.has(key) || k >= 1 ? bad[key] : mix(from[key], bad[key], k);
         to.w = mix(to.w, left.w, this.split);
       }
@@ -1017,8 +1018,8 @@
       this.cortex.material.depthWrite = s.ghost < .5; this.stem.material.depthWrite = s.ghost < .5; this.heart.material.depthWrite = s.heartGhost < .5;
       this.brainVeil.visible = s.ghost >= .5; this.heartVeil.visible = s.heartGhost >= .5 && s.atrium < .012;
       for (const [name, value] of [['skin', s.skin], ['skull', s.skull]]) { show(this[name], value); const own = this[name].material.uniforms; own.uAlpha.value = value; own.uBreath.value = breath; own.uBelly.value = s.fat; }
-      const {uLow, uArms, uSolid, uDroop} = this.skin.material.uniforms;
-      uArms.value = s.arms; uSolid.value = s.solid; uDroop.value = s.droop; this.lift.uLift.value.set(s.liftR, s.liftL);
+      const {uLow, uArms, uSolid, uFlesh, uDroop} = this.skin.material.uniforms;
+      uArms.value = s.arms; uSolid.value = s.solid; uFlesh.value = s.flesh; uDroop.value = s.droop; this.lift.uLift.value.set(s.liftR, s.liftL);
       this.nerves.step(u.uTime.value, s.nerve, s.block, s.cut);
       raised(this.palm.copy(this.hand), s.liftR, this.lift);
       uLow.value = mix(-3.2, -6.9, whole);

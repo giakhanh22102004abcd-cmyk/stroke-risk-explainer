@@ -34,6 +34,8 @@ Hai cột số tương ứng với `core_complete` và `strokes`. Tệp XPT nén
 
 **Chênh lệch cần lưu ý.** Trang CDC năm 2021 ghi 227.191 hồ sơ, thấp hơn 601 so với 227.792 trong nhật ký dự án. Chưa xác định nguyên nhân. Để đối chiếu đúng phiên bản, cần so mã SHA-256 của tệp XPT nén giữa các lần tải. [Chương trình tải](scripts/00_download_data.py) ghi mã này vào `data/raw/MANIFEST.json` trên máy chạy.
 
+**Khảo sát thứ hai, chỉ để thử lại.** [NHANES của CDC](https://wwwn.cdc.gov/nchs/nhanes/), 2011 đến tháng 3/2020, 44 bảng. Mô hình không học từ đây. Kho lưu trữ đọc [bản sao của Trường Y Harvard](https://github.com/ccb-hms/nhanes-data), ghim đúng một lần chụp và kiểm bằng SHA-256 trong [`nhanes.py`](src/stroke_advisor/nhanes.py). Kết quả: [mục 8.3](docs/02_huan_luyen_va_kiem_dinh.md#83-thử-trên-khảo-sát-khác-và-riêng-người-gốc-á).
+
 ## 2. Nhãn và 19 đặc trưng
 
 **Nhãn đích** là `CVDSTRK3`, câu trả lời về việc người tham gia đã từng được nhân viên y tế cho biết bị đột quỵ. Dự án mã hóa 1 là có, 2 là không và loại các câu trả lời 7, 9 hoặc trống. Trường này nằm ở cột 46 của [bố cục tệp MMSA 2025](https://www.cdc.gov/brfss/annual_data/2025/pdf/MMSA_VarLayout_25-508.pdf).

@@ -191,7 +191,7 @@ def run(full: bool = False, say: Callable[[str], None] = print, readme: Path | s
         _refit(report, engine, dev)
     if evidence is not None:
         say("Tài liệu")
-        for page in (Path(readme), goal.ENGLISH_PATH):
+        for page in (Path(readme), goal.ENGLISH_PATH, goal.TRAINING_PATH):
             _documents(report, evidence, page)
         _demo(report, engine, evidence)
     say(f"{report.done - len(report.failed)}/{report.done} phép kiểm khớp, {time.perf_counter() - started:.0f} giây."
