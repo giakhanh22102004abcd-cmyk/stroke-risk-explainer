@@ -32,12 +32,13 @@ jobs:
       - name: Kiểm tra máy và chấm một hồ sơ mẫu
         shell: cmd
         run: call run.cmd check && call run.cmd predict --sample 2
-      - name: run app --demo, rồi mở trang đăng nhập
+      - name: Bấm đúp mo-ung-dung.cmd trên máy mới tinh, rồi mở trang đăng nhập
         shell: pwsh
         run: |
-          $app = Start-Process cmd -ArgumentList '/c run.cmd app --demo > app.log 2>&1' -PassThru
+          Remove-Item -Recurse -Force .venv
+          $app = Start-Process cmd -ArgumentList '/c mo-ung-dung.cmd > app.log 2>&1' -PassThru
           $page = $null
-          foreach ($i in 1..60) {
+          foreach ($i in 1..300) {
             Start-Sleep -Seconds 2
             try { $page = Invoke-WebRequest http://127.0.0.1:8000/dang-nhap; break } catch { }
           }
