@@ -19,9 +19,10 @@ pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="cần Node.js 
 RUN = """
 global.window = global; global.matchMedia = () => ({matches: false}); for (const file of process.argv.slice(1)) require('vm').runInThisContext(require('fs').readFileSync(file, 'utf8'));
 (async () => {
-  const T = THREE, {unpack, smooth} = StrokeMechanismParts, scene = StrokeMechanism.Mechanism.prototype, {groups} = await unpack(STROKE_ANATOMY), heart = smooth(groups.heart, name => /^(Tâm thất|Tâm nhĩ trái|Thân động mạch phổi)/.test(name));
+  const T = THREE, {unpack, smooth} = StrokeMechanismParts, scene = StrokeMechanism.Mechanism.prototype, {groups} = await unpack(STROKE_ANATOMY), shades = {uPlane: {value: new T.Vector4()}}, me = Object.assign(Object.create(scene), {T, u: new Proxy(shades, {get: (all, key) => all[key] || (all[key] = {value: 0})})});
+  me.atrium = me.chamber(groups.heart); const heart = smooth(groups.heart, name => /^(Tâm thất|Tâm nhĩ trái|Thân động mạch phổi)/.test(name));
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(heart.position, 3)); g.setIndex(new T.BufferAttribute(heart.index, 1));
-  const me = Object.assign(Object.create(scene), {T, heart: {geometry: g, userData: {parts: heart.parts}}, u: new Proxy({uPlane: {value: new T.Vector4()}}, {get: (all, key) => all[key] || {value: 0}})});
+  me.heart = {geometry: g, userData: {parts: heart.parts}};
   me.apex = me.tip('heart', 'Tâm thất trái', [.55, -.62, .5]); me.sliced = me.ventricle(); const {mid, down, across, face} = me.cavity, {wall} = me.sliced.userData, [bowl, slab] = me.sliced.children;
   const spot = (angle, r) => mid.clone().addScaledVector(down, Math.cos(angle) * r).addScaledVector(across, Math.sin(angle) * r), {thin, near} = JSON.parse(require('fs').readFileSync(0, 'utf8'));
   const gone = p => { const t = Math.min(1, Math.max(0, (p.distanceTo(me.apex) - .38) / (.2 - .38))); return t * t * (3 - 2 * t); };

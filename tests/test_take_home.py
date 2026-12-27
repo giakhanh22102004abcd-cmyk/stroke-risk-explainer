@@ -26,7 +26,8 @@ from test_web_slots import invited, set_slots  # noqa: E402
 TAKE, STYLE = ((MECHANISM_DIR / name).read_text(encoding="utf-8") for name in ("take.js", "take.css"))
 PATIENT = (FRAME_PATH.parents[1] / "web" / "templates" / "patient.html").read_text(encoding="utf-8")
 SAMPLES = [["hypertension", "bleeding"], ["atrial_fibrillation"], ["smoking", "copd"], ["diabetes", "hypertension", "smoking", "age", "high_cholesterol"],
-           [key for key in mechanism.STORIES]]
+           [key for key in mechanism.STORIES], ["atrial_fibrillation", "heart_attack", "hypertension"]]
+FROM_HEART = {"atrial_fibrillation": "tieu-nhi", "heart_attack": "buong-tim"}
 
 
 @pytest.fixture(scope="module")
@@ -49,12 +50,20 @@ def sheets() -> list[dict]:
 def test_the_sheet_shows_this_persons_own_illnesses(sheets):
     for keys, sheet in zip(SAMPLES, sheets):
         own = [key for key in keys if key != "bleeding"]                       # mạch vỡ là đường thứ hai của tăng huyết áp, không phải một bệnh riêng
-        assert [shot["scene"] for shot in sheet["now"]] == own[:3] and sheet["more"] == [mechanism.STORIES[key].name for key in own[3:]]
+        assert [shot["scene"] for shot in sheet["now"]] == [FROM_HEART.get(key, key) if len(own) > 1 else key for key in own[:3]] and sheet["more"] == [mechanism.STORIES[key].name for key in own[3:]]
         assert [shot["title"] for shot in sheet["now"]] == [mechanism.STORIES[key].name for key in own[:3]]
         assert sheet["key"] == ("together" if len(own) > 1 else own[0])
         assert len(sheet["road"]) == 4 and [shot["title"] for shot in sheet["road"][1:]] == ["Cục máu đông", "Não", "Cơ thể"]
         assert sheet["road"][-1] == {"scene": "yeu-liet", "title": "Cơ thể", "say": mechanism.WEAK} and sheet["stop"]["pair"]
     assert [sheets[at]["road"][0]["title"] for at in (0, 1, 3)] == ["Mạch cổ", "Tiểu nhĩ", "Mạch cổ"]      # rung nhĩ một mình thì đi từ tim, không qua mạch cổ
+
+
+def test_a_clot_from_the_heart_is_shown_even_when_there_are_other_illnesses(sheets):
+    """Phim chung nhiều điều đi theo mảng xơ vữa ở cổ. Người rung nhĩ hay từng nhồi máu vẫn phải thấy trên giấy cục máu đông hình thành trong tim."""
+    fibrillation, infarct, _ = sheets[5]["now"]
+    assert fibrillation["say"] == mechanism.STORIES["atrial_fibrillation"].beats[1].say and "đông thành cục" in fibrillation["say"]
+    assert infarct["say"] == " ".join(beat.say for beat in mechanism.STORIES["heart_attack"].beats[:2]) and "đông thành cục" in infarct["say"]
+    assert sheets[1]["now"][0]["scene"] == "atrial_fibrillation" and sheets[1]["road"][0]["scene"] == "tieu-nhi"      # một mình rung nhĩ thì đoạn sau đã có cảnh đó
 
 
 def test_every_sentence_was_already_on_the_patients_page(sheets):
@@ -63,6 +72,7 @@ def test_every_sentence_was_already_on_the_patients_page(sheets):
         count, told = str(sum(key != "bleeding" for key in keys)), set()
         for story in (*mechanism.STORIES.values(), mechanism.TOGETHER):
             told |= {text.replace("{n}", count) for beat in story.beats for text in (beat.say, beat.then) if text}
+        told.add(" ".join(beat.say for beat in mechanism.STORIES["heart_attack"].beats[:2]))                              # hai câu liền nhau của cùng một phim
         assert {shot["say"] for shot in (*sheet["now"], *sheet["road"], sheet["stop"])} <= told
     fixed = re.findall(r">([^<>${}`]*[a-zà-ỹ][.!?])<", TAKE)
     assert "Đừng tự thêm, đổi hay ngưng thuốc." in fixed and len(fixed) >= 2

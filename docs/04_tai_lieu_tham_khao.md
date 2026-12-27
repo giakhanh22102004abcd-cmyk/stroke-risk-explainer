@@ -237,8 +237,10 @@ Bài của Lanzer đã đọc bản đầy đủ trên PubMed Central; ba bài c
 | [Shah và cộng sự, JAMA 2013;309:909-918](https://doi.org/10.1001/jama.2013.1381) | 1.055 người bệnh mạch vành: 201 người (19%) có vùng thành thất trái mỏng từ 5,5 mm trở xuống. Ở 164 người mà sẹo chiếm hơn nửa vùng đó, thành dày trung bình 4,1 mm (độ lệch chuẩn 0,9) và không dày thêm khi tim bóp. Trên hình bổ dọc, vết sẹo cũng dày trung bình 4,1 mm và đứng yên; phần cơ lành dày khoảng 1 cm, lấy thẳng từ lưới giải phẫu. Chiều ngược lại thì không đúng: 18% số vùng mỏng có rất ít sẹo, và dày lại được sau khi thông mạch. |
 | [Jugdutt, Sivaram, J Am Coll Cardiol 1989;13:554-564](https://doi.org/10.1016/0735-1097%2889%2990592-5) | 115 người có cục máu đông trong thất trái sau nhồi máu: 83 đến 86% nằm ở mỏm. Trên hình, cục máu bám vào vết sẹo ở mỏm. |
 | [Johannessen và cộng sự, Br Heart J 1984;51:553-556](https://doi.org/10.1136/hrt.51.5.553) | 90 người nhồi máu cấp: ai có cục máu đông trong thất trái cũng có mỏm tim không co bóp; 4 trong 5 người đột quỵ đã thấy cục máu đông trước đó. |
+| [Sakai và cộng sự, J Thorac Cardiovasc Surg 1999;118:636-641](https://doi.org/10.1016/S0022-5223%2899%2970008-5) | 57 quả tim lành: đầu cơ nhú cách vòng van hai lá 23,5 mm (độ lệch chuẩn 3,7 ở cơ trước ngoài, 4,0 ở cơ sau trong); dây chằng chính dài 17,2 và 17,9 mm. Trên hình bổ dọc, hai khoảng cách đầu là 26 và 21 mm. |
+| [Veinot và cộng sự, Circulation 1997;96:3112-3115](https://doi.org/10.1161/01.cir.96.9.3112) | 500 quả tim lành: phần lớn gờ cơ lược trong tiểu nhĩ trái rộng từ 1 mm trở lên. Tiểu nhĩ thường có vài thuỳ nằm ở nhiều mặt phẳng, nên một mặt cắt không cho thấy hết. Hình vẽ một thuỳ. |
 
-Bài của Shah đã đọc bản đầy đủ trên PubMed Central; năm bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
+Bài của Shah đã đọc bản đầy đủ trên PubMed Central; bảy bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Mạch nhỏ nuôi sâu trong não
 

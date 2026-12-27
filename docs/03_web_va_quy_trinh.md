@@ -152,7 +152,7 @@ giữ cho ghim luôn rơi đúng vùng của nhóm.
 
 ### Hình 3D: bệnh này dẫn tới đột quỵ thế nào
 
-![Sáu cảnh của hình 3D: tim đẩy máu với áp lực cao, tụy thiếu insulin, phổi ám khói thuốc, mảng xơ vữa ở mạch cổ, cục máu đông trong tim sau nhồi máu, vùng não chết dần](anh/10_co_che_3d.jpg)
+![Sáu cảnh của hình 3D: tim đẩy máu với áp lực cao, tụy thiếu insulin, phổi ám khói thuốc, mảng xơ vữa ở mạch cổ, cục máu đông trong tim khi rung nhĩ, vùng não chết dần](anh/10_co_che_3d.jpg)
 
 Con số trả lời "mời ai trước". Hình 3D trả lời nửa sau của câu hỏi, "và vì sao", cho người không học y. Bấm vào một bệnh thì
 hình bay tới đúng cơ quan đó, theo dòng máu tới động mạch cổ rồi lên não, và dừng ở cách chặn lại. Có 16 câu chuyện, mỗi câu
@@ -171,10 +171,12 @@ xem thử.
 
 ![Rung nhĩ: sóng điện chạy loạn trên tâm nhĩ và đường điện tim không đều, máu đọng thành cục trong tiểu nhĩ trái, và khung chia đôi có hay không có thuốc chống đông](anh/17_rung_nhi.jpg)
 
-**Rung nhĩ.** Lưới tâm nhĩ trái của Z-Anatomy có sẵn tiểu nhĩ. Khi mở vỏ tâm nhĩ, phần mềm giữ mặt ngoài của lưới, làm mịn, và thêm van hai
-lá trên đúng vòng van (`sac`, `refine` và `Valve` trong `vessel.js`). Tâm nhĩ thôi bóp và chỉ còn rung, tâm thất đập lúc nhanh lúc chậm; đường
-điện tim bên dưới chạy đúng nhịp của quả tim trong hình, không còn sóng P. Cục máu đông nằm trong tiểu nhĩ, và đường nó đi là qua van hai lá,
-tâm thất trái, van động mạch chủ rồi mới lên cổ. Bên có thuốc chống đông tim vẫn rung: thuốc không chữa nhịp, chỉ giữ cho máu không đông lại.
+**Rung nhĩ.** Lưới tâm nhĩ trái của Z-Anatomy có sẵn tiểu nhĩ. Tim trái được bổ theo một mặt phẳng đi qua tiểu nhĩ, giữa van hai lá và mỏm
+tim, đúng mặt cắt "hai buồng" mà bác sĩ siêu âm tim hay dùng (`chamber`, `ventricle` trong `mechanism.js`; `section`, `Valve` trong
+`vessel.js`). Thành tâm nhĩ dày chừng 2 mm, chỉ tiểu nhĩ có gờ cơ lược. Van hai lá có hai lá, dây chằng và hai cơ nhú, đầu cơ nhú cách vòng van
+đúng như số đo trên tim người (`tests/test_left_heart.py`). Máu chỉ qua van khi van mở, còn trong cái túi thì xoay tại chỗ. Tâm nhĩ thôi bóp và
+chỉ còn rung, tâm thất đập lúc nhanh lúc chậm; đường điện tim bên dưới chạy đúng nhịp của quả tim trong hình, không còn sóng P. Cục máu đông nằm
+trong tiểu nhĩ, và đường nó đi là qua van hai lá, tâm thất trái, van động mạch chủ rồi mới lên cổ. Bên có thuốc chống đông tim vẫn rung: thuốc không chữa nhịp, chỉ giữ cho máu không đông lại.
 
 **Một phim cho cả người.** 71% trong 810.100 hồ sơ của dự án có từ hai điều trở lên. Xem lần lượt từng điều thì từ đoạn "Mạch cổ" trở đi
 gần như lặp lại, nên người có từ hai điều được thêm nút "Xem cả N điều" (`TOGETHER` trong `mechanism.py`, `together` trong
