@@ -486,6 +486,58 @@ trong `models/nhanes_evidence.json`.
 Bảng của NHANES đọc từ [bản sao trên GitHub](https://github.com/ccb-hms/nhanes-data) của Trường Y Harvard, ghim đúng một lần chụp và kiểm
 bằng SHA-256. Số người trả lời "có" ở câu đột quỵ của hai đợt cuối khớp với sổ mã CDC (209 và 487).
 
+### 8.4. Giả lập: bệnh nền và thuốc lá như người Việt
+
+Người Việt ít béo phì hơn người Mỹ nhiều, còn nam giới thì hút thuốc nhiều gấp năm lần. Khác như vậy, cách xếp của mô hình có còn hơn không?
+Chưa có bộ dữ liệu mở nào ghi từng người Việt đã đột quỵ hay chưa kèm bệnh nền, nên không đo thẳng được. `vietnam.py` làm một việc khác: giữ
+người Mỹ đang đi làm của năm 2025, **đổi trọng số từng người** cho tới khi cả nhóm có đúng những tỉ lệ đã công bố ở Việt Nam, rồi chấm lại.
+
+**Kế hoạch viết trước khi chạy** (nguyên văn ở đầu `src/stroke_advisor/vietnam.py`): đúng luật của mục 8.2, mời 10%; năm số đo không khí để
+trống và trầm cảm ghi "không", vì một nơi ở Việt Nam thường không có; báo cả hai cột dù đẹp hay xấu.
+
+<!-- gia-lap:bat-dau -->
+| | Người Mỹ đang đi làm, 25 đến 64 tuổi | Cũng những người đó, tỉ lệ đổi cho giống người Việt |
+|---|---:|---:|
+| Nam | 51,8% | 49,5% |
+| Từ 55 tuổi | 24,5% | 19,3% |
+| Huyết áp cao | 27,1% | 28,3% |
+| Đái tháo đường | 7,5% | 7,0% |
+| Mỡ máu cao | 29,0% | 15,6% |
+| BMI từ 25; từ 30 | 65,4%; 40,7% | 20,5%; 1,7% |
+| Đang hút thuốc: nam; nữ | 9,4%; 7,1% | 48,0%; 1,0% |
+| Cỡ mẫu hiệu dụng: người; ca | 67.615; 814 | 8.855; 104 |
+| Gặp khi mời 10%, trên 100 ca: phần mềm này | 41,8 (37,9 đến 45,0) | 40,5 (31,4 đến 49,7) |
+| Gặp khi mời 10%, trên 100 ca: đếm yếu tố nguy cơ | 34,9 (31,8 đến 38,1) | 38,4 (28,3 đến 47,8) |
+| Gặp khi mời 10%, trên 100 ca: xếp theo tuổi | 17,7 (15,4 đến 20,1) | 23,2 (15,3 đến 32,5) |
+| Hơn xếp theo tuổi (điểm phần trăm) | 24,1 (20,5 đến 27,4) | 17,3 (9,0 đến 26,6) |
+| Hơn đếm yếu tố nguy cơ (điểm phần trăm) | 6,9 (4,1 đến 9,5) | 2,1 (-3,2 đến 8,0) |
+| AUC của mô hình | 0,761 (0,741 đến 0,776) | 0,755 (0,709 đến 0,794) |
+<!-- gia-lap:ket-thuc -->
+
+Khoảng trong ngoặc là khoảng tin cậy 95%, lấy mẫu lại theo vùng đô thị, coi trọng số là cố định.
+
+- **Theo luật: hơn xếp theo tuổi.** Cận dưới của phần hơn vẫn trên 0. Nhưng số ca hiệu dụng chỉ vừa qua mốc 100: 814 ca thật co lại còn
+  104, vì có người phải nhân trọng số tới 86 lần. Khoảng tin cậy rộng là vì vậy.
+- **So với đếm yếu tố nguy cơ thì chưa thấy hơn.** Phần hơn còn khoảng 2 điểm và khoảng tin cậy chứa số 0. Ở một nơi như vậy, bảng tính đếm
+  yếu tố nguy cơ có thể tốt ngang mô hình.
+- **Hai giả định.** Mỗi yếu tố dẫn tới đột quỵ ở người Việt cũng mạnh như ở người Mỹ; và người đi làm có tỉ lệ bệnh như cả dân cùng tuổi, vì
+  chưa có số riêng. Phép này không kiểm được cả hai, cũng không cho biết con số phần trăm có đúng với người Việt hay không. Ô "Đúng với người
+  Việt Nam" vẫn là chưa đo.
+
+Tỉ lệ ở Việt Nam lấy từ khảo sát STEPS của Bộ Y tế và Tổ chức Y tế Thế giới, qua sáu bài báo có bình duyệt:
+
+| Yếu tố | Nguồn |
+|---|---|
+| Huyết áp cao, đái tháo đường, BMI từ 25, mỡ máu cao, theo giới và theo tuổi (25 đến 64 tuổi, 2021) | [Vu 2022](https://doi.org/10.3389/fpubh.2022.1045202) |
+| Mắc cả huyết áp cao và đái tháo đường (2021) | [Vu 2023](https://doi.org/10.1186/s12889-023-17383-z) |
+| Đang hút thuốc: nam 48,0%, nữ 1,0% (2021) | [Van Hoang 2026](https://doi.org/10.1186/s13104-026-07909-0) |
+| Đã bỏ thuốc: nam 10,7%, nữ 1,2% (2020) | [PGATS 2023](https://doi.org/10.31557/APJCP.2023.24.5.1701) |
+| BMI từ 23: 38,68% (2021) | [Int J Public Health 2026](https://doi.org/10.3389/ijph.2026.1609281) |
+| BMI từ 30: 1,7% (2015) | [Lancet Reg Health West Pac 2023](https://doi.org/10.1016/j.lanwpc.2023.100859) |
+
+Bài đầu không in phần của mỗi giới và mỗi nhóm tuổi, nên suy ngược từ tỉ lệ chung: nam 49,5%; bốn nhóm tuổi lần lượt 29,0%, 27,7%, 24,1%,
+19,3%. Các phần này dựng lại đúng bốn tỉ lệ chung mà bài in ra (lệch dưới 0,02 điểm phần trăm).
+
 ## 9. Yếu tố môi trường đóng góp bao nhiêu
 
 Ba câu hỏi, ba câu trả lời đo được:
@@ -635,6 +687,7 @@ Vì vậy mô hình triển khai không đổi. Các phép thử chạy bằng k
 | `python scripts/08_demo_page.py` | Trang xem thử `docs/index.html` |
 | `python scripts/10_real_list.py` | Hình "danh sách phòng nhân sự" của README, vẽ từ câu trả lời của ứng dụng |
 | `python scripts/11_nhanes.py` | Phép thử trên NHANES và người gốc Á (mục 8.3): tải 4 MB, khoảng hai phút |
+| `python scripts/12_vietnam.py` | Phép giả lập theo bệnh nền và thuốc lá của người Việt (mục 8.4), khoảng một phút |
 | `python scripts/run_pipeline.py` | Các bước từ 02 đến 08 theo đúng thứ tự |
 | `stroke-advisor verify` | Tính lại các con số đã công bố rồi so với README, báo cáo và trang xem thử (khoảng 10 giây) |
 | `stroke-advisor verify --full` | Thêm: huấn luyện lại 5 lượt kiểm định chéo, chọn lại bốn ngưỡng |

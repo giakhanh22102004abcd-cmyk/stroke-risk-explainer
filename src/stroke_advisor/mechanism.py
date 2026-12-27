@@ -115,11 +115,11 @@ STORIES: dict[str, Story] = {
         "mediators", name="Béo phì", inputs=("bmi",), organ="belly"),
     "kidney_disease": _clogged(
         Beat("kidney_disease", "Thận", "Thận lọc kém, muối và nước ở lại trong máu, huyết áp tăng."),
-        "Thành mạch cứng lại, mảng xơ vữa dễ hình thành hơn.",
+        "Vôi đọng, thành mạch cứng lại; mảng xơ vữa có thể dễ nứt hơn.",
         "Ăn nhạt, giữ huyết áp, khám thận định kỳ.", "Giữ huyết áp",
         Proof("Uống thuốc hạ mỡ máu theo đơn: cứ 100 ca tắc mạch não tránh được khoảng 25.",
               "Đột quỵ không do chảy máu: RR 0,75 (KTC 95%: 0,60-0,94); thử nghiệm SHARP, 9.270 người bệnh thận mạn", "sharp", 25),
-        "toyoda", "gansevoort", name="Bệnh thận mạn", inputs=("kidney_disease",), organ="kidney"),
+        "toyoda", "gansevoort", "pelisek", name="Bệnh thận mạn", inputs=("kidney_disease",), organ="kidney"),
     "copd": _clogged(
         Beat("copd", "Phổi", "Đường thở viêm và hẹp lâu ngày, máu nhận ít oxy hơn."),
         "Chất gây viêm theo máu đi khắp nơi, có thể làm hại mạch máu.",
@@ -160,7 +160,7 @@ STORIES: dict[str, Story] = {
         "Chữa trầm cảm, ngủ đủ, vận động; nhớ đo cả huyết áp.", "Giữ huyết áp",
         Proof("Chữa trầm cảm giúp bạn khoẻ lên; có giảm đột quỵ hay không thì chưa rõ.",
               "Hết triệu chứng trong 2 năm, nguy cơ vẫn cao: aHR 1,66 (KTC 95%: 1,22-2,26); nghiên cứu theo dõi HRS, 16.178 người", "gilsanz"),
-        "penninx", "pan", name="Trầm cảm", inputs=("depression",), organ="brain"),
+        "penninx", "ulrich", "pan", name="Trầm cảm", inputs=("depression",), organ="brain"),
     "heavy_drinking": Story("Uống nhiều rượu bia", ("heavy_drinking",), "liver", (
         Beat("heavy_drinking", "Gan", "Uống nhiều lâu ngày làm huyết áp tăng."),
         Beat("mach-nho", "Mạch nhỏ", "Những mạch nhỏ nằm sâu trong não yếu dần vì áp lực cao.", EARLY),
@@ -245,6 +245,7 @@ SOURCES: dict[str, tuple[str, str, str]] = {
                   "https://doi.org/10.1016/S0140-6736(13)61836-X"),
     "toyoda": ("Bệnh thận mạn là yếu tố nguy cơ đã xác lập của đột quỵ, nặng hơn ở người châu Á", "Toyoda và Ninomiya, Lancet Neurol 2014;13:823-833", "https://doi.org/10.1016/S1474-4422(14)70026-2"),
     "gansevoort": ("Vì sao bệnh thận mạn làm hại tim mạch", "Gansevoort và cộng sự, Lancet 2013;382:339-352", "https://doi.org/10.1016/S0140-6736(13)60595-4"),
+    "pelisek": ("Mảng xơ vữa ở cổ của người bệnh thận mạn nhiều vôi hơn và hay nứt hơn", "Pelisek và cộng sự, Eur J Vasc Endovasc Surg 2010;39:11-16", "https://doi.org/10.1016/j.ejvs.2009.09.024"),
     "austin": ("Phổi tắc nghẽn mạn và đột quỵ: nghi do viêm toàn thân, cơ chế còn đang nghiên cứu", "Austin và cộng sự, Clin Sci 2016;130:1039-1050", "https://doi.org/10.1042/CS20160043"),
     "tanimoto": ("25,4% người bệnh mạch vành cũng hẹp động mạch cảnh", "Tanimoto và cộng sự, Stroke 2005;36:2094-2098", "https://doi.org/10.1161/01.STR.0000185337.82019.9e"),
     "levine": ("Cục máu đông trong tâm thất trái sau nhồi máu cơ tim", "Hội Tim Hoa Kỳ, Circulation 2022;146:e205-e223", "https://doi.org/10.1161/CIR.0000000000001092"),
@@ -253,6 +254,7 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "phong": ("Bệnh viện Bạch Mai: 369 trong 2.038 người đột quỵ thiếu máu não hoặc thiếu máu não thoáng qua có rung nhĩ (18,1%)", "Phong và cộng sự, J Clin Med 2023;12:5516", "https://doi.org/10.3390/jcm12175516"),
     "hart": ("Người rung nhĩ uống warfarin chỉnh liều: đột quỵ giảm 64%", "Hart và cộng sự, Ann Intern Med 2007;146:857-867", "https://doi.org/10.7326/0003-4819-146-12-200706190-00007"),
     "penninx": ("Trầm cảm và tim mạch: hormone căng thẳng, viêm và lối sống", "Penninx, Neurosci Biobehav Rev 2017;74:277-286", "https://doi.org/10.1016/j.neubiorev.2016.07.003"),
+    "ulrich": ("Não báo tuyến thượng thận qua tuỷ sống khi căng thẳng", "Ulrich-Lai và Herman, Nat Rev Neurosci 2009;10:397-409", "https://doi.org/10.1038/nrn2647"),
     "pan": ("Người trầm cảm bị đột quỵ nhiều hơn 45%", "Pan và cộng sự, JAMA 2011;306:1241-1249", "https://doi.org/10.1001/jama.2011.1282"),
     "smyth": ("Uống nhiều rượu bia làm tăng cả tắc mạch lẫn vỡ mạch não", "Nghiên cứu INTERSTROKE, Neurology 2023;100:e142-e153", "https://doi.org/10.1212/WNL.0000000000201388"),
     "pantoni": ("Bệnh mạch nhỏ trong não do tuổi và tăng huyết áp, có thể gây chảy máu", "Pantoni, Lancet Neurol 2010;9:689-701", "https://doi.org/10.1016/S1474-4422(10)70104-6"),

@@ -9,6 +9,9 @@ Mục 1 đến 4 trùng với danh sách nguồn mà ứng dụng hiển thị �
 | [CDC - SMART: BRFSS City and County Data (2019, 2021, 2023, 2025)](https://www.cdc.gov/brfss/smart/Smart_data.htm) | Hồ sơ sức khỏe của hơn 810.000 người trưởng thành tại các vùng đô thị Hoa Kỳ; phần mềm học từ ba năm đầu và được thử lại trên toàn bộ năm 2025. |
 | [US EPA - AirData (Air Quality System), 2016-2024](https://aqs.epa.gov/aqsweb/airdata/download_files.html) | Bụi mịn PM2.5, ozone, NO2, nhiệt độ và số ngày AQI xấu của từng vùng đô thị, trung bình 3 năm trước khảo sát. |
 
+Tỉ lệ bệnh nền và thuốc lá ở Việt Nam, dùng cho phép giả lập, lấy từ sáu bài báo có bình duyệt, đều đọc bản đầy đủ: danh sách ở
+[mục 8.4 của tài liệu huấn luyện](02_huan_luyen_va_kiem_dinh.md#84-giả-lập-bệnh-nền-và-thuốc-lá-như-người-việt).
+
 ## 2. Khuyến cáo y khoa dùng để đối chiếu
 
 | Nguồn | Dùng vào việc gì |
@@ -32,7 +35,7 @@ Mục 1 đến 4 trùng với danh sách nguồn mà ứng dụng hiển thị �
 | [Ribeiro và cs. (2016) - LIME, KDD](https://doi.org/10.1145/2939672.2939778) | Phương pháp độc lập thứ nhất để kiểm tra chéo lời giải thích. |
 | [Ribeiro và cs. (2018) - Anchors, AAAI](https://doi.org/10.1609/aaai.v32i1.11491) | Phương pháp độc lập thứ hai: luật NẾU-THÌ giữ nguyên quyết định sàng lọc. |
 | [Collins và cs. (2024) - TRIPOD+AI, BMJ](https://www.bmj.com/content/385/bmj-2023-078378) | Chuẩn báo cáo mô hình dự đoán lâm sàng; thẻ mô hình viết theo chuẩn này. |
-| [Collins và cs. (2016) - cỡ mẫu khi kiểm chứng mô hình, Statistics in Medicine](https://doi.org/10.1002/sim.6787) | Cần ít nhất 100 ca, tốt nhất từ 200, mới kết luận khi thử ở nơi khác (đọc phần tóm tắt). |
+| [Collins và cs. (2016) - cỡ mẫu khi kiểm chứng mô hình, Statistics in Medicine](https://doi.org/10.1002/sim.6787) | Cần ít nhất 100 ca, tốt nhất từ 200, mới kết luận khi thử ở nơi khác. Với 100 ca, hơn 80% số lần thử cho chỉ số C lệch không quá 5% so với số thật (đọc bản đầy đủ). |
 | [Vergouwe và cs. (2005) - cỡ mẫu khi kiểm chứng mô hình, Journal of Clinical Epidemiology](https://doi.org/10.1016/j.jclinepi.2004.06.017) | Cùng mốc 100 ca (đọc phần tóm tắt). |
 | [Agresti, Min (2005) - khoảng tin cậy cho hai tỉ lệ so cặp, Statistics in Medicine](https://doi.org/10.1002/sim.1781) | So hai cách xếp trên chính những người từng đột quỵ (đọc phần tóm tắt). |
 | [DeLong và cs. (1988) - so sánh AUC, Biometrics](https://doi.org/10.2307/2531595) | Khoảng tin cậy của AUC khi tự chấm trên danh sách. |
@@ -94,6 +97,7 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Phân tích gộp 97 nghiên cứu, Lancet 2014;383:970-983](https://doi.org/10.1016/S0140-6736(13)61836-X) | 76% phần nguy cơ đột quỵ do thừa cân đi qua huyết áp, mỡ máu và đường huyết. | Béo phì |
 | [Toyoda và Ninomiya, Lancet Neurol 2014;13:823-833](https://doi.org/10.1016/S1474-4422(14)70026-2) | Bệnh thận mạn là yếu tố nguy cơ đã xác lập của đột quỵ, nặng hơn ở người châu Á. | Bệnh thận mạn |
 | [Gansevoort và cộng sự, Lancet 2013;382:339-352](https://doi.org/10.1016/S0140-6736(13)60595-4) | Vì sao bệnh thận mạn làm hại tim mạch. | Bệnh thận mạn |
+| [Pelisek và cộng sự, Eur J Vasc Endovasc Surg 2010;39:11-16](https://doi.org/10.1016/j.ejvs.2009.09.024) | Mảng xơ vữa ở cổ của người bệnh thận mạn nhiều vôi hơn và hay nứt hơn. | Bệnh thận mạn |
 | [Austin và cộng sự, Clin Sci 2016;130:1039-1050](https://doi.org/10.1042/CS20160043) | Phổi tắc nghẽn mạn và đột quỵ: nghi do viêm toàn thân, cơ chế còn đang nghiên cứu. | Phổi tắc nghẽn mạn |
 | [Tanimoto và cộng sự, Stroke 2005;36:2094-2098](https://doi.org/10.1161/01.STR.0000185337.82019.9e) | 25,4% người bệnh mạch vành cũng hẹp động mạch cảnh. | Bệnh mạch vành |
 | [Hội Tim Hoa Kỳ, Circulation 2022;146:e205-e223](https://doi.org/10.1161/CIR.0000000000001092) | Cục máu đông trong tâm thất trái sau nhồi máu cơ tim. | Từng nhồi máu cơ tim |
@@ -101,6 +105,7 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Phong và cộng sự, J Clin Med 2023;12:5516](https://doi.org/10.3390/jcm12175516) | Bệnh viện Bạch Mai: 369 trong 2.038 người đột quỵ thiếu máu não hoặc thiếu máu não thoáng qua có rung nhĩ (18,1%). | Rung nhĩ |
 | [Hart và cộng sự, Ann Intern Med 2007;146:857-867](https://doi.org/10.7326/0003-4819-146-12-200706190-00007) | Người rung nhĩ uống warfarin chỉnh liều: đột quỵ giảm 64%. | Rung nhĩ |
 | [Penninx, Neurosci Biobehav Rev 2017;74:277-286](https://doi.org/10.1016/j.neubiorev.2016.07.003) | Trầm cảm và tim mạch: hormone căng thẳng, viêm và lối sống. | Trầm cảm |
+| [Ulrich-Lai và Herman, Nat Rev Neurosci 2009;10:397-409](https://doi.org/10.1038/nrn2647) | Não báo tuyến thượng thận qua tuỷ sống khi căng thẳng. | Trầm cảm |
 | [Pan và cộng sự, JAMA 2011;306:1241-1249](https://doi.org/10.1001/jama.2011.1282) | Người trầm cảm bị đột quỵ nhiều hơn 45%. | Trầm cảm |
 | [Nghiên cứu INTERSTROKE, Neurology 2023;100:e142-e153](https://doi.org/10.1212/WNL.0000000000201388) | Uống nhiều rượu bia làm tăng cả tắc mạch lẫn vỡ mạch não. | Uống nhiều rượu bia |
 | [Pantoni, Lancet Neurol 2010;9:689-701](https://doi.org/10.1016/S1474-4422(10)70104-6) | Bệnh mạch nhỏ trong não do tuổi và tăng huyết áp, có thể gây chảy máu. | Uống nhiều rượu bia, Huyết áp cao làm vỡ mạch |
@@ -120,7 +125,8 @@ của nhóm người trong nghiên cứu, không phải lời hứa cho một ng
 
 Tiêu đề, tóm tắt và DOI đã đối chiếu trên PubMed và Crossref ngày 26/12/2026, không bài nào bị rút. Phần phương pháp và kết quả trong
 bản đầy đủ đã đọc với mười nguồn: CTT, ATT, SHARP, Roerecke, Walzer, Emdin, Lee, SUMMIT, Gilsanz và Kulshreshtha. Bảy nguồn mới đọc
-tóm tắt vì chưa mở được bản đầy đủ: Ettehad, Jeong, Neter, Dagenais, INTERSTROKE, PROGRESS và Hart. KTC là khoảng tin cậy.
+tóm tắt: Ettehad, Jeong, Neter, Dagenais, INTERSTROKE, PROGRESS và Hart. Ngày 27/12/2026 đã tìm lại trên PubMed Central và OpenAlex, vẫn
+chưa mở được bản đầy đủ miễn phí nào của bảy nguồn này. KTC là khoảng tin cậy.
 
 | Câu chuyện | Câu trên hình | Con số gốc | Nguồn |
 |---|---|---|---|
@@ -211,12 +217,12 @@ Ai chọn đo huyết áp 7 ngày thì lưu số ngay trên trang của mình (`
 
 | Nguồn | Nội dung lấy từ nguồn |
 |---|---|
-| [Redgrave và cộng sự, Stroke 2008;39:1722-1729](https://doi.org/10.1161/STROKEAHA.107.507988) | 526 mảng xơ vữa lấy ra từ động mạch cảnh: vỏ xơ dày trung vị 0,5 mm ở mảng chưa nứt, 0,3 mm ở mảng đã nứt. Hình vẽ theo hai con số này. |
+| [Redgrave và cộng sự, Stroke 2008;39:1722-1729](https://doi.org/10.1161/STROKEAHA.107.507988) | 526 mảng xơ vữa lấy ra từ động mạch cảnh, đo được vỏ xơ ở 428 mảng: dày trung vị 0,5 mm ở mảng chưa nứt, 0,3 mm ở mảng đã nứt. Hình vẽ theo hai con số này. |
 | [Bentzon và cộng sự, Circ Res 2014;114:1852-1866](https://doi.org/10.1161/CIRCRESAHA.114.302721) | Vỏ xơ nứt làm lộ lõi mỡ hoại tử, chất rất dễ làm máu đông lại. |
-| [Pelisek và cộng sự, Eur J Vasc Endovasc Surg 2010;39:11-16](https://doi.org/10.1016/j.ejvs.2009.09.024) | Mảng ở động mạch cảnh của người bệnh thận mạn có nhiều vôi hơn (17% so với 7%) và hay nứt hơn (59% so với 36%). |
-| [Lanzer và cộng sự, Eur Heart J 2014;35:1515-1525](https://doi.org/10.1093/eurheartj/ehu163) | Vôi đọng ngay trong áo giữa của thành mạch ở người bệnh thận mạn, đái tháo đường và người cao tuổi. |
+| [Pelisek và cộng sự, Eur J Vasc Endovasc Surg 2010;39:11-16](https://doi.org/10.1016/j.ejvs.2009.09.024) | 41 người bệnh thận mạn so với 56 người thận khoẻ: vôi chiếm 17% mảng xơ vữa ở động mạch cảnh, so với 7%; mảng đã nứt 59% so với 36%. Vôi trên hình chiếm đúng hai tỉ lệ này (`tests/test_plaque.py`). Nghiên cứu nhỏ, nhìn lại hồ sơ, nên lời kể chỉ viết "có thể dễ nứt hơn". |
+| [Lanzer và cộng sự, Eur Heart J 2014;35:1515-1525](https://doi.org/10.1093/eurheartj/ehu163) | Vôi trong áo giữa đọng dọc màng đàn hồi trong, ở người bệnh thận mạn, đái tháo đường và người cao tuổi, nhiều nhất ở mạch tay chân. Bài không nói tới động mạch cảnh ở cổ, nên ở đó hình chỉ vẽ vài phiến mỏng sát màng này. |
 
-Bốn bài này mới đọc phần tóm tắt, tra qua PubMed.
+Bài của Lanzer đã đọc bản đầy đủ trên PubMed Central; ba bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Quả tim
 

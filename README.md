@@ -94,7 +94,7 @@ Phần hơn nằm ở người dưới 60 tuổi, nơi có 667 trên 1.224 ca: c
 
 ![Mời 10% thì cứ 100 người từng đột quỵ gặp được mấy người. NHANES: phần mềm 44, đếm yếu tố nguy cơ 39, xếp theo tuổi 27; người gốc Á: phần mềm 56, đếm yếu tố nguy cơ 52, xếp theo tuổi 25](reports/figures/26_second_survey.svg)
 
-Mời 10% vẫn gặp nhiều người từng đột quỵ hơn xếp theo tuổi: ở khảo sát gặp mặt NHANES, và ở riêng người gốc Á tại Hoa Kỳ. Vẫn chưa phải người ở Việt Nam. [Cách thử](docs/02_huan_luyen_va_kiem_dinh.md#83-thử-trên-khảo-sát-khác-và-riêng-người-gốc-á)
+Mời 10% vẫn gặp nhiều người từng đột quỵ hơn xếp theo tuổi: ở khảo sát NHANES, ở người gốc Á tại Hoa Kỳ, và khi [giả lập bệnh nền người Việt](docs/02_huan_luyen_va_kiem_dinh.md#84-giả-lập-bệnh-nền-và-thuốc-lá-như-người-việt). Chưa phải dữ liệu Việt Nam. [Cách thử](docs/02_huan_luyen_va_kiem_dinh.md#83-thử-trên-khảo-sát-khác-và-riêng-người-gốc-á)
 <!-- khao-sat-khac:ket-thuc -->
 
 <!-- tieu-chi:bat-dau -->
@@ -266,4 +266,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.19 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.20 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

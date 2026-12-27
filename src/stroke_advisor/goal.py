@@ -584,6 +584,13 @@ def second_survey_table(evidence: Mapping[str, Any]) -> str:
     return nhanes.table_markdown(nhanes.stored())
 
 
+def like_vietnam_table(evidence: Mapping[str, Any]) -> str:
+    """Bảng của phép giả lập ở mục 8.4 (``scripts/12_vietnam.py``)."""
+    from . import vietnam
+
+    return vietnam.table_markdown(vietnam.stored())
+
+
 # Mọi con số của mục tiêu trong README nằm giữa cặp dấu <!-- tên:bat-dau --> ... <!-- tên:ket-thuc --> và luôn được sinh
 # lại từ bằng chứng; bộ kiểm thử và lệnh ``verify`` báo lỗi khi README lệch với kết quả.
 README_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {
@@ -591,7 +598,7 @@ README_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {
     "khao-sat-khac": second_survey, "tieu-chi": scorecard_markdown, "nguong-chung": common_threshold_markdown,
 }
 ENGLISH_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {"ket-qua": in_short_english, "da-kiem": checked_english}
-TRAINING_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {"khao-sat-khac": second_survey_table}
+TRAINING_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {"khao-sat-khac": second_survey_table, "gia-lap": like_vietnam_table}
 README_PATH, ENGLISH_PATH = config.PROJECT_ROOT / "README.md", config.PROJECT_ROOT / "README.en.md"
 TRAINING_PATH = config.PROJECT_ROOT / "docs" / "02_huan_luyen_va_kiem_dinh.md"
 PAGES = {README_PATH: README_BLOCKS, ENGLISH_PATH: ENGLISH_BLOCKS, TRAINING_PATH: TRAINING_BLOCKS}
