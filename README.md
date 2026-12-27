@@ -41,6 +41,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 - **Lưu huyết áp ngay trên trang.** Ai chọn đo huyết áp thì lưu số ở đó: đủ 3 ngày là có trung bình, từ 135/85 thì đưa bác sĩ xem, từ 180/120 thì đo lại và tên họ lên đầu danh sách Hỏi thăm ngay lúc đó. Bác sĩ thấy đúng bảng đó trên phiếu khám. [Mốc nào, theo nguồn nào](docs/04_tai_lieu_tham_khao.md#sổ-huyết-áp).
 - **Cần giúp thì bấm một nút.** "Tôi cần giúp" trên trang của bệnh nhân đưa họ lên đầu danh sách đó ngay.
 - **Dáng người của chính họ.** Thân người vẽ theo giới tính và BMI trong hồ sơ, nội tạng luôn nằm gọn bên trong.
+- **Không dùng điện thoại thì có tờ mang về.** Một trang A4 với hình 3D của chính họ, việc để bắt đầu và khi nào gọi 115. Bấm một lần là in cho cả danh sách được mời.
 - **Mắt kém thì nghe.** Bấm Nghe, máy đọc lời kể bằng giọng tiếng Việt có sẵn trên máy, không gửi chữ đi đâu.
 - **Trang riêng nhưng kín.** Không cần tài khoản; đường dẫn ngẫu nhiên, hết hạn sau 30 ngày, đóng lại được. Bệnh nhân [đồng ý thì hồ sơ mới được lưu](docs/03_web_va_quy_trinh.md#theo-luật-bảo-vệ-dữ-liệu-cá-nhân), và xin xoá được ngay trên trang. Trang không nêu con số nguy cơ, vì con số chỉ để xếp thứ tự.
 
@@ -276,4 +277,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.25 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.26 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

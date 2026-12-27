@@ -31,6 +31,27 @@
       : {...it, scenes: mine.map(({key}) => key), says: mine.map(({key}) => stories[key].beats[0].say), names: mine.map(({text}) => text)})};
   }
 
+  // Một người cho tờ mang về. list: [[khoá, phần góp vào con số], ...], mạnh trước yếu sau; look: vóc người; page: trang có tên, việc cần làm của họ.
+  function cast(list, look, page, {stories, together}) {
+    const own = list.filter(([key]) => stories[key] && key !== 'bleeding').map(([key]) => ({key, organ: stories[key].organ, text: stories[key].name})), whole = compose(own, together, stories), [lead] = own;
+    return {page, look, own, film: whole || lead && stories[lead.key], key: whole ? 'together' : lead && lead.key};
+  }
+  // Vẽ tờ mang về cho từng người rồi mở hộp in một lần (take.js, chỉ nạp khi cần). Bấm tiếp vào trang thì lần in sau lại là trang như thường.
+  async function papers(base, data, people, told) {
+    if (!root.StrokeTake) await Promise.all(['take.js', 'take.css'].map(name => load(base + name)));
+    const count = await root.StrokeTake({data, base, anatomy, Mechanism, THREE: () => root.THREE}, people, told);
+    if (count) {
+      let open = false;
+      root.addEventListener('beforeprint', () => { open = true; }, {once: true});
+      document.body.classList.add('has-take');
+      document.addEventListener('click', () => document.body.classList.remove('has-take', 'is-shown'), {capture: true, once: true});
+      root.print();
+      await new Promise(done => setTimeout(done, 1500));
+      if (!open) { document.body.classList.add('is-shown'); root.scrollTo(0, 0); }               // trang nhúng không mở được hộp in: hiện tờ giấy ngay trên màn hình
+    }
+    return count;
+  }
+
   // host: khối do mechanism.section_html (Python) dựng. Trả về {person(danh sách bệnh, tự chạy, vóc người), play(khoá bệnh), overview()}.
   function mount(host) {
     const $ = selector => host.querySelector(selector), $$ = selector => [...host.querySelectorAll(selector)];
@@ -155,7 +176,7 @@
 
     function tell(minutes) { clock.textContent = clockText(minutes); slider.setAttribute('aria-valuetext', span(minutes)); }
 
-    const each = () => own.filter(([key]) => key !== 'bleeding').map(([key]) => ({key, organ: stories[key].organ, text: stories[key].name}));
+    const each = () => cast(own, look, null, data).own;
 
     // Bệnh của người đang xem: [[khoá, phần góp vào con số], ...], mạnh trước yếu sau. who: {female, bmi} để vẽ thân người giống họ.
     function person(list, auto = false, who = null) {
@@ -226,12 +247,52 @@
     person(JSON.parse(host.dataset.own || '[]'), false, JSON.parse(host.dataset.body || 'null'));
     // review: mở phiếu duyệt trong một chỗ trống của trang; mã và kiểu dáng của phiếu chỉ nạp khi cần.
     const review = async (box, steps, more) => { if (!root.StrokeReview) await Promise.all(['review.js', 'review.css'].map(name => load(base + name))); return root.StrokeReview.mount(box, {data, base, anatomy, clock: clockText, Mechanism, THREE: () => root.THREE}, steps, more); };
-    return {person, play, overview, review, storyOf: name => data.of[name] || null, stories};
+    // Tờ mang về của người đang xem. Chưa có điều nào để vẽ, hay máy không vẽ được 3D, thì in trang như thường.
+    async function take(button) {
+      const words = button.textContent, who = cast(own, look, host.closest('.mine') || document, data);
+      button.disabled = true;
+      const done = await papers(base, data, [() => who], line => { button.textContent = line; }).catch(() => 0);
+      button.textContent = words; button.disabled = false;
+      if (!done) root.print();
+    }
+    document.addEventListener('click', event => { const button = event.target.closest('[data-take]'); if (button) take(button); });
+    return {person, play, overview, review, take, storyOf: name => data.of[name] || null, stories};
   }
 
-  Object.assign(root.StrokeMechanism, {mount, compose});
+  // Tờ mang về cho nhiều người: mỗi ô đang đánh dấu là địa chỉ trang bệnh nhân của một người; tới lượt ai thì tải ngầm trang của người đó.
+  function batch(box) {
+    const button = box.querySelector('button'), line = box.querySelector('[role="status"]'), rows = [...box.querySelectorAll('li')], base = box.dataset.papers;
+    const chosen = () => rows.filter(row => row.querySelector('input').checked), note = (row, text, kind) => { row.querySelector('i').textContent = text; row.className = kind; };
+    const count = () => { const n = chosen().length; button.textContent = `Vẽ và in ${n} tờ`; button.disabled = !n; };
+    async function open(row) {
+      const answer = await fetch(row.querySelector('input').value), page = answer.ok && new DOMParser().parseFromString(await answer.text(), 'text/html'), host = page && page.querySelector('.m3');
+      if (!host) throw new Error('không mở được trang');
+      return {row, page, host};
+    }
+    async function find(row, data) {
+      const {page, host} = await open(row), who = cast(JSON.parse(host.dataset.own), JSON.parse(host.dataset.body), page, data);
+      note(row, who.own.length ? 'đã vẽ' : 'không có điều nào để vẽ', who.own.length ? 'is-done' : 'is-none');
+      return who;
+    }
+    button.addEventListener('click', async () => {
+      const list = chosen(), began = Date.now();
+      button.disabled = true; rows.forEach(row => note(row, '', ''));
+      try {
+        const data = JSON.parse((await open(list[0])).host.querySelector('.m3__data').textContent);
+        const done = await papers(base, data, list.map(row => () => find(row, data)), text => { line.textContent = text; });
+        line.textContent = `Đã vẽ ${done} tờ trong ${Math.max(1, Math.round((Date.now() - began) / 1000))} giây.`;
+      } catch (error) { line.textContent = error.message === 'thiếu WebGL' ? 'Trình duyệt này không vẽ được hình 3D. Hãy mở bằng Chrome hoặc Edge bản mới.' : 'Dừng giữa chừng: không tải được trang của người kế tiếp. Hãy tải lại trang này rồi thử lại.'; }
+      count();
+    });
+    box.addEventListener('change', count); count();
+  }
+
+  Object.assign(root.StrokeMechanism, {mount, compose, cast});
   // Trang của ứng dụng: thẻ script có data-auto thì tự gắn vào mọi khối 3D (trang không có mã nội tuyến).
   if (document.currentScript && document.currentScript.dataset.auto !== undefined) {
     document.querySelectorAll('.m3').forEach(host => { host.mechanism = mount(host); });
+    const box = document.querySelector('[data-papers]'), ask = document.querySelector('[data-take]');
+    if (box) batch(box);
+    if (ask && location.hash === '#in') ask.click();                                 // nhân viên bấm "In tờ mang về" ở trang hồ sơ
   }
 })(window);

@@ -1,0 +1,26 @@
+/* Tờ mang về (take.js): một trang A4 dọc, chữ to, đọc từ trên xuống. Trên màn hình thì không thấy, chỉ hiện khi in. */
+.take { display: none; width: 186mm; color: #000; font: 400 11.5pt/1.3 var(--font); } .take.is-measured { display: flow-root; position: absolute; left: -3000px; top: 0; } .take.is-tight { font-size: 10.5pt; line-height: 1.24; }
+.take-studio { position: fixed; left: -3000px; top: 0; width: 400px; } .take-studio .m3__stage { min-height: 0; } .take-studio .m3__labels span { font-size: 17px; font-weight: 500; white-space: nowrap; max-width: none; }
+.take header { display: flex; justify-content: space-between; align-items: end; gap: 8mm; padding: 1.5mm 0 2mm; border-bottom: .6mm solid #06525c; } .take header p { flex: none; text-align: right; font-size: 10.5pt; }
+.take h1 { margin: 0; font-size: 25pt; line-height: 1.05; letter-spacing: -.02em; color: #06525c; } .take h2 { margin: 3.6mm 0 1.6mm; font-size: 14pt; line-height: 1.15; letter-spacing: -.01em; color: #06525c; }
+.take :is(ol, ul) { margin: 0; padding: 0; list-style: none; } .take p { margin: 0; max-width: none; color: #000; } .take img { display: block; width: 100%; height: auto; border-radius: 2mm; }
+.take__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5mm; } .take__row b { display: block; margin-top: 1.4mm; color: #000; font-size: 13pt; font-weight: 600; line-height: 1.2; } .take__row p { margin-top: .3mm; } .take .take__more { margin-top: 1.4mm; font-weight: 600; }
+.take__row.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .take__row.is-1 { display: block; } .take__row.is-1 li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 7mm; } .take .is-1 img { width: 84mm; } .take.is-snug .is-1 img { width: 62mm; } .take.is-snug .is-2 img { width: 74mm; } .take__row.is-1 img { grid-row: 1 / 3; } .take__row.is-1 b { align-self: end; margin: 0; font-size: 18pt; } .take__row.is-1 p { font-size: 14pt; line-height: 1.3; }
+.take__road { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4.6mm; } .take__road b { font-size: 12pt; } .take__road p { font-size: .96em; line-height: 1.25; }
+.take__road li { position: relative; } .take__road li + li::before { content: ""; position: absolute; left: -3.8mm; top: 13mm; border: 2.3mm solid transparent; border-left: 3mm solid #d8420f; border-right: 0; }
+.take__act { display: grid; grid-template-columns: 1fr 2fr; gap: 6mm; } .take__act > div > img { margin-bottom: 1.4mm; }
+.take__act li { position: relative; padding: 0 0 1.8mm 8.5mm; } .take__act li::before { content: ""; position: absolute; left: 0; top: .5mm; width: 4.4mm; height: 4.4mm; border: .45mm solid #000; border-radius: .8mm; } .take__act li :is(b, span, em) { display: block; font-style: normal; } .take__act li b { font-size: 12.5pt; font-weight: 600; } .take__act li em { font-weight: 600; }
+.take__call { margin-top: 3.4mm; padding: 2.4mm 4.5mm 2.8mm; border: .8mm solid #d8420f; border-radius: 3mm; } .take .take__call h2 { margin: 0 0 1.2mm; font-size: 16pt; color: #b8390a; }
+.take .signs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4mm; } .take .signs li { display: grid; grid-template-columns: 14mm minmax(0, 1fr); gap: 0 3mm; align-items: center; } .take .signs svg { grid-row: span 2; width: 14mm; height: 14mm; margin: 0; fill: none; stroke: #000; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .take .signs .hot { stroke: #d8420f; } .take .signs b { align-self: end; color: #000; font-size: 13pt; line-height: 1.15; } .take .signs span { align-self: start; color: #000; font-size: 10.5pt; line-height: 1.22; }
+.take footer { margin: 2.2mm 0 0; padding: 0; border: 0; background: none; font-size: 9pt; color: #333; }
+/* Trình duyệt chưa hiểu trang có tên thì dùng khổ mặc định, nên khai cả hai. */
+@page { size: A4; margin: 9.5mm 12mm 9mm; } @page mang-ve { size: A4; margin: 9.5mm 12mm 9mm; }
+@media print {
+  .has-take { background: none; } .has-take > :not(.take) { display: none !important; }
+  .take { display: block; page: mang-ve; break-after: page; } .take:last-child { break-after: auto; } .take, .take * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+@media screen {
+  .is-shown { background: #cfd8d6; } .is-shown > :not(.take) { display: none !important; } .is-shown .take { display: block; box-sizing: content-box; margin: 8mm auto; padding: 9.5mm 12mm 9mm; background: #fff; cursor: zoom-out; }
+  .is-shown .take::before { content: "Ở đây không mở được hộp in. Bấm vào tờ giấy để quay lại."; display: block; margin-bottom: 3mm; color: #b8390a; font-weight: 600; }
+}
+@media screen and (max-width: 820px) { .is-shown .take { zoom: .46; margin: 4mm auto; } .is-shown .take::before { font-size: 24pt; } }

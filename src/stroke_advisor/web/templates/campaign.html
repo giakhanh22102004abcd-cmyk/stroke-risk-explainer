@@ -27,6 +27,7 @@
     <details class="more">
       <summary class="btn btn--quiet btn--lg">Thêm</summary>
       <div class="more__menu">
+        {% if counts['planned'] %}<a href="/dot-kham/{{ cid }}/to-mang-ve">In tờ mang về cho người được mời</a>{% endif %}
         {% if can_replace %}<a href="/dot-kham/{{ cid }}/thay-tep">Thay tệp đã sửa</a>{% endif %}
         <a href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=tat-ca">Tải cả danh sách (Excel)</a>
         <a href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=csv&pham_vi=tat-ca" title="Tệp văn bản để nhập vào phần mềm nhân sự hoặc phần mềm y tế; số thập phân dùng dấu chấm">CSV cho phần mềm khác</a>

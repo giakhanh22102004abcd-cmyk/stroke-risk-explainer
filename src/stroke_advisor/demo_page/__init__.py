@@ -386,9 +386,9 @@ def fill(template: str, parts: Mapping[str, str]) -> str:
 
 
 def _source(name: str) -> str:
-    """Mã nguồn để ghép vào trang; bỏ những dòng chỉ có chú thích cho nhẹ, vì bản đầy đủ đã nằm trong repo."""
+    """Mã nguồn để ghép vào trang; bỏ những dòng chỉ có chú thích và khoảng trắng đầu dòng cho nhẹ, vì bản đầy đủ đã nằm trong repo."""
     text = re.sub(r"(?ms)^[ \t]*/\*(?:(?!\*/).)*\*/[ \t]*\n", "", (STATIC_DIR / name).read_text(encoding="utf-8"))
-    return (re.sub(r"(?m)^[ \t]*//.*\n", "", text) if name.endswith(".js") else text).strip()
+    return re.sub(r"(?m)^[ \t]+", "", re.sub(r"(?m)^[ \t]*//.*\n", "", text) if name.endswith(".js") else text).strip()
 
 
 def _parts(engine: "PredictionEngine", evidence: Mapping[str, Any]) -> dict[str, str]:
