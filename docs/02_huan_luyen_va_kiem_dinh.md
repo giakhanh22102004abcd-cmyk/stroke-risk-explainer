@@ -625,6 +625,26 @@ Poisson, học từ bảy đợt khảo sát rồi xếp hạng đợt còn lạ
 Kế hoạch viết trước khi chạy, nguyên văn ở đầu `src/stroke_advisor/ceiling.py`; phép so chính là người 20 đến 64 tuổi, mời 10%. Các mức mời khác, lần đo
 huyết áp, cây quyết định, nhóm từ 65 tuổi và phép chấm lại trên BRFSS 2025 được thêm sau khi đã xem kết quả.
 
+### 8.7. Lấy bước tuổi của người Việt Nam: đã thử
+
+Chỗ thiếu ở mục 8.6 là tuổi. Thử lấy phần ấy từ người Việt Nam: [Yamanashi 2016](https://doi.org/10.1371/journal.pone.0160665) đếm ca đột quỵ lần đầu ở Nha Trang,
+mỗi năm 41 ca trên 100.000 người ở tuổi 35 đến 44, 354 ca ở tuổi 55 đến 64, 1.051 ca ở tuổi 75 đến 84. Người cùng tuổi thì vẫn so bằng con số của phần mềm; người khác tuổi thì
+so theo các số ca này. Mức phải đạt được chốt trước khi tính (`try_nha_trang` trong `ceiling.py`).
+
+<!-- nha-trang:bat-dau -->
+| Mời 10% | Ca | Phần mềm này | Bước tuổi của Nha Trang | Xếp theo tuổi | Hơn phần mềm (điểm phần trăm) | Hơn xếp theo tuổi (điểm phần trăm) |
+|---|---:|---:|---:|---:|---:|---:|
+| **Phép so chính.** Mọi người từ 20 tuổi, chết vì đột quỵ | 390 | 131 | 137 | 169 | 1,5 (-0,3 đến 3,3) | -8,2 (-13,6 đến -2,7) |
+| Mọi người từ 20 tuổi, chết vì tim hoặc đột quỵ | 2.287 | 928 | 976 | 1.071 | 2,1 (1,2 đến 3,0) | -4,2 (-6,5 đến -1,8) |
+| Từ 20 đến 64 tuổi, chết vì tim hoặc đột quỵ | 553 | 247 | 243 | 182 | -0,7 (-3,4 đến 1,9) | 11,0 (6,6 đến 15,4) |
+| BRFSS 2025, đang đi làm, từng đột quỵ | 1.224 | 556 | 535 | 361 | -1,7 (-3,3 đến -0,2) | 14,2 (11,3 đến 17,0) |
+
+**Không qua, nên không dùng.** Ở phép so chính, bước tuổi của Nha Trang chưa rõ là hơn phần mềm, vẫn kém xếp theo tuổi; người đang đi làm thì mất 1,7 điểm, mức đã hẹn là không mất quá 1.
+<!-- nha-trang:ket-thuc -->
+
+Bài ấy đếm người vào một bệnh viện, nên từ 85 tuổi số ca gần như không tăng nữa (1.056), trong khi một nửa số ca chết vì đột quỵ ở mục 8.5 đã từ 75 tuổi lúc khảo sát.
+Thứ tự mời giữ nguyên. Danh sách có cả người trẻ lẫn nhiều người từ 75 tuổi thì ứng dụng vẫn nhắc nhân viên xem cả tuổi.
+
 ## 9. Yếu tố môi trường đóng góp bao nhiêu
 
 Ba câu hỏi, ba câu trả lời đo được:

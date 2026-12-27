@@ -274,6 +274,10 @@ lưới, còn tám tháp thận, đài thận và mỡ quanh đó thì vẽ thê
 Ở người hút thuốc và người mắc phổi tắc nghẽn mạn, phổi phải được bổ dọc qua khí quản và phế quản chính (`lungSlice`). Viền ba thuỳ và hướng đi của các phế quản
 lớn lấy từ lưới; tiểu thuỳ, nhánh nhỏ, động mạch đi kèm và tĩnh mạch trong vách thì vẽ thêm. Đốm than và hốc khí nằm giữa tiểu thuỳ, cách vách 2,5 mm, dày ở thuỳ
 trên, như phổi mổ ra. Người chỉ hút thuốc thì hình chỉ có đốm than; hốc khí, thành phế quản dày và đờm chỉ có ở người mắc phổi tắc nghẽn mạn (`tests/test_lung_slice.py`).
+Người chỉ hít không khí ô nhiễm thì phổi cũng có đốm than, ít hơn người hút thuốc.
+Riêng đái tháo đường và ít vận động có một cảnh phóng to 1.000 lần (`Muscle` trong `vessel.js`): một mao mạch nằm giữa hai sợi cơ. Hồng cầu đi hàng một và bị ép thành hình
+dù; sợi cơ có vân sáng tối, mỗi đốt 2,9 µm. Cửa cho đường vào (GLUT4) nằm trên những túi nhỏ bên trong, insulin tới hoặc cơ co lại thì túi mới ra dính vào màng. Số cửa ra
+màng vẽ đúng tỉ lệ đo được: gấp 2,8 lần ở người khoẻ, 1,5 lần ở người đái tháo đường, 1,74 lần khi vận động (`tests/test_muscle.py`).
 `tests/test_heart.py` giữ mỡ không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản,
 và tấm mỡ nằm trong thành bụng.
 
@@ -287,7 +291,7 @@ não không phình thành khúc. Mạch đã cứng thì phồng ít hơn: cản
 bề ngang mỗi nhịp, về già chỉ còn hơn 4%, theo số đo bằng cộng hưởng từ (`tests/test_pulse.py`). Các động mạch đậu vân, nơi hay vỡ khi huyết áp cao, được dựng lại cả nhánh theo số đo trên não người.
 `tests/test_shapes.py` giữ lưới không rách, mặt và bàn tay không đổi, và các số đo đó.
 
-**Những chỗ vẽ khác thật**, ghi ngay dưới hình hoặc trong `GIAY-PHEP.md`: hồng cầu, các hạt trong máu, tinh thể cholesterol và tế bào bọt vẽ to hơn thật để dễ
+**Những chỗ vẽ khác thật**, ghi ngay dưới hình hoặc trong `GIAY-PHEP.md`: hồng cầu, các hạt trong máu, insulin và cửa cho đường, tinh thể cholesterol và tế bào bọt vẽ to hơn thật để dễ
 thấy; mỡ trên mặt tim ít hơn thật để còn thấy thớ cơ; ruột chỉ vẽ đại tràng ngang, ở người béo phì; hai nhánh động mạch cảnh tách xa hơn một chút; thời gian mảng xơ vữa lớn lên bị rút từ hàng chục năm còn vài giây. Hình
 là giải phẫu chung, không phải ảnh chụp của ai.
 
@@ -647,14 +651,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 108 câu, 66 hình, chia
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 110 câu, 68 hình, chia
 21 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
 vào Zalo hay email, hoặc "In phiếu" ra 15 trang A4 ngang rồi đánh dấu bằng bút.
 
 **Bác sĩ chỉ có 10 phút** thì đọc trước 29 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 108 câu và hình.
+Bấm "Cả phiếu" để xem đủ 110 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.

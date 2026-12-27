@@ -21,7 +21,7 @@
 .m3__labels i { display: none; font-size: .8125rem; font-weight: 400; font-style: italic; color: var(--m-soft); } .is-pro .m3__labels i { display: block; }
 /* Đoạn "Cách chặn" chia đôi khung hình: trái để yên, phải đã chặn. --split chạy từ 0 tới 1 khi đường chia trượt từ mép phải vào giữa */
 .m3__pair { --at: calc(100% - 50% * var(--split, 0)); position: absolute; inset: 0; margin: 0; pointer-events: none; opacity: 0; transition: opacity .4s; } .is-split .m3__pair { opacity: 1; }
-.m3__pair::before { content: ""; position: absolute; left: var(--at); top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgb(255 255 255 / .34); }
+.m3__pair::before { content: ""; position: absolute; left: var(--at); top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgb(255 255 255 / .6); box-shadow: 0 0 5px 1px rgb(8 26 32 / .6); }
 .m3__pair span { position: absolute; top: 68px; left: calc(var(--at) / 2); translate: -50%; padding: 4px 12px; border-radius: 6px; background: rgb(8 26 32 / .82); font-size: 1.1875rem; font-weight: 600; line-height: 1.3; white-space: nowrap; color: var(--m-hot); }
 .m3__pair span + span { left: calc(var(--at) + 25%); color: var(--m-good); }
 .m3__note { position: absolute; left: 16px; top: 14px; margin: 0; max-width: calc(100% - 32px); font-size: .875rem; color: var(--m-soft); }

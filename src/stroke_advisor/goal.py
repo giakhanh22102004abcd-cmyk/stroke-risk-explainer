@@ -637,6 +637,13 @@ def ceiling_reading(evidence: Mapping[str, Any]) -> str:
     return ceiling.reading_markdown(ceiling.stored())
 
 
+def nha_trang(evidence: Mapping[str, Any]) -> str:
+    """Mục 8.7: bước tuổi lấy từ số ca ở Nha Trang, đã thử."""
+    from . import ceiling
+
+    return ceiling.nha_trang_markdown(ceiling.stored())
+
+
 def like_vietnam_table(evidence: Mapping[str, Any]) -> str:
     """Bảng của phép giả lập ở mục 8.4 (``scripts/12_vietnam.py``)."""
     from . import vietnam
@@ -654,7 +661,7 @@ README_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {
 ENGLISH_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {"ket-qua": in_short_english, "da-kiem": checked_english}
 TRAINING_BLOCKS: dict[str, Callable[[Mapping[str, Any]], str]] = {"khao-sat-khac": second_survey_table, "gia-lap": like_vietnam_table,
                                                                  "ve-sau": later_deaths_table, "doc-ve-sau": later_deaths_reading, "thang-framingham": later_deaths_clinic,
-                                                                 "tran": ceiling_table, "doc-tran": ceiling_reading}
+                                                                 "tran": ceiling_table, "doc-tran": ceiling_reading, "nha-trang": nha_trang}
 README_PATH, ENGLISH_PATH = config.PROJECT_ROOT / "README.md", config.PROJECT_ROOT / "README.en.md"
 TRAINING_PATH = config.PROJECT_ROOT / "docs" / "02_huan_luyen_va_kiem_dinh.md"
 PAGES = {README_PATH: README_BLOCKS, ENGLISH_PATH: ENGLISH_BLOCKS, TRAINING_PATH: TRAINING_BLOCKS}

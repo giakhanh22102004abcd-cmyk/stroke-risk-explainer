@@ -108,3 +108,35 @@ def test_the_picture_draws_each_bar_as_long_as_its_number(tmp_path):
     bars = [float(end) - float(start) for start, end in re.findall(r'<path d="M([\d.]+) \d+H([\d.]+)V', figure)]
     numbers = [int(number) for number in re.findall(r'font-size="33"[^>]*>(\d+)<', figure)]
     assert len(bars) == len(numbers) == 5 and all(abs(bar / 11.4 - number) <= 0.51 for bar, number in zip(bars, numbers))
+
+
+def test_the_step_from_nha_trang_only_moves_people_of_different_ages():
+    """Người cùng tuổi vẫn xếp đúng như phần mềm; người lớn tuổi hơn mà nguy cơ chỉ bằng mức quen thuộc của tuổi mình thì đứng trước, đúng bằng số ca đếm được."""
+    usual, knots = EVIDENCE["nha_trang"]["usual"], list(ceiling.FIRST_STROKES)
+    number = np.array([0.01, 0.03, 0.02, 0.2])
+    assert list(np.argsort(ceiling.by_nha_trang(np.full(4, 57.0), number, usual))) == list(np.argsort(number))
+    typical = np.array(usual) / (1 + np.array(usual))                                          # odds quen thuộc của mỗi tuổi, đổi lại thành xác suất
+    score = ceiling.by_nha_trang(knots, typical, usual)
+    assert np.allclose(np.exp(score), list(ceiling.FIRST_STROKES.values())) and np.all(np.diff(score) > 0)
+    edge = ceiling.by_nha_trang([20, 80, 90], [0.05] * 3, usual)
+    assert edge[0] < edge[1] == edge[2]                                                        # dưới 30 còn thấp hơn nữa; trên 80 đi ngang vì hai phía đều không đếm riêng
+
+
+def test_a_failed_attempt_is_told_as_failed():
+    tried, words, training = EVIDENCE["nha_trang"], ceiling.nha_trang_markdown(EVIDENCE), goal.TRAINING_PATH.read_text(encoding="utf-8")
+    assert words in training and ceiling.NHA_TRANG_SOURCE[1] in training and not ceiling.passed(tried) and "Không qua, nên không dùng" in words
+    later = mortality.stored()["groups"]
+    for key, group, outcome in (("stroke", mortality.EVERYONE, "stroke"), ("either", mortality.EVERYONE, ceiling.OUTCOME), ("young", mortality.WORKING_AGE, ceiling.OUTCOME)):
+        known = later[group]["outcomes"][outcome]                                              # vẫn những người ấy, đếm như phép thử "nhìn về sau"
+        assert tried[key]["cases"] == known["cases"] and all(tried[key]["found"][ranking] == count for ranking, count in known["found"].items())
+    for part in ("stroke", "either", "young", "job"):
+        for other, (value, low, high) in tried[part]["gain"].items():
+            assert value == pytest.approx((tried[part]["found"][ceiling.NHA_TRANG] - tried[part]["found"][other]) / tried[part]["cases"], abs=1e-5) and low < value < high
+    better = copy.deepcopy(EVIDENCE)
+    better["nha_trang"]["stroke"]["gain"] = {MODEL: [0.05, 0.02, 0.08], AGE_ONLY: [0.0, -0.05, 0.05]}
+    assert not ceiling.passed(better["nha_trang"])                                             # còn rào chắn của người đang đi làm
+    better["nha_trang"]["job"]["gain"][MODEL] = [-0.005, -0.02, 0.01]
+    assert ceiling.passed(better["nha_trang"]) and "Không qua" not in ceiling.nha_trang_markdown(better)
+    moved = copy.deepcopy(EVIDENCE)
+    moved["nha_trang"]["job"]["found"][ceiling.NHA_TRANG] += 9
+    assert len(ceiling.differences(moved, EVIDENCE)) == 1

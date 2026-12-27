@@ -3,12 +3,14 @@
 // player.js; chữ ở mechanism.py. Dùng chung cho ứng dụng web và trang xem thử (docs/index.html).
 (function (root) {
   'use strict';
-  const {cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, easel, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, clamp, mix, ease, span, rough} = root.StrokeMechanismParts;
+  const {cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, easel, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, Muscle, clamp, mix, ease, span, rough} = root.StrokeMechanismParts;
   // Mặt phẳng bổ tim khi rung nhĩ: đi qua tiểu nhĩ trái, giữa van hai lá, giữa lòng thất trái và mỏm tim (mặt cắt hai buồng của siêu âm tim)
   // Lát cắt đứng ngang của não, đi qua nhân bèo; ổ máu của người tăng huyết áp nằm ở bờ ngoài nhân đó: [x, y, bán kính]
   const CORONAL = .04, BLEED = [.222, .330, 0], FLAT = {at: [0, 0, CORONAL], right: [1, 0, 0], up: [0, 1, 0], out: [0, 0, 1]};
   // Câu chuyện nào cần mặt cắt nào: [tên, hàm dựng]. Mặt cắt não thì câu chuyện nào cũng cần.
-  const LUNG = ['bellows', 'lungSlice'], HEARTCUT = ['sliced', 'openHeart'], CUTS = {smoking: LUNG, copd: LUNG, kidney_disease: ['nephros', 'kidneySlice'], atrial_fibrillation: HEARTCUT, heart_attack: HEARTCUT};
+  const LUNG = ['bellows', 'lungSlice'], HEARTCUT = ['sliced', 'openHeart'], TISSUE = ['fibres', 'muscle'], CUTS = {diabetes: TISSUE, physical_activity: TISSUE, smoking: LUNG, copd: LUNG, air: LUNG, kidney_disease: ['nephros', 'kidneySlice'], atrial_fibrillation: HEARTCUT, heart_attack: HEARTCUT};
+  const ARM = [2, -3.75, -.1];          // giữa bắp tay trái, nơi đặt sợi cơ phóng to
+  const REST_DOORS = 8 / 24;          // lúc đói, 8 trong 24 cửa cho đường nằm ở màng sợi cơ
   const OUT = .84;          // rescue tới mức này thì cục máu đã ra khỏi đoạn mạch đang nhìn, máu chảy lại
   // Mặt phẳng bổ đôi thận trái: đi qua cả bể thận và các đài thận (hướng lưới bể thận dẹt nhất). at: tâm; right, up: hai cạnh của mặt cắt; out: hướng ra trước.
   const HILUM = {at: [.609, -4.888, -.194], right: [.983, .005, -.183], up: [-.041, .980, -.194], out: [.179, .198, .964]}, onKidney = (...spot) => onPlane(HILUM, ...spot), onLung = (...spot) => onPlane(CARINA, ...spot);
@@ -34,10 +36,11 @@
     ...Object.fromEntries(ORGANS.flatMap(name => [[name, 0], [name + 'Dim', 0], [name + 'Hot', 0]])), adrenalHot: 0,
     rate: 1, force: 1, breath: 1, press: .02, harm: 0, hard: 0, dose: 0, tar: 0, swollen: 0, fatty: 0, worn: 0, fat: 0, dead: 0, coronary: 0, aged: 0, supple: 0,          // supple: động mạch lớn còn đàn hồi, giãn ra theo mỗi nhịp
     quiver: 0, uneven: 0, atrium: 0, pocket: 0, slice: 0, slab: 0, half: 0, lungHalf: 0, nick: 0, narrowed: 0, clotted: 1,                                          // rung nhĩ: tâm nhĩ rung, nhịp không đều, mở vỏ tâm nhĩ trái, cục máu đông trong tiểu nhĩ; slice: bổ dọc tâm thất trái; slab: bổ đôi não theo mặt phẳng đứng ngang; half: bổ đôi thận trái; lungHalf: bổ dọc phổi phải; nick: ổ não chết do tắc mạch nhỏ; narrowed: mảng xơ vữa ở động mạch não giữa; clotted: cục máu ở đó đông lại tới đâu; rescue: bác sĩ kéo cục máu ra tới bước nào; back: máu chảy lại đã đi tới đâu sau chỗ tắc
+    fibre: 0, gate: REST_DOORS, sweet: 0, insulin: 0, squeeze: 0, deaf: 0,          // sợi cơ phóng to: phần cửa đã ra màng, đường trong máu, insulin đã bám, cơ đang co, cơ kém nghe lời insulin
     window: 0, grow: 0, crack: 0, thrombus: 0, embolus: -1, ride: -1, emboluslit: 0, m1: 0, front: 0, back: 0, rescue: 0, pen: 0, core: 0, bleed: 0, strain: 0, pool: 0,
     nerve: 0, cord: 0, cut: 0, block: 0, arms: 0, liftR: 0, liftL: 0, solid: 0, flesh: 0, droop: 0};          // đường vận động, tín hiệu mất từ đâu (block) tới đâu (cut), hai tay, mặt
   const dressed = look => ({...REST, flesh: .88 * (look.trunk || 0), ...look});          // thấy cả thân thì mặt, vai, tay có da thật; cảnh nhìn vào trong tim hay mạch cổ thì để trong
-  const EXACT = new Set(['embolus', 'ride', 'rescue', 'cut', 'block', 'liftR', 'liftL', 'droop']);          // không trộn với cảnh trước
+  const EXACT = new Set(['embolus', 'ride', 'rescue', 'cut', 'block', 'liftR', 'liftL', 'droop', 'gate']);          // không trộn với cảnh trước
   // Cả cơ thể: cơ quan được nhắc tới thì rõ và sáng lên, phần còn lại lùi thành bóng, mạch máu vẫn thấy.
   function body(focus = [], more = {}) {
     const look = {skin: .75, trunk: 1, cortex: 1, stem: 1, heart: 1, face: .35, heartHot: focus.includes('heart') ? 1 : 0, brainHot: focus.includes('brain') ? 1 : 0, adrenalHot: focus.includes('adrenal') ? 1 : 0};
@@ -1155,7 +1158,7 @@
         tone = mix(tone, tone * .55, smoothstep(bar - .24, bar, mark.g) * (1. - open)); tone = mix(tone, mix(vec3(.40, .165, .135), vec3(.050, .013, .012), smoothstep(bar, bar + .30, mark.g)), open); diffuseColor.rgb = tone;`));
       mesh.renderOrder = 4.05; mesh.frustumCulled = false; mesh.userData.plan = {lobes, lobules, spots, holes, pipes};
       mesh.userData.name = (x, y) => { const [text, pro] = pen.find(x, y) || [], in_ = list => list.some(([a, b, r]) => Math.hypot(a - x, b - y) < r); if (!text || !text.startsWith('Nhu mô')) return text ? [text, pro] : null;
-        return own.uSwollen.value > .5 && in_(holes) ? ['Hốc khí: chỗ phế nang đã vỡ', 'Centrilobular emphysema'] : own.uTar.value > .5 && in_(spots) ? ['Đốm than: bụi khói đọng lại', 'Anthracotic pigment'] : [text, pro]; };
+        return own.uSwollen.value > .5 && in_(holes) ? ['Hốc khí: chỗ phế nang đã vỡ', 'Centrilobular emphysema'] : own.uTar.value > .2 && in_(spots) ? ['Đốm than: bụi khói đọng lại', 'Anthracotic pigment'] : [text, pro]; };
       return mesh;
     }
 
@@ -1265,6 +1268,7 @@
     script() {
       const at = (layer, name, dir, near) => this.tip(layer, name, dir, near), V = (...p) => new this.T.Vector3(...p), {anchor: a, apex} = this;
       const line = (track, s) => track.curve.getPointAt(clamp(s / track.curve.getLength())), within = () => { this.opened(...HEARTCUT); return this; };          // within: nhãn chỉ vào trong tim thì tim phải mở ra đã
+      const tissue = () => { this.opened(...TISSUE); return this.tissue; }, onArm = p => p.add(V(...ARM)), cell = {x: ARM[0] + .02, y: ARM[1], z: ARM[2] - .02, az: 25, el: 7, w: .40, h: .36}, dive = t => ({flesh: .88 * (1 - span(t, .7, 1.4)), skin: .7 * (1 - span(t, .7, 1.4))});          // dive: thấy cánh tay cho tới lúc máy quay chui vào
       const q = this.carotid.plaque, full = pick => { this.carotid.grow = 1; const p = pick(this.carotid); this.carotid.grow = this.grown || 0; return p; }, inside = (s, angle, part) => full(it => it.inside(V(), s, angle, part));
       const fork = line(this.neck, this.fork + .05), stop = this.stopPoint.clone(), nucleus = this.hematoma.position;
       const whole = {x: .04, y: -2.3, z: 0, az: 22, el: 4, w: 4.5, h: 8.3}, rise = {x: .05, y: -1.55, z: .1, az: 26, el: 4, w: 3.2, h: 6.2}, trunk = {x: .04, y: -3.05, z: .05, az: 22, el: 4, w: 3.8, h: 5.6};
@@ -1290,6 +1294,11 @@
           labels: [['Gan: nơi dọn mỡ trong máu', a.liver, 'l', 'Liver'], ['Mỡ xấu (LDL)', this.centre('heart', 'Tâm nhĩ phải'), 'l', 'LDL-cholesterol', 2], HEART, NECK]}),
         organ('diabetes', ['pancreas'], {x: .12, y: -4.75, z: .2, az: 18, el: 4, w: 2.1, h: 2.1}, {look: {liverDim: .6}, trails: [['gut', 'sugar', 1.4, 7.4]],
           labels: [['Tụy: nơi làm ra insulin', a.pancreas, 'r', 'Pancreas'], ['Đường ở lại trong máu', V(-.05, -4.2, .32), 'l', 'Hyperglycaemia', 2], HEART, NECK]}),
+        // Bắp tay phóng to 1.000 lần. Người khoẻ: insulin gọi thêm cửa ra màng, 2,8 lần lúc đói (8 thành 22 cửa); người đái tháo đường: chỉ 1,5 lần, 12 cửa (Garvey 1998)
+        {key: 'cua-duong', seconds: 13, rest: 11.6, pose: cell, look: {trunk: 1, artery: 0, fibre: 1},
+          play: t => ({...dive(t), insulin: Math.min(span(t, 1.4, 3.2), 1 - span(t, 6.2, 6.8)) + span(t, 7.4, 9.2), gate: t < 2.7 ? REST_DOORS : t < 6.5 ? 22 / 24 : t < 8.8 ? REST_DOORS : 12 / 24, sweet: mix(mix(.62, .36, span(t, 3.6, 6)), 1, span(t, 7, 11)), deaf: span(t, 6.4, 7.4)}),
+          get labels() { const it = tissue(); return [['Đái tháo đường: ít cửa ra, đường kẹt trong máu', onArm(V(-.012, .075, .022)), 'l', 'Hyperglycaemia', 7.4], ['Cửa còn nằm bên trong', onArm(it.door(3, 0)), 'r', 'Intracellular GLUT4 vesicle', 9],
+            ['Bình thường: insulin gọi cửa ra, đường vào cơ', onArm(it.door(4)), 'r', 'Insulin-stimulated GLUT4 translocation', 2.6, 6.5], ['Insulin: hạt xanh lá', onArm(it.hold(2, .018)), 'l', 'Insulin on its receptor', 2.2, 6.2], ['Mao mạch', onArm(V(-.030, -.05, .012)), 'l', 'Capillary', .3, 2.1], ['Sợi cơ ở cánh tay', onArm(V(.19, .05, .12)), 'r', 'Skeletal muscle fibre', .3, 2.5]]; }},
         organ('smoking', ['lung', 'airway'], chest, {seconds: 10.4, rest: 5, clear: [-1.66, -4.34], near: lungs2, keys: [[0, chest], [1.5, lungs2], [6.8, rise]], look: {tar: .95, lungHalf: 1}, trails: [['air-left', 'smoke', .3, 2.4], ['air-right', 'smoke', .3, 2.4], ['lung', 'smoke', 3, 7.6]],
           labels: [['Đốm đen: than và nhựa thuốc đọng lại', V(...onLung(-.34, .731)), 'l', 'Anthracosis, centrilobular', 2.6], ['Khí quản', at('airway', 'Khí quản', [-.6, 0, 1], [0, -1.86, 0]), 'l', 'Trachea', 0, 2.6], ['Chất độc ngấm vào máu', V(.42, -2.82, -.08), 'r', 'Pulmonary veins', 3.4], NECK]}),
         organ('copd', ['lung', 'airway'], lungs2, {seconds: 9.4, rest: 4.2, clear: [-1.66, -4.34], keys: [[0, lungs2], [4.6, rise]], look: {swollen: 1, breath: .55, lungHalf: 1}, trails: [['lung', 'inflame', 1, 7]],
@@ -1315,8 +1324,9 @@
           look: body(['heart'], {heartHot: 0, press: .07, vein: 0}), play: t => { const old = span(t, 3, 5.2); return {aged: old, supple: .2 * (1 - old)}; },
           labels: [['Lúc trẻ: giãn ra theo mỗi nhịp', arch, 'l', 'Aortic area strain 33%, age 20-29', .6, 3.4], ['Về già: cứng, giãn được rất ít', arch, 'l', 'Aortic area strain 9%, age 60-69', 4.4], ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery'],
             ['Mạch não', at('artery', 'Động mạch não giữa, đoạn M2 trái', [.6, .3, .6]), 'r', 'Middle cerebral artery (MCA)', 7.6]]},
-        organ('air', ['lung', 'airway'], chest, {look: {tar: .35, swollen: .35}, trails: [['air-left', 'dust', .3, 2.4], ['air-right', 'dust', .3, 2.4], ['lung', 'dust', 3, 7.6]],
-          labels: [['Bụi mịn vào sâu trong phổi', a.lung, 'r', 'PM2.5'], ['Khí quản', at('airway', 'Khí quản', [-.6, 0, 1], [0, -1.86, 0]), 'l', 'Trachea'], ['Gây viêm, theo máu lan đi', V(.42, -2.82, -.08), 'r', 'Pulmonary veins', 3.4], NECK]}),
+        // Phổi người thành phố không hút thuốc cũng có đốm than, ít hơn người hút (Takano 2019)
+        organ('air', ['lung', 'airway'], chest, {seconds: 10.4, rest: 5, clear: [-1.66, -4.34], near: lungs2, keys: [[0, chest], [1.5, lungs2], [6.8, rise]], look: {tar: .48, swollen: .12, lungHalf: 1}, trails: [['air-left', 'dust', .3, 2.4], ['air-right', 'dust', .3, 2.4], ['lung', 'dust', 3, 7.6]],
+          labels: [['Bụi mịn đọng lại thành đốm', V(...onLung(-.34, .731)), 'l', 'PM2.5, anthracotic pigment', 2.6], ['Khí quản', at('airway', 'Khí quản', [-.6, 0, 1], [0, -1.86, 0]), 'l', 'Trachea', 0, 2.6], ['Gây viêm, theo máu lan đi', V(.42, -2.82, -.08), 'r', 'Pulmonary veins', 3.4], NECK]}),
 
         // --- Nhiều bệnh cùng lúc: mọi thứ theo máu về tim rồi cùng lên động mạch cổ (phần riêng của từng người: xem together) ---
         {key: 'hop-luu', seconds: 8, keys: [[0, trunk], [3, {x: fork.x - .06, y: fork.y - .3, z: fork.z, az: 46, el: 3, w: 1.35, h: 2.1}]], look: body(),
@@ -1429,6 +1439,10 @@
           pair: {w: .25, like: 'xo-vua', look: t => ({grow: mix(.4, 1, span(t, 3, 8.6)), crack: span(t, 8.7, 9.5), thrombus: span(t, 9.3, 11.6)})},
           labels: [['Mảng xơ vữa lớn dần', full(it => it.core(V(), q.at + .02)), 'l', 'Atheroma, luminal stenosis', 4.6], ['Dễ sinh cục máu đông', this.thrombus.children[1].position.clone(), 'l', 'Thrombus', 9.6],
             ['Mảng xơ vữa chậm lớn', full(it => it.core(V(), q.at + .02)), 'r', 'Atheroma', 4.6]]},
+        // Cơ co thì tự gọi thêm cửa ra màng, không cần thêm insulin: tăng khoảng 74% (8 thành 14 cửa) sau 45-60 phút đạp xe, ở cả người đái tháo đường (Kennedy 1999)
+        {key: 'co-chay', seconds: 10, rest: 8.6, pose: cell, look: {trunk: 1, artery: 0, fibre: 1, sweet: .8}, play: t => ({...dive(t), squeeze: span(t, 3, 4.2), gate: t < 3.8 ? REST_DOORS : 14 / 24, sweet: mix(.8, .36, span(t, 4.4, 8.4)), insulin: .3}),
+          pair: {w: .29, look: t => ({...dive(t), sweet: mix(.8, 1, span(t, 4.4, 8.4)), insulin: .3})},
+          get labels() { const it = tissue(); return [['Cơ nghỉ: ít cửa, đường ở lại trong máu', onArm(V(-.012, .075, .022)), 'l', 'Resting muscle', 3], ['Cơ co: thêm cửa ra, đường vào cơ', onArm(it.door(4)), 'r', 'Contraction-stimulated GLUT4 translocation', 4.4]]; }},
         {key: 'tim-khoe', seconds: 12.5, pose: {x: .47, y: -3.24, z: .30, az: 30, el: 26, w: 1.05, h: 1.12}, look: {skin: .3, flesh: 0, trunk: 1, heart: 1, heartGhost: .84, slice: 1, dead: 1, artery: 1, quiet: 1, focus: 1}, trails: [['swirl', 'blood', .2, 1.4], ['heart', 'blood', 2.6, 5]],          // chỗ đã chết vẫn không bóp, máu vẫn quẩn; uống thuốc thì khác ở chỗ không đông lại
           pair: {w: .72, look: t => ({pool: span(t, 3.4, 9)}), trails: [['swirl', 'blood', .2, 1.4]]},
           get labels() { const it = within(); return [['Máu dễ đông thành cục', it.heartClot.position.clone(), 'l', 'Left ventricular thrombus', 5.6], ['Máu không đông lại', it.eddy[0].clone(), 'r', 'Left ventricle', 3.4]]; }},
@@ -1511,6 +1525,9 @@
       for (const mesh of [net, pipe]) { mesh.frustumCulled = false; mesh.renderOrder = 3; group.add(mesh); }
       return group;
     },
+
+    // Sợi cơ và mao mạch phóng to 1.000 lần, đặt trong bắp tay trái.
+    muscle() { this.tissue = new Muscle(this.T); this.tissue.group.position.set(...ARM); return this.tissue.group; },
 
     // Tim trái bổ dọc: chỉ rung nhĩ và nhồi máu cơ tim mới cần. Trả về tâm thất trái; tâm nhĩ trái, nửa đối diện, cơ nhú và van hai lá dựng kèm.
     openHeart() {
@@ -1682,6 +1699,7 @@
       this.cortex.material.depthWrite = s.ghost < .5; this.stem.material.depthWrite = s.ghost < .5; this.heart.material.depthWrite = s.heartGhost < .5;
       this.brainVeil.visible = s.ghost >= .5; this.heartVeil.visible = s.heartGhost >= .5 && s.atrium < .012 && s.slice < .012;
       for (const [name, value] of [['skin', s.skin], ['skull', s.skull]]) { show(this[name], value); const own = this[name].material.uniforms; own.uAlpha.value = value; own.uBreath.value = breath; own.uBelly.value = s.fat; }
+      if (s.fibre > .012) this.opened(...TISSUE); if (this.fibres) { show(this.fibres, s.fibre); if (s.fibre > .012) this.tissue.step(u.uTime.value, dt, side, s, this.jump); }
       const {uLow, uArms, uSolid, uFlesh, uDroop} = this.skin.material.uniforms;
       uArms.value = s.arms; uSolid.value = s.solid; uFlesh.value = s.flesh; uDroop.value = s.droop; this.lift.uLift.value.set(s.liftR, s.liftL);
       this.nerves.step(u.uTime.value, s.nerve, s.block, s.cut, s.cord);
@@ -1845,6 +1863,7 @@
     name(x, y) {
       const ray = this.ray || (this.ray = new this.T.Raycaster()), s = this.state, [edge, across] = this.lens(this.split && x < this.width / 2 ? 0 : 1);
       ray.setFromCamera(new this.T.Vector2((x - edge) / across * 2 - 1, 1 - y / this.height * 2), this.camera);
+      if (s.fibre > .5) return this.tissue.name(ray);
       const seen = [[this.artery, 1], [this.cortex, s.cortex * (s.ghost < .5)], [this.stem, s.cortex * s.stem * (s.ghost < .5)], [this.heart, s.heart * (s.heartGhost < .5)], [this.deep, s.deep], [this.skull, s.skull > .8 ? 1 : 0],
         ...ORGANS.map(name => [this[name], s[name] * (s[name + 'Dim'] < .5)])].filter(([, on]) => on > .3).map(([mesh]) => mesh);
       // Cơ quan đang bổ đôi: phần đã bỏ đi thì không tính, bấm trúng mặt cắt thì đọc tên trên mặt cắt

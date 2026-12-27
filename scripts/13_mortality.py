@@ -19,7 +19,7 @@ from stroke_advisor.training import _load  # noqa: E402
 if __name__ == "__main__":
     engine = PredictionEngine.load()
     people = mortality.load(mortality.fetch())
-    evidence, top = mortality.build(engine, people), ceiling.build(engine, people, _load(False, print)[1])
+    evidence, top = mortality.build(engine, people), ceiling.build(engine, people, *_load(False, print)[:2])
     print("\n".join(mortality.lines(evidence) + ceiling.lines(top)))
     if "--check" in sys.argv:
         wrong = mortality.differences(evidence, mortality.stored()) + ceiling.differences(top, ceiling.stored())
