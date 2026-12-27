@@ -86,7 +86,7 @@
     const parts = await anatomy(base), frame = ([width, height]) => Object.assign(stage.firstChild.style, {width: `${width}px`, height: `${height}px`});
     frame(SIZE.big); document.body.append(stage);
     try {
-      const studio = new Mechanism(stage, THREE(), parts, {ratio: RATIO});
+      const studio = await Mechanism.open(stage, THREE(), parts, {ratio: RATIO});
       studio.u.uTime.value = 7.3; studio.beat = .1; studio.air = .3;               // giữa một nhịp tim, giữa một hơi thở
       for (const [at, find] of people.entries()) {
         if (many) told(`Đang vẽ tờ ${at + 1} trên ${people.length}`);

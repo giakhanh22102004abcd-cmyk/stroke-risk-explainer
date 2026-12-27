@@ -70,7 +70,7 @@ def test_the_clot_sits_on_the_scar_at_the_apex(built):
 
 def test_the_scar_label_points_at_the_scar(built):
     assert built["label"]["dead"] > .9 and built["label"]["off"] < 1e-6
-    assert "['Cơ tim đã chết: mỏng, không bóp', this.scar(-.18)" in SCENE
+    assert "['Cơ tim đã chết: mỏng, không bóp', it.scar(-.18)" in SCENE
 
 
 def test_the_slow_blood_stays_inside_the_cavity(built):

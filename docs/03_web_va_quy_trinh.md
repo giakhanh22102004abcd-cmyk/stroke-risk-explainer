@@ -296,7 +296,9 @@ Chỗ y văn chưa chắc, như phổi tắc nghẽn mạn và trầm cảm, câ
 thức y khoa chung, không phải điều mô hình học được: mô hình chỉ xếp hạng.
 
 **Kỹ thuật.** Tải khoảng 1,5 MB (máy chủ nén gzip mã và lưới, `PackedFiles` trong `app.py`), phục vụ từ chính máy chủ của ứng dụng,
-không tải gì từ nơi khác. Máy yếu thì hình tự giảm độ nét và chuyển động; trình duyệt không có WebGL thì hiện ảnh tĩnh, mỗi lần bấm
+không tải gì từ nơi khác. Dựng cả cơ thể mất vài giây trên điện thoại rẻ, nên việc đó chia thành gần 40 đoạn ngắn, giữa hai đoạn trang vẫn
+cuộn và bấm được; tim bổ dọc chỉ dựng cho người cần xem nó. Thử trên máy bị làm chậm 4 lần, lúc trang đứng im lâu nhất giảm từ 3,4 giây
+còn 1 giây (`tests/test_ready.py`). Máy yếu thì hình tự giảm độ nét và chuyển động; trình duyệt không có WebGL thì hiện ảnh tĩnh, mỗi lần bấm
 nút là sang câu kế tiếp nên vẫn đọc đủ. Giấy phép của từng
 tệp: `src/stroke_advisor/web/static/mechanism/GIAY-PHEP.md`.
 
