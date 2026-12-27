@@ -16,7 +16,7 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/anh/18_phim_3d.jpg">
-  <img src="docs/anh/18_phim_3d.webp" width="100%" alt="Short film. The heart pumps against high pressure, plaque grows in the neck artery and tears, blood clots, a piece drifts up and blocks a brain artery, and the brain behind it slowly dies, so the right side of the mouth droops and the right arm falls. It ends on the same neck artery years later: left untreated on one side, blood pressure lowered on the other.">
+  <img src="docs/anh/18_phim_3d.webp" width="100%" alt="Short film. The heart pumps against high pressure, plaque grows in the neck artery and tears, blood clots, a piece drifts up and blocks a brain artery, and the brain behind it slowly dies; the brain cut open shows how deep the damage goes, so the right side of the mouth droops and the right arm falls. It ends on the same neck artery years later: left untreated on one side, blood pressure lowered on the other.">
 </picture>
 
 A nurse enters a record and sends a private link. Patients see how their own conditions lead to a stroke, then pick one thing to do this week. The app speaks Vietnamese.
@@ -59,4 +59,4 @@ stroke-advisor app --demo
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.29
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.30
