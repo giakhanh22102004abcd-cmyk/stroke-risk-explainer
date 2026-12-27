@@ -311,6 +311,7 @@ CHECK = "Thử nhớ lại: {n} câu"                      # nút hiện khi h�
 CHECK_SEEN = "Nơi khám sẽ thấy câu nào còn chưa rõ, để nói lại với bạn."      # nói trước khi hỏi, trên trang riêng của bệnh nhân
 CHECK_CLEAR = "Bạn nắm rõ rồi. Kể lại cho người nhà cùng biết nhé."
 CHECK_AGAIN = "Còn {n} điều chưa rõ. Bạn hỏi lại nơi khám, hoặc xem lại phim."
+CHECK_FIRST = "Chưa cần đúng. Xem xong sẽ hỏi lại, để biết phim có giúp bạn không."      # hỏi trước khi xem, khi nơi khám đang đo
 LAYERS = (("skin", "Da", True), ("skull", "Sọ", False), ("cortex", "Não", True), ("artery", "Mạch máu", True), ("heart", "Tim", True),
           ("lung", "Phổi", True), ("belly", "Gan, tụy, thận", True))
 
@@ -494,7 +495,7 @@ def stories_data() -> dict[str, Any]:
             "sources": list(story.sources)}
 
     asks = {key: [it.ask, [*it.picks] if it.picks != PLACES else 0, it.right, it.why, it.scene, it.back, *([it.exact, it.cite] if it.exact else [])] for key, it in ASKS.items()}
-    return {"asks": asks, "places": [*PLACES], "check": [CHECK, CHECK_SEEN, CHECK_CLEAR, CHECK_AGAIN], "start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "closer": [*CLOSER], "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
+    return {"asks": asks, "places": [*PLACES], "check": [CHECK, CHECK_SEEN, CHECK_CLEAR, CHECK_AGAIN, CHECK_FIRST], "start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "closer": [*CLOSER], "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
             "stories": {key: told(story, asks=" ".join(asks_of(key))) for key, story in STORIES.items()}, "together": told(TOGETHER), "rescue": told(RESCUE),
             "sources": {key: {"cite": cite, "url": url, "what": what} for key, (what, cite, url) in SOURCES.items()}, "common": [{"cite": cite, "url": url, "what": what} for what, cite, url in COMMON_SOURCES]}
 

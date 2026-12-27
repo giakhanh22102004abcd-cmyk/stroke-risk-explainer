@@ -409,6 +409,20 @@ gọi. Nhân viên ghi một trong ba câu: Đã làm, Chưa làm, Cần giúp. 
 khi họ tự bấm trên trang của mình và chưa đủ bảy ngày. Con số cạnh chữ "Hỏi thăm" trên thanh của mọi trang là số người đang chờ, nên không ai
 bị quên (`web/follow.py`). Số điện thoại lấy từ ô Điện thoại khi nhập tay, hoặc từ cột Số điện thoại, SĐT, Di động của tệp.
 
+**Điều nhiều người chưa rõ nhất.** Cũng ở trang Hỏi thăm: gộp mọi câu trả lời sau phim, điều nào nhiều người chưa rõ thì đứng đầu, ví dụ "22 trong 47 người" chưa rõ
+khi nào gọi 115. Nhân viên biết buổi khám tới nên nói lại điều gì trước, và bấm được tên từng người cần nghe lại (`follow.unclear`).
+
+**Phim có giúp họ hiểu hơn không: đo được ngay tại nơi khám.** Bấm "Bắt đầu đo" ở trang Hỏi thăm. Từ lúc đó, trang của bệnh nhân hỏi một, hai câu trước khi
+xem (khi nào gọi 115, thuốc có được tự ngưng không), không nói đúng sai và bỏ qua được. Hết phim, trang hỏi lại đúng câu đó. Mỗi người chỉ tính lần đầu.
+
+- **So cùng một người, trước và sau** (`follow.helped`), nên tuổi hay học vấn không làm lệch kết quả. Phép thử McNemar chính xác, hai phía: chỉ những người đổi câu trả
+  lời mới cho biết điều gì.
+- **Đủ 40 người mới kết luận.** Số này định trước, để không xem đi xem lại tới lúc ra kết quả đẹp. Nếu cứ 10 người có 3 đến 4 người từ chưa rõ thành rõ, và hiếm ai ngược
+  lại (cứ 20 người có một), thì 40 người cho 74% đến 94% khả năng nhận ra; 30 người thì chỉ 57% đến 82% (`tests/test_before_after.py` tính lại các số này).
+- **Bảy ngày sau còn nhớ không.** Khi gọi hỏi thăm việc họ đã chọn, nhân viên hỏi thêm đúng một câu về việc gọi 115 rồi bấm "Nói gọi 115 ngay" hoặc "Trả lời khác". Kết quả thành
+  thanh thứ ba, "Bảy ngày sau". Chỉ người đã chọn một việc mới được gọi, nên con số này có thể đẹp hơn thật.
+- **Chưa nói được gì:** chưa có nhóm không xem phim để so; riêng việc bị hỏi trước cũng làm người ta để ý hơn; và biết phải gọi 115 chưa chắc đã gọi.
+
 **Huyết áp đo ở nhà.** Số bệnh nhân lưu trên trang của họ hiện ở trang của từng người, ở phiếu khám và trong tệp xuất ra: một câu ("Tự đo ở nhà 7
 ngày, 28 lần: trung bình 141/87, cao"), hình bảy ngày và bảng từng số. Ai lưu số từ 180/120 thì đứng đầu danh sách Hỏi thăm ngay lúc đó, kèm số
 đo ấy; họ bỏ số gõ nhầm thì lời báo tự rút lại. Họ đọc số qua điện thoại thì nhân viên lưu hộ ở "Đưa bệnh nhân xem" (`web/pressure.py`). Không ai

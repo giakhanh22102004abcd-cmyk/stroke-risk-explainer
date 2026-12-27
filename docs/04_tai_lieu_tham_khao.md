@@ -352,10 +352,10 @@ Hai bài đầu mới đọc phần tóm tắt, bài thứ ba đọc bản đầ
 | [Kaufman và cộng sự, Lancet 2016;388:696-704](https://doi.org/10.1016/S0140-6736(16)00378-0) | Theo dõi 10 năm ở sáu vùng đô thị Mỹ: bụi mịn cao hơn 5 µg/m³ thì vôi ở mạch vành tăng nhanh hơn 4,1 đơn vị Agatston mỗi năm (1,4-6,8). Thành động mạch cảnh thì không thấy dày lên nhanh hơn (-0,9 µm mỗi năm, từ -3,0 đến 1,3), nên trang chỉ nói "có thể". |
 | [Krüger-Genge và cộng sự, Int J Mol Sci 2019;20:4411](https://doi.org/10.3390/ijms20184411) | Tế bào lót dài 30-50 µm, rộng 10-30 µm, ở động mạch chủ dày khoảng 1 µm. Trên hình 34 x 12 µm. |
 | [Downey và cộng sự, J Appl Physiol 1990;69:1767-1778](https://doi.org/10.1152/jappl.1990.69.5.1767) | Bạch cầu đang trôi trong máu rộng 6-8 µm, bạch cầu đơn nhân thuộc loại lớn nhất. Trên hình 8,8 µm, ăn no mỡ thì khoảng 20 µm. |
-| [O'Connell và cộng sự, Matrix Biol 2008;27:171-181](https://doi.org/10.1016/j.matbio.2007.10.008) | Cơ trơn và sợi collagen trong áo giữa nằm vòng quanh lòng mạch, nên cắt dọc mạch thì thấy tế bào cơ bị cắt ngang. Đo ở động mạch chủ bụng của chuột. |
+| [O'Connell và cộng sự, Matrix Biol 2008;27:171-181](https://doi.org/10.1016/j.matbio.2007.10.008) | Cơ trơn và sợi collagen trong áo giữa nằm vòng quanh lòng mạch, nên cắt dọc mạch thì thấy tế bào cơ bị cắt ngang. Nhân tế bào cơ nghiêng chừng 19 độ, mỗi lớp dày 14 µm. Đo ở động mạch chủ bụng của chuột cống. |
 
 Những chỗ vẽ khác thật: hạt mỡ xấu thật nhỏ hơn 0,07 µm, trên hình to hơn khoảng 100 lần để mắt thấy được; áo trong lúc đầu vẽ mỏng, khoảng 10 µm, để lớp lót, áo trong và áo giữa cùng nằm trong một
-khung; việc kéo dài hàng chục năm rút lại còn hơn mười giây. Chưa tìm được bài đo cỡ tế bào bọt ở động mạch cảnh người. Bài của Hội Xơ vữa động mạch châu Âu và bài của Krüger-Genge đã đọc phần liên quan trong bản
+khung; việc kéo dài hàng chục năm rút lại còn hơn mười giây. Chưa tìm được bài đo cỡ tế bào bọt ở động mạch cảnh người. Bài của Hội Xơ vữa động mạch châu Âu, của Krüger-Genge và của O'Connell đã đọc phần liên quan trong bản
 đầy đủ trên PubMed Central; các bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Động mạch nhỏ phóng to, và thành động mạch khi có tuổi
@@ -409,25 +409,25 @@ Bài của Knudsen và bài của Miller đã đọc phần liên quan trong b�
 |---|---|
 | [Spalding và cộng sự, Nature 2008;453:783-787](https://doi.org/10.1038/nature06902) | Ở người lớn, số tế bào mỡ giữ nguyên dù gầy hay béo, kể cả sau khi giảm cân nhiều; mỗi năm khoảng 10% được thay mới. Nên trên hình không thêm tế bào nào, chỉ to ra. |
 | [Cinti và cộng sự, J Lipid Res 2005;46:2347-2355](https://doi.org/10.1194/jlr.M500294-JLR200) | Ở chuột béo và người béo, hơn 90% bạch cầu trong mô mỡ nằm quanh tế bào mỡ đã chết. Tế bào càng to càng dễ chết. |
-| [Weisberg và cộng sự, J Clin Invest 2003;112:1796-1808](https://doi.org/10.1172/JCI19246) | Bạch cầu trong mô mỡ nhiều lên theo cỡ tế bào mỡ và cân nặng, ở chuột và cả ở mỡ dưới da của người; chúng tiết TNF-alpha và IL-6. |
+| [Weisberg và cộng sự, J Clin Invest 2003;112:1796-1808](https://doi.org/10.1172/JCI19246) | Bạch cầu trong mô mỡ nhiều lên theo cỡ tế bào mỡ và cân nặng, ở chuột và cả ở mỡ dưới da của người; chúng là nguồn chính của TNF-alpha (đo ở chuột), còn IL-6 thì nhiều loại tế bào trong mô mỡ cùng tiết. |
 | [Stenkula và Erlanson-Albertsson, Am J Physiol 2018;315:R284-R295](https://doi.org/10.1152/ajpregu.00257.2017) | Tế bào mỡ phình to hoạt động kém và kém nghe lời insulin; ăn bớt, vận động làm nó nhỏ lại. |
-| [Denic và cộng sự, J Am Soc Nephrol 2017;28:313-320](https://doi.org/10.1681/ASN.2016020154) | 1.638 người hiến thận: 18-29 tuổi có trung bình 990.661 cầu thận còn tốt mỗi bên, 70-75 tuổi còn 520.410. |
+| [Denic và cộng sự, J Am Soc Nephrol 2017;28:313-320](https://doi.org/10.1681/ASN.2016020154) | 1.638 người hiến thận: 18-29 tuổi có trung bình 990.661 cầu thận còn tốt mỗi bên, 70-75 tuổi còn 520.410; số đã xơ thì từ 16.614 lên 141.714. Ước tính từ thể tích vỏ thận và một mẩu sinh thiết. |
 | [Keller và cộng sự, N Engl J Med 2003;348:101-108](https://doi.org/10.1056/NEJMoa020549) | 10 người tăng huyết áp và 10 người khoẻ, đều mất vì tai nạn: số cầu thận mỗi bên là 702.379 so với 1.429.200. Cầu thận người khoẻ 2,79 phần nghìn mm³, tính ra rộng 175 µm, đúng cỡ trên hình. |
 
 Tế bào mỡ vẽ rộng 90 µm lúc gầy và 124 µm lúc béo: đây là cỡ chọn để vẽ, chưa tìm được bài đo đọc được trọn vẹn. Những chỗ vẽ khác thật: việc mất nhiều năm rút lại còn vài giây; hạt chất gây viêm, mỡ, nước và muối vẽ to
-hơn hàng nghìn lần; búi mạch thật có nhiều quai hơn; bệnh thận mạn còn có nhiều kiểu hỏng khác, hình chỉ vẽ kiểu xơ từng quai mạch (`tests/test_fat_kidney.py`). Tất cả các bài này mới đọc phần tóm tắt, tra qua PubMed.
+hơn hàng nghìn lần; búi mạch thật có nhiều quai hơn; bệnh thận mạn còn có nhiều kiểu hỏng khác, hình chỉ vẽ kiểu xơ từng quai mạch (`tests/test_fat_kidney.py`). Bài của Weisberg và bài của Denic đã đọc phần liên quan trong bản đầy đủ trên PubMed Central; các bài kia mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Cục máu đông phóng to
 
 | Nguồn | Nội dung lấy từ nguồn |
 |---|---|
 | [Chernysh và cộng sự, Sci Rep 2020;10:5112](https://doi.org/10.1038/s41598-020-59526-x) | Soi bằng kính hiển vi điện tử cục máu lấy từ động mạch vành: sợi tơ (fibrin) chiếm 43% thể tích, quá nửa chập thành bó; tiểu cầu 31%; hồng cầu 17%, gần hết bị ép méo, chỉ 2% còn hình đĩa; bạch cầu dưới 2%. |
-| [Staessens và cộng sự, Haematologica 2020;105:498-507](https://doi.org/10.3324/haematol.2019.219881) | 188 cục máu lấy từ người đột quỵ: chỗ nhiều hồng cầu thì hồng cầu mắc trong lưới sợi mảnh, chỗ nhiều tiểu cầu thì sợi tơ dày đặc. |
+| [Staessens và cộng sự, Haematologica 2020;105:498-507](https://doi.org/10.3324/haematol.2019.219881) | 188 cục máu lấy từ người đột quỵ, soi được 177 cục: chỗ nhiều hồng cầu thì hồng cầu mắc trong lưới sợi mảnh, chỗ nhiều tiểu cầu thì sợi tơ dày đặc. |
 | [Patrono, J Am Coll Cardiol 2015;66:74-85](https://doi.org/10.1016/j.jacc.2015.05.012) | Aspirin liều thấp khoá men COX-1 của tiểu cầu rất lâu, nên bớt thromboxan A2 và bớt kết dính tiểu cầu. |
 
 Hồng cầu vẽ rộng 7,5 µm, tiểu cầu 2,5 µm. Những chỗ vẽ khác thật: vỏ xơ ở chỗ nứt vẽ dày khoảng 20 µm để thấy được cả lòng mạch lẫn lõi mỡ trong một khung, còn vỏ xơ của mảng đã nứt ở động mạch cảnh dày trung vị 0,3 mm (Redgrave 2008);
 sợi tơ và gai tiểu cầu vẽ dày hơn thật để mắt thấy được, và vẽ thưa hơn nhiều; cục máu thật đặc kín, ở đây để hở cho thấy bên trong; việc kéo dài nhiều phút rút lại còn vài giây. Cảnh aspirin cho thấy thuốc làm gì, không phải tỉ lệ: con số là 19 trong 100 ca
-đột quỵ tránh được. Bài của Chernysh đã đọc phần liên quan trong bản đầy đủ trên PubMed Central; hai bài kia mới đọc phần tóm tắt, tra qua PubMed.
+đột quỵ tránh được. Bài của Chernysh và bài của Staessens đã đọc phần liên quan trong bản đầy đủ trên PubMed Central; bài kia mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Máu đứng yên trong tiểu nhĩ, phóng to
 
@@ -448,15 +448,15 @@ PubMed Central; ba bài kia mới đọc phần tóm tắt, tra qua PubMed.
 |---|---|
 | [Saver, Stroke 2006;37:263-266](https://doi.org/10.1161/01.STR.0000196957.55928.ab) | Tắc mạch lớn: trung bình mỗi phút mất 1,9 triệu tế bào thần kinh, 14 tỉ chỗ nối và 12 km sợi thần kinh, tính từ một ổ chết 54 ml hình thành trong 10 giờ. |
 | [Desai và cộng sự, Stroke 2019;50:34-37](https://doi.org/10.1161/STROKEAHA.118.023499) | Đo ở 415 người tắc mạch lớn: trung bình 2 triệu tế bào mỗi phút, nhưng mỗi người một khác, từ dưới 35.000 tới trên 27 triệu; nửa số người mất dưới 0,9 triệu. |
-| [Zhang và cộng sự, J Neurosci 2005;25:5333-5338](https://doi.org/10.1523/JNEUROSCI.1085-05.2005) | Soi thẳng vào não chuột sống: gai của tế bào não cách mao mạch trung bình 13 µm. Máu còn dưới một phần mười thì sợi nhánh biến dạng, gai mất trong 10 phút; máu về trong 20 đến 60 phút thì phần lớn trở lại như cũ. Máu còn một nửa thì 5 giờ sau gai vẫn nguyên. |
-| [Murphy và cộng sự, J Neurosci 2008;28:1756-1772](https://doi.org/10.1523/JNEUROSCI.5128-07.2008) | Ở chuột, ngừng máu 2 đến 3 phút là tế bào mất điện, sợi nhánh bắt đầu hỏng; máu về thì sợi và chức năng hồi lại trong 10 đến 60 phút. |
+| [Zhang và cộng sự, J Neurosci 2005;25:5333-5338](https://doi.org/10.1523/JNEUROSCI.1085-05.2005) | Soi thẳng vào não chuột sống: gai của tế bào não cách mao mạch trung bình 13 µm. Máu còn dưới một phần mười thì sợi nhánh biến dạng, gai mất trong 10 phút; cục máu tự tan, máu về trong 20 đến 60 phút thì sợi và gai trở lại ở 3 trong 5 con (thêm một con không đo dòng máu), nhiều gai lệch chỗ cũ; 7 trong 13 con máu không về thì không hồi. Máu còn một nửa thì 5 giờ sau gai vẫn nguyên. |
+| [Murphy và cộng sự, J Neurosci 2008;28:1756-1772](https://doi.org/10.1523/JNEUROSCI.5128-07.2008) | Ở chuột, ngừng máu 2 đến 3 phút là tế bào mất điện, sợi nhánh bắt đầu hỏng; máu về thì hình dạng sợi hồi lại trong 10 đến 60 phút, còn chức năng cảm giác phải 45 phút đến 2 giờ. |
 | [Deitcher và cộng sự, Cereb Cortex 2017;27:5398-5414](https://doi.org/10.1093/cercor/bhx226) | Dựng 3D 60 tế bào tháp của vỏ não người: 5,6 chùm sợi nhánh quanh gốc, sợi dày trung bình 0,76 µm, mỗi tế bào có 25.000 đến 30.000 gai. |
 | [Smith và cộng sự, Front Physiol 2019;10:233](https://doi.org/10.3389/fphys.2019.00233) | Mao mạch vỏ não người rộng 6,23 ± 1,3 µm (số đo của Cassot 2006). |
 
 Trên trang viết "khoảng 2 triệu tế bào mỗi phút" vì hai nghiên cứu trên người cho số trung bình gần nhau; đó là con số của tắc mạch lớn, tắc mạch nhỏ thì ít hơn nhiều. Chuyện sợi nhánh hỏng rồi lành lại mới thấy ở chuột.
 Những chỗ vẽ khác thật: ánh vàng là cách vẽ tín hiệu điện, mắt thường không thấy; mô não thật đặc kín, ở đây bỏ bớt sợi để nhìn xuyên qua; gai vẽ ít hơn hàng trăm lần; trong khung chỉ thấy phần gốc của sợi nhánh nên sợi dày hơn số trung bình;
-thân tế bào rộng 20 µm là cỡ chọn để vẽ; hạt oxy vẽ to hơn hàng nghìn lần; việc kéo dài từ vài phút tới vài giờ rút lại còn vài giây. Màu tím và đen cùng nghĩa với hình cả bộ não. Bài của Deitcher và bài của Smith đã đọc phần liên quan trong
-bản đầy đủ trên PubMed Central; các bài kia mới đọc phần tóm tắt, tra qua PubMed.
+thân tế bào rộng 20 µm là cỡ chọn để vẽ; hạt oxy vẽ to hơn hàng nghìn lần; việc kéo dài từ vài phút tới vài giờ rút lại còn vài giây. Màu tím và đen cùng nghĩa với hình cả bộ não. Bài của Zhang, Murphy, Deitcher và Smith đã đọc phần liên quan trong
+bản đầy đủ trên PubMed Central; hai bài của Saver và Desai mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Sợi cơ và mao mạch
 
@@ -502,7 +502,7 @@ thuốc, 29 lần cho ăn hoặc uống; có người xoa bóp, chích máu đ�
 
 Hết phim, trang hỏi lại hai hoặc ba câu. Cách này gọi là "teach-back": không phải kiểm tra người bệnh, mà kiểm tra xem mình nói đã rõ chưa. Talevski và cộng sự
 (đọc bản đầy đủ) gom 20 nghiên cứu, 19 nghiên cứu thấy có ích, từ nhớ lâu hơn tới ít phải nhập viện lại. Trong 20 nghiên cứu đó người hỏi là điều dưỡng, bác sĩ hay
-nhân viên nghiên cứu; **một trang web tự hỏi thì chưa ai đo**. Vì vậy phần này chỉ giúp nhân viên biết nên nói lại điều gì, không thay việc nói chuyện với người bệnh.
+nhân viên nghiên cứu; **một trang web tự hỏi thì chưa ai đo** ([nơi khám tự đo được](03_web_va_quy_trinh.md#6-theo-dõi)). Vì vậy phần này chỉ giúp nhân viên biết nên nói lại điều gì, không thay việc nói chuyện với người bệnh.
 
 - **Khi nào gọi 115.** Hai lựa chọn sai, "cho nằm nghỉ" và "chích máu đầu ngón tay", là việc người nhà đã làm trong nghiên cứu ở Thanh Hóa (Truong và cộng sự).
 - **Thuốc.** Herttua và cộng sự theo dõi 73.527 người tăng huyết áp ở Phần Lan: uống thuốc càng không đều thì càng hay nhập viện và tử vong vì đột quỵ. Đây là nghiên

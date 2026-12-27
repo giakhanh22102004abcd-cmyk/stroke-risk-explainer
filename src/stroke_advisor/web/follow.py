@@ -10,13 +10,15 @@ lúc đó, không đợi đủ bảy ngày.
 from __future__ import annotations
 
 import json
+import math
 import re
 import sqlite3
 from collections.abc import Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
-from .. import guidelines
+from .. import guidelines, mechanism
+from ..formatting import so, vi_number
 from ..schema import fold_text
 from . import access, service
 from . import db as storage
@@ -26,6 +28,9 @@ DONE, NOT_YET, HELP = "xong", "chua", "can-giup"
 ANSWERS = {DONE: "Đã làm", NOT_YET: "Chưa làm", HELP: "Cần giúp"}
 FROM_PATIENT = (DONE, HELP)                        # hai câu bệnh nhân tự bấm được trên trang của họ
 SHOWN = 100                                        # mỗi phần của danh sách hiện tối đa chừng này người
+REMEMBER, LATER = "goi", "nho"                     # bảy ngày sau hỏi lại câu nào, và ghi vào đâu trong people.before_after
+MEASURE = "do-phim"                                # công tắc: hỏi trước khi xem phim, để biết phim có giúp hiểu hơn không
+ENOUGH = 40                                        # đủ chừng này người trả lời cả hai lần mới kết luận: số định trước, để không xem đi xem lại tới lúc ra kết quả đẹp
 
 # Tucker và cộng sự 2017, gộp dữ liệu từng người của 25 thử nghiệm: huyết áp tâm thu sau 12 tháng, so với không tự đo.
 PROOF = {
@@ -64,6 +69,17 @@ def phone_text(number: str) -> str:
     return f"{number[:4]} {number[4:7]} {number[7:]}" if re.fullmatch(r"0\d{9}", number) else number
 
 
+def _ask_again(item: Mapping[str, Any], now: datetime) -> mechanism.Ask | None:
+    """Người đang được đo mà xem phim đã qua bảy ngày: nhân viên gọi thì hỏi thêm một câu, để biết họ còn nhớ không."""
+    pair = json.loads(item["before_after"])
+    ready = "sau" in pair and LATER not in pair and now - datetime.fromisoformat(item["recall_at"]) >= ASK_AFTER
+    return mechanism.ASKS[REMEMBER] if ready else None
+
+
+def _label(row: Mapping[str, Any]) -> str:
+    return row["name"] or row["code"] or f"Dòng {row['row_no']}"
+
+
 def board(conn: sqlite3.Connection, viewer: Mapping[str, Any] | None, now: datetime | None = None) -> dict[str, Any]:
     """Cả danh sách: ``due`` tới lượt hỏi (cần giúp trước, rồi ai chờ lâu nhất), ``doing`` đang làm, ``done`` việc đã xong mới nhất trước."""
     now = now or storage.now()
@@ -72,15 +88,90 @@ def board(conn: sqlite3.Connection, viewer: Mapping[str, Any] | None, now: datet
     conn.executemany(f"UPDATE people SET {_NO_STEP} WHERE id = ?", [(item["id"],) for item in people if item["chosen"] is None])
     people = [item for item in people if item["chosen"] is not None]
     for item in people:
-        item.update(due=due_at(item), phone=phone(item["extra"]), days=(now - datetime.fromisoformat(item["first_step_at"])).days)
+        item.update(due=due_at(item), phone=phone(item["extra"]), days=(now - datetime.fromisoformat(item["first_step_at"])).days, remember=_ask_again(item, now))
     people.sort(key=lambda item: (item["asked"] != HELP, item["due"]))
     due = [item for item in people if item["due"] <= now]
     doing = [item for item in people if item["due"] > now]
-    done = [{"id": row["id"], "label": row["name"] or row["code"] or f"Dòng {row['row_no']}", "what": service.step_name(name), "at": at}
+    done = [{"id": row["id"], "label": _label(row), "what": service.step_name(name), "at": at}
             for row in conn.execute(f"SELECT id, name, code, row_no, done_steps FROM people WHERE done_steps != '{{}}' AND {access.seen(viewer)}")
             for name, at in json.loads(row["done_steps"]).items()]
     done.sort(key=lambda item: item["at"], reverse=True)
     return {"due": due[:SHOWN], "due_total": len(due), "doing": doing[:SHOWN], "doing_total": len(doing), "done": done[:SHOWN], "done_total": len(done)}
+
+
+def unclear(conn: sqlite3.Connection, viewer: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Hỏi lại sau phim, nhiều người chưa rõ điều gì: ``rows`` đếm theo điều cần nói lại, nhiều người nhất đứng trước.
+
+    Một người chỉ được hỏi vài câu hợp với bệnh của họ, nên mỗi dòng có số người được hỏi riêng (``of``). Chỉ đếm người ``viewer`` được mở.
+    """
+    people, topics = 0, {}
+    for row in conn.execute(f"SELECT id, name, code, row_no, recall FROM people WHERE recall != '{{}}' AND ok = 1 AND {access.seen(viewer)} ORDER BY recall_at DESC, id DESC"):
+        mine: dict[str, bool] = {}
+        for key, clear in json.loads(row["recall"]).items():
+            if key in mechanism.ASKS:
+                topic = mechanism.ASKS[key].topic
+                mine[topic] = mine.get(topic, True) and bool(clear)
+        people += bool(mine)
+        for topic, clear in mine.items():
+            it = topics.setdefault(topic, {"topic": topic, "of": 0, "who": []})
+            it["of"] += 1
+            if not clear:
+                it["who"].append({"id": row["id"], "label": _label(row)})
+    rows = sorted((it for it in topics.values() if it["who"]), key=lambda it: (-len(it["who"]), it["of"], it["topic"]))
+    return {"people": people, "rows": rows}
+
+
+def by_chance(gained: int, lost: int) -> float:
+    """Phép thử McNemar chính xác, hai phía. Người trả lời giống nhau cả hai lần không nói gì; trong số người đổi câu trả lời, nếu phim không
+    giúp gì thì đổi sang đúng hay sang sai ngang nhau. Trả về khả năng gặp một chênh lệch cỡ này, hay lớn hơn, khi phim không giúp gì."""
+    changed = gained + lost
+    return min(1.0, 2 * sum(math.comb(changed, k) for k in range(min(gained, lost) + 1)) / 2 ** changed)
+
+
+def helped(conn: sqlite3.Connection, viewer: Mapping[str, Any] | None, on: bool = False) -> dict[str, Any]:
+    """Phim có giúp hiểu hơn không: cùng những người đó, cùng câu hỏi đó, trước và sau khi xem. ``on``: đang bật hỏi trước."""
+    people, rows = 0, {}
+    for row in conn.execute(f"""SELECT before_after FROM people WHERE before_after LIKE '%"sau"%' AND ok = 1 AND {access.seen(viewer)}"""):
+        pair = json.loads(row["before_after"])
+        both = [key for key in pair["truoc"] if key in pair["sau"] and key in mechanism.ASKS]
+        people += bool(both)
+        for key in both:
+            it, before, after = rows.setdefault(key, {"topic": mechanism.ASKS[key].topic, "of": 0, "before": 0, "after": 0, "gained": 0, "lost": 0, "later": 0, "later_of": 0}), pair["truoc"][key], pair["sau"][key]
+            it["of"] += 1
+            it["before"] += before
+            it["after"] += after
+            it["gained"] += after and not before
+            it["lost"] += before and not after
+            if key in pair.get(LATER, {}):
+                it["later_of"] += 1
+                it["later"] += pair[LATER][key]
+    ordered = sorted(rows.values(), key=lambda it: (-it["of"], it["topic"]))
+    if not people:
+        return {"people": 0, "rows": [], "say": "Đang đo, chưa ai trả lời đủ hai lần" if on else "Phim có giúp họ hiểu hơn không?",
+                "note": f"Bật lên thì trang của bệnh nhân hỏi một, hai câu trước khi xem; hết phim hỏi lại đúng câu đó. Đủ {ENOUGH} người thì có kết luận."}
+    main = ordered[0]
+    chance = by_chance(main["gained"], main["lost"])
+    told = f"{main['gained']} người từ chưa rõ thành rõ, {main['lost']} người ngược lại"
+    if main["of"] < ENOUGH:
+        say, note = f"Đang đo: {main['of']} trong {ENOUGH} người đã trả lời cả hai lần", f"{told}. Đủ {ENOUGH} người mới kết luận, để không vội mừng."
+    else:
+        found = "< 0,001" if chance < .001 else f"= {vi_number(chance, 3)}"
+        if chance < .05 and main["gained"] > main["lost"]:
+            say, sure = f"Xem phim xong, thêm {so(main['gained'] - main['lost'])} trong {so(main['of'])} người nắm rõ", "Nếu phim không giúp gì thì hiếm khi chênh như vậy"
+        elif chance < .05:
+            say, sure = "Xem phim xong, nhiều người lại hiểu sai", "Cần xem lại phim hoặc câu hỏi"
+        else:
+            say, sure = "Chưa thấy phim giúp hiểu hơn", "Chênh lệch cỡ này vẫn có thể do tình cờ"
+        note = f"{told}. {sure} (McNemar, p {found}). Chưa có nhóm không xem phim để so{'' if main['later_of'] else ', và hỏi ngay sau khi xem nên chưa biết họ nhớ được bao lâu'}."
+    return {"people": people, "rows": ordered, "say": say, "note": note}
+
+
+def remembered(conn: sqlite3.Connection, person_id: int, right: bool) -> None:
+    """Bảy ngày sau, qua điện thoại: họ còn trả lời đúng câu :data:`REMEMBER` không. Chỉ hỏi người đã trả lời cả trước và sau khi xem."""
+    pair = json.loads(conn.execute("SELECT before_after FROM people WHERE id = ?", (person_id,)).fetchone()[0])
+    if "sau" not in pair:
+        raise service.ServiceError("Người này chưa trả lời câu hỏi sau khi xem phim.")
+    conn.execute("UPDATE people SET before_after = ? WHERE id = ?", (json.dumps({**pair, LATER: {REMEMBER: int(right)}}), person_id))
 
 
 def answer(conn: sqlite3.Connection, person_id: int, word: str) -> None:

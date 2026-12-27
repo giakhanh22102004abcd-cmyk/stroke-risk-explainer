@@ -682,7 +682,10 @@ q { quotes: "\201C" "\201D"; color: var(--text); }
 .asking { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; } .asking .btn { min-height: 40px; } .notice .asking { margin-top: 8px; }
 .versus--unit .versus__row { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) 4.6rem; }
 .asked { list-style: none; padding: 0; gap: 0; } .asked li { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) auto; gap: 2px 20px; max-width: none; padding: 9px 0; border-top: 1px solid var(--line); font-size: var(--t-sm); } .asked li:first-child { border-top: 0; }
-@media (max-width: 640px) { .versus--unit .versus__row { grid-template-columns: minmax(0, 1fr) auto; } }
+.versus--topic .versus__row { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr) 9.5rem; }
+.asking--more { margin-top: 6px; } .asking--more p { flex: 1 0 100%; }
+.topic { font-size: var(--t-sm); } .topic > summary { cursor: pointer; padding: 8px 0; color: var(--action); font-weight: 500; } .topic > p { margin: 6px 0; max-width: 78ch; }
+@media (max-width: 640px) { .versus--unit .versus__row, .versus--topic .versus__row { grid-template-columns: minmax(0, 1fr) auto; } }
 @media (max-width: 820px) { .asks > li { grid-template-columns: minmax(0, 1fr); padding: 16px; } .asks__who { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; } .asks__call { grid-column: 1 / -1; } .asking .btn { min-height: 44px; } .asked li { grid-template-columns: minmax(0, 1fr) auto; } .asked li > :nth-child(2) { grid-column: 1 / -1; order: 3; } }
 
 /* --- Phiếu đồng ý: đọc trên màn hình hay in ra ký đều một trang ------------------------------------------------ */

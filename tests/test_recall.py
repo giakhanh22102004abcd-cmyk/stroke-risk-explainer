@@ -91,4 +91,4 @@ def test_the_public_page_sends_nothing():
     page = (config.PROJECT_ROOT / "docs" / "index.html").read_text(encoding="utf-8")
     assert mechanism.ASKS["goi"].ask in page and "data-recall" not in page
     assert re.search(r"if \(paper\) \{[^}]*fetch\(paper\.action", PLAYER) and PLAYER.count("fetch(paper.action") == 1
-    assert "!at && form() ? data.check[1]" in PLAYER and "nơi khám" in mechanism.CHECK_SEEN.lower()
+    assert "at ? '' : first ? data.check[4] : form() ? data.check[1]" in PLAYER and "nơi khám" in mechanism.CHECK_SEEN.lower()
