@@ -185,7 +185,9 @@ STORIES: dict[str, Story] = {
               "-3,94 mmHg tâm thu (KTC 95%: -7,00 đến -0,89) sau trung vị 13,5 ngày; 10 thử nghiệm, 604 người không hút thuốc", "walzer"),
         "brook", name="Không khí ô nhiễm", inputs=("pm25", "no2", "unhealthy_days"), organ="lung"),
 }
-# Huyết áp cao còn gây đột quỵ theo đường thứ hai; hiện như một nút riêng, chỉ khi người đó có tăng huyết áp hoặc khi xem hết các bệnh.
+# Huyết áp cao còn gây đột quỵ theo hai đường nữa, đều ở những mạch nhỏ nằm sâu trong não: vỡ và tắc. Mỗi đường là một nút riêng, chỉ hiện khi người đó có
+# tăng huyết áp hoặc khi xem hết các bệnh. Khoảng một phần tư số ca tắc mạch não là do mạch nhỏ.
+MORE = ("bleeding", "lacunar")
 STORIES["bleeding"] = Story("Huyết áp cao làm vỡ mạch", (), "brain", (
     Beat("hypertension", "Tim", "Tim phải đẩy máu đi với áp lực cao, suốt ngày đêm."),
     *STORIES["heavy_drinking"].beats[1:4],
@@ -193,6 +195,14 @@ STORIES["bleeding"] = Story("Huyết áp cao làm vỡ mạch", (), "brain", (
         "Người từng đột quỵ uống thuốc huyết áp: cứ 100 ca chảy máu não tránh được khoảng 50.",
         "Giảm 50% (KTC 95%: 26-67); thử nghiệm PROGRESS, 6.105 người từng đột quỵ hoặc thiếu máu não thoáng qua, 3,9 năm", "progress", 50)),
 ), ("pantoni", "ich", "progress"))
+STORIES["lacunar"] = Story("Tắc mạch nhỏ vì huyết áp", (), "brain", (
+    STORIES["bleeding"].beats[0],
+    Beat("mach-nho", "Mạch nhỏ", "Thành những mạch nhỏ nằm sâu trong não dày lên, lòng mạch hẹp dần.", EARLY),
+    Beat("o-khuyet yeu-liet", "Não", "Một mạch nhỏ tắc lại. Ổ chết chưa tới 2 cm, nhưng nằm đúng đường vận động.", CALL, WEAK),
+    Beat("mach-yen", "Cách chặn", "Uống thuốc huyết áp đều, đừng tự ngưng khi thấy khoẻ.", pair="Hạ huyết áp", proof=Proof(
+        "Giữ huyết áp dưới 130: đột quỵ lại ít hơn khoảng 19%, nhưng chưa chắc chắn.",
+        "HR 0,81 (KTC 95%: 0,64-1,03); riêng chảy máu não 0,37 (0,15-0,95); thử nghiệm SPS3, 3.020 người vừa bị tắc mạch nhỏ", "sps3")),
+), ("wardlaw", "sps3"))
 
 # Người có từ hai điều trở lên có thêm một phim gộp, thay vì xem từng ấy đoạn gần giống nhau: đoạn đầu đi qua từng điều của họ
 # (player.js lấy câu từ đoạn đầu của mỗi câu chuyện), rồi mọi thứ gặp nhau ở động mạch cổ. {n} là số điều của người đó.
@@ -224,6 +234,9 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "ettehad": ("Hạ huyết áp tâm thu 10 mmHg: nguy cơ đột quỵ còn 0,73 lần", "Ettehad và cộng sự, Lancet 2016;387:957-967", "https://doi.org/10.1016/S0140-6736(15)01225-8"),
     "progress": ("Hạ huyết áp ở người từng đột quỵ: chảy máu não giảm 50%, tắc mạch não giảm 24%", "Thử nghiệm PROGRESS, Stroke 2004;35:116-121",
                  "https://doi.org/10.1161/01.STR.0000106480.76217.6F"),
+    "wardlaw": ("Tắc mạch nhỏ trong não: ổ chết dưới 20 mm, khoảng 1/4 số ca tắc mạch não", "Wardlaw và cộng sự, Lancet Neurol 2013;12:483-497",
+                "https://doi.org/10.1016/S1474-4422(13)70060-7"),
+    "sps3": ("Hạ huyết áp sau khi bị tắc mạch nhỏ", "SPS3 Study Group, Lancet 2013;382:507-515", "https://doi.org/10.1016/S0140-6736(13)60852-1"),
     "ctt": ("Mỡ xấu (LDL) hạ 1 mmol/L: đột quỵ giảm 16%", "Cholesterol Treatment Trialists, Lancet 2010;376:1670-1681", "https://doi.org/10.1016/S0140-6736(10)61350-5"),
     "emdin": ("Người đái tháo đường típ 2, huyết áp tâm thu hạ 10 mmHg: nguy cơ đột quỵ còn 0,73 lần", "Emdin và cộng sự, JAMA 2015;313:603-615", "https://doi.org/10.1001/jama.2014.18574"),
     "jeong": ("Bỏ hẳn thuốc lá: nguy cơ đột quỵ còn 0,77 lần; chỉ hút bớt thì chưa thấy giảm", "Jeong và cộng sự, Eur Heart J 2021;42:4141-4153", "https://doi.org/10.1093/eurheartj/ehab578"),
@@ -320,7 +333,7 @@ def present_stories(profile: Mapping[str, Any], parts: Mapping[str, float] | Non
     order = list(STORIES)
     found = sorted(weight.items(), key=lambda item: (-item[1], order.index(item[0])))
     if "hypertension" in weight:
-        found.append(("bleeding", 0.0))
+        found += [(key, 0.0) for key in MORE]
     return [(AFIB, 0.0), *found] if profile.get(AFIB) == 1 else found
 
 
@@ -336,12 +349,12 @@ def stories_json() -> str:
     def told(story: Story) -> dict[str, Any]:
         return {"name": story.name, "organ": story.organ, "beats": [{
             "scenes": beat.scenes.split(), "title": beat.title, "say": beat.say, **{key: text for key, text in (("note", beat.note), ("then", beat.then), ("pair", beat.pair)) if text},
-            **({"proof": {"say": beat.proof.say, "exact": beat.proof.exact, "dots": beat.proof.dots}} if beat.proof else {})} for beat in story.beats],
+            **({"proof": {"say": beat.proof.say, "exact": beat.proof.exact, **({"dots": beat.proof.dots} if beat.proof.dots else {})}} if beat.proof else {})} for beat in story.beats],
             "sources": list(story.sources)}
 
     data = {"start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
             "stories": {key: told(story) for key, story in STORIES.items()}, "together": told(TOGETHER),
-            "sources": {key: {"what": what, "cite": cite, "url": url} for key, (what, cite, url) in SOURCES.items()}}
+            "sources": {key: {"cite": cite, "url": url} for key, (_, cite, url) in SOURCES.items()}}
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 

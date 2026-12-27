@@ -59,4 +59,4 @@ stroke-advisor app --demo
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.31
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.32

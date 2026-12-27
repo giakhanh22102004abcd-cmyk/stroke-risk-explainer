@@ -52,7 +52,7 @@ def test_staff_enters_one_patient_and_sees_the_illnesses_on_the_body(admin):
     assert item["profile"]["hypertension"] == 1 and item["profile"]["diabetes"] == "yes" and item["profile"]["smoking_status"] == "smokes"
     assert item["profile"]["kidney_disease"] == 0 and item["profile"]["high_cholesterol"] == "Unknown"           # không bấm: không, hoặc chưa rõ
     page = admin.get(f"/nguoi/{person}").text
-    assert {"hypertension", "diabetes", "smoking", "age", "bleeding"} == set(own_illnesses(page))
+    assert {"hypertension", "diabetes", "smoking", "age", "bleeding", "lacunar"} == set(own_illnesses(page))
     assert "thứ 1 trên 1" in page and "Nguyễn Văn Bình" in page and "Không khai nên được coi là" not in page
     assert "Nhập một bệnh nhân" in admin.get("/quan-tri/nhat-ky").text
 

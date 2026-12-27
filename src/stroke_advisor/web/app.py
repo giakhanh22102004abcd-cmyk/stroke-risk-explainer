@@ -963,7 +963,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             book = {"step": pressure.STEP, "rows": rows, "slots": pressure.slots(), "words": home_pressure.WORDS, "sources": home_pressure.SOURCES,
                     "say": home_pressure.say(told), "alarm": home_pressure.alarm(told), "last": home_pressure.text(rows[-1][2:]) if rows else "",
                     "wrong": request.query_params.get("loi") == "so"}
-        response = render(request, "patient.html", book=book, person=item, until=until, count=sum(key != "bleeding" for key, _ in found),
+        response = render(request, "patient.html", book=book, person=item, until=until, count=sum(key not in mechanism.MORE for key, _ in found),
                           steps=follow.patient_steps(item, service.health(profile, afib)), base=base, help_word=follow.HELP, done_word=follow.DONE,
                           ask_on=storage.local_text(storage.stamp(due), False) if item["chosen"] and (due := follow.due_at(item)) > storage.now() else "",
                           wish=privacy.request_of(item), wishes=privacy.ASKS, kept=f"{kept:%d/%m/%Y}" if kept else "",
