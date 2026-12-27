@@ -119,13 +119,19 @@
       after.hidden = !next; if (next) { after.dataset.disease = next; after.textContent = `Tiếp theo: ${tale(next).name}`; }
     }
 
+    // Phim dài bao lâu: cộng độ dài thật của từng cảnh, làm tròn tới nửa phút. Phần 3D chưa mở xong thì chưa biết.
+    function lasts(key) {
+      const half = scene ? Math.max(2, Math.round(tale(key).beats.flatMap(it => it.scenes).reduce((all, name) => all + scene.secondsOf(name, key), 0) / 30)) : 0;
+      return half ? `khoảng ${half >> 1} phút${half % 2 ? ' rưỡi' : ''}` : '';
+    }
+
     // Cả cơ thể; cơ quan có bệnh của người đang xem thì sáng lên, ghi tên bệnh ngay cạnh.
     function overview() {
       clearTimeout(timer);
       disease = null; beat = part = 0; running = done = free = false;
       $('.m3__beats').textContent = ''; bars = []; time.hidden = true; source.hidden = pair.hidden = true;
-      const lead = first(), many = each().length;
-      go.innerHTML = `${safe(whole ? `Xem ${whole.name}` : stories[lead].name)} <small>${!whole ? 'khoảng 1 phút' : many < 5 ? 'khoảng 1 phút rưỡi' : many < 9 ? 'gần 2 phút' : 'hơn 2 phút'}</small>`;
+      const lead = first();
+      go.innerHTML = `${safe(whole ? `Xem ${whole.name}` : stories[lead].name)} <small>${lasts(whole ? 'together' : lead)}</small>`;
       text(whole ? data.startMany : own.length ? data.startOne : data.start); mark(); fit(); speak();
       if (scene) { scene.paused = false; scene.overview(each()); }
     }

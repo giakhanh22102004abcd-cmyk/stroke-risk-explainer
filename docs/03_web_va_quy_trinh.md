@@ -189,7 +189,7 @@ trong tiểu nhĩ, và đường nó đi là qua van hai lá, tâm thất trái,
 **Một phim cho cả người.** 71% trong 810.100 hồ sơ của dự án có từ hai điều trở lên. Xem lần lượt từng điều thì từ đoạn "Mạch cổ" trở đi
 gần như lặp lại, nên người có từ hai điều được thêm nút "Xem cả N điều" (`TOGETHER` trong `mechanism.py`, `together` trong
 `mechanism.js`). Máy quay ghé từng cơ quan có bệnh của đúng người đó, mỗi chỗ hơn năm giây. Rồi mọi thứ theo máu về tim và cùng lên động
-mạch cảnh trái (cảnh `hop-luu`), sau đó mới tới cục máu đông, não và cách chặn. Năm điều thì chưa tới hai phút. Trong mọi cảnh, cơ
+mạch cảnh trái (cảnh `hop-luu`), sau đó mới tới cục máu đông, não và cách chặn. Năm điều thì khoảng hai phút. Trong mọi cảnh, cơ
 thể mang đủ dấu vết của các bệnh: phổi ám khói, thận hỏng, vùng cơ tim đã chết. Phim đi theo đường
 thường gặp nhất, mảng xơ vữa ở cổ. Người từng nhồi máu cơ tim, tăng huyết áp hay uống nhiều rượu bia còn đường khác (cục máu đông từ
 tim, mạch máu trong não bị vỡ), nên hết phim thì nút "Tiếp theo" mời xem đường đó. Vẫn bấm riêng từng điều được.
@@ -291,6 +291,9 @@ Khói và bụi vào máu thế nào: túi phổi phóng to 500 lần (`Alveoli`
 Người hút thuốc thấy lòng túi có đốm than, người ở nơi nhiều bụi thấy chỉ hạt nhỏ nhất lọt qua, người bị phổi tắc nghẽn mạn thấy vách vỡ, nhiều túi thông thành một hốc (`tests/test_lung_sacs.py`).
 Béo phì: mô mỡ phóng to 500 lần (`Fat`). Cũng ngần ấy tế bào, từng cái phình to, một cái chết, bạch cầu kéo tới vây quanh rồi chất gây viêm và mỡ theo mao mạch vào máu. Bệnh thận mạn: cầu thận phóng to 500 lần (`Glomerulus`),
 nước và muối thấm qua búi mao mạch xuống ống thận; quai mạch nào xơ thì tắt, nước lọc ra còn một phần ba, muối ở lại trong máu (`tests/test_fat_kidney.py`).
+Vì sao từng phút đều quý: tế bào não phóng to 2.000 lần (`Neurons`), chiếu ngay sau cảnh cả bán cầu ở mọi câu chuyện tắc mạch lớn. Máu còn chảy thì oxy thấm ra, tín hiệu vàng chạy dọc các sợi.
+Máu ngừng thì hết oxy, tín hiệu tắt (tím), gai mất, sợi nhánh nổi hạt, rồi từng tế bào chết (đen), mỗi tế bào chịu được tới một mức riêng (`doom`). Phim "Gọi 115 sớm" chia đôi cùng chỗ đó: máu về sớm thì tín hiệu
+chạy lại, về muộn thì chết hết (`tests/test_nerve_cells.py`). Dòng "khoảng mấy phút" cạnh nút xem phim được cộng từ độ dài thật của các cảnh.
 `tests/test_heart.py` giữ mỡ không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản,
 và tấm mỡ nằm trong thành bụng.
 
@@ -664,10 +667,10 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 123 câu, 81 hình, chia
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 123 câu, 83 hình, chia
 21 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
-vào Zalo hay email, hoặc "In phiếu" ra 16 trang A4 ngang rồi đánh dấu bằng bút.
+vào Zalo hay email, hoặc "In phiếu" ra 17 trang A4 ngang rồi đánh dấu bằng bút.
 
 **Bác sĩ chỉ có 10 phút** thì đọc trước 29 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.

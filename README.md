@@ -16,7 +16,7 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/anh/18_phim_3d.jpg">
-  <img src="docs/anh/18_phim_3d.webp" width="100%" alt="Phim ngắn: tim đẩy máu với áp lực cao, mảng xơ vữa lớn dần ở động mạch cổ rồi nứt, máu đông lại, một mẩu trôi lên làm tắc mạch não, vùng não sau đó chết dần, não bổ đôi cho thấy chỗ chết ăn sâu vào trong, khoé miệng bên phải trễ xuống và tay phải rơi. Cuối phim là cùng chỗ động mạch cổ đó sau vài năm, một bên để yên, một bên đã hạ huyết áp.">
+  <img src="docs/anh/18_phim_3d.webp" width="100%" alt="Phim ngắn: tim đẩy máu với áp lực cao; trong thành động mạch cổ, mỡ xấu chui vào và bạch cầu tới ăn; mảng xơ vữa lớn dần rồi nứt, máu đông lại, một mẩu trôi lên làm tắc mạch não; tế bào não hết máu thì tắt tín hiệu rồi chết dần; não bổ đôi cho thấy chỗ chết ăn sâu vào trong; khoé miệng bên phải trễ xuống và tay phải rơi. Cuối phim là cùng chỗ động mạch cổ đó sau vài năm, một bên để yên, một bên đã hạ huyết áp.">
 </picture>
 
 Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xem bệnh của mình đi tới não ra sao, để yên hay chặn lại thì khác nhau thế nào, rồi chọn một việc làm ngay trong tuần.
@@ -46,7 +46,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 
 ![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và khung hình chia đôi, bên trái để yên, bên phải đã hạ huyết áp](docs/anh/15_yeu_liet_va_cach_chan.jpg)
 
-- **Một phim cho cả người.** Có năm điều thì không phải xem năm đoạn gần giống nhau: một phim chưa tới hai phút đi qua từng cơ quan có bệnh của chính người đó.
+- **Một phim cho cả người.** Có năm điều thì không phải xem năm đoạn gần giống nhau: một phim khoảng hai phút đi qua từng cơ quan có bệnh của chính người đó.
 - **18 câu chuyện, mỗi câu chuyện bốn hoặc năm đoạn.** Từ cơ quan bị bệnh, theo dòng máu tới mạch cổ, cục máu đông, não, rồi cách chặn. Có cả hẹp mạch ngay trong sọ, kiểu hay gặp ở người châu Á. Mỗi câu chuyện kèm [nguồn y khoa](docs/04_tai_lieu_tham_khao.md#5-hình-3d-bệnh-này-dẫn-tới-đột-quỵ-thế-nào) của riêng nó.
 - **Rung nhĩ, từ tim lên não.** Hai tâm nhĩ rung loạn, đường điện tim chạy đúng nhịp của quả tim trong hình, máu đọng thành cục trong tiểu nhĩ trái rồi đi qua van hai lá lên não.
 - **Giải phẫu người thật.** Lưới từ [Z-Anatomy](https://www.z-anatomy.com/) (CC BY-SA 4.0), kích thước trong khoảng của người lớn: động mạch chủ 24,9 mm, động mạch cảnh chung 6,8 mm, gan 1,5 lít. Mảng xơ vữa cắt ra có vỏ xơ dày 0,5 mm như [đo trên 526 mảng thật](docs/04_tai_lieu_tham_khao.md#mặt-cắt-của-mảng-xơ-vữa); quả tim có mỡ dọc mạch vành và thớ cơ xoắn về mỏm, [theo y văn](docs/04_tai_lieu_tham_khao.md#quả-tim); chín mạch nhỏ nuôi sâu trong não, nơi hay vỡ khi huyết áp cao, [đúng số và cỡ đo trên não người](docs/04_tai_lieu_tham_khao.md#mạch-nhỏ-nuôi-sâu-trong-não). Bộ kiểm thử giữ đúng vị trí, bên trái phải, kích thước và vùng não bị ảnh hưởng.
@@ -56,7 +56,8 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 - **Vì sao huyết áp cao.** Mạch nhỏ khắp cơ thể hẹp lại một chút là máu khó đi gần gấp đôi, tim phải đẩy mạnh hơn. Thành mạch vẽ đúng tỉ lệ [đo trên người](docs/04_tai_lieu_tham_khao.md#động-mạch-nhỏ-phóng-to-và-thành-động-mạch-khi-có-tuổi).
 - **Vì sao mỡ máu cao.** Gan bắt mỡ xấu bằng những tay nhỏ trên mặt tế bào. Có thuốc thì tay bắt nhiều gần gấp 3, mỡ xấu bớt 4 phần 10, [đo trên gan người](docs/04_tai_lieu_tham_khao.md#tế-bào-gan-phóng-to).
 - **Khói thuốc vào máu thế nào.** Vách túi phổi chỉ dày 2 phần nghìn mm, máu chảy ngay bên trong. Khói và hạt bụi nhỏ nhất lọt qua đó. Kích thước vẽ [như phổi người](docs/04_tai_lieu_tham_khao.md#túi-phổi-phóng-to).
-- **Béo phì và bệnh thận nhìn từ bên trong.** Tế bào mỡ phình to rồi chết, bạch cầu kéo tới, chất gây viêm vào máu. Cầu thận xơ dần, muối và nước ở lại. Cỡ và số lượng theo [số đo trên người](docs/04_tai_lieu_tham_khao.md#mô-mỡ-và-cầu-thận-phóng-to).
+- **Béo phì và bệnh thận nhìn từ bên trong.** Tế bào mỡ quá to dễ chết, bạch cầu kéo tới, chất gây viêm vào máu. Cầu thận xơ dần, muối và nước ở lại. Cỡ và số lượng theo [số đo trên người](docs/04_tai_lieu_tham_khao.md#mô-mỡ-và-cầu-thận-phóng-to).
+- **Từng phút đều quý.** Hết máu thì tế bào não tắt tín hiệu, sợi nhánh nổi hạt, rồi chết dần. Máu về sớm thì phần lớn lành lại, [đã thấy ở chuột](docs/04_tai_lieu_tham_khao.md#tế-bào-não-phóng-to). Phóng to 2.000 lần, kích thước như tế bào não người.
 - **Phóng to 1.000 lần.** Đái tháo đường: cơ mở ít cửa nên đường kẹt lại trong máu. Đi bộ thì cơ tự mở thêm cửa. Số cửa vẽ đúng tỉ lệ [đo được trên cơ người](docs/04_tai_lieu_tham_khao.md#sợi-cơ-và-mao-mạch).
 - **Để yên hay chặn lại, thấy ngay.** Đoạn cuối chia đôi khung hình: hai bên bắt đầu giống hệt nhau, rồi khác dần trước mắt.
 - **Chặn được bao nhiêu, có số.** Dưới đó là 100 chấm, tức 100 ca đột quỵ, ca tránh được thì tắt đi. Mỗi con số đọc từ [một nghiên cứu](docs/04_tai_lieu_tham_khao.md#chặn-được-bao-nhiêu-con-số-ở-đoạn-cách-chặn); bệnh nào chưa có bằng chứng thì hình nói là chưa có.
@@ -75,7 +76,9 @@ Chi tiết: [nhập một bệnh nhân, và trang riêng của họ](docs/03_web
 
 ![Bên trái, động mạch não giữa mở ra: ống nhỏ luồn tới cục máu đông, lưới thép ôm lấy để kéo ra. Bên phải, cùng một bộ não: đến muộn thì vùng đen lan gần hết, đến sớm thì chỉ còn một ổ nhỏ, vùng tím đã sống lại](docs/anh/24_goi_115_som.jpg)
 
-Ở Thanh Hóa, 55 trong 100 người đột quỵ tới viện sau 4,5 giờ, trễ để dùng thuốc ([nghiên cứu](https://doi.org/10.7759/cureus.73361)). Trang bệnh nhân cho thấy vì sao phải nhanh, và làm gì trong lúc chờ xe.
+![Tế bào não phóng to 2.000 lần. Bên trái: máu còn chảy, tín hiệu vàng chạy dọc các sợi. Giữa: máu ngừng, tế bào chết hoá đen, tế bào còn sống nhưng im lặng có màu tím. Bên phải: máu về muộn thì chết hết, về sớm thì tín hiệu chạy lại](docs/anh/29_te_bao_nao.jpg)
+
+Ở Thanh Hóa, 55 trong 100 người đột quỵ tới viện sau 4,5 giờ, trễ để dùng thuốc ([nghiên cứu](https://doi.org/10.7759/cureus.73361)). Mỗi phút chậm mất khoảng [2 triệu tế bào não](docs/04_tai_lieu_tham_khao.md#tế-bào-não-phóng-to). Trang bệnh nhân chỉ việc cần làm lúc chờ xe.
 
 ## Không dùng điện thoại thì có tờ mang về
 
@@ -87,7 +90,7 @@ Mỗi người một trang A4: hình 3D của chính họ, việc để bắt đ
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
 
-**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Có 10 phút thì đọc 29 câu mà sai thì nguy hiểm, in vừa 2 trang A4; cả phiếu có 123 câu, 16 trang.
+**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Có 10 phút thì đọc 29 câu mà sai thì nguy hiểm, in vừa 2 trang A4; cả phiếu có 123 câu, 17 trang.
 
 ## Càng ít suất, mô hình càng đáng dùng
 
@@ -314,4 +317,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.41 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.42 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
