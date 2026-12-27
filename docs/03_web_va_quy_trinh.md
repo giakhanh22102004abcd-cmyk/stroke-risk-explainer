@@ -188,6 +188,9 @@ trong tiểu nhĩ, và đường nó đi là qua van hai lá, tâm thất trái,
 Sau cảnh cái túi là cảnh nhìn gần, phóng to 4.000 lần (`StillBlood`): máu chậm lại rồi đứng yên, hồng cầu dính thành chồng, sợi tơ mọc từ thành tim ra và giữ chúng lại. Đoạn "Cách chặn" cũng có cảnh nhìn gần, chia đôi: có thuốc chống đông thì
 hồng cầu vẫn dính thành chồng nhưng sợi tơ khó dệt, máu vẫn lỏng (`tests/test_still_blood.py`).
 
+**Mạch nhỏ trong não.** Hai câu chuyện "Huyết áp cao làm vỡ mạch" và "Tắc mạch nhỏ vì huyết áp" có thêm cảnh nhìn gần một mạch xuyên, phóng to 1.000 lần (`Perforator`): cùng một thành mạch mục dần, một đường thì rách ra
+gần chỗ chia nhánh và máu tràn vào mô não, đường kia thì dày lên tới khi lòng mạch tắc và vùng phía sau hết máu (`tests/test_small_vessel.py`).
+
 **Một phim cho cả người.** 71% trong 810.100 hồ sơ của dự án có từ hai điều trở lên. Xem lần lượt từng điều thì từ đoạn "Mạch cổ" trở đi
 gần như lặp lại, nên người có từ hai điều được thêm nút "Xem cả N điều" (`TOGETHER` trong `mechanism.py`, `together` trong
 `mechanism.js`). Máy quay ghé từng cơ quan có bệnh của đúng người đó, mỗi chỗ hơn năm giây. Rồi mọi thứ theo máu về tim và cùng lên động
@@ -676,7 +679,7 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 126 câu, 87 hình, chia
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 126 câu, 89 hình, chia
 21 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
 vào Zalo hay email, hoặc "In phiếu" ra 17 trang A4 ngang rồi đánh dấu bằng bút.

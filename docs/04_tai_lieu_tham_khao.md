@@ -137,6 +137,7 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Pan và cộng sự, JAMA 2011;306:1241-1249](https://doi.org/10.1001/jama.2011.1282) | Người trầm cảm bị đột quỵ nhiều hơn 45%. | Trầm cảm |
 | [Nghiên cứu INTERSTROKE, Neurology 2023;100:e142-e153](https://doi.org/10.1212/WNL.0000000000201388) | Uống nhiều rượu bia làm tăng cả tắc mạch lẫn vỡ mạch não. | Uống nhiều rượu bia |
 | [Pantoni, Lancet Neurol 2010;9:689-701](https://doi.org/10.1016/S1474-4422(10)70104-6) | Bệnh mạch nhỏ trong não do tuổi và tăng huyết áp, có thể gây chảy máu. | Uống nhiều rượu bia, Huyết áp cao làm vỡ mạch |
+| [Takebayashi và Kaneko, Stroke 1983;14:28-36](https://doi.org/10.1161/01.str.14.1.28) | 48 mạch nhỏ bị vỡ ở người huyết áp cao: 46 mạch có cơ trơn teo và đứt đoạn, nằm ở chỗ chia nhánh hoặc gần đó. | Uống nhiều rượu bia, Huyết áp cao làm vỡ mạch |
 | [Wardlaw và cộng sự, Lancet Neurol 2013;12:483-497](https://doi.org/10.1016/S1474-4422(13)70060-7) | Tắc mạch nhỏ trong não: ổ chết dưới 20 mm, khoảng 1/4 số ca tắc mạch não. | Tắc mạch nhỏ vì huyết áp |
 | [SPS3 Study Group, Lancet 2013;382:507-515](https://doi.org/10.1016/S0140-6736(13)60852-1) | Hạ huyết áp sau khi bị tắc mạch nhỏ. | Tắc mạch nhỏ vì huyết áp |
 | [Banerjee và Chimowitz, Circ Res 2017;120:502-513](https://doi.org/10.1161/CIRCRESAHA.116.308441) | Mảng xơ vữa ở mạch lớn trong sọ: máu đông tại chỗ, và những đường khác làm tắc mạch não. | Hẹp mạch ngay trong sọ |
@@ -300,6 +301,16 @@ Bài của Shah đã đọc bản đầy đủ trên PubMed Central; bảy bài 
 | [Marinković và cộng sự, Stroke 1985;16:1022-1029](https://doi.org/10.1161/01.str.16.6.1022) | 14 bộ não: đoạn nằm trong não của các nhánh này có đường kính 0,08 đến 0,84 mm, tận cùng ở nhân nền và bao trong. Đường kính trên hình nằm trong khoảng đó. |
 
 Hai bài này mới đọc phần tóm tắt, tra qua PubMed.
+
+### Mạch nhỏ trong não, phóng to
+
+| Nguồn | Nội dung lấy từ nguồn |
+|---|---|
+| [Takebayashi và Kaneko, Stroke 1983;14:28-36](https://doi.org/10.1161/01.str.14.1.28) | Soi 48 mạch xuyên bị vỡ bằng kính hiển vi điện tử: 46 mạch xơ nặng, cơ trơn teo và đứt đoạn "như bị mối ăn", nằm ở chỗ chia nhánh hoặc gần đó, ở đoạn giữa và đoạn xa. Chỉ 2 mạch vỡ từ một túi phình. |
+| [Pantoni, Lancet Neurol 2010;9:689-701](https://doi.org/10.1016/S1474-4422(10)70104-6) | Cùng một bệnh mạch nhỏ, khi thì gây nhồi máu ổ khuyết, khi thì gây chảy máu. |
+
+Mạch vẽ rộng 84 µm, thành dày 17 µm với hai lớp cơ trơn, hồng cầu 7,6 µm, thân tế bào thần kinh 16 đến 22 µm. Theo Takebayashi, hình không vẽ túi phình mà vẽ cơ trơn mất dần rồi thành rách ra gần chỗ chia nhánh. Những chỗ vẽ khác thật:
+khe quanh mạch vẽ rộng hơn; máu trong mạch vẽ thưa để thấy lớp lót; chỗ tắc nằm gọn trong khung hình; việc mất nhiều năm rút lại còn vài giây, vũng máu thật lớn hơn khung hình này hàng trăm lần. Hai bài này mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Não bổ đôi
 

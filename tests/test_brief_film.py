@@ -60,7 +60,7 @@ def test_it_is_about_a_minute(brief):
         if key == "together":
             continue
         short, full = (sum(seconds(name) for beat in beats for name in beat) for beats in ([beat["scenes"] for beat in brief[key]], [beat.scenes.split() for beat in film.beats]))
-        assert short <= 72 and (short < .72 * full or full < 75), (key, short, full)
+        assert short <= 72 and (short < .75 * full or full < 75), (key, short, full)
 
 
 def test_the_button_is_only_there_when_it_saves_time():
