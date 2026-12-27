@@ -57,6 +57,12 @@ Chi tiết: [nhập một bệnh nhân, và trang riêng của họ](docs/03_web
 
 </details>
 
+## Gọi 115 sớm cứu được gì, thấy ngay trên hình
+
+![Bên trái, động mạch não giữa mở ra: ống nhỏ luồn tới cục máu đông, lưới thép ôm lấy để kéo ra. Bên phải, cùng một bộ não: đến muộn thì vùng đen lan gần hết, đến sớm thì chỉ còn một ổ nhỏ, vùng tím đã sống lại](docs/anh/24_goi_115_som.jpg)
+
+Ở Thanh Hóa, 55 trong 100 người đột quỵ tới viện sau 4,5 giờ, trễ để dùng thuốc ([nghiên cứu](https://doi.org/10.7759/cureus.73361)). Trang bệnh nhân cho thấy vì sao phải nhanh, và làm gì trong lúc chờ xe.
+
 ## Không dùng điện thoại thì có tờ mang về
 
 ![Ba tờ A4 in cho ba bệnh nhân: hình 3D của chính họ, đường từ bệnh lên não, cách chặn, việc để bắt đầu, và ba dấu hiệu gọi 115](docs/anh/19_to_mang_ve.jpg)
@@ -67,7 +73,7 @@ Mỗi người một trang A4: hình 3D của chính họ, việc để bắt đ
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
 
-**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Có 10 phút thì đọc 27 câu mà sai thì nguy hiểm, in vừa 2 trang A4; cả phiếu có 106 câu, 14 trang.
+**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Có 10 phút thì đọc 29 câu mà sai thì nguy hiểm, in vừa 2 trang A4; cả phiếu có 108 câu, 15 trang.
 
 ## Càng ít suất, mô hình càng đáng dùng
 
@@ -294,4 +300,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.35 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.36 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

@@ -86,6 +86,12 @@ def _plain(value: Any) -> Any:
     return int(value) if isinstance(value, (int, np.integer)) else value
 
 
+def _short(value: Any) -> Any:
+    """Số lưu ở độ chính xác đơn thì ghi dạng ngắn nhất (21.8 thay cho 21.799999237060547): model.js làm tròn lại bằng Math.fround là ra đúng số cũ."""
+    value = _plain(value)
+    return float(str(np.float32(value))) if isinstance(value, float) and float(np.float32(value)) == value else value
+
+
 def _trees(booster) -> dict[str, Any]:
     """Các cây của LightGBM dạng mảng phẳng. Con của một nút: số không âm là nút tách, số âm là lá (~chỉ số)."""
     dump = booster.dump_model()
@@ -143,7 +149,7 @@ def export_model(engine: "PredictionEngine") -> dict[str, Any]:
                     for i, name in enumerate(NUMERIC_FEATURES)},
         "columns": [[FEATURE_NAMES.index(name), option] for name, option in zip(owners, options, strict=True)],
         "trees": _trees(engine.pipeline.named_steps["clf"].booster_),
-        "background": [[_plain(row[name]) for name in FEATURE_NAMES] for row in background.to_dict("records")],
+        "background": [[_short(row[name]) for name in FEATURE_NAMES] for row in background.to_dict("records")],
     }
 
 

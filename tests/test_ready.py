@@ -19,7 +19,7 @@ global.window = global; global.matchMedia = () => ({matches: false}); for (const
 const waiting = []; global.requestIdleCallback = run => waiting.push(run);
 const watch = stories => {
   const made = [], turns = [], me = Object.assign(Object.create(StrokeMechanism.Mechanism.prototype), {renderer: {compile() {}}, scene: {add() {}}});
-  for (const name of ['lungSlice', 'kidneySlice', 'brainSlice']) me[name] = () => { made.push(name); return {}; };
+  for (const name of ['lungSlice', 'kidneySlice', 'brainSlice', 'snare']) me[name] = () => { made.push(name); return {}; };
   me.ready(stories); me.ready(stories); while (waiting.length) { const before = made.length; waiting.shift()(); turns.push(made.length - before); }
   return {made, turns};
 };
@@ -39,8 +39,8 @@ def test_every_cut_surface_is_ready_before_the_tap():
     assert done.returncode == 0, done.stderr[-2000:]
     seen = json.loads(done.stdout)
     for key in mechanism.STORIES:
-        assert set(seen[key]["made"]) == needs.get(key, set()) | {"brainSlice"}, key      # máy yếu không phải dựng thứ mà người này không xem tới
+        assert set(seen[key]["made"]) == needs.get(key, set()) | {"brainSlice", "snare"}, key      # máy yếu không phải dựng thứ mà người này không xem tới
     many = seen["smoking copd kidney_disease hypertension"]
-    assert sorted(many["made"]) == ["brainSlice", "kidneySlice", "lungSlice"] and max(many["turns"]) == 1        # mỗi mặt dựng đúng một lần, mỗi lượt rảnh một mặt
+    assert sorted(many["made"]) == ["brainSlice", "kidneySlice", "lungSlice", "snare"] and max(many["turns"]) == 1        # mỗi mặt dựng đúng một lần, mỗi lượt rảnh một mặt
     player = (MECHANISM_DIR / "player.js").read_text(encoding="utf-8")
     assert player.count("prepare()") == 2                                                 # lúc hình vừa sẵn sàng, và lúc đổi sang hồ sơ khác

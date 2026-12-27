@@ -119,6 +119,10 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Khuyến cáo AHA/ASA 2022](https://doi.org/10.1161/STR.0000000000000407) | Chảy máu trong não. | Huyết áp cao làm vỡ mạch |
 | [Lakatta và Levy, Circulation 2003;107:139-146](https://doi.org/10.1161/01.cir.0000048892.83521.58) | Động mạch già đi mở đường cho bệnh mạch máu. | Tuổi từ 55 |
 | [Hội Tim Hoa Kỳ, Circulation 2010;121:2331-2378](https://doi.org/10.1161/CIR.0b013e3181dbece1) | Bụi mịn PM2.5 và bệnh tim mạch. | Không khí ô nhiễm |
+| [Emberson và cộng sự, Lancet 2014;384:1929-1935](https://doi.org/10.1016/S0140-6736(14)60584-5) | Thuốc tan cục máu đông: dùng càng sớm, càng nhiều người hồi phục. | Gọi 115 sớm cứu được gì |
+| [Nhóm HERMES, Lancet 2016;387:1723-1731](https://doi.org/10.1016/S0140-6736(16)00163-X) | Kéo cục máu đông ra khỏi mạch lớn trong não: ít tàn tật hơn so với chỉ dùng thuốc. | Gọi 115 sớm cứu được gì |
+| [Bộ Y tế, Quyết định 3312/QĐ-BYT, 5/11/2024](https://trungtamthuoc.com/pdf/huong-dan-chan-doan-va-dieu-tri-dot-quy-nao-bo-y-te-05-11-2024-trungtamthuoc.pdf) | Chẩn đoán và điều trị đột quỵ não ở Việt Nam: chụp phim, thuốc tan cục máu, lấy cục máu qua động mạch đùi. | Gọi 115 sớm cứu được gì |
+| [BSCKII Nguyễn Tiến Dũng, Trung tâm Đột quỵ Bệnh viện Bạch Mai, báo Văn Hóa 9/1/2026](https://baovanhoa.vn/doi-song/4-viec-can-lam-va-5-viec-can-tranh-khi-so-cuu-nguoi-dot-quy-tai-nha-196187.html) | Trong lúc chờ xe 115: ghi giờ bắt đầu, nằm nghiêng khi hôn mê hoặc nôn, không ăn uống, không thuốc, không chích máu, không đi xe máy. | Gọi 115 sớm cứu được gì |
 | [Song và cộng sự, Lancet Glob Health 2020;8:e721-e729](https://doi.org/10.1016/S2214-109X(20)30117-0) | Hút thuốc, tăng huyết áp và đái tháo đường đều gắn với mảng xơ vữa ở động mạch cảnh. | Nhiều điều cùng lúc |
 | [Parish và cộng sự, JAMA Netw Open 2019;2:e194873](https://doi.org/10.1001/jamanetworkopen.2019.4873) | Mỡ xấu, huyết áp và thuốc lá, mỗi thứ đều gắn với mảng xơ vữa ở cổ dày hơn; mảng càng dày, đột quỵ càng nhiều. | Nhiều điều cùng lúc |
 | [Kulshreshtha và cộng sự, Stroke 2013;44:1909-1914](https://doi.org/10.1161/STROKEAHA.111.000352) | Sức khoẻ tim mạch tốt (Life's Simple 7 từ 10 điểm): nguy cơ đột quỵ bằng 0,52 lần. | Nhiều điều cùng lúc |
@@ -156,6 +160,7 @@ chưa mở được bản đầy đủ miễn phí nào của bảy nguồn này
 | Tắc mạch nhỏ vì huyết áp | Nhóm giữ huyết áp dưới 130 ít đột quỵ lại hơn khoảng 19%, nhưng chưa chắc chắn. | HR 0,81 (KTC 95%: 0,64-1,03); riêng chảy máu não 0,37 (0,15-0,95); thử nghiệm SPS3, 3.020 người vừa bị tắc mạch nhỏ | [SPS3 Study Group, Lancet 2013;382:507-515](https://doi.org/10.1016/S0140-6736(13)60852-1) |
 | Hẹp mạch ngay trong sọ | Thuốc tốt hơn stent: sau 30 ngày, 6 so với 15 trong 100 người đột quỵ hoặc chết. | 5,8% so với 14,7% (p = 0,002); thử nghiệm SAMMPRIS, 451 người vừa đột quỵ hoặc thiếu máu não thoáng qua, mạch trong sọ hẹp 70-99% | [Thử nghiệm SAMMPRIS, N Engl J Med 2011;365:993-1003](https://doi.org/10.1056/NEJMoa1105335) |
 | Nhiều điều cùng lúc | Người giữ tốt huyết áp, mỡ máu, đường huyết và lối sống ít bị đột quỵ hơn khoảng 48%. | HR 0,52 (KTC 95%: 0,35-0,76), điểm Life's Simple 7 từ 10 trở lên so với 4 trở xuống; theo dõi 22.914 người Mỹ từ 45 tuổi | [Kulshreshtha và cộng sự, Stroke 2013;44:1909-1914](https://doi.org/10.1161/STROKEAHA.111.000352) |
+| Gọi 115 sớm cứu được gì | Dùng thuốc trong 3 giờ: thêm 10 trong 100 người gần như lành hẳn. Tới 4,5 giờ: còn 5. | mRS 0-1 sau 3-6 tháng: trong 3 giờ 32,9% so với 23,1%, từ 3 đến 4,5 giờ 35,3% so với 30,1%; gộp 9 thử nghiệm alteplase, 6.756 người. Chảy máu não gây tử vong: 2,7% so với 0,4% | [Emberson và cộng sự, Lancet 2014;384:1929-1935](https://doi.org/10.1016/S0140-6736(14)60584-5) |
 
 Đọc bản đầy đủ thì thấy thêm mấy giới hạn, cần nhớ khi giải thích cho người khác:
 
@@ -227,6 +232,7 @@ Ai chọn đo huyết áp 7 ngày thì lưu số ngay trên trang của mình (`
 | [Khuyến cáo AHA/ASA 2026](https://doi.org/10.1161/STR.0000000000000513) | Mốc 4,5 giờ của thuốc tan cục máu đông. |
 | [Khuyến cáo AHA/ASA 2024](https://www.ahajournals.org/doi/10.1161/STR.0000000000000475) | Dự phòng đột quỵ lần đầu. |
 | [Thứ trưởng Bộ Y tế, hội nghị đột quỵ quốc tế, 5/11/2022](https://daibieunhandan.vn/moi-nam-viet-nam-khoang-200-000-ca-dot-quy-10296621.html) | Khoảng 200.000 ca mỗi năm ở Việt Nam. |
+| [Truong và cộng sự, Cureus 2024;16:e73361](https://doi.org/10.7759/cureus.73361) | Thanh Hóa: 55,4% trong 328 người đột quỵ tới viện sau 4,5 giờ, 2,4% đi xe cấp cứu, 91,4% chưa từng nghe về ba dấu hiệu. |
 | [Tran và cộng sự, Global Epidemiology 2025;9:100199](https://doi.org/10.1016/j.gloepi.2025.100199) | 222 ca mới trên 100.000 người Việt trong năm 2019. |
 
 ### Mặt cắt của mảng xơ vữa
@@ -284,6 +290,24 @@ Trên hình, chỗ hẹp nằm ở đoạn đầu của động mạch não gi�
 Quốc đột quỵ vì hẹp mạch trong sọ, chụp phim đoán 19,0% tắc ngay tại chỗ hẹp, 46,3% do cục máu rời đi tắc phía trên, 21,0% do bít miệng các mạch nhỏ (theo
 bài tổng quan của Banerjee). Bốn nguồn nằm ở bảng trên; ba nghiên cứu mới đọc phần tóm tắt, bài của Banerjee đọc bản đầy đủ, đều tra qua PubMed. Chưa tìm
 được số liệu của người Việt.
+
+### Gọi 115 sớm
+
+Con số ở đoạn cuối là chênh lệch giữa nhóm dùng thuốc tan cục máu đông và nhóm không dùng, tính trên 100 người: 32,9% so với 23,1% khi dùng trong 3
+giờ, 35,3% so với 30,1% khi dùng từ 3 đến 4,5 giờ (Emberson, đọc bản đầy đủ trên PubMed Central). "Gần như lành hẳn" là mRS 0 hoặc 1 sau 3 đến 6
+tháng: không còn tàn tật đáng kể. Thuốc cũng gây hại: chảy máu não gây tử vong trong 7 ngày tăng từ 0,4% lên 2,7%, nên phải chụp phim trước. Dùng
+sau 4,5 giờ thì lợi ích chưa rõ; vài người được chọn bằng phim tưới máu vẫn có thể dùng muộn hơn. Kéo cục máu ra bằng dụng cụ thì làm được tới 24 giờ
+ở người đủ điều kiện (Bộ Y tế 2024, mục can thiệp nội mạch). Bài của nhóm HERMES mới đọc phần tóm tắt.
+
+Dụng cụ trên hình là lưới lấy huyết khối dài 20 mm, nở bằng lòng mạch, đi trong ống thông nhỏ đường kính ngoài 0,8 mm từ động mạch đùi lên; hướng dẫn
+của Bộ Y tế ghi lưới rộng 4 đến 6 mm, dài 20 đến 40 mm. Thời gian trong phim được rút ngắn, và vùng não "sống lại" là hình minh hoạ: không phải ai tới
+sớm cũng khỏi, không phải ai tới muộn cũng hết cách.
+
+Ba dòng cho lúc chờ xe theo lời khuyên của Trung tâm Đột quỵ, Bệnh viện Bạch Mai trên báo Văn Hóa 9/1/2026 và
+[VnExpress 22/12/2026](https://vnexpress.net/bac-si-bach-mai-chi-7-nguyen-tac-phong-dot-quy-trong-mua-lanh-5158656.html) (bài sau nói thêm về cạo gió);
+nằm nghiêng khi rối loạn ý thức còn có trong hướng dẫn của Bộ Y tế. Chúng nhắm đúng việc người nhà hay làm. Truong và cộng sự (đọc bản đầy đủ) hỏi 328
+người đột quỵ hoặc người nhà ở Bệnh viện Đa khoa tỉnh Thanh Hóa năm 2022: 8 người đi xe cấp cứu, 183 đi taxi, 90 đi ô tô riêng, 34 đi xe máy; 62 lần cho uống
+thuốc, 29 lần cho ăn hoặc uống; có người xoa bóp, chích máu đầu ngón tay. Trung vị là 324 phút mới tới viện. Đây là một bệnh viện, chưa phải cả nước.
 
 ### Phần "Phần lớn nguy cơ sửa được" của trang giới thiệu
 

@@ -39,7 +39,7 @@ def test_every_line_a_patient_can_see_is_on_the_sheet_once(cards):
     said = [unit["say"] for unit in units]
     assert len(said) == len(set(said))                                                         # không hỏi một câu hai lần
     printed = "\n".join(text for unit in units for text in (unit["say"], unit.get("note", ""), unit.get("exact", "")))
-    for key, story in {**mechanism.STORIES, "together": mechanism.TOGETHER}.items():
+    for key, story in {**mechanism.STORIES, "together": mechanism.TOGETHER, "rescue": mechanism.RESCUE}.items():
         for beat in story.beats:
             lines = [beat.say.replace("{n}", "3"), beat.then, beat.note] + ([beat.proof.say, beat.proof.exact] if beat.proof else [])
             assert all(line in printed for line in lines), (key, beat.title)
@@ -50,11 +50,11 @@ def test_every_line_a_patient_can_see_is_on_the_sheet_once(cards):
 def test_every_picture_on_the_sheet_is_a_real_scene(cards):
     scenes = set(re.findall(r"(?:\{key: |organ\()'([a-z_-]+)'", SCENE))
     shots = [tuple(shot) for card in cards for unit in card["units"] for shot in unit["scenes"]]
-    assert {scene for scene, _ in shots} == {scene for story in (*mechanism.STORIES.values(), mechanism.TOGETHER) for beat in story.beats for scene in beat.scenes.split()} <= scenes
+    assert {scene for scene, _ in shots} == {scene for story in (*mechanism.STORIES.values(), mechanism.TOGETHER, mechanism.RESCUE) for beat in story.beats for scene in beat.scenes.split()} <= scenes
     assert all(bool(unit["scenes"]) != bool(unit.get("stack")) for card in cards for unit in card["units"])          # câu nào cũng có hình, trừ con số và việc cho tuần này
     guide = (config.PROJECT_ROOT / "docs" / "03_web_va_quy_trinh.md").read_text(encoding="utf-8")
-    signs, log = 5, 8                                                                          # hai thẻ do trang thêm vào: "Gọi 115" (ba dấu hiệu, hai mốc thời gian) và "Sổ huyết áp" (test_pressure.py)
-    assert f"{sum(len(card['units']) for card in cards) + signs + log} câu, {len(shots)} hình, chia\n{len(cards) + 2} phần" in guide
+    signs, log = 3, 8                                                                          # trang thêm vào: ba ô của thẻ "Gọi 115" (ba dấu hiệu, lúc chờ xe, thanh thời gian) và thẻ "Sổ huyết áp" (test_pressure.py)
+    assert f"{sum(len(card['units']) for card in cards) + signs + log} câu, {len(shots)} hình, chia\n{len(cards) + 1} phần" in guide
     first = cards[0]
     assert first["key"] == "hypertension" and [unit["where"] for unit in first["units"]][:4] == ["Tim", "Mạch cổ", "Cục máu đông", "Não"]      # thẻ đầu kể trọn con đường
     assert all(card["sources"] for card in cards)
@@ -82,7 +82,7 @@ def test_ten_minutes_are_spent_on_the_lines_that_could_hurt(cards):
     first = run("out = list.flatMap(card => card.units.filter(unit => R.vital(card, unit)).map(R.idOf))")
     every = run("out = list.flatMap(card => card.units.map(R.idOf))")
     assert {line for line in every if re.search("115|ngưng|đi khám ngay|chống đông|aspirin", line, re.I)} <= set(first) and len(first) < len(every) / 3
-    page_cards = 5 + 8                                                                          # "Gọi 115" và "Sổ huyết áp" do trang thêm vào, tính cả thẻ
+    page_cards = 3 + 8                                                                          # ba ô trang thêm vào thẻ "Gọi 115", và "Sổ huyết áp": tính cả
     for name in ("README.md", "docs/03_web_va_quy_trinh.md"):
         assert f"{len(first) + page_cards} câu mà sai thì" in (config.PROJECT_ROOT / name).read_text(encoding="utf-8"), name
     told = run("""const [a] = list[0].units.filter(unit => R.vital(list[0], unit)); out = R.report(list, {[R.idOf(a)]: {ok: true}}, {}, '2')""")

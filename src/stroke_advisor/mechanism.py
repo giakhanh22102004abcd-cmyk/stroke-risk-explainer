@@ -49,6 +49,7 @@ class Beat:
     then: str = ""      # câu của cảnh cuối, khi nó cho thấy một điều khác
     proof: Proof | None = None
     pair: str = ""      # đoạn "Cách chặn" chia đôi khung hình: bên trái là để yên, bên phải là khi đã làm điều này
+    leave: str = ""     # tên nửa trái, khi nó không phải là "Để yên"
 
 
 @dataclass(frozen=True)
@@ -223,6 +224,15 @@ TOGETHER = Story("cả {n} điều", (), "neck", (
         "HR 0,52 (KTC 95%: 0,35-0,76), điểm Life's Simple 7 từ 10 trở lên so với 4 trở xuống; theo dõi 22.914 người Mỹ từ 45 tuổi", "kulshreshtha", 48)),
 ), ("song", "parish", "kulshreshtha"))
 
+# Nếu đột quỵ vẫn xảy ra: gọi 115 sớm thì bác sĩ làm được gì. Không thuộc riêng bệnh nào, nên ai cũng mở được, kể cả người chưa có điều gì.
+RESCUE = Story("Gọi 115 sớm cứu được gì", (), "brain", (
+    Beat("yeu-liet", "Nhận ra", "Méo miệng, yếu tay chân, nói khó: gọi 115, đừng chờ tự khỏi.", "Nói rõ: nghi đột quỵ, bắt đầu lúc mấy giờ."),
+    Beat("lay-cuc-mau", "Bệnh viện", "Bác sĩ dùng thuốc làm tan cục máu, hoặc luồn ống nhỏ kéo nó ra.", "Phải chụp phim trước. Thuốc thường chỉ dùng trong 4,5 giờ đầu."),
+    Beat("song-lai", "Não", "Máu về sớm thì vùng tím sống lại. Về muộn thì nó cũng chết.", leave="Đến muộn", pair="Đến sớm", proof=Proof(
+        "Dùng thuốc trong 3 giờ: thêm 10 trong 100 người gần như lành hẳn. Tới 4,5 giờ: còn 5.",
+        "mRS 0-1 sau 3-6 tháng: trong 3 giờ 32,9% so với 23,1%, từ 3 đến 4,5 giờ 35,3% so với 30,1%; gộp 9 thử nghiệm alteplase, 6.756 người. Chảy máu não gây tử vong: 2,7% so với 0,4%", "emberson")),
+), ("emberson", "goyal", "byt", "bachmai"))
+
 # Mỗi thông tin của mô hình -> câu chuyện của nó, hoặc None khi mối liên quan là gián tiếp và không có chỗ nào để chỉ.
 STORY_OF: dict[str, str | None] = {name: next((key for key, story in STORIES.items() if name in story.inputs), None) for name in FEATURE_NAMES}
 
@@ -295,6 +305,13 @@ SOURCES: dict[str, tuple[str, str, str]] = {
                "https://doi.org/10.1001/jamanetworkopen.2019.4873"),
     "kulshreshtha": ("Sức khoẻ tim mạch tốt (Life's Simple 7 từ 10 điểm): nguy cơ đột quỵ bằng 0,52 lần", "Kulshreshtha và cộng sự, Stroke 2013;44:1909-1914",
                      "https://doi.org/10.1161/STROKEAHA.111.000352"),
+    "emberson": ("Thuốc tan cục máu đông: dùng càng sớm, càng nhiều người hồi phục", "Emberson và cộng sự, Lancet 2014;384:1929-1935", "https://doi.org/10.1016/S0140-6736(14)60584-5"),
+    "goyal": ("Kéo cục máu đông ra khỏi mạch lớn trong não: ít tàn tật hơn so với chỉ dùng thuốc", "Nhóm HERMES, Lancet 2016;387:1723-1731", "https://doi.org/10.1016/S0140-6736(16)00163-X"),
+    "byt": ("Chẩn đoán và điều trị đột quỵ não ở Việt Nam: chụp phim, thuốc tan cục máu, lấy cục máu qua động mạch đùi", "Bộ Y tế, Quyết định 3312/QĐ-BYT, 5/11/2024",
+            "https://trungtamthuoc.com/pdf/huong-dan-chan-doan-va-dieu-tri-dot-quy-nao-bo-y-te-05-11-2024-trungtamthuoc.pdf"),
+    "bachmai": ("Trong lúc chờ xe 115: ghi giờ bắt đầu, nằm nghiêng khi hôn mê hoặc nôn, không ăn uống, không thuốc, không chích máu, không đi xe máy",
+                "BSCKII Nguyễn Tiến Dũng, Trung tâm Đột quỵ Bệnh viện Bạch Mai, báo Văn Hóa 9/1/2026",
+                "https://baovanhoa.vn/doi-song/4-viec-can-lam-va-5-viec-can-tranh-khi-so-cuu-nguoi-dot-quy-tai-nha-196187.html"),
     "brook": ("Bụi mịn PM2.5 và bệnh tim mạch", "Hội Tim Hoa Kỳ, Circulation 2010;121:2331-2378", "https://doi.org/10.1161/CIR.0b013e3181dbece1"),
 }
 # Nguồn chung của mọi câu chuyện, và của chính hình vẽ.
@@ -307,6 +324,8 @@ COMMON_SOURCES: tuple[tuple[str, str, str], ...] = (
     ("Dự phòng đột quỵ lần đầu", "Khuyến cáo AHA/ASA 2024", guidelines.GUIDELINES["hypertension"].url),
     ("Khoảng 200.000 ca mỗi năm ở Việt Nam", "Thứ trưởng Bộ Y tế, hội nghị đột quỵ quốc tế, 5/11/2022",
      "https://daibieunhandan.vn/moi-nam-viet-nam-khoang-200-000-ca-dot-quy-10296621.html"),
+    ("Thanh Hóa: 55,4% trong 328 người đột quỵ tới viện sau 4,5 giờ, 2,4% đi xe cấp cứu, 91,4% chưa từng nghe về ba dấu hiệu", "Truong và cộng sự, Cureus 2024;16:e73361",
+     "https://doi.org/10.7759/cureus.73361"),
     ("222 ca mới trên 100.000 người Việt trong năm 2019", "Tran và cộng sự, Global Epidemiology 2025;9:100199", "https://doi.org/10.1016/j.gloepi.2025.100199"),
 )
 MESH_CREDIT = ("Z-Anatomy, dựng từ BodyParts3D (The Database Center for Life Science)", "https://www.z-anatomy.com/", "CC BY-SA 4.0")
@@ -362,12 +381,12 @@ def stories_json() -> str:
     """Dữ liệu cho player.js. Dấu "</" được thoát để không đóng sớm thẻ script."""
     def told(story: Story) -> dict[str, Any]:
         return {"name": story.name, "organ": story.organ, "beats": [{
-            "scenes": beat.scenes.split(), "title": beat.title, "say": beat.say, **{key: text for key, text in (("note", beat.note), ("then", beat.then), ("pair", beat.pair)) if text},
+            "scenes": beat.scenes.split(), "title": beat.title, "say": beat.say, **{key: text for key, text in (("note", beat.note), ("then", beat.then), ("pair", beat.pair), ("leave", beat.leave)) if text},
             **({"proof": {"say": beat.proof.say, "exact": beat.proof.exact, **({"dots": beat.proof.dots} if beat.proof.dots else {})}} if beat.proof else {})} for beat in story.beats],
             "sources": list(story.sources)}
 
     data = {"start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
-            "stories": {key: told(story) for key, story in STORIES.items()}, "together": told(TOGETHER),
+            "stories": {key: told(story) for key, story in STORIES.items()}, "together": told(TOGETHER), "rescue": told(RESCUE),
             "sources": {key: {"cite": cite, "url": url} for key, (_, cite, url) in SOURCES.items()}}
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
@@ -407,6 +426,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 <div class="m3__head">{head}</div>
 <div class="m3__mine" hidden><p class="m3__hint">Bấm để xem</p><ul class="m3__own"></ul></div>
 <details class="m3__more"{"" if here else " open"}><summary>{"Xem điều khác" if here else "Bấm một điều để xem"}</summary><ul class="m3__all">{every}</ul></details>
+<p class="m3__rescue"><button type="button" data-disease="rescue" aria-pressed="false">{html.escape(RESCUE.name)}</button></p>
 <p class="m3__source" hidden></p>
 <div class="m3__foot">{foot}</div>
 <details class="m3__free"><summary>Tự xem từng lớp</summary><fieldset class="m3__layers"><legend>Bật tắt lớp, bấm vào một chỗ để xem tên</legend>{boxes}</fieldset></details>
@@ -423,13 +443,25 @@ SIGNS: tuple[tuple[str, str, str, str], ...] = (
     ("Nói khó", "Nói ngọng, hoặc nghe mà không hiểu", "M12 17h72v46H46L29 79V63H12z", "M25 41c4-9 8-9 12 0s8 9 12 0 8-9 12 0 7 7 10 1"),
 )
 
+# Trong lúc chờ xe: (nên hay đừng, câu). Lời khuyên của Trung tâm Đột quỵ, Bệnh viện Bạch Mai (SOURCES["bachmai"]; "cạo gió": VnExpress 22/12/2026), nằm nghiêng
+# khi rối loạn ý thức còn có trong hướng dẫn của Bộ Y tế 2024. Ba câu nhắm đúng việc người nhà hay làm: trong 328 ca ở Thanh Hóa, 8 người đi xe cấp cứu, 34 đi
+# xe máy, 62 được cho uống thuốc, có người bị chích máu (Truong và cộng sự 2024, đọc bản đầy đủ).
+WAITING: tuple[tuple[bool, str], ...] = (
+    (True, "Ghi lại giờ bắt đầu. Lơ mơ hoặc nôn thì cho nằm nghiêng."),
+    (False, "Không cho ăn, uống hay uống thuốc. Không chích máu, cạo gió."),
+    (True, "Không có xe cấp cứu: đi ô tô hoặc taxi, đừng đi xe máy."),
+)
+
 
 def signs_html() -> str:
-    """Ba dấu hiệu đột quỵ, mỗi dấu hiệu một hình vẽ, và nút gọi 115."""
+    """Ba dấu hiệu đột quỵ, mỗi dấu hiệu một hình vẽ; nút gọi 115, nút mở phim "Gọi 115 sớm cứu được gì", và ba dòng cho lúc chờ xe."""
     items = "".join(f'<li><svg viewBox="0 0 96 96" aria-hidden="true"><path d="{body}"/><path class="hot" d="{hot}"/></svg><b>{name}</b><span>{how}</span></li>'
                     for name, how, body, hot in SIGNS)
+    waiting = "".join(f'<li class="{kind}">{html.escape(line)}</li>' for kind, line in (("is-do" if do else "is-dont", line) for do, line in WAITING))
+    film = html.escape(RESCUE.name[0].lower() + RESCUE.name[1:])
     return (f'<ul class="signs">{items}</ul><p class="signs__go"><a class="btn btn--hot" href="tel:115">Gọi 115</a>'
-            "<span>Mỗi phút chậm mất khoảng 1,9 triệu tế bào não.</span></p>")
+            f'<span>Mỗi phút chậm mất khoảng 1,9 triệu tế bào não.</span><button type="button" class="link" data-rescue>Xem 3D: {film}</button></p>'
+            f'<div class="wait"><h3>Trong lúc chờ xe</h3><ul>{waiting}</ul></div>')
 
 
 def sources_html() -> str:

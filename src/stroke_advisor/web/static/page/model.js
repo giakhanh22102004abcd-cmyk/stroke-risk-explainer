@@ -34,7 +34,7 @@
       this.cuts = decode(t.cuts, Float64Array);      // bảng các mốc tách khác nhau
       this.leaf = decode(t.leaf, Float64Array);
       this.background = data.background.map(row => {
-        const x = this.encode(Object.fromEntries(this.features.map((name, i) => [name, row[i]])));
+        const x = this.encode(Object.fromEntries(this.features.map((name, i) => [name, typeof row[i] === 'number' ? Math.fround(row[i]) : row[i]])));
         const margin = this.margin(x);
         return {x, margin, risk: chance(margin)};
       });
