@@ -97,9 +97,15 @@ def test_every_story_is_told_by_scenes_that_exist():
 def test_a_still_picture_shows_the_sick_organ():
     """Phiếu duyệt và máy đã tắt chuyển động chỉ vẽ một khung hình: khung đó dừng khi cơ quan bị bệnh còn ở giữa hình, máy quay chưa lên cổ."""
     organs = SCENE[SCENE.index("const organ = "):SCENE.index("key: 'hop-luu'")]
-    rest = float(re.search(r"const organ = .*?rest: ([\d.]+)", organs).group(1))
-    leaves = [float(start) for start in re.findall(r"keys: \[\[0, (?:near|\{[^}]*\})\], \[([\d.]+),", organs)]
-    assert len(leaves) == organs.count("keys: [[") >= 2 and 2.5 < rest < min(leaves)
+    rest, leaves = (float(value) for value in re.search(r"const organ = .*?rest: ([\d.]+), keys: \[\[0, near\], \[([\d.]+), rise\]\]", organs).groups())
+    assert 2.5 < rest < leaves
+    own = [scene for scene in re.split(r"\n        (?=organ\(|\{key: )", organs)[1:] if "keys: [[" in scene]
+    assert len(own) == organs.count("keys: [[") - 1 >= 4
+    for scene in own:
+        path = scene[scene.index("keys: [["):]
+        path = path[:path.index("]]")]
+        last = float(re.findall(r"\], \[([\d.]+),", path)[-1])                                          # lúc máy quay rời cơ quan để lên cổ
+        assert 2.5 < float(re.search(r"rest: ([\d.]+)", scene).group(1)) < last, scene[:60]
 
 
 def test_every_caption_is_one_short_line():

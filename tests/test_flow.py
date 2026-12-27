@@ -59,7 +59,7 @@ def test_everything_moves_forward_from_start_to_end(flow):
 
 
 def test_the_inflamed_airway_can_be_seen():
-    """Câu "đường thở viêm và hẹp" phải thấy được: mặt phổi mở ra đúng chỗ che cây phế quản, và nhãn chỉ vào một phế quản nằm trong khoảng mở đó."""
+    """Câu "đường thở viêm và hẹp" phải thấy được: phổi bổ dọc, nhãn chỉ vào một phế quản trên mặt cắt; nhìn cả cơ thể thì mặt phổi mở ra đúng chỗ che cây phế quản."""
     assert "vec3 through = v_at + ray * reach" in SCENE and re.search(r"organ\('copd'.*?swollen: 1\b", SCENE, re.S)
     left = [float(x) for x in re.search(r"v_at\.x > 0\. \? vec2\((\.\d+), (-\d\.\d+)\)", SCENE).groups()]
-    assert "['Đường thở viêm và hẹp', at('airway', 'Phế quản thùy trên trái'" in SCENE and abs(left[0] - .63) < .15 and abs(left[1] + 2.72) < .4      # giữa phế quản thùy trên trái: (0,63; -2,72)
+    assert "['Đường thở viêm, dày và hẹp', V(...onLung(" in SCENE and abs(left[0] - .63) < .15 and abs(left[1] + 2.72) < .4      # giữa phế quản thùy trên trái: (0,63; -2,72)
