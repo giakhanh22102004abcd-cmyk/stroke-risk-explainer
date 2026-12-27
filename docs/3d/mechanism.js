@@ -245,6 +245,7 @@
       // Gan, tụy, thận vẽ sau mạch máu (1): khi chúng mờ đi thì mạch nằm sau vẫn liền một màu, không gãy khúc ở chỗ nối hai lưới
       flesh('liver', 1.2, '.40, .115, .082', '.11, .022, .018', {extra: ['uFatty'], move: 'transformed.y -= uBreath * .05;',
         paint: 'tone = mix(tone, vec3(.62, .36, .13) * (1. - shade * .6), uFatty * (.6 + .4 * cloud(v_at * 2.4))); tone *= .88 + .24 * cloud(v_at * 3.4);'});
+      groups.pancreas = settle(groups.pancreas, () => 0, 20);          // lưới gốc có một nếp gấp sâu chạy dọc thân tụy, nhìn như vết nứt: là cho phẳng
       flesh('pancreas', 1.2, '.76, .45, .26', '.34, .15, .07', {move: 'transformed.y -= uBreath * .03;', bumps: 'smoothstep(1., 0., net(v_at * 3.2).x) * .0052 + smoothstep(1., 0., net(v_at * 1.3 + .4).x) * .006',          // mặt tụy chia thành nhiều thùy nhỏ
         paint: 'vec2 lobule = net(v_at * 3.2); tone *= (.88 + .20 * lobule.y) * (.80 + .40 * smoothstep(.3, .7, cloud(v_at * 6.5))) * (1. - .26 * smoothstep(.1, 1., lobule.x));'});
       // Thận hỏng lâu ngày: nhỏ lại, nhạt màu, mặt lổn nhổn
@@ -342,7 +343,7 @@
       this.middle = new OpenVessel(T, {curve: m1Track.curve, from: Math.max(.02, stopAt - .17), to: stopAt + .11, outer: s => m1Track.radius(s) * 1.05, wall: () => .0042, view: [.1, -.35, 1], half: 86 * RAD,
         flow: m1Track.flow, cloud: this.u.uCloud, live: {...live, uPress: one(0), uHarm: one(0), uHard: one(0)}});
       scene.add(this.middle.group);
-      this.queue = new Cells(T, this.middle, 90, .0031, 23);
+      this.queue = new Cells(T, this.middle, 130, .0031, 23);
       scene.add(this.queue.mesh);
       cut(u.uCutC.value, this.middle.rows[0], .004); cut(u.uCutD.value, this.middle.rows[this.middle.NS], -.004);
       this.uOpenM1 = [m1Track.flow(this.middle.from) - .06, m1Track.flow(this.middle.to) + .06];
