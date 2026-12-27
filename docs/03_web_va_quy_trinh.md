@@ -155,13 +155,14 @@ giữ cho ghim luôn rơi đúng vùng của nhóm.
 ![Sáu cảnh của hình 3D: tim đẩy máu với áp lực cao, tụy thiếu insulin, phổi ám khói thuốc, mảng xơ vữa ở mạch cổ, cục máu đông trong tim khi rung nhĩ, vùng não chết dần](anh/10_co_che_3d.jpg)
 
 Con số trả lời "mời ai trước". Hình 3D trả lời nửa sau của câu hỏi, "và vì sao", cho người không học y. Bấm vào một bệnh thì
-hình bay tới đúng cơ quan đó, theo dòng máu tới động mạch cổ rồi lên não, và dừng ở cách chặn lại. Có 17 câu chuyện, mỗi câu
+hình bay tới đúng cơ quan đó, theo dòng máu tới động mạch cổ rồi lên não, và dừng ở cách chặn lại. Có 18 câu chuyện, mỗi câu
 chuyện bốn hoặc năm đoạn, mỗi đoạn một câu ngắn (`mechanism.py`):
 
 | Đường tới đột quỵ | Bệnh, thói quen | Năm đoạn |
 |---|---|---|
 | Mảng xơ vữa ở động mạch cảnh | Tăng huyết áp, mỡ máu cao, đái tháo đường, hút thuốc, ít vận động, béo phì, bệnh thận mạn, phổi tắc nghẽn mạn, bệnh mạch vành, trầm cảm, tuổi từ 55, không khí ô nhiễm | Cơ quan bị bệnh, mạch cổ, cục máu đông, não, cách chặn |
 | Cục máu đông từ tim | Rung nhĩ, từng nhồi máu cơ tim | Tim, tiểu nhĩ hoặc buồng tim, cục máu đông, não, cách chặn |
+| Mảng xơ vữa ở mạch ngay trong sọ | Tăng huyết áp, đái tháo đường (thêm một đường) | Mạch trong sọ hẹp dần, máu đông tại chỗ, não, cách chặn |
 | Mạch nhỏ trong não bị tắc | Tăng huyết áp (đường thứ ba) | Tim, mạch nhỏ dày lên, ổ chết nhỏ giữa đường vận động rồi nửa người yếu, cách chặn |
 | Mạch nhỏ trong não bị vỡ | Tăng huyết áp (đường thứ hai), uống nhiều rượu bia | Tim hoặc gan, mạch nhỏ, mạch vỡ, não, cách chặn |
 
@@ -632,14 +633,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 102 câu, 60 hình, chia
-20 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 106 câu, 63 hình, chia
+21 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
-vào Zalo hay email, hoặc "In phiếu" ra 13 trang A4 ngang rồi đánh dấu bằng bút.
+vào Zalo hay email, hoặc "In phiếu" ra 14 trang A4 ngang rồi đánh dấu bằng bút.
 
 **Bác sĩ chỉ có 10 phút** thì đọc trước 27 câu mà sai thì có thể hại người: dấu hiệu gọi 115, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 102 câu và hình.
+Bấm "Cả phiếu" để xem đủ 106 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.

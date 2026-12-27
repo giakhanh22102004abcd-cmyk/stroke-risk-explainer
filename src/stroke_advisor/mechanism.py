@@ -185,9 +185,9 @@ STORIES: dict[str, Story] = {
               "-3,94 mmHg tâm thu (KTC 95%: -7,00 đến -0,89) sau trung vị 13,5 ngày; 10 thử nghiệm, 604 người không hút thuốc", "walzer"),
         "brook", name="Không khí ô nhiễm", inputs=("pm25", "no2", "unhealthy_days"), organ="lung"),
 }
-# Huyết áp cao còn gây đột quỵ theo hai đường nữa, đều ở những mạch nhỏ nằm sâu trong não: vỡ và tắc. Mỗi đường là một nút riêng, chỉ hiện khi người đó có
-# tăng huyết áp hoặc khi xem hết các bệnh. Khoảng một phần tư số ca tắc mạch não là do mạch nhỏ.
-MORE = ("bleeding", "lacunar")
+# Những đường khác của cùng một bệnh: huyết áp cao còn làm vỡ hoặc làm tắc mạch nhỏ nằm sâu trong não; huyết áp cao và đái tháo đường còn làm mảng xơ vữa
+# mọc ở mạch ngay trong sọ, kiểu hẹp mạch hay gặp ở người châu Á. Mỗi đường là một nút riêng, chỉ hiện khi người đó có một trong những bệnh ghi ở đây.
+MORE = {"bleeding": ("hypertension",), "lacunar": ("hypertension",), "intracranial": ("hypertension", "diabetes")}
 STORIES["bleeding"] = Story("Huyết áp cao làm vỡ mạch", (), "brain", (
     Beat("hypertension", "Tim", "Tim phải đẩy máu đi với áp lực cao, suốt ngày đêm."),
     *STORIES["heavy_drinking"].beats[1:4],
@@ -203,6 +203,14 @@ STORIES["lacunar"] = Story("Tắc mạch nhỏ vì huyết áp", (), "brain", (
         "Nhóm giữ huyết áp dưới 130 ít đột quỵ lại hơn khoảng 19%, nhưng chưa chắc chắn.",
         "HR 0,81 (KTC 95%: 0,64-1,03); riêng chảy máu não 0,37 (0,15-0,95); thử nghiệm SPS3, 3.020 người vừa bị tắc mạch nhỏ", "sps3")),
 ), ("wardlaw", "sps3"))
+STORIES["intracranial"] = Story("Hẹp mạch ngay trong sọ", (), "brain", (
+    Beat("noi-so", "Mạch trong sọ", "Mảng xơ vữa còn mọc được ở mạch nằm trong sọ. Người châu Á hay gặp.", EARLY),
+    Beat("noi-tac", "Cục máu đông", "Máu đông bám vào chỗ hẹp, làm tắc tại đó hoặc trôi lên tắc phía trên."),
+    STORIES["diabetes"].beats[3],
+    Beat("noi-yen", "Cách chặn", "Uống đều thuốc bác sĩ kê, giữ huyết áp và đường huyết.", pair="Uống thuốc đều", proof=Proof(
+        "Thuốc tốt hơn stent: sau 30 ngày, 6 so với 15 trong 100 người đột quỵ hoặc chết.",
+        "5,8% so với 14,7% (p = 0,002); thử nghiệm SAMMPRIS, 451 người vừa đột quỵ hoặc thiếu máu não thoáng qua, mạch trong sọ hẹp 70-99%", "sammpris")),
+), ("banerjee", "cicas", "kongcun", "sammpris"))
 
 # Người có từ hai điều trở lên có thêm một phim gộp, thay vì xem từng ấy đoạn gần giống nhau: đoạn đầu đi qua từng điều của họ
 # (player.js lấy câu từ đoạn đầu của mỗi câu chuyện), rồi mọi thứ gặp nhau ở động mạch cổ. {n} là số điều của người đó.
@@ -237,6 +245,13 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "wardlaw": ("Tắc mạch nhỏ trong não: ổ chết dưới 20 mm, khoảng 1/4 số ca tắc mạch não", "Wardlaw và cộng sự, Lancet Neurol 2013;12:483-497",
                 "https://doi.org/10.1016/S1474-4422(13)70060-7"),
     "sps3": ("Hạ huyết áp sau khi bị tắc mạch nhỏ", "SPS3 Study Group, Lancet 2013;382:507-515", "https://doi.org/10.1016/S0140-6736(13)60852-1"),
+    "banerjee": ("Mảng xơ vữa ở mạch lớn trong sọ: máu đông tại chỗ, và những đường khác làm tắc mạch não", "Banerjee và Chimowitz, Circ Res 2017;120:502-513",
+                 "https://doi.org/10.1161/CIRCRESAHA.116.308441"),
+    "cicas": ("46,6% trong 2.864 người Trung Quốc vừa thiếu máu não có mạch trong sọ hẹp từ một nửa trở lên", "Nghiên cứu CICAS, Stroke 2014;45:663-669",
+              "https://doi.org/10.1161/STROKEAHA.113.003508"),
+    "kongcun": ("Người Trung Quốc từ 40 tuổi chưa đột quỵ: 7,6% đã hẹp mạch trong sọ; tăng huyết áp và đái tháo đường đều gắn với chỗ hẹp đó", "Sun và cộng sự, Eur J Neurol 2020;27:729-735",
+                "https://doi.org/10.1111/ene.14144"),
+    "sammpris": ("Hẹp nặng mạch trong sọ: điều trị bằng thuốc tốt hơn thêm đặt stent", "Thử nghiệm SAMMPRIS, N Engl J Med 2011;365:993-1003", "https://doi.org/10.1056/NEJMoa1105335"),
     "ctt": ("Mỡ xấu (LDL) hạ 1 mmol/L: đột quỵ giảm 16%", "Cholesterol Treatment Trialists, Lancet 2010;376:1670-1681", "https://doi.org/10.1016/S0140-6736(10)61350-5"),
     "emdin": ("Người đái tháo đường típ 2, huyết áp tâm thu hạ 10 mmHg: nguy cơ đột quỵ còn 0,73 lần", "Emdin và cộng sự, JAMA 2015;313:603-615", "https://doi.org/10.1001/jama.2014.18574"),
     "jeong": ("Bỏ hẳn thuốc lá: nguy cơ đột quỵ còn 0,77 lần; chỉ hút bớt thì chưa thấy giảm", "Jeong và cộng sự, Eur Heart J 2021;42:4141-4153", "https://doi.org/10.1093/eurheartj/ehab578"),
@@ -332,8 +347,7 @@ def present_stories(profile: Mapping[str, Any], parts: Mapping[str, float] | Non
         weight[key] = weight.get(key, 0.0) + max(0.0, float((parts or {}).get(name, 0.0)))
     order = list(STORIES)
     found = sorted(weight.items(), key=lambda item: (-item[1], order.index(item[0])))
-    if "hypertension" in weight:
-        found += [(key, 0.0) for key in MORE]
+    found += [(key, 0.0) for key, causes in MORE.items() if any(cause in weight for cause in causes)]
     return [(AFIB, 0.0), *found] if profile.get(AFIB) == 1 else found
 
 
