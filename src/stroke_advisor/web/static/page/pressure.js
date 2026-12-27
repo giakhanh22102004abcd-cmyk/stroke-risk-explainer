@@ -17,7 +17,7 @@ window.StrokePressure = (() => {
     const mean = counted.length ? [0, 1].map(k => Math.floor(counted.reduce((sum, pair) => sum + pair[k], 0) / counted.length + .5)) : null;
     const level = !mean ? 'left' : over(mean, HIGH) ? 'high' : mean[0] < LOW[0] || mean[1] < LOW[1] ? 'low' : 'fine';
     const tail = pairs.slice(-2).map(pair => over(pair, SEVERE));
-    return {days: days.length, count: rows.length, mean, level, last: pairs.at(-1) ?? null, severe: tail.at(-1) ? tail.filter(Boolean).length : 0, top: pairs.filter(pair => over(pair, SEVERE))};
+    return {days: days.length, count: rows.length, mean, level, last: pairs.slice(-1)[0] || null, severe: tail.slice(-1)[0] ? tail.filter(Boolean).length : 0, top: pairs.filter(pair => over(pair, SEVERE))};
   }
 
   const put = (text, parts) => text.replace(/\{(\w+)\}/g, (_, name) => parts[name]);

@@ -78,6 +78,7 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 - **Lưu huyết áp ngay trên trang.** Ai chọn đo huyết áp thì lưu số ở đó: đủ 3 ngày là có trung bình, từ 135/85 thì đưa bác sĩ xem, từ 180/120 thì đo lại và tên họ lên đầu danh sách Hỏi thăm ngay lúc đó. Bác sĩ thấy đúng bảng đó trên phiếu khám. [Mốc nào, theo nguồn nào](docs/04_tai_lieu_tham_khao.md#sổ-huyết-áp).
 - **Cần giúp thì bấm một nút.** "Tôi cần giúp" trên trang của bệnh nhân đưa họ lên đầu danh sách đó ngay.
 - **Dáng người của chính họ.** Thân người vẽ theo giới tính và BMI trong hồ sơ, nội tạng luôn nằm gọn bên trong.
+- **Điện thoại cũ vẫn xem được 3D.** iPhone 6s, 7 dừng ở iOS 15 thiếu phần mở nén có sẵn, nên trang tự mở nén. Đã thử bằng cách gỡ các tính năng mới khỏi trình duyệt, chưa thử trên máy thật.
 - **Mắt kém thì nghe.** Bấm Nghe, máy đọc lời kể bằng giọng tiếng Việt có sẵn trên máy, không gửi chữ đi đâu.
 - **Trang riêng nhưng kín.** Không cần tài khoản; đường dẫn ngẫu nhiên, hết hạn sau 30 ngày, đóng lại được. Bệnh nhân [đồng ý thì hồ sơ mới được lưu](docs/03_web_va_quy_trinh.md#theo-luật-bảo-vệ-dữ-liệu-cá-nhân), và xin xoá được ngay trên trang. Trang không nêu con số nguy cơ, vì con số chỉ để xếp thứ tự.
 
@@ -93,6 +94,12 @@ Chi tiết: [nhập một bệnh nhân, và trang riêng của họ](docs/03_web
 
 Ở Thanh Hóa, 55 trong 100 người đột quỵ tới viện sau 4,5 giờ, trễ để dùng thuốc ([nghiên cứu](https://doi.org/10.7759/cureus.73361)). Mỗi phút chậm mất khoảng [2 triệu tế bào não](docs/04_tai_lieu_tham_khao.md#tế-bào-não-phóng-to). Trang bệnh nhân chỉ việc cần làm lúc chờ xe.
 
+## Méo miệng rồi tự hết: vẫn phải đi ngay
+
+![Một cơn thiếu máu não thoáng qua. Bên trái: não trái thiếu máu, miệng méo, tay phải rơi xuống. Giữa: vài phút sau cục máu tự tan, tay giơ lại được. Bên phải: mảng xơ vữa ở cổ vẫn còn nứt, máu lại đông ở đó](docs/anh/34_tu_het.jpg)
+
+Cứ 100 người thì khoảng 5 người đột quỵ thật trong 90 ngày, một nửa ngay hai ngày đầu. Bệnh nhân xem phim này trong 40 giây. [Nguồn](docs/04_tai_lieu_tham_khao.md#méo-miệng-rồi-tự-hết).
+
 ## Không dùng điện thoại thì có tờ mang về
 
 ![Ba tờ A4 in cho ba bệnh nhân: hình 3D của chính họ, đường từ bệnh lên não, cách chặn, việc để bắt đầu, và ba dấu hiệu gọi 115](docs/anh/19_to_mang_ve.jpg)
@@ -103,7 +110,7 @@ Mỗi người một trang A4: hình 3D của chính họ, việc để bắt đ
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
 
-**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Có 10 phút thì đọc 33 câu mà sai thì nguy hiểm, in vừa 2 trang A4; cả phiếu có 136 câu, 18 trang.
+**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Có 10 phút thì đọc 34 câu mà sai thì nguy hiểm, in vừa 2 trang A4; cả phiếu có 141 câu, 18 trang.
 
 ## Càng ít suất, mô hình càng đáng dùng
 
@@ -201,12 +208,22 @@ Mọi màn hình, cách lưu dữ liệu và API: [ứng dụng web và quy trì
 
 ## Xem thử ngay
 
-1. [Tải repo về (21 MB)](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/archive/refs/heads/main.zip) rồi giải nén.
+1. [Tải repo về (28 MB)](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/archive/refs/heads/main.zip) rồi giải nén.
 2. Bấm đúp vào `docs/index.html`.
 
 Không cần cài gì, không cần mạng. Hồ sơ nhập vào không gửi đi đâu.
 
 ## Chạy cả ứng dụng
+
+1. Tải repo về và giải nén, như trên.
+2. Bấm đúp `mo-ung-dung.cmd`. Lần đầu mất vài phút, rồi trình duyệt tự mở.
+
+Cần Windows và Python 3.10 đến 3.13; thiếu Python thì cửa sổ đó chỉ chỗ tải.
+
+<details>
+<summary>macOS, Linux, và các lệnh khác</summary>
+
+Ứng dụng mở với một đợt khám mẫu 50 người; tên và mật khẩu thử nằm trong tệp tự mở ra cùng lúc. Đóng cửa sổ đen là tắt. Gõ lệnh thay cho bấm đúp cũng được (trong PowerShell, gõ `.\run` thay cho `run`):
 
 ```bat
 git clone https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer.git
@@ -215,12 +232,7 @@ run setup web
 run app --demo
 ```
 
-Mở http://127.0.0.1:8000. Cần Windows và Python 3.10 đến 3.13.
-
-<details>
-<summary>macOS, Linux, và các lệnh khác</summary>
-
-Lệnh cuối tạo sẵn một đợt khám mẫu 50 người và in ra chỗ xem mật khẩu thử. Trong PowerShell, gõ `.\run` thay cho `run`. Trên macOS và Linux:
+Rồi mở http://127.0.0.1:8000. Trên macOS và Linux:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -328,7 +340,8 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 | Mô hình được chọn và thử lại thế nào | [Huấn luyện và kiểm định](docs/02_huan_luyen_va_kiem_dinh.md) · [Hồ sơ mô hình](reports/model_card.md) |
 | Ứng dụng làm được gì | [Ứng dụng web và quy trình](docs/03_web_va_quy_trinh.md) |
 | Nguồn y khoa và nguồn của hình 3D | [Tài liệu tham khảo](docs/04_tai_lieu_tham_khao.md) |
+| Thử với bác sĩ và 40 người thật ra sao | [Thử thật trong một tuần](docs/05_thu_that.md) |
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.49 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.50 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

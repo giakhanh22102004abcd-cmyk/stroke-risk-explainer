@@ -249,6 +249,18 @@ RESCUE = Story("Gọi 115 sớm cứu được gì", (), "brain", (
         "mRS 0-1 sau 3-6 tháng: trong 3 giờ 32,9% so với 23,1%, từ 3 đến 4,5 giờ 35,3% so với 30,1%; gộp 9 thử nghiệm alteplase, 6.756 người. Chảy máu não gây tử vong: 2,7% so với 0,4%", "emberson")),
 ), ("emberson", "goyal", "zhang", "byt", "bachmai"))
 
+# Thiếu máu não thoáng qua: dấu hiệu tự hết nên hay bị bỏ qua, mà đột quỵ thật thường tới ngay sau đó. Cũng dành cho mọi người.
+PASSING = Story("Méo miệng rồi tự hết?", (), "brain", (
+    Beat("thoang-qua", "Vài phút", "Miệng méo, tay yếu, rồi vài phút sau tự hết.", "Thường là cục máu nhỏ kẹt lại rồi tự tan."),
+    Beat("cuc-mau tac-mach", "Mạch cổ", "Nhưng chỗ nứt vẫn còn đó. Cục máu sau có thể không tan.", proof=Proof(
+        "Cứ 100 người thì khoảng 5 người đột quỵ thật trong 90 ngày, một nửa ngay hai ngày đầu.",
+        "4,7% (KTC 95%: 3,3-6,4) trong 90 ngày, 2,4% (1,8-3,2) trong 2 ngày; gộp từ 68 nghiên cứu, 206.455 người", "shahjouei")),
+    Beat("dong-mau-it", "Đi ngay", "Đi bệnh viện ngay, dù đã hết.", "Bác sĩ tìm chỗ hẹp, cho thuốc chặn cục máu đông.", leave="Ở nhà chờ", pair="Đi khám ngay", proof=Proof(
+        "Nơi chữa ngay trong ngày: đột quỵ sau đó ít đi khoảng 80%.",
+        "Đột quỵ trong 90 ngày: 2,1% so với 10,3%, HR 0,20 (KTC 95%: 0,08-0,49); EXPRESS, so trước và sau khi đổi cách làm, 591 người ở Oxford, Anh", "express", 80)),
+), ("asa", "shahjouei", "express"))
+EXTRAS = {"rescue": RESCUE, "passing": PASSING}          # phim cho mọi người, không thuộc bệnh nào; chiếu theo thứ tự này sau phim của chính họ
+
 
 @dataclass(frozen=True)
 class Ask:
@@ -408,6 +420,12 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "kulshreshtha": ("Sức khoẻ tim mạch tốt (Life's Simple 7 từ 10 điểm): nguy cơ đột quỵ bằng 0,52 lần", "Kulshreshtha và cộng sự, Stroke 2013;44:1909-1914",
                      "https://doi.org/10.1161/STROKEAHA.111.000352"),
     "emberson": ("Thuốc tan cục máu đông: dùng càng sớm, càng nhiều người hồi phục", "Emberson và cộng sự, Lancet 2014;384:1929-1935", "https://doi.org/10.1016/S0140-6736(14)60584-5"),
+    "asa": ("Thiếu máu não thoáng qua: cục máu đông thường tự tan, dấu hiệu thường hết sau vài phút, vẫn phải đi khám ngay", "Hội Đột quỵ Hoa Kỳ (American Stroke Association)",
+            "https://www.stroke.org/en/about-stroke/types-of-stroke/tia-transient-ischemic-attack"),
+    "shahjouei": ("Sau cơn thiếu máu não thoáng qua: 4,7% bị đột quỵ trong 90 ngày, 2,4% ngay trong 2 ngày đầu", "Shahjouei và cộng sự, JAMA Neurol 2021;78:77-87",
+                  "https://doi.org/10.1001/jamaneurol.2020.3627"),
+    "express": ("Khám và chữa ngay trong ngày sau cơn thoáng qua hay đột quỵ nhẹ: đột quỵ trong 90 ngày là 2,1%, trước đó 10,3%", "Rothwell và cộng sự, Lancet 2007;370:1432-1442",
+                "https://doi.org/10.1016/S0140-6736(07)61448-2"),
     "goyal": ("Kéo cục máu đông ra khỏi mạch lớn trong não: ít tàn tật hơn so với chỉ dùng thuốc", "Nhóm HERMES, Lancet 2016;387:1723-1731", "https://doi.org/10.1016/S0140-6736(16)00163-X"),
     "zhang": ("Chuột bị hết máu nuôi não: sợi nhánh của tế bào não biến dạng trong 10 phút; máu về trong 20-60 phút thì phần lớn lành lại", "Zhang và cộng sự, J Neurosci 2005;25:5333-5338", "https://doi.org/10.1523/JNEUROSCI.1085-05.2005"),
     "byt": ("Chẩn đoán và điều trị đột quỵ não ở Việt Nam: chụp phim, thuốc tan cục máu, lấy cục máu qua động mạch đùi", "Bộ Y tế, Quyết định 3312/QĐ-BYT, 5/11/2024",
@@ -496,7 +514,7 @@ def stories_data() -> dict[str, Any]:
 
     asks = {key: [it.ask, [*it.picks] if it.picks != PLACES else 0, it.right, it.why, it.scene, it.back, *([it.exact, it.cite] if it.exact else [])] for key, it in ASKS.items()}
     return {"asks": asks, "places": [*PLACES], "check": [CHECK, CHECK_SEEN, CHECK_CLEAR, CHECK_AGAIN, CHECK_FIRST], "start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "closer": [*CLOSER], "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
-            "stories": {key: told(story, asks=" ".join(asks_of(key))) for key, story in STORIES.items()}, "together": told(TOGETHER), "rescue": told(RESCUE),
+            "stories": {key: told(story, asks=" ".join(asks_of(key))) for key, story in STORIES.items()}, "together": told(TOGETHER), "extra": {key: told(story) for key, story in EXTRAS.items()},
             "sources": {key: {"cite": cite, "url": url, "what": what} for key, (what, cite, url) in SOURCES.items()}, "common": [{"cite": cite, "url": url, "what": what} for what, cite, url in COMMON_SOURCES]}
 
 
@@ -504,7 +522,7 @@ def stories_json() -> str:
     """Dữ liệu cho player.js (hàm ``read`` ở đó mở ra). Đoạn nào có y hệt ở nhiều câu chuyện, như "Cục máu đông" và "Não", thì chỉ ghi một lần trong
     "again", chỗ khác ghi số thứ tự của nó. Nguồn ghi gọn thành [tên bài, mã DOI, nội dung]. Dấu "</" được thoát để không đóng sớm thẻ script."""
     data, again = stories_data(), []
-    films = [*data["stories"].values(), data["together"], data["rescue"]]
+    films = [*data["stories"].values(), data["together"], *data["extra"].values()]
     beats = [beat for film in films for beat in film["beats"]]
     for beat in beats:
         if beats.count(beat) > 1 and beat not in again:
@@ -531,6 +549,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
     here = [(key, weight) for key, weight in present if key in STORIES]
     every = "".join(f'<li><button type="button" data-disease="{key}" aria-pressed="false">{html.escape(story.name)}</button></li>' for key, story in STORIES.items())
     boxes = "".join(f'<label><input type="checkbox" value="{key}"{" checked" if on else ""}><span>{label}</span></label>' for key, label, on in LAYERS)
+    extra = "".join(f'<button type="button" data-disease="{key}" aria-pressed="false">{html.escape(story.name)}</button>' for key, story in EXTRAS.items())
     own = html.escape(json.dumps(here, separators=(",", ":")))
     body = html.escape(json.dumps(dict(build) if build else None, separators=(",", ":")))
     return f'''<div class="m3" data-assets="{html.escape(assets)}" data-own="{own}" data-body="{body}">
@@ -538,7 +557,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 <img class="m3__poster" src="{html.escape(assets)}poster.jpg" width="1200" height="900" alt="Hình giải phẫu cơ thể nhìn xuyên qua da: não, tim, phổi, gan, tụy, thận và các động mạch lên não" loading="lazy">
 <canvas tabindex="0" role="img" aria-label="Hình 3D cơ thể người. Dùng phím mũi tên để xoay, dấu cộng và trừ để phóng to, thu nhỏ."></canvas>
 <svg class="m3__lines" aria-hidden="true"></svg><div class="m3__labels" aria-hidden="true"></div><p class="m3__pair" hidden><span></span><span></span></p>
-<p class="m3__note" role="status">Đang tải hình 3D, khoảng 1,5 MB</p>
+<p class="m3__note" role="status">Đang tải hình 3D, 1,5 MB</p>
 <div class="m3__view"><label class="m3__pro"><input type="checkbox"><span>Tên chuyên môn</span></label><button type="button" data-m3-view="in" aria-label="Phóng to">+</button><button type="button" data-m3-view="out" aria-label="Thu nhỏ">−</button><button type="button" data-m3-view="home" aria-label="Về góc nhìn ban đầu">{_REPLAY}</button></div>
 <div class="m3__film">
 <p class="m3__ecg" hidden><canvas width="680" height="104" aria-hidden="true"></canvas><span></span></p>
@@ -551,10 +570,10 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 <div class="m3__head">{head}</div>
 <div class="m3__mine" hidden><p class="m3__hint">Bấm để xem</p><ul class="m3__own"></ul></div>
 <details class="m3__more"{"" if here else " open"}><summary>{"Xem điều khác" if here else "Bấm một điều để xem"}</summary><ul class="m3__all">{every}</ul></details>
-<p class="m3__rescue"><button type="button" data-disease="rescue" aria-pressed="false">{html.escape(RESCUE.name)}</button></p>
+<p class="m3__rescue">{extra}</p>
 <p class="m3__source" hidden></p>
 <div class="m3__foot">{foot}</div>
-<details class="m3__free"><summary>Tự xem từng lớp</summary><fieldset class="m3__layers"><legend>Bật tắt lớp, bấm vào một chỗ để xem tên</legend>{boxes}</fieldset></details>
+<details class="m3__free"><summary>Tự xem từng lớp</summary><fieldset class="m3__layers"><legend>Bấm vào một chỗ để xem tên</legend>{boxes}</fieldset></details>
 </div>
 <script type="application/json" class="m3__data">{stories_json()}</script>
 </div>'''
@@ -572,20 +591,21 @@ SIGNS: tuple[tuple[str, str, str, str], ...] = (
 # khi rối loạn ý thức còn có trong hướng dẫn của Bộ Y tế 2024. Ba câu nhắm đúng việc người nhà hay làm: trong 328 ca ở Thanh Hóa, 8 người đi xe cấp cứu, 34 đi
 # xe máy, 62 được cho uống thuốc, có người bị chích máu (Truong và cộng sự 2024, đọc bản đầy đủ).
 WAITING: tuple[tuple[bool, str], ...] = (
-    (True, "Ghi lại giờ bắt đầu. Lơ mơ hoặc nôn thì cho nằm nghiêng."),
+    (True, "Ghi giờ bắt đầu. Lơ mơ, nôn thì cho nằm nghiêng."),
     (False, "Không cho ăn, uống hay uống thuốc. Không chích máu, cạo gió."),
-    (True, "Không có xe cấp cứu: đi ô tô hoặc taxi, đừng đi xe máy."),
+    (True, "Không có xe cấp cứu: đi ô tô, taxi, đừng đi xe máy."),
 )
 
 
 def signs_html() -> str:
-    """Ba dấu hiệu đột quỵ, mỗi dấu hiệu một hình vẽ; nút gọi 115, nút mở phim "Gọi 115 sớm cứu được gì", và ba dòng cho lúc chờ xe."""
+    """Ba dấu hiệu đột quỵ, mỗi dấu hiệu một hình vẽ; nút gọi 115, nút mở phim "Gọi 115 sớm cứu được gì", lời nhắc khi dấu hiệu tự hết, và ba dòng cho lúc chờ xe."""
     items = "".join(f'<li><svg viewBox="0 0 96 96" aria-hidden="true"><path d="{body}"/><path class="hot" d="{hot}"/></svg><b>{name}</b><span>{how}</span></li>'
                     for name, how, body, hot in SIGNS)
     waiting = "".join(f'<li class="{kind}">{html.escape(line)}</li>' for kind, line in (("is-do" if do else "is-dont", line) for do, line in WAITING))
     film = html.escape(RESCUE.name[0].lower() + RESCUE.name[1:])
     return (f'<ul class="signs">{items}</ul><p class="signs__go"><a class="btn btn--hot" href="tel:115">Gọi 115</a>'
-            f'<span>Mỗi phút chậm mất khoảng 2 triệu tế bào não.</span><button type="button" class="link" data-rescue>Xem 3D: {film}</button></p>'
+            f'<span>Mỗi phút chậm mất khoảng 2 triệu tế bào não.</span><button type="button" class="link" data-film="rescue" aria-label="Xem 3D: {film}">Xem 3D</button></p>'
+            '<p class="signs__gone"><b>Tự hết rồi cũng phải đi ngay.</b> <button type="button" class="link" data-film="passing" aria-label="Xem 3D: méo miệng rồi tự hết">Xem 3D</button></p>'
             f'<div class="wait"><h3>Trong lúc chờ xe</h3><ul>{waiting}</ul></div>')
 
 
@@ -593,6 +613,6 @@ def sources_html() -> str:
     """Dưới hình: một dòng ghi công, và danh sách nguồn y khoa gập lại. Các dòng nguồn do player.js dựng khi có người mở, từ stories_json."""
     name, url, licence = MESH_CREDIT
     return (f'<p>Hình minh hoạ từ <a href="{url}">Z-Anatomy</a> ({licence}), không phải ảnh chụp cơ thể bạn. '
-            "Dáng người theo giới tính và BMI; hạt trong máu vẽ to hơn thật.</p>"
+            "Dáng người theo giới tính và BMI; hạt vẽ to hơn thật.</p>"
             f"<details><summary>Nguồn y khoa</summary><ul data-sources><li>Lưới giải phẫu: {html.escape(name)}, giấy phép {licence}, "
             "đã giảm lưới, chỉnh cỡ động mạch cảnh, làm mịn tâm nhĩ trái, nắn dáng người và tô màu lại.</li></ul></details>")

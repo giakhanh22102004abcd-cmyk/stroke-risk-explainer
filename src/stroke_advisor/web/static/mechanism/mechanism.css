@@ -9,6 +9,7 @@
 .m3 ul, .m3 ol { margin: 0; padding: 0; list-style: none; } .m3 li { max-width: none; }
 
 .m3__stage { position: relative; height: clamp(500px, 82svh, 620px); background: radial-gradient(70% 62% at 50% 40%, #15434d, #0b252d 68%, var(--m-deep)); overflow: hidden; }
+@supports not (height: 1svh) { .m3 { --m-tall: clamp(540px, calc(100vh - 190px), 800px); } .m3__stage { height: clamp(500px, 82vh, 620px); } }          /* WebView cũ không biết svh */
 .m3__stage canvas, .m3__poster { position: absolute; inset: 0; width: 100%; height: 100%; }
 .m3__stage canvas { touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .6s; }
 .m3__stage canvas:active { cursor: grabbing; }
@@ -91,6 +92,7 @@
 .m3 summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; list-style: none; }
 .m3 summary::-webkit-details-marker { display: none; }
 .m3__all { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px !important; }
+.m3__rescue { display: flex; flex-wrap: wrap; gap: 8px; }
 .m3__all button, .m3__rescue button { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--m-line); border-radius: 22px; background: none; font-weight: 500; }
 .m3__source { margin: 0; font-size: .875rem; line-height: 1.45; color: var(--m-soft); } .m3__source a { color: inherit; }
 .m3__layers { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; border: 0; }

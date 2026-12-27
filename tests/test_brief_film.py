@@ -12,11 +12,11 @@ from stroke_advisor.demo_page import MECHANISM_DIR
 
 SCENE = (MECHANISM_DIR / "mechanism.js").read_text(encoding="utf-8")
 PLAYER = (MECHANISM_DIR / "player.js").read_text(encoding="utf-8")
-FILMS = {**mechanism.STORIES, "together": mechanism.TOGETHER, "rescue": mechanism.RESCUE}
+FILMS = {**mechanism.STORIES, "together": mechanism.TOGETHER, **mechanism.EXTRAS}
 RUN = """
 global.window = global; global.document = {}; global.matchMedia = () => ({}); global.StrokeMechanismParts = {}; global.StrokeMechanism = {};
 (0, eval)(require('fs').readFileSync(process.argv[1], 'utf8')); let text = ''; process.stdin.on('data', part => { text += part; }).on('end', () => { const data = StrokeMechanism.read(text);
-process.stdout.write(JSON.stringify(Object.fromEntries([...Object.entries(data.stories), ['together', data.together], ['rescue', data.rescue]].map(([key, film]) => [key, StrokeMechanism.shorter(film.beats, data.closer)])))); });
+process.stdout.write(JSON.stringify(Object.fromEntries([...Object.entries(data.stories), ['together', data.together], ...Object.entries(data.extra)].map(([key, film]) => [key, StrokeMechanism.shorter(film.beats, data.closer)])))); });
 """
 
 
@@ -46,7 +46,8 @@ def test_every_beat_keeps_its_main_scene(brief):
     for key, film in FILMS.items():
         assert [beat["title"] for beat in brief[key]] == [beat.title for beat in film.beats]
         for beat, full in zip(brief[key], film.beats):
-            assert beat["say"] == full.say and (beat["scenes"] or not full.scenes) and not set(beat["scenes"]) & set(mechanism.CLOSER), (key, full.title)
+            only = set(full.scenes.split()) <= set(mechanism.CLOSER)          # đoạn chỉ có cảnh nhìn gần thì giữ nguyên
+            assert beat["say"] == full.say and (beat["scenes"] or not full.scenes) and (only or not set(beat["scenes"]) & set(mechanism.CLOSER)), (key, full.title)
         assert brief[key][-1]["pair"] == film.beats[-1].pair
 
 

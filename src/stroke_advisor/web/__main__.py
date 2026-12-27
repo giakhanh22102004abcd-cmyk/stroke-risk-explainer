@@ -18,6 +18,8 @@ import socket
 import sys
 import threading
 import time
+import urllib.request
+import webbrowser
 from dataclasses import replace
 from pathlib import Path
 
@@ -146,11 +148,48 @@ def network_address() -> str:
             return ""
 
 
+def answering(port: int) -> bool:
+    """Ứng dụng này đã trả lời ở cổng ``port`` của máy này chưa."""
+    direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))          # máy công ty có proxy thì cũng hỏi thẳng máy này
+    try:
+        with direct.open(f"http://127.0.0.1:{port}/dang-nhap", timeout=2) as page:
+            return b'action="/dang-nhap"' in page.read()
+    except OSError:
+        return False
+
+
+def free_port(port: int) -> int:
+    """Cổng còn trống đầu tiên từ ``port`` trở đi: máy đang có phần mềm khác giữ cổng 8000 thì vẫn mở được."""
+    for it in range(port, port + 20):
+        with socket.socket() as probe:
+            try:
+                probe.bind(("127.0.0.1", it))
+                return it
+            except OSError:
+                continue
+    return port
+
+
+def open_when_ready(port: int, tries: int = 240) -> bool:
+    """Đợi máy chủ trả lời rồi mở trang đăng nhập bằng trình duyệt của máy này; cho người bấm đúp mo-ung-dung.cmd."""
+    for _ in range(tries):
+        if answering(port):
+            return webbrowser.open(f"http://127.0.0.1:{port}/dang-nhap")
+        time.sleep(.5)
+    return False
+
+
 def _serve(args: argparse.Namespace) -> int:
     import uvicorn
 
     from .app import create_app
 
+    if args.open and answering(args.port):
+        print("Ứng dụng đang chạy rồi, chỉ mở thêm trang.")
+        open_when_ready(args.port, 1)
+        return 0
+    if args.open:
+        args.port = free_port(args.port)
     settings = _settings(args.db)
     if args.backup_dir != "khong":
         settings = replace(settings, backups=Path(args.backup_dir) if args.backup_dir else settings.backups or settings.database.parent / "sao-luu")
@@ -167,6 +206,8 @@ def _serve(args: argparse.Namespace) -> int:
     trusted = args.forwarded_allow_ips or os.environ.get("STROKE_WEB_FORWARDED_ALLOW_IPS", "") or "127.0.0.1"
     if settings.backups:
         threading.Thread(target=keep_backing_up, args=(app.state.db, settings.backups), daemon=True, name="sao-luu").start()
+    if args.open:
+        threading.Thread(target=open_when_ready, args=(args.port,), daemon=True, name="mo-trang").start()
     # access_log=False: đường dẫn mô phỏng "nếu ... thì sao" mang số đo sức khỏe trong chuỗi truy vấn, nhật ký truy
     # cập của uvicorn sẽ ghi nguyên văn chúng. Nhật ký thao tác của ứng dụng (bảng audit) vẫn ghi đủ ai làm gì.
     uvicorn.run(app, host=args.host, port=args.port, proxy_headers=True, forwarded_allow_ips=trusted,
@@ -189,6 +230,7 @@ def main(argv: list[str] | None = None) -> int:
                             "hoặc biến môi trường STROKE_WEB_FORWARDED_ALLOW_IPS)")
     serve.add_argument("--backup-dir", default="", help="Nơi để bản sao lưu mỗi ngày (mặc định: thư mục sao-luu cạnh cơ sở dữ liệu; nên là "
                                                         "một ổ khác). Ghi 'khong' để tắt")
+    serve.add_argument("--open", action="store_true", help="Tự mở trang bằng trình duyệt của máy này")
     serve.set_defaults(handler=_serve)
 
     backup = sub.add_parser("backup", help="Sao lưu ngay, không cần tắt máy chủ")

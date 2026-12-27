@@ -567,7 +567,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             overdue = access.overdue(conn, user, service.SINGLES_SOURCE)
         totals = {key: sum(item[key] for item in campaigns)
                   for key in ("scored", "high", "moderate", "low", "flagged", "planned", "contacted", "examined")}
-        return render(request, "dashboard.html", campaigns=campaigns, totals=totals, overdue=overdue)
+        return render(request, "dashboard.html", campaigns=campaigns, totals=totals, overdue=overdue, newcomer=not any(service.is_single(item) for item in campaigns))
 
     def new_campaign_context() -> dict[str, Any]:
         from . import analysis

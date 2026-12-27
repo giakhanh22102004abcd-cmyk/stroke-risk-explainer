@@ -449,6 +449,9 @@ pre.code { margin: 0; background: #0b2d33; color: #e6f1f2; border-radius: var(--
 .io > div { padding: 16px 20px; display: grid; gap: 4px; align-content: start; }
 .io > div + div { border-left: 1px solid var(--line); }
 .io b { color: var(--ink); font-weight: 600; }
+.start { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); overflow: hidden; } .start__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.start__say { display: grid; gap: 14px; align-content: center; padding: 24px 28px; } .start__say ol { display: grid; gap: 8px; margin: 0; padding-left: 1.3rem; } .start__say b { color: var(--ink); font-weight: 600; }
+@media (max-width: 760px) { .start { grid-template-columns: minmax(0, 1fr); } .start__pic img { height: 200px; object-position: 50% 30%; } .start__say { padding: 18px 16px; } }
 @media (max-width: 760px) { .io { grid-template-columns: minmax(0, 1fr); } .io > div + div { border-left: 0; border-top: 1px solid var(--line); } }
 
 /* --- Đăng nhập ------------------------------------------------------------------------------ */

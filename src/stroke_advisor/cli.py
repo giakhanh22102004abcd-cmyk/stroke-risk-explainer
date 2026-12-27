@@ -21,6 +21,7 @@ import argparse
 import importlib
 import inspect
 import json
+import os
 import subprocess
 import sys
 import time
@@ -741,6 +742,10 @@ def _cmd_app(args: argparse.Namespace) -> int:
         print(f"Dữ liệu thử nằm trong {database}, không đụng tới dữ liệu thật.\n"
               f"Tên đăng nhập và mật khẩu thử: {web.demo_credentials(database)}")
         command += ["--backup-dir", "khong"]          # dữ liệu mẫu thì không cần sao lưu
+        if args.open and hasattr(os, "startfile"):
+            os.startfile(web.demo_credentials(database))          # Windows: mở luôn tệp ghi mật khẩu thử, khỏi phải đi tìm
+    if args.open:
+        command += ["--open"]
     if database:
         command += ["--db", str(database)]
     return int(web.main(command) or 0)
@@ -817,6 +822,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--db", metavar="TỆP", help="Tệp cơ sở dữ liệu SQLite của ứng dụng (mặc định do ứng dụng chọn)")
     sub.add_argument("--demo", action="store_true",
                      help="Mở với dữ liệu thử: một đợt khám 50 hồ sơ mẫu, 10 suất khám (tạo ở lần chạy đầu)")
+    sub.add_argument("--open", action="store_true", help="Tự mở trang bằng trình duyệt của máy này")
 
     def add_population_option(sub: argparse.ArgumentParser) -> None:
         sub.add_argument("--population", choices=(POPULATION_EMPLOYED, POPULATION_ALL), default=POPULATION_EMPLOYED,
