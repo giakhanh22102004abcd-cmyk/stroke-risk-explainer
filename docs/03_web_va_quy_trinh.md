@@ -166,6 +166,12 @@ chuyện bốn hoặc năm đoạn, mỗi đoạn một câu ngắn (`mechanism.
 | Mạch nhỏ trong não bị tắc | Tăng huyết áp (đường thứ ba) | Tim, mạch nhỏ dày lên, ổ chết nhỏ giữa đường vận động rồi nửa người yếu, cách chặn |
 | Mạch nhỏ trong não bị vỡ | Tăng huyết áp (đường thứ hai), uống nhiều rượu bia | Tim hoặc gan, mạch nhỏ, mạch vỡ, não, cách chặn |
 
+**Nếu đột quỵ vẫn xảy ra.** Phim "Gọi 115 sớm cứu được gì" (`mechanism.RESCUE`) không thuộc bệnh nào, nên ai cũng mở được: từ nút dưới các
+bệnh, từ phần gọi 115, hay sau phim cuối cùng của mình. Ba đoạn: nhận ra và gọi, bác sĩ luồn ống nhỏ kéo cục máu ra, rồi khung hình chia đôi, bên
+trái đến muộn, bên phải đến sớm. Dưới nút gọi 115 có ba dòng cho lúc chờ xe, cũng in trên tờ mang về. Vì sao cần phần này: ở Thanh Hóa, trong
+328 người đột quỵ, 55,4% tới viện sau 4,5 giờ, chỉ 8 người đi xe cấp cứu, 34 người đi xe máy, 62 người được cho uống thuốc, và 91,4% chưa từng
+nghe về ba dấu hiệu ([Truong và cộng sự 2024](04_tai_lieu_tham_khao.md#gọi-115-sớm)).
+
 Bệnh có trong hồ sơ của một người (`mechanism.present_stories`) thành các nút lớn, bệnh góp vào con số nhiều hơn đứng trước. Rung nhĩ, nếu
 có, luôn đứng đầu và không kèm con số, vì mô hình không biết bệnh này.
 Cùng một khối này dùng ở bốn nơi: trang của từng người, trang riêng của bệnh nhân, mục **Cơ thể 3D** (`/co-che`) và trang
@@ -639,14 +645,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 106 câu, 63 hình, chia
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 108 câu, 66 hình, chia
 21 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
-vào Zalo hay email, hoặc "In phiếu" ra 14 trang A4 ngang rồi đánh dấu bằng bút.
+vào Zalo hay email, hoặc "In phiếu" ra 15 trang A4 ngang rồi đánh dấu bằng bút.
 
-**Bác sĩ chỉ có 10 phút** thì đọc trước 27 câu mà sai thì có thể hại người: dấu hiệu gọi 115, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
+**Bác sĩ chỉ có 10 phút** thì đọc trước 29 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 106 câu và hình.
+Bấm "Cả phiếu" để xem đủ 108 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.

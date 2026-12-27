@@ -9,27 +9,27 @@
 
   // data: dữ liệu của phần 3D (mechanism.stories_json); steps: việc cho tuần này theo từng thông tin của hồ sơ. Câu và hình nào đã nằm ở
   // thẻ trước thì thẻ sau không hỏi lại, nên thẻ đầu kể trọn con đường, các thẻ sau chỉ còn phần riêng.
-  function cards({stories, together, of}, steps, extra = []) {
+  function cards({stories, together, rescue, of}, steps, extra = []) {
     const said = new Set(), shown = new Set(), once = (set, key) => !set.has(key) && !!set.add(key);
     const told = (key, story, many = 1) => story.beats.flatMap(it => {
       const parts = it.then ? [[it.say, it.scenes.slice(0, -1)], [it.then, it.scenes.slice(-1)]] : [[it.say, it.scenes]];
       return parts.flatMap(([line, scenes], i) => {
         const say = line.replace('{n}', many), proof = i + 1 === parts.length ? it.proof : null;
         const fresh = scenes.filter(scene => !shown.has(faceOf(scene, key, it)));
-        const units = say && once(said, say) ? [{where: it.title, say, note: !i && it.note && once(said, it.note) ? it.note : '', pair: it.pair || '', scenes: (fresh.length ? fresh : scenes).map(scene => [scene, key])}] : [];
+        const units = say && once(said, say) ? [{where: it.title, say, note: !i && it.note && once(said, it.note) ? it.note : '', pair: it.pair || '', leave: it.leave, scenes: (fresh.length ? fresh : scenes).map(scene => [scene, key])}] : [];
         if (units.length) for (const scene of scenes) shown.add(faceOf(scene, key, it));
-        return proof && once(said, proof.say) ? [...units, {where: 'Chặn được bao nhiêu', say: proof.say, exact: proof.exact, scenes: [], stack: true}] : units;
+        return proof && once(said, proof.say) ? [...units, {where: key === 'rescue' ? 'Cứu được bao nhiêu' : 'Chặn được bao nhiêu', say: proof.say, exact: proof.exact, scenes: [], stack: true}] : units;
       });
     });
     const weekly = key => Object.keys(of).filter(name => of[name] === key && steps[name] && once(said, steps[name].do)).map(name =>
       ({where: 'Việc cho tuần này', say: steps[name].do, note: steps[name].careful, sources: [{cite: steps[name].source, url: steps[name].url}], scenes: [], stack: true}));
     const first = ['hypertension', 'bleeding', 'lacunar', 'intracranial'], order = [...first, ...Object.keys(stories).filter(key => !first.includes(key))];
     return [...order.map(key => ({key, title: stories[key].name, units: [...told(key, stories[key]), ...weekly(key)], sources: stories[key].sources})),
-      {key: 'together', title: 'Khi có nhiều điều cùng lúc', units: told('together', together, MANY.length), sources: together.sources}, ...extra].filter(card => card.units.length);
+      {key: 'together', title: 'Khi có nhiều điều cùng lúc', units: told('together', together, MANY.length), sources: together.sources}, ...extra, {key: 'rescue', title: 'Gọi 115', units: told('rescue', rescue), sources: rescue.sources}].filter(card => card.units.length);
   }
   // Câu mà sai thì có thể hại người: dấu hiệu gọi 115, thuốc đừng tự ngưng, ngưỡng huyết áp. Bác sĩ chỉ có mười phút thì đọc những câu này trước.
   const DANGER = /115|khám ngay|đi khám|ngưng|chụp phim|ít natri|aspirin|chống đông|huyết áp dưới/i;
-  const vital = (card, unit) => !card.key || DANGER.test(`${unit.say} ${unit.note || ''}`);          // thẻ "Gọi 115" và "Sổ huyết áp" không có tên bệnh: tính cả thẻ
+  const vital = (card, unit) => !card.key || card.key === 'rescue' || DANGER.test(`${unit.say} ${unit.note || ''}`);          // thẻ "Gọi 115" và "Sổ huyết áp": tính cả thẻ
   // Dấu của bác sĩ đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính cho câu mới.
   const idOf = unit => [unit.say, unit.note, unit.exact && `(${unit.exact})`].filter(Boolean).join(' ');
 
@@ -66,7 +66,7 @@
   function tile(unit, n, urgent) {
     const {where, say, note, exact, scenes, sources = [], icon} = unit;
     return `<div class="rv-tile${scenes.length ? '' : ' is-text'}${urgent ? ' is-vital' : ''}" data-unit="${n}">
-      ${scenes.length ? `<div class="rv-shots">${scenes.map(shot).join('')}</div>` : icon || ''}
+      ${scenes.length ? `<div class="rv-shots">${scenes.map(shot).join('')}</div>` : icon ? `<div class="rv-icons">${icon}</div>` : ''}
       <div class="rv-words"><h3>${safe(where)}</h3><p class="rv-say">${safe(say)}</p>${note ? `<p class="rv-note">${safe(note)}</p>` : ''}${exact ? `<p class="rv-exact">${safe(exact)}</p>` : ''}
       ${from(sources)}
       <ol class="rv-names" hidden></ol></div>
@@ -88,8 +88,11 @@
   // box: chỗ trống của phiếu trong trang; tools: phần 3D đã gắn vào trang (player.js), để lấy dữ liệu và nạp hình giải phẫu; more: thẻ chỉ có
   // chữ do trang thêm vào, như sổ huyết áp (pressure.js).
   function mount(box, {data, base, anatomy, clock, Mechanism, THREE}, steps, more = []) {
-    const signs = [...document.querySelectorAll('.signs li')].map(li => ({where: li.querySelector('b').textContent, say: li.querySelector('span').textContent, icon: li.querySelector('svg').outerHTML, scenes: []}));
-    const list = cards(data, steps, [...more, {key: '', title: 'Gọi 115', sources: [], units: [...signs, ...[60, 300].map(minutes => ({where: 'Thanh thời gian ở cảnh não', say: clock(minutes), scenes: []}))]}]);
+    // Thẻ "Gọi 115": ba dấu hiệu, phim, rồi những câu chỉ có chữ. Ba dấu hiệu là một ô, ba dòng cho lúc chờ xe là một ô: đọc liền một mạch như bệnh nhân.
+    const list = cards(data, steps, more), call = list[list.length - 1], signs = [...document.querySelectorAll('.signs li')], of = (li, part) => li.querySelector(part).textContent;
+    call.units = [{where: 'Ba dấu hiệu', say: signs.map(li => `${of(li, 'b')}: ${of(li, 'span').toLowerCase()}.`).join(' '), icon: signs.map(li => li.querySelector('svg').outerHTML).join(''), scenes: []}, ...call.units,
+      {where: document.querySelector('.wait h3').textContent, say: [...document.querySelectorAll('.wait li')].map(li => li.textContent).join(' '), scenes: [], stack: true},
+      {where: 'Thanh thời gian ở cảnh não', say: clock(300), scenes: [], stack: true}];
     const units = list.flatMap(card => card.units), old = saved(), marks = old.marks || {}, begun = !!Object.keys(marks).length || !!(old.person && old.person.who), person = {who: '', field: '', general: '', ...old.person, day: begun ? today() : ''}, version = box.dataset.version;
     const urgent = list.flatMap(card => card.units.filter(unit => vital(card, unit))), pictures = units.reduce((sum, unit) => sum + unit.scenes.length, 0);
     let n = 0, making = null, drawn = false, brief = person.brief ?? !begun;            // người đang duyệt dở từ bản trước thì mở tiếp cả phiếu
@@ -105,7 +108,7 @@
       <div class="rv-bar"><div class="wrap"><p role="status"></p><button type="button" class="btn btn--line" data-do="copy">Chép kết quả</button><button type="button" class="btn btn--hot" data-do="print">In phiếu</button></div>
         <div class="wrap rv-out" hidden><label>Kết quả<textarea rows="8" readonly></textarea></label></div></div>`;
     // Mở trang của bệnh nhân với đúng phim của thẻ này; data-own là các bệnh có trong phim.
-    function stories({key}) { return data.stories[key] || key === 'together' ? `<button type="button" class="rv-film" data-show="${key}" data-own="${key === 'together' ? MANY.join(' ') : key}">Xem phim 3D</button>` : ''; }
+    function stories({key}) { return key ? `<button type="button" class="rv-film" data-show="${key}" data-own="${key === 'together' ? MANY.join(' ') : key === 'rescue' ? 'hypertension' : key}">Xem phim 3D</button>` : ''; }
     const $ = selector => box.querySelector(selector), form = $('.rv-who'), told = $('.rv-bar p'), out = $('.rv-out');
     for (const name of ['who', 'field', 'day']) form.elements[name].value = person[name];
     $('[data-general]').value = person.general;
@@ -211,7 +214,7 @@
         <svg viewBox="0 0 ${SIZE.width} ${SIZE.height}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${studio.left ? `<path class="rv-split" d="M${SIZE.width / 2} 0V${SIZE.height}"/>` : ''}${labels.map(({x, y}, i) => {
           const {x: bx, y: by} = spots[i];
           return `<path d="M${bx.toFixed(1)} ${by.toFixed(1)}L${x.toFixed(1)} ${y.toFixed(1)}"/><circle class="rv-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/><circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${BADGE}"/><text x="${bx.toFixed(1)}" y="${(by + 7.5).toFixed(1)}">${from + i + 1}</text>`;
-        }).join('')}</svg>${studio.left && pair ? `<figcaption><span>${safe(data.leave)}</span><span>${safe(pair)}</span></figcaption>` : ''}`;
+        }).join('')}</svg>${studio.left && pair ? `<figcaption><span>${safe(units[unit.dataset.unit].leave || data.leave)}</span><span>${safe(pair)}</span></figcaption>` : ''}`;
       names.insertAdjacentHTML('beforeend', labels.map(({text, pro}) => `<li>${safe(text)}${pro ? ` <i lang="en">${safe(pro)}</i>` : ''}</li>`).join(''));
       names.hidden = !names.children.length;
     }

@@ -57,7 +57,7 @@
   function mount(host) {
     const $ = selector => host.querySelector(selector), $$ = selector => [...host.querySelectorAll(selector)];
     const data = JSON.parse($('.m3__data').textContent), {stories} = data, base = host.dataset.assets;
-    for (const story of [...Object.values(stories), data.together]) story.sources = story.sources.map(key => data.sources[key]);          // mỗi nguồn ghi một lần, dùng ở nhiều bệnh
+    for (const story of [...Object.values(stories), data.together, data.rescue]) story.sources = story.sources.map(key => data.sources[key]);          // mỗi nguồn ghi một lần, dùng ở nhiều bệnh
     const film = $('.m3__film'), say = $('.m3__say'), tag = $('.m3__tag'), proof = $('.m3__proof'), after = $('.m3__next'), time = $('.m3__time'), slider = time.querySelector('input'), clock = $('.m3__clock'), button = $('.m3__play'), go = $('.m3__go'), source = $('.m3__source'), pair = $('.m3__pair'), todo = $('.m3__todo'), trace = $('.m3__ecg'), paper = trace.firstChild, ink = paper.getContext('2d');
     Object.assign(ink, {lineWidth: 3.2, lineJoin: 'round', strokeStyle: '#8ff0c0'}); trace.lastChild.textContent = data.trace;
     let scene = null, disease = null, beat = 0, part = 0, running = false, done = false, free = false, own = [], look = null, timer = 0, bars = [], spoken = '', whole = null;
@@ -86,7 +86,7 @@
       root.addEventListener('pagehide', hush);
     }
 
-    const tale = key => key === 'together' ? whole : stories[key], beatsOf = () => tale(disease).beats, lineOf = (it, p) => it.says ? it.says[p] : p && p + 1 === it.scenes.length && it.then ? it.then : it.say;
+    const tale = key => key === 'together' ? whole : key === 'rescue' ? data.rescue : stories[key], beatsOf = () => tale(disease).beats, lineOf = (it, p) => it.says ? it.says[p] : p && p + 1 === it.scenes.length && it.then ? it.then : it.say;
     // it: {say, exact, dots}: chặn được bao nhiêu. 100 chấm cam là 100 ca đột quỵ; ca tránh được thì tắt dần, chỉ còn vòng xanh.
     // name: tên bệnh đang nói tới, chỉ có trong phim gộp.
     function text(line, note = '', it = null, name = '') {
@@ -94,7 +94,7 @@
       const [dots, words, exact] = proof.children, count = it && it.dots;
       dots.toggleAttribute('hidden', !count);
       dots.innerHTML = count ? Array.from({length: 100}, (_, i) => `<circle cx="${5 + i % 25 * 10}" cy="${5 + Math.floor(i / 25) * 10}" r="3.6"${i < count ? ` class="off" style="--i:${i}"` : ''}/>`).join('') : '';
-      words.innerHTML = it ? safe(it.say).replace(count ? new RegExp(`\\b${count}\\b%?`) : /[\d,]+ mmHg(?=\.$)/, '<b>$&</b>') : ''; exact.textContent = it ? it.exact : '';
+      words.innerHTML = it ? safe(it.say).replace(count ? new RegExp(`\\b${count}\\b%?`) : /[\d,]+ mmHg(?=\.$)|thêm \d+ trong 100 người/, '<b>$&</b>') : ''; exact.textContent = it ? it.exact : '';
     }
     // Lời kể nằm đè lên phần dưới khung hình, nên báo cho cảnh biết nó cao bao nhiêu để căn giữa phần còn lại.
     function fit() { if (scene) scene.resize(film.offsetHeight - 26); }
@@ -106,9 +106,9 @@
       button.setAttribute('aria-label', !disease ? 'Xem' : done ? 'Xem lại' : running ? 'Dừng' : 'Xem tiếp');
       go.hidden = !!disease || free;
       // Phim gộp đi đường mảng xơ vữa ở cổ. Người đó còn đường khác (cục máu đông từ tim, mạch máu trong não bị vỡ) thì mời xem tiếp.
-      const at = own.findIndex(([key]) => key === disease), rest = disease === 'together' ? own.filter(([key]) => stories[key].beats[1].title !== 'Mạch cổ') : at < 0 ? [] : own.slice(at + 1), next = done && rest.length ? rest[0][0] : null;
+      const at = own.findIndex(([key]) => key === disease), rest = disease === 'together' ? own.filter(([key]) => stories[key].beats[1].title !== 'Mạch cổ') : at < 0 ? [] : own.slice(at + 1), next = !done || disease === 'rescue' ? null : rest.length ? rest[0][0] : 'rescue';          // sau cùng: nếu đột quỵ vẫn xảy ra thì làm gì
       todo.hidden = !done || !duty(); todo.textContent = data.choose;
-      after.hidden = !next; if (next) { after.dataset.disease = next; after.textContent = `Tiếp theo: ${stories[next].name}`; }
+      after.hidden = !next; if (next) { after.dataset.disease = next; after.textContent = `Tiếp theo: ${tale(next).name}`; }
     }
 
     // Cả cơ thể; cơ quan có bệnh của người đang xem thì sáng lên, ghi tên bệnh ngay cạnh.
@@ -128,7 +128,7 @@
       done = stepwise() && b + 1 === beatsOf().length && p + 1 === it.scenes.length;
       text(lineOf(it, p), it.note, it.proof, it.names && it.names[p]); time.hidden = it.scenes[p] !== 'thieu-mau'; mark();
       if (done) bars[b].style.setProperty('--p', 1);
-      pair.hidden = !it.pair; pair.firstChild.textContent = data.leave; pair.lastChild.textContent = it.pair || '';
+      pair.hidden = !it.pair; pair.firstChild.textContent = it.leave || data.leave; pair.lastChild.textContent = it.pair || '';
       if (scene) { scene.paused = false; scene.go(it.scenes[p], disease); }
       centre(); fit(); if (!p || it.then || it.says) speak();
     }
@@ -202,6 +202,7 @@
       else if (step) { done = false; running = !stepwise(); show(Number(step.dataset.beat), 0); }
     });
     go.addEventListener('click', () => { play(first()); reveal(); });
+    document.addEventListener('click', event => { if (event.target.closest('[data-rescue]')) { play('rescue'); reveal(); } });
     todo.addEventListener('click', () => duty().scrollIntoView({behavior: still.matches ? 'auto' : 'smooth'}));
     button.addEventListener('click', () => {
       if (!disease) play(first());

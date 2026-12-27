@@ -49,7 +49,7 @@
 
   // Một tờ, chữ lấy từ trang của chính người đó (page: trang đang mở, hoặc trang vừa tải ngầm về). Đo rồi bớt cho vừa một trang giấy.
   async function sheet({page, own}, {now, more, road, stop}) {
-    const text = (el, selector) => ((el && el.querySelector(selector)) || {textContent: ''}).textContent.trim(), signs = page.querySelector('.signs');
+    const text = (el, selector) => ((el && el.querySelector(selector)) || {textContent: ''}).textContent.trim(), signs = page.querySelector('.signs'), wait = page.querySelector('.wait ul');
     const item = (title, what, careful) => `<li><b>${safe(title)}</b><span>${safe(what)}</span>${careful ? `<em>${safe(careful)}</em>` : ''}</li>`, [invited, how] = text(page, '.invited').split(/(?<=\.) /);
     const tasks = [...invited ? [item(invited.slice(0, -1), how)] : [], ...[...page.querySelectorAll('.tasks > li:not(.is-done)')].slice(0, 3).map(li => item(text(li, 'b'), text(li, 'span'), text(li, 'em')))].join('');
     const paper = document.createElement('div');
@@ -58,17 +58,18 @@
       <h2>Bạn đang có${own.length > 1 ? ` ${own.length} điều` : ''}</h2><ol class="take__row is-${now.length}">${now.map(card).join('')}</ol>${more.length ? `<p class="take__more">Và: ${safe(more.join(', '))}.</p>` : ''}
       <h2>Nếu để yên</h2><ol class="take__row take__road">${road.map(card).join('')}</ol>
       <div class="take__act"><div><h2>${safe(stop.title)}</h2><img src="${stop.src}" alt=""><p>${safe(stop.say)}</p></div>${tasks ? `<div><h2>Bắt đầu từ một điều</h2><ul>${tasks}</ul><p>Đừng tự thêm, đổi hay ngưng thuốc.</p></div>` : ''}</div>
-      ${signs ? `<div class="take__call"><h2>${safe(text(signs.closest('section'), 'h2'))}</h2><ul class="signs">${signs.innerHTML}</ul></div>` : ''}
+      ${signs ? `<div class="take__call"><h2>${safe(text(signs.closest('section'), 'h2'))}</h2><ul class="signs">${signs.innerHTML}</ul>${wait ? `<ul class="take__wait">${wait.innerHTML}</ul>` : ''}</div>` : ''}
       <footer>Tờ này giúp bạn hiểu bệnh của mình. Nó không phải chẩn đoán, và hình 3D không phải ảnh chụp cơ thể bạn.</footer>`;
     document.body.append(paper);
     await Promise.all([...paper.querySelectorAll('img')].map(img => img.decode().catch(() => {})));
     // Dài quá một trang: thu hình trước, rồi bớt việc ở cuối danh sách, rồi mới thu chữ. Không bao giờ bớt lời mời khám và phần gọi 115.
-    const over = () => paper.offsetHeight > 274 / 25.4 * 96, list = paper.querySelector('.take__act ul');
-    const trim = least => { while (list && list.children.length > least && over()) { const before = paper.offsetHeight, last = list.lastElementChild; last.remove(); if (paper.offsetHeight === before) { list.append(last); break; } } };
+    const over = () => paper.offsetHeight > 274 / 25.4 * 96, list = paper.querySelector('.take__act ul'), cut = [];
+    const trim = least => { while (list && list.children.length > least && over()) { const before = paper.offsetHeight, last = list.lastElementChild; last.remove(); if (paper.offsetHeight === before) { list.append(last); break; } cut.unshift(last); } };
     if (over()) paper.classList.add('is-snug');
     trim(2);
     if (over()) paper.classList.add('is-tight');
     trim(1);
+    for (const last of cut) { list.append(last); if (over()) { last.remove(); break; } }          // thu chữ xong mà còn chỗ thì trả lại việc đã bớt
     paper.classList.remove('is-measured');
   }
 

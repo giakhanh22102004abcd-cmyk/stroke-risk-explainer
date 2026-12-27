@@ -22,6 +22,7 @@ SCENE = (MECHANISM_DIR / "mechanism.js").read_text(encoding="utf-8")
 SCENES = set(re.findall(r"(?:\{key: |organ\()'([a-z_-]+)'", SCENE))
 words = lambda text: len(text.split())  # noqa: E731
 ALL = {**mechanism.STORIES, "together": mechanism.TOGETHER}                       # kể cả phim gộp của người có nhiều điều
+EVERY = {**ALL, "rescue": mechanism.RESCUE}                                       # và phim "Gọi 115 sớm cứu được gì" (tests/test_rescue.py)
 MANY = "Nhiều điều cùng lúc"                                                     # tên của phim gộp trong docs/04
 
 
@@ -109,7 +110,7 @@ def test_a_still_picture_shows_the_sick_organ():
 
 
 def test_every_caption_is_one_short_line():
-    for key, story in ALL.items():
+    for key, story in EVERY.items():
         assert words(story.name) <= 6, key
         for beat in story.beats:
             assert words(beat.title) <= 4 and words(beat.say) <= 19 and beat.say.count(". ") <= 1, (key, beat.say)
@@ -179,8 +180,8 @@ def test_every_model_input_has_a_story_or_an_honest_none():
 
 
 def test_every_story_names_its_medical_source():
-    used = {name for story in ALL.values() for name in story.sources}
-    assert all(story.sources for story in ALL.values()) and used == set(mechanism.SOURCES)
+    used = {name for story in EVERY.values() for name in story.sources}
+    assert all(story.sources for story in EVERY.values()) and used == set(mechanism.SOURCES)
     text = mechanism.sources_html()
     for what, cite, url in (*mechanism.SOURCES.values(), *mechanism.COMMON_SOURCES):
         assert url.startswith("https://") and url in text and html.escape(cite) in text and html.escape(what) in text
@@ -230,7 +231,7 @@ def test_section_carries_only_known_stories_and_escapes():
     assert json.loads(html.unescape(re.search(r'data-own="([^"]*)"', text).group(1))) == [["hypertension", .5]]
     data = json.loads(re.search(r'class="m3__data">(.*?)</script>', text, re.S).group(1))
     assert set(data["stories"]) == set(mechanism.STORIES) and data["of"]["age"] == "age"
-    assert text.count("data-disease=") == len(mechanism.STORIES) and "gọi 115 ngay" in text
+    assert text.count("data-disease=") == len(mechanism.STORIES) + 1 and "gọi 115 ngay" in text
 
 
 # --- Phim gộp của người có từ hai điều trở lên ------------------------------------------------------------------------------
