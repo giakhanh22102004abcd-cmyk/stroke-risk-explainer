@@ -77,6 +77,18 @@ def test_marks_belong_to_the_words_the_doctor_read():
     assert "Ý KIẾN CHUNG\nThiếu rung nhĩ." in text and "Nên sửa: Nói rõ hơn." in text and mechanism.STORIES["hypertension"].beats[1].say in text and "CHƯA XEM" in text
 
 
+def test_ten_minutes_are_spent_on_the_lines_that_could_hurt(cards):
+    """Phiếu 10 phút phải có mọi câu nói tới gọi 115, tự ngưng thuốc, hay đi khám ngay; và số câu ghi trong tài liệu là số thật."""
+    first = run("out = list.flatMap(card => card.units.filter(unit => R.vital(card, unit)).map(R.idOf))")
+    every = run("out = list.flatMap(card => card.units.map(R.idOf))")
+    assert {line for line in every if re.search("115|ngưng|đi khám ngay|chống đông|aspirin", line, re.I)} <= set(first) and len(first) < len(every) / 3
+    page_cards = 5 + 8                                                                          # "Gọi 115" và "Sổ huyết áp" do trang thêm vào, tính cả thẻ
+    for name in ("README.md", "docs/03_web_va_quy_trinh.md"):
+        assert f"{len(first) + page_cards} câu mà sai thì" in (config.PROJECT_ROOT / name).read_text(encoding="utf-8"), name
+    told = run("""const [a] = list[0].units.filter(unit => R.vital(list[0], unit)); out = R.report(list, {[R.idOf(a)]: {ok: true}}, {}, '2')""")
+    assert f"Riêng {len(first)} câu mà sai thì nguy hiểm: đã xem 1 câu." in told
+
+
 def test_numbers_on_a_picture_never_cover_each_other():
     points = [[{"x": 300 + i, "y": 200 + i, "side": "lr"[i % 2]} for i in range(9)], [{"x": x, "y": y, "side": "r"} for x in (0, 600) for y in (0, 400)]]
     for spots in run("out = input.points.map(list => R.badges(list))", points=points):

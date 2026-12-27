@@ -45,6 +45,44 @@ def test_unsure_words_are_never_counted(text, name):
     assert told(text)[name] == history.DOUBT
 
 
+# --- Chữ thật ---------------------------------------------------------------------------------------
+# Cụm chữ người bệnh viết khi hỏi bác sĩ, lấy từ hai bộ dữ liệu công khai của VinBrain (ViHealthBERT, ViMQ), và chữ viết tắt trong luận văn,
+# tài liệu của Bộ Y tế. Bản 2.17 im lặng bỏ qua hoặc đọc nhầm mọi dòng dưới đây.
+@pytest.mark.parametrize("text, found", [
+    ("NMN cũ 2019", {"prior_stroke"}), ("XHN 2018, THA", {"prior_stroke", "hypertension"}), ("ĐQN", {"prior_stroke"}), ("TBMN cũ", {"prior_stroke"}),
+    ("nghẽn mạch não", {"prior_stroke"}), ("tắc mạch máu não giữa", {"prior_stroke"}), ("xuất huyết thân não", {"prior_stroke"}), ("đứt mạch máu não", {"prior_stroke"}),
+    ("tai biến mạch máu não và đã được chữa trị", {"prior_stroke"}), ("Đang chữa tiểu đường", {"diabetes"}), ("THA đã chữa 5 năm", {"hypertension"}), ("dang chua tri dtd", {"diabetes"}),
+    ("ĐTĐ2, RLLM", {"diabetes", "high_cholesterol"}), ("RLLPM", {"high_cholesterol"}), ("Mỡ trong máu cao", {"high_cholesterol"}), ("Cholesterol cao", {"high_cholesterol"}),
+    ("BĐMV", {"coronary_disease"}), ("Thiếu máu cục bộ cơ tim", {"coronary_disease"}), ("Suy vành", {"coronary_disease"}),
+    ("nhân ghép thận được 7 tháng", {"kidney_disease"}), ("Suy giảm chức năng thận", {"kidney_disease"}), ("Lọc máu chu kỳ", {"kidney_disease"}),
+    ("BPTNMT", {"copd"}), ("tắc nghẽn phổi mãn tính", {"copd"}), ("Tiền mắc ĐTĐ", {"prediabetes"}), ("ĐTĐ type 2 từ trước khi mang thai", {"diabetes"}),
+    ("Nhồi máu cơ tim, đã đặt stent", {"heart_attack"}), ("bệnh tim, nhồi máu cơ tim cũ", {"heart_attack"}),
+])
+def test_words_people_really_write_are_read(text, found):
+    assert told(text) == dict.fromkeys(found, history.YES)
+
+
+@pytest.mark.parametrize("text, name", [
+    ("Bệnh huyết áp", "hypertension"), ("Huyết áp, tiểu đường", "hypertension"), ("huyết áp không ổn định", "hypertension"), ("hay bị lên huyết áp", "hypertension"),
+    ("tăng huyết áp áo choàng trắng", "hypertension"), ("Tiền tăng huyết áp", "hypertension"), ("đường huyết cao", "diabetes"), ("Tăng đường huyết", "diabetes"),
+    ("đặt stent được 4 năm", "coronary_disease"), ("Bệnh tim", "coronary_disease"), ("bệnh lý tim mạch", "coronary_disease"), ("cầu cơ mạch vành", "coronary_disease"),
+    ("bệnh thận", "kidney_disease"), ("viêm cầu thận", "kidney_disease"), ("Hội chứng thận hư", "kidney_disease"), ("STM", "kidney_disease"),
+    ("liệt nửa người", "prior_stroke"), ("Yếu 1/2 người phải", "prior_stroke"), ("TIA 2021", "prior_stroke"), ("rối loạn nhịp tim", "atrial_fibrillation"), ("LNHT", "atrial_fibrillation"),
+])
+def test_half_said_words_ask_the_doctor(text, name):
+    """Chữ thật hay gặp nhưng chưa nói đủ: không tính là có bệnh, mà cũng không im lặng bỏ qua."""
+    assert told(text)[name] == history.DOUBT
+
+
+@pytest.mark.parametrize("text", [
+    "bệnh tiểu đường thai kì", "THA khi mang thai", "huyết áp thấp", "tụt huyết áp", "hạ đường huyết", "tim bẩm sinh", "bệnh tim bẩm sinh", "sỏi thận", "nang thận phải", "thận ứ nước độ 2",
+    "đặt stent đường mật", "stent niệu quản", "phình động mạch não", "dị dạng mạch máu não", "viêm dây thần kinh số 7", "viêm thần kinh ngoại biên", "bệnh thần kinh", "suy nhược thần kinh",
+    "xạ trị tia X", "hen phế quản mãn tính", "loạn nhịp thở", "thiếu máu", "suy dinh dưỡng", "Khám nội tim mạch", "Không có bệnh tim mạch", "rụng tóc vành khăn",
+])
+def test_words_that_only_look_alike_are_left_alone(text):
+    assert told(text) == {}
+
+
 def test_only_the_persons_own_history_columns_are_read():
     read = ["Tiền sử bệnh", "Tiền sử bệnh (nếu có)", "Các bệnh, tật (nếu có)", "BỆNH NỀN", "Chẩn đoán:", "Kết luận"]
     other = ["Tiền sử gia đình", "Tiền sử đột quỵ", "Tiền sử dị ứng", "Ghi chú", "Tiền sử hút thuốc"]

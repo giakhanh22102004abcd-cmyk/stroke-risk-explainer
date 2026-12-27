@@ -49,11 +49,18 @@ vậy để tải về thử (`web/real_list.py`); hình trong README vẽ từ 
 
 | Trong ô viết | Phần mềm hiểu |
 |---|---|
-| "THA 5 năm, ĐTĐ type 2", "TBMMN cũ 2019" | Có bệnh; ghi chú của người đó trích lại đúng chữ này |
+| "THA 5 năm, ĐTĐ type 2", "TBMMN cũ 2019", "NMN", "nghẽn mạch não" | Có bệnh; ghi chú của người đó trích lại đúng chữ này |
 | "Không THA", "Bố THA, mẹ ĐTĐ", "ĐTĐ: nhịp xoang" (điện tâm đồ) | Không tính |
 | "Theo dõi THA", "Nghi đái tháo đường", "Không THA, ĐTĐ" | Chưa chắc: không tính, và nhờ bác sĩ xem lại |
+| "Bệnh huyết áp", "đặt stent 4 năm", "liệt nửa người", "rối loạn nhịp tim" | Chưa nói đủ: không tính, và nhờ bác sĩ hỏi lại |
 
 Cột riêng của một bệnh đã điền thì cột ấy được ưu tiên; hai cột nói ngược nhau thì phần mềm nói ra để người đọc kiểm lại.
+
+Bộ đọc được thử trên chữ người bệnh thật viết khi hỏi bác sĩ, từ hai bộ dữ liệu công khai của VinBrain
+([ViHealthBERT](https://github.com/demdecuong/vihealthbert), [ViMQ](https://github.com/tadeephuy/ViMQ)). Khoảng 900 cụm được dùng để tìm
+chỗ sai. 47 cụm khác để dành, gắn nhãn trước rồi mới chấm: bản 2.17 im lặng bỏ sót 7 trên 50 ý ("ghép thận", "viêm cầu thận", "bệnh tim"),
+bản này không sót ý nào và không nhận nhầm ý nào. Nhãn do người viết phần mềm tự gắn, chưa phải bác sĩ, và đây là câu hỏi tư vấn, chưa phải
+sổ khám. Chữ viết tắt chuyên môn (NMN, XHN, ĐQN, RLLM, BPTNMT) đối chiếu với luận văn và tài liệu của Bộ Y tế.
 
 Hai quyết định thiết kế trong bảng này đến từ dữ liệu:
 
@@ -593,6 +600,10 @@ Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả 
 19 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
 vào Zalo hay email, hoặc "In phiếu" ra 12 trang A4 ngang rồi đánh dấu bằng bút.
+
+**Bác sĩ chỉ có 10 phút** thì đọc trước 26 câu mà sai thì có thể hại người: dấu hiệu gọi 115, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
+ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
+Bấm "Cả phiếu" để xem đủ 99 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.

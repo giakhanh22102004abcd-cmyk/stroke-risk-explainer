@@ -16,7 +16,7 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/anh/18_phim_3d.jpg">
-  <img src="docs/anh/18_phim_3d.webp" width="100%" alt="Phim ngắn: tim đẩy máu với áp lực cao, mảng xơ vữa lớn dần ở động mạch cổ rồi nứt, máu đông lại, một mẩu trôi lên làm tắc mạch não, vùng não sau đó chết dần. Cuối phim là cùng chỗ đó sau vài năm, một bên để yên, một bên đã hạ huyết áp.">
+  <img src="docs/anh/18_phim_3d.webp" width="100%" alt="Phim ngắn: tim đẩy máu với áp lực cao, mảng xơ vữa lớn dần ở động mạch cổ rồi nứt, máu đông lại, một mẩu trôi lên làm tắc mạch não, vùng não sau đó chết dần, khoé miệng bên phải trễ xuống và tay phải rơi. Cuối phim là cùng chỗ động mạch cổ đó sau vài năm, một bên để yên, một bên đã hạ huyết áp.">
 </picture>
 
 Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xem bệnh của mình đi tới não ra sao, để yên hay chặn lại thì khác nhau thế nào, rồi chọn một việc làm ngay trong tuần.
@@ -52,7 +52,7 @@ Chi tiết: [nhập một bệnh nhân, và trang riêng của họ](docs/03_web
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
 
-**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Đánh dấu trên máy, hoặc in ra 12 trang A4.
+**Chưa bác sĩ nào duyệt.** Phiếu đã sẵn: mở trang xem thử, bấm "Mở phiếu duyệt". Có 10 phút thì đọc 26 câu mà sai thì nguy hiểm, in vừa 2 trang A4; cả phiếu có 99 câu, 12 trang.
 
 ## Càng ít suất, mô hình càng đáng dùng
 
@@ -266,4 +266,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.18 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.19 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
