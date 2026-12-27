@@ -21,6 +21,12 @@
 
 A nurse enters a record and sends a private link. Patients see how their own conditions lead to a stroke, then pick one thing to do this week. The app speaks Vietnamese.
 
+## No phone? There is a sheet to take home
+
+![Three A4 sheets printed for three patients, in Vietnamese: 3D pictures of their own body, the road from the illness to the brain, how to stop it, what to start with, and the three signs that mean call an ambulance](docs/anh/19_to_mang_ve.jpg)
+
+One A4 page for each person: 3D pictures of their own body, what to start with, and when to call 115, Vietnam's ambulance number. One click prints the whole invited list.
+
 ## What is checked, and what is not
 
 <!-- da-kiem:bat-dau -->
@@ -53,4 +59,4 @@ stroke-advisor app --demo
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.26
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.27

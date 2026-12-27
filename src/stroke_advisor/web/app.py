@@ -667,7 +667,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             duplicates = service.duplicate_codes(conn, campaign_id)
             cut_after = service.last_planned(conn, campaign_id)
             histogram = service.risk_histogram(conn, campaign_id, row["threshold_screening"], row["threshold_high"])
-            who = access.who(conn, row)
+            who, oldest = access.who(conn, row), service.oldest_mixed_in(conn, campaign_id)
         log(request, user, "xem_dot_kham", f"đợt #{campaign_id}, trang {chosen.page}")
         pages = max(1, math.ceil(total / service.PER_PAGE))
         # Trang mở ra là danh sách mời: dưới vạch "hết suất" chỉ hiện thêm vài người, ai cần thì bấm xem hết.
@@ -678,7 +678,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                       filter=chosen, pages=pages, can_replace=not blocked, duplicates=duplicates, single=service.is_single(row),
                       bands=service.band_summary(counts), errors=counts["total"] - counts["scored"],
                       environment=service.environment_items(service.stored_environment(row)),
-                      notices=service.stored_notices(row), histogram=histogram,
+                      notices=service.stored_notices(row), histogram=histogram, oldest=oldest,
                       plan=service.planner(row, counts, goal_evidence()), cut_after=cut_after,
                       verdicts=goal.VERDICTS, who=who, until=access.kept_until(row), keep_choices=access.KEEP_CHOICES,
                       population_note=content.population_note(get_engine().metadata, row["population"]))

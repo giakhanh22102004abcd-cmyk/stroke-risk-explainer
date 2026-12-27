@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 560" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" fill="#bcd5d7">
+<title>Người 20 đến 64 tuổi, mời 10%: cứ 100 người về sau chết vì tim hoặc đột quỵ thì gặp được: xếp theo tuổi 33; đếm yếu tố nguy cơ 44; phần mềm này 45; trần của bộ câu hỏi 48; thêm một lần đo huyết áp 50.</title>
+<rect width="1290" height="560" fill="#06525c"/>
+<text x="56" y="68" font-size="26">Người 20 đến 64 tuổi, mời 10%: cứ 100 người về sau chết vì tim hoặc đột quỵ thì gặp được</text>
+<text x="56" y="148" font-size="24" font-weight="600">Xếp theo tuổi</text>
+<path d="M470 112H845.2V166H470Z" fill="#bcd5d7"/>
+<path d="M845.2 139H891.0" stroke="#bcd5d7" stroke-width="3"/>
+<path d="M802.0 139H845.2" stroke="#06525c" stroke-width="3"/>
+<text x="905" y="151" font-size="33" font-weight="600" fill="#bcd5d7">33</text>
+<text x="56" y="224" font-size="24" font-weight="600">Đếm yếu tố nguy cơ</text>
+<path d="M470 188H975.1V242H470Z" fill="#bcd5d7"/>
+<path d="M975.1 215H1022.5" stroke="#bcd5d7" stroke-width="3"/>
+<path d="M928.5 215H975.1" stroke="#06525c" stroke-width="3"/>
+<text x="1037" y="227" font-size="33" font-weight="600" fill="#bcd5d7">44</text>
+<text x="56" y="300" font-size="24" font-weight="600" fill="#fff">Phần mềm này</text>
+<path d="M470 264H979.2V318H470Z" fill="#ff9b76"/>
+<path d="M979.2 291H1026.7" stroke="#ff9b76" stroke-width="3"/>
+<path d="M932.5 291H979.2" stroke="#06525c" stroke-width="3"/>
+<text x="1041" y="303" font-size="33" font-weight="600" fill="#ff9b76">45</text>
+<text x="56" y="376" font-size="24" font-weight="600">Trần của bộ câu hỏi</text>
+<path d="M470 340H1014.2V394H470Z" fill="#bcd5d7" fill-opacity=".22" stroke="#bcd5d7" stroke-width="2" stroke-dasharray="7 6"/>
+<path d="M1014.2 367H1061.7" stroke="#bcd5d7" stroke-width="3"/>
+<path d="M967.1 367H1014.2" stroke="#bcd5d7" stroke-width="3"/>
+<text x="1076" y="379" font-size="33" font-weight="600" fill="#bcd5d7">48</text>
+<text x="56" y="452" font-size="24" font-weight="600">Thêm một lần đo huyết áp</text>
+<path d="M470 416H1043.1V470H470Z" fill="#bcd5d7" fill-opacity=".22" stroke="#bcd5d7" stroke-width="2" stroke-dasharray="7 6"/>
+<path d="M1043.1 443H1090.4" stroke="#bcd5d7" stroke-width="3"/>
+<path d="M995.7 443H1043.1" stroke="#bcd5d7" stroke-width="3"/>
+<text x="1104" y="455" font-size="33" font-weight="600" fill="#bcd5d7">50</text>
+<text x="56" y="526" font-size="20">Trần: học thẳng từ người về sau chết, cùng những câu hỏi đó. 553 ca, người Hoa Kỳ. Vạch mảnh: khoảng tin cậy 95%.</text>
+</svg>

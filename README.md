@@ -41,13 +41,18 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 - **Lưu huyết áp ngay trên trang.** Ai chọn đo huyết áp thì lưu số ở đó: đủ 3 ngày là có trung bình, từ 135/85 thì đưa bác sĩ xem, từ 180/120 thì đo lại và tên họ lên đầu danh sách Hỏi thăm ngay lúc đó. Bác sĩ thấy đúng bảng đó trên phiếu khám. [Mốc nào, theo nguồn nào](docs/04_tai_lieu_tham_khao.md#sổ-huyết-áp).
 - **Cần giúp thì bấm một nút.** "Tôi cần giúp" trên trang của bệnh nhân đưa họ lên đầu danh sách đó ngay.
 - **Dáng người của chính họ.** Thân người vẽ theo giới tính và BMI trong hồ sơ, nội tạng luôn nằm gọn bên trong.
-- **Không dùng điện thoại thì có tờ mang về.** Một trang A4 với hình 3D của chính họ, việc để bắt đầu và khi nào gọi 115. Bấm một lần là in cho cả danh sách được mời.
 - **Mắt kém thì nghe.** Bấm Nghe, máy đọc lời kể bằng giọng tiếng Việt có sẵn trên máy, không gửi chữ đi đâu.
 - **Trang riêng nhưng kín.** Không cần tài khoản; đường dẫn ngẫu nhiên, hết hạn sau 30 ngày, đóng lại được. Bệnh nhân [đồng ý thì hồ sơ mới được lưu](docs/03_web_va_quy_trinh.md#theo-luật-bảo-vệ-dữ-liệu-cá-nhân), và xin xoá được ngay trên trang. Trang không nêu con số nguy cơ, vì con số chỉ để xếp thứ tự.
 
 Chi tiết: [nhập một bệnh nhân, và trang riêng của họ](docs/03_web_va_quy_trinh.md#5-nhập-một-bệnh-nhân-và-trang-riêng-của-họ).
 
 </details>
+
+## Không dùng điện thoại thì có tờ mang về
+
+![Ba tờ A4 in cho ba bệnh nhân: hình 3D của chính họ, đường từ bệnh lên não, cách chặn, việc để bắt đầu, và ba dấu hiệu gọi 115](docs/anh/19_to_mang_ve.jpg)
+
+Mỗi người một trang A4: hình 3D của chính họ, việc để bắt đầu, khi nào gọi 115. Bấm một lần là in cho cả danh sách được mời.
 
 ## Bác sĩ duyệt được từng câu, từng hình
 
@@ -223,6 +228,9 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 - **Dữ liệu.** [CDC SMART BRFSS](https://www.cdc.gov/brfss/smart/smart_data.htm) các năm 2019, 2021 và 2023 để học và đặt ngưỡng; [năm 2025](https://www.cdc.gov/brfss/smart/smart_2025.html) để thử lại. Số đo không khí lấy từ [EPA AirData](https://www.epa.gov/outdoor-air-quality-data). Mỗi hồ sơ có 19 thông tin.
 - **Chọn mô hình.** Kiểm định chéo chia theo 145 vùng đô thị, để mô hình luôn bị thử trên vùng chưa thấy. Luật chọn chỉ đọc kết quả kiểm định chéo. Mạng nơ-ron không hơn; ghép nhiều mô hình hơn quá ít để bỏ lời giải thích chính xác.
 - **Giải thích.** TreeSHAP tách con số của từng người thành phần đóng góp của 19 thông tin, cộng lại đúng bằng con số. Lý do nào trái khuyến cáo y khoa thì bị giữ lại, không nêu cho bác sĩ.
+<!-- tran:bat-dau -->
+- **Gần sát trần của bộ câu hỏi.** Người 20 đến 64 tuổi, mời 10%: cứ 100 người về sau chết vì tim hoặc đột quỵ thì phần mềm gặp 45. Dạy hẳn một mô hình bằng chính những người chết ấy, cùng đúng những câu hỏi này, cũng chỉ gặp 48; thêm một lần đo huyết áp thì 50 ([mục 8.6](docs/02_huan_luyen_va_kiem_dinh.md#86-còn-hơn-được-nữa-không)).
+<!-- tran:ket-thuc -->
 - **Ngưỡng.** Bản 2.0 dùng một ngưỡng chung, chọn trên mọi người trưởng thành. Ngưỡng đó bỏ sót gần một nửa số ca ở người đang đi làm, nên ứng dụng có thêm bộ ngưỡng riêng cho họ.
 
 <!-- nguong-chung:bat-dau -->
@@ -277,4 +285,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.26 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.27 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

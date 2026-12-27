@@ -305,6 +305,9 @@ Vài quyết định có chủ ý:
   hiệu gọi 115. Hình vẽ ngay trên máy của nhân viên, đúng giới tính và vóc người; không gửi đi đâu. Câu chữ lấy nguyên từ phim và từ trang
   của họ, nên phiếu duyệt của bác sĩ đã hỏi đủ. Dài quá một trang thì tờ giấy thu hình lại, rồi bớt việc ở cuối danh sách, không bao giờ
   bớt phần gọi 115. In đen trắng vẫn đọc được: nhãn không nhắc tới màu. Mã: `mechanism/take.js`.
+
+  ![Ba tờ A4 in cho ba bệnh nhân: hình 3D của chính họ, đường từ bệnh lên não, cách chặn, việc để bắt đầu, và ba dấu hiệu gọi 115](anh/19_to_mang_ve.jpg)
+
 - **Nói rõ khi chưa có bác sĩ duyệt.** Lúc lấy đường dẫn để gửi, trang nhắc nhân viên rằng chữ và hình chưa có bác sĩ duyệt. Có người
   duyệt thì ghi tên họ vào `mechanism.REVIEWS`: lời nhắc tự mất, và trang của bệnh nhân hiện tên người đó (mục 12).
 - **Không nêu con số.** Con số chỉ để xếp thứ tự; bệnh nhân rất dễ đọc nó thành xác suất bị đột quỵ.

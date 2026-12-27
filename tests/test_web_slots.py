@@ -258,3 +258,14 @@ def test_older_databases_keep_their_invitations(tmp_path):
     storage.Database(path)                                # mở lại: không ghi đè diện mời đã đổi
     with database.connect() as conn:
         assert service.stats(conn, 1)["planned"] == 2
+
+
+def test_a_list_mixing_the_young_and_the_very_old_says_so(admin):
+    """Ở danh sách lẫn người trẻ và người từ 75 tuổi, con số của phần mềm coi nhẹ tuổi. Danh sách toàn người đi làm, hay toàn người già, thì không nhắc."""
+    ages = {"lan": [30] * 30 + [45] * 28 + [80] * 4, "di-lam": [30] * 30 + [58] * 32, "gia": [66] * 30 + [80] * 32}
+    said = {}
+    for name, some in ages.items():
+        frame = pd.DataFrame([{**PROFILE, "age": age} for age in some])
+        page = admin.get(upload(admin, "/dot-kham/moi", as_csv(frame), name=name).headers["location"]).text
+        said[name] = "người từ 75 tuổi. Phần mềm coi nhẹ tuổi ở người già" in page
+    assert said == {"lan": True, "di-lam": False, "gia": False}
