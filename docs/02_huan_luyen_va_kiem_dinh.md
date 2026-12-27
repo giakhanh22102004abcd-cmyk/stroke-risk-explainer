@@ -692,7 +692,7 @@ Vì vậy mô hình triển khai không đổi. Các phép thử chạy bằng k
 | `stroke-advisor verify` | Tính lại các con số đã công bố rồi so với README, báo cáo và trang xem thử (khoảng 10 giây) |
 | `stroke-advisor verify --full` | Thêm: huấn luyện lại 5 lượt kiểm định chéo, chọn lại bốn ngưỡng |
 | `stroke-advisor validate --rehearse` | Thử luật kết luận của mục 8.2 trên danh sách giả lập |
-| `pytest tests -q` | Toàn bộ bộ kiểm thử (hơn 700 bài, có phần cố ý gửi giá trị oái oăm và tệp hỏng) |
+| `pytest tests -q` | Toàn bộ bộ kiểm thử (hơn 800 bài, có phần cố ý gửi giá trị oái oăm và tệp hỏng) |
 
 `scripts/09_anatomy.py` dựng lại lưới giải phẫu của hình 3D từ tệp gốc của Z-Anatomy. Nó không thuộc phần mô hình và chỉ
 cần chạy khi muốn đổi hình.

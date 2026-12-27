@@ -198,7 +198,7 @@ GitHub tự chạy lại phép kiểm này mỗi lần mã thay đổi: [![Kiể
 
 Nó chấm lại 162.637 hồ sơ, đếm lại mọi mức mời, rồi so với README, báo cáo và trang xem thử. Thêm `--full` (khoảng một phút) thì huấn luyện lại 5 lượt kiểm định chéo và chọn lại cả bốn ngưỡng.
 
-Muốn chạy cả bộ kiểm thử (hơn 600 bài, có cả phép kiểm này): `stroke-advisor test`. Các bảng và câu kết quả ở trên được sinh từ kết quả tính lại; sửa tay một con số là phép kiểm báo lỗi.
+Muốn chạy cả bộ kiểm thử (hơn 800 bài, có cả phép kiểm này): `stroke-advisor test`. Các bảng và câu kết quả ở trên được sinh từ kết quả tính lại; sửa tay một con số là phép kiểm báo lỗi.
 
 </details>
 
@@ -246,6 +246,7 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 - Khảo sát chỉ gặp người còn sống, trả lời được điện thoại. Dự án dùng "giống người từng đột quỵ" để xếp thứ tự mời khám; việc mời theo thứ tự này có làm giảm đột quỵ hay không thì chưa ai đo.
 - Khảo sát không hỏi rung nhĩ, một nguyên nhân lớn của đột quỵ do cục máu đông từ tim, nên mô hình không biết bệnh này. Phần mềm hỏi riêng, nhận ra cả chữ "rung nhĩ" trong cột Điện tim, và mời những người đó trước. Ai chưa từng đo điện tim thì phần mềm không biết được.
+- Giả lập theo bệnh nền và thuốc lá của người Việt thì vẫn hơn xếp theo tuổi, nhưng chưa thấy hơn đếm yếu tố nguy cơ ([mục 8.4](docs/02_huan_luyen_va_kiem_dinh.md#84-giả-lập-bệnh-nền-và-thuốc-lá-như-người-việt)).
 - Ở người đang đi làm, con số cao hơn tỉ lệ thật khoảng 1,4 lần; riêng người gốc Á đang đi làm thì khoảng 2,1 lần.
 - Không khí gần như không giúp xếp hạng: thêm năm số đo môi trường chỉ đổi AUC-PR năm 2025 +0,0002, khoảng tin cậy 95% từ −0,0025 đến +0,0028 ([phân tích](reports/sensitivity_report.md)).
 - Năm 2025 không hoàn toàn kín. Một lượt chạy đã in kết quả năm này trước lần sửa cuối của luật chọn mô hình; mô hình được chọn không đổi. Chi tiết ở [quy trình kiểm định](docs/02_huan_luyen_va_kiem_dinh.md), mục 2.
@@ -266,4 +267,4 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.20 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.21 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

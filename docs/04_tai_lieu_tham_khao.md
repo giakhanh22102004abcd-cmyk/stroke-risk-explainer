@@ -232,7 +232,11 @@ Bài của Lanzer đã đọc bản đầy đủ trên PubMed Central; ba bài c
 | [Corradi và cộng sự, Cardiovasc Pathol 2004;13:313-316](https://doi.org/10.1016/j.carpath.2004.08.005) | 117 quả tim người: tỉ lệ mỡ ở thất phải luôn cao hơn thất trái, dù tim bình thường, thiếu máu hay phì đại. |
 | [Sengupta và cộng sự, J Am Coll Cardiol 2006;48:1988-2001](https://doi.org/10.1016/j.jacc.2006.08.030) | Thớ cơ thất trái đổi hướng dần theo chiều sâu: lớp trong xoắn phải, lớp ngoài xoắn trái. Vân cơ trên hình chạy theo lớp ngoài. |
 
-Ba bài này mới đọc phần tóm tắt, tra qua PubMed.
+| [Shah và cộng sự, JAMA 2013;309:909-918](https://doi.org/10.1001/jama.2013.1381) | 1.055 người bệnh mạch vành: 19% có vùng thành thất trái mỏng từ 5,5 mm trở xuống, và trong vùng đó sẹo chiếm 72%. Trên hình bổ dọc, vết sẹo dày 3 đến 5,5 mm; phần cơ lành dày khoảng 1 cm, lấy thẳng từ lưới giải phẫu. |
+| [Jugdutt, Sivaram, J Am Coll Cardiol 1989;13:554-564](https://doi.org/10.1016/0735-1097%2889%2990592-5) | 115 người có cục máu đông trong thất trái sau nhồi máu: 83 đến 86% nằm ở mỏm. Trên hình, cục máu bám vào vết sẹo ở mỏm. |
+| [Johannessen và cộng sự, Br Heart J 1984;51:553-556](https://doi.org/10.1136/hrt.51.5.553) | 90 người nhồi máu cấp: ai có cục máu đông trong thất trái cũng có mỏm tim không co bóp; 4 trong 5 người đột quỵ đã thấy cục máu đông trước đó. |
+
+Sáu bài này mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Mạch nhỏ nuôi sâu trong não
 
