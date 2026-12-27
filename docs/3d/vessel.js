@@ -478,12 +478,12 @@
 
     // stop: vị trí bị tắc (hồng cầu dồn lại phía trước); speed: đơn vị/giây ở chỗ lòng mạch bình thường.
     step(dt, speed, stop = Infinity) {
-      const {vessel} = this, wide = vessel.outer(vessel.from) - vessel.wall(vessel.from);
+      const {vessel} = this, wide = vessel.outer(vessel.from) - vessel.wall(vessel.from), end = Math.min(vessel.to, stop);
       this.cells.forEach((cell, i) => {
         const narrow = vessel.bore(cell.s).radius / wide, jam = stop - cell.rest * .16 - .02;
         const pull = stop === Infinity ? 1 : clamp((jam - cell.s) / .05);
         cell.s += dt * speed * cell.pace * clamp(1 / (narrow * narrow), 1, 3.6) * (1 - .45 * cell.part) * pull;
-        if (cell.s > Math.min(vessel.to, stop)) cell.s = vessel.from;
+        if (cell.s > end) cell.s = vessel.from + (cell.s - end) % (end - vessel.from);          // mạch vừa tắc: hạt nào đang ở quá chỗ tắc thì rải lại phía trước, không dồn về một hàng
         cell.spin += dt * cell.turn * (1.5 + 2 / narrow) * (.15 + .85 * pull);
         const edge = Math.min(cell.s - vessel.from, vessel.to - cell.s) / .06;
         vessel.inside(this.at, cell.s, cell.angle + Math.sin(cell.spin) * .12, cell.part);
