@@ -206,6 +206,8 @@ Ai chọn đo huyết áp 7 ngày thì lưu số ngay trên trang của mình (`
 |---|---|
 | [Zarins và cộng sự, Circ Res 1983;53:502-514](https://doi.org/10.1161/01.res.53.4.502) | Mảng xơ vữa dày nhất ở thành ngoài xoang cảnh, đối diện chỗ chia đôi. |
 | [Krejza và cộng sự, Stroke 2006;37:1103-1105](https://doi.org/10.1161/01.STR.0000206440.48756.f7) | Đường kính động mạch cảnh. |
+| [StatPearls, giải phẫu niệu quản](https://www.statpearls.com/point-of-care/30808) | Niệu quản rộng 3 đến 4 mm, bắt đầu ở bể thận, phía sau tĩnh mạch và động mạch thận, rồi đi xuống trước cơ thắt lưng. |
+| [Redheuil và cộng sự, Hypertension 2010;55:319-326](https://doi.org/10.1161/HYPERTENSIONAHA.109.141275) | Động mạch chủ người già giãn theo nhịp tim ít hơn hẳn người trẻ. 111 người chưa có triệu chứng bệnh tim mạch, chụp cộng hưởng từ: mỗi nhịp tim, tiết diện động mạch chủ lên giãn 33% ở tuổi 20 đến 29, còn 9% ở tuổi 60 đến 69. Cảnh "Tuổi từ 55" đi từ số đầu tới số sau. Đọc bản đầy đủ trên PubMed Central. |
 | [van der Zwan và cộng sự, J Neurosurg 1992;77:927-940](https://doi.org/10.3171/jns.1992.77.6.0927) | Vùng não của từng động mạch, và nó khác nhau ở mỗi người. |
 | [Saver, Stroke 2006;37:263-266](https://doi.org/10.1161/01.STR.0000196957.55928.ab) | 1,9 triệu tế bào thần kinh mỗi phút. |
 | [Khuyến cáo AHA/ASA 2026](https://doi.org/10.1161/STR.0000000000000513) | Mốc 4,5 giờ của thuốc tan cục máu đông. |
@@ -231,12 +233,11 @@ Bài của Lanzer đã đọc bản đầy đủ trên PubMed Central; ba bài c
 | [Rabkin, Obes Rev 2007;8:253-261](https://doi.org/10.1111/j.1467-789X.2006.00293.x) | Mỡ trên mặt tim nằm dọc theo mạch vành, ở mặt trước và bờ phải của thất phải, và ở mỏm. Bên thất phải nhiều gấp 3 đến 4 lần bên thất trái, và người béo phì có nhiều hơn. Mỡ thật phủ khoảng 80% mặt tim; hình chỉ phủ khoảng 20% hai tâm thất để còn thấy thớ cơ. |
 | [Corradi và cộng sự, Cardiovasc Pathol 2004;13:313-316](https://doi.org/10.1016/j.carpath.2004.08.005) | 117 quả tim người: tỉ lệ mỡ ở thất phải luôn cao hơn thất trái, dù tim bình thường, thiếu máu hay phì đại. |
 | [Sengupta và cộng sự, J Am Coll Cardiol 2006;48:1988-2001](https://doi.org/10.1016/j.jacc.2006.08.030) | Thớ cơ thất trái đổi hướng dần theo chiều sâu: lớp trong xoắn phải, lớp ngoài xoắn trái. Vân cơ trên hình chạy theo lớp ngoài. |
-
-| [Shah và cộng sự, JAMA 2013;309:909-918](https://doi.org/10.1001/jama.2013.1381) | 1.055 người bệnh mạch vành: 19% có vùng thành thất trái mỏng từ 5,5 mm trở xuống, và trong vùng đó sẹo chiếm 72%. Trên hình bổ dọc, vết sẹo dày 3 đến 5,5 mm; phần cơ lành dày khoảng 1 cm, lấy thẳng từ lưới giải phẫu. |
+| [Shah và cộng sự, JAMA 2013;309:909-918](https://doi.org/10.1001/jama.2013.1381) | 1.055 người bệnh mạch vành: 201 người (19%) có vùng thành thất trái mỏng từ 5,5 mm trở xuống. Ở 164 người mà sẹo chiếm hơn nửa vùng đó, thành dày trung bình 4,1 mm (độ lệch chuẩn 0,9) và không dày thêm khi tim bóp. Trên hình bổ dọc, vết sẹo cũng dày trung bình 4,1 mm và đứng yên; phần cơ lành dày khoảng 1 cm, lấy thẳng từ lưới giải phẫu. Chiều ngược lại thì không đúng: 18% số vùng mỏng có rất ít sẹo, và dày lại được sau khi thông mạch. |
 | [Jugdutt, Sivaram, J Am Coll Cardiol 1989;13:554-564](https://doi.org/10.1016/0735-1097%2889%2990592-5) | 115 người có cục máu đông trong thất trái sau nhồi máu: 83 đến 86% nằm ở mỏm. Trên hình, cục máu bám vào vết sẹo ở mỏm. |
 | [Johannessen và cộng sự, Br Heart J 1984;51:553-556](https://doi.org/10.1136/hrt.51.5.553) | 90 người nhồi máu cấp: ai có cục máu đông trong thất trái cũng có mỏm tim không co bóp; 4 trong 5 người đột quỵ đã thấy cục máu đông trước đó. |
 
-Sáu bài này mới đọc phần tóm tắt, tra qua PubMed.
+Bài của Shah đã đọc bản đầy đủ trên PubMed Central; năm bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
 
 ### Mạch nhỏ nuôi sâu trong não
 

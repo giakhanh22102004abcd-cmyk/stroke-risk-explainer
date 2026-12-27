@@ -75,7 +75,7 @@ def test_vessels_swell_by_their_own_size(shaped):
     wide = shaped["widths"]
     assert .09 < wide["Động mạch chủ lên"] <= .13 and .025 < wide["Động mạch cảnh chung trái"] < .05 and .012 < wide["Động mạch não giữa, đoạn M1 trái"] < .026
     assert wide["Các động mạch đậu vân trái"] < .008
-    assert "uPress * girth * beatAt(flow)" in SCENE
+    assert re.search(r"\(uPress \+ uSupple \* .+?\) \* girth \* beatAt\(flow\)", SCENE)
 
 
 @needs_node

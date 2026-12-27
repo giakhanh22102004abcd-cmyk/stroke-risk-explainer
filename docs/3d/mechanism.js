@@ -12,7 +12,7 @@
   // trunk: lớp da hiện tới đâu (0 chỉ đầu và cổ, 1 cả thân người).
   const REST = {skin: 0, trunk: 0, skull: 0, cortex: 0, ghost: 0, brainHot: 0, stem: 0, heart: 0, heartGhost: 0, heartHot: 0, deep: 0, artery: 1, face: 0, twin: 0, quiet: 0, focus: 1,
     ...Object.fromEntries(ORGANS.flatMap(name => [[name, 0], [name + 'Dim', 0], [name + 'Hot', 0]])), adrenalHot: 0,
-    rate: 1, force: 1, breath: 1, press: .02, harm: 0, hard: 0, dose: 0, tar: 0, swollen: 0, fatty: 0, worn: 0, fat: 0, dead: 0, coronary: 0, aged: 0,
+    rate: 1, force: 1, breath: 1, press: .02, harm: 0, hard: 0, dose: 0, tar: 0, swollen: 0, fatty: 0, worn: 0, fat: 0, dead: 0, coronary: 0, aged: 0, supple: 0,          // supple: động mạch lớn còn đàn hồi, giãn ra theo mỗi nhịp
     quiver: 0, uneven: 0, atrium: 0, pocket: 0, slice: 0,                                           // rung nhĩ: tâm nhĩ rung, nhịp không đều, mở vỏ tâm nhĩ trái, cục máu đông trong tiểu nhĩ; slice: bổ dọc tâm thất trái
     window: 0, grow: 0, crack: 0, thrombus: 0, embolus: -1, ride: -1, emboluslit: 0, m1: 0, front: 0, pen: 0, core: 0, bleed: 0, strain: 0, pool: 0,
     nerve: 0, cord: 0, cut: 0, block: 0, arms: 0, liftR: 0, liftL: 0, solid: 0, flesh: 0, droop: 0};          // đường vận động, tín hiệu mất từ đâu (block) tới đâu (cut), hai tay, mặt
@@ -108,6 +108,7 @@
       const seams = this.joinAorta(groups.artery);
       this.without(groups.artery, 'Các động mạch đậu vân trái');
       groups.artery.fields.girth = girth(groups.artery);
+      this.renal(groups);
       const geometry = ({position, index, fields}) => {
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.BufferAttribute(position, 3));
@@ -116,7 +117,7 @@
         g.computeVertexNormals();
         return g;
       };
-      this.u = {uCloud: one(cloudTexture(T)), uNet: one(netTexture(T)), uTime: one(0), uBeat: one(0), uBreath: one(0), uPress: one(0), uHarm: one(0), uHard: one(0), uAged: one(0), uWhole: one(0),
+      this.u = {uCloud: one(cloudTexture(T)), uNet: one(netTexture(T)), uTime: one(0), uBeat: one(0), uBreath: one(0), uPress: one(0), uHarm: one(0), uHard: one(0), uAged: one(0), uSupple: one(0), uWhole: one(0),
         uStop: one(stop), uFront: one(0), uOpen: one(new T.Vector4(9, 9, 9, 9)), uCutA: one(new T.Vector4()), uCutB: one(new T.Vector4()), uCutC: one(new T.Vector4()), uCutD: one(new T.Vector4()), uArtery: one(1), uQuiet: one(0), uFocus: one(0), uFace: one(1), uFork: one(new T.Vector4()), uStrain: one(0),
         uPen: one(0), uCore: one(0), uGhost: one(0), uCortex: one(1), uRegion: one(new T.Vector3()), uBrainHot: one(0), uDeep: one(1),
         uHeart: one(1), uHeartGhost: one(0), uHeartHot: one(0), uForce: one(1), uDead: one(0), uApex: one(new T.Vector3()), uCoronary: one(0), uPinch: one(new T.Vector3()), uQuiver: one(0), uShell: one(0), uSlice: one(0), uPlane: one(new T.Vector4(0, 0, 0, 9))};
@@ -138,7 +139,7 @@
       };
 
       this.artery = add('artery', tinted(T, {color: '#ffffff', roughness: .38, clearcoat: .6, transparent: true,
-        move: 'transformed += objectNormal * uPress * girth * beatAt(flow) * (kind > .5 && kind < 1.5 ? .4 : 1.);',
+        move: 'transformed += objectNormal * (uPress + uSupple * smoothstep(.05, .10, girth)) * girth * beatAt(flow) * (kind > .5 && kind < 1.5 ? .4 : 1.);',
         after: `float edge = 1. - abs(dot(normalize(normal), normalize(vViewPosition)));
           bool face = v_kind > .5 && v_kind < 1.5, trunk = v_kind > 1.5 && v_kind < 2.5, middle = v_kind > 2.5 && v_kind < 4.5;
           float quiet = (trunk || (middle && uFocus > 1.5)) ? (uFocus > 2.5 && v_kind > 3.5 ? uQuiet * .8 : 0.) : uQuiet * (1. - twin);       // mạch đang nói tới giữ nguyên, mạch khác lùi thành bóng; focus 3: chỉ nói tới thân mạch và các mạch nhỏ nằm sâu
@@ -146,7 +147,7 @@
           float low = mix(v_kind > 4.5 ? smoothstep(-3.05, -2.55, v_at.y) : smoothstep(-4.4, -3.3, v_at.y), 1., uWhole);
           gl_FragColor.a *= uArtery * low * mix(1., smoothstep(.35, 1.1, v_flow), uHeartGhost) * (face ? max(uFace, twin) : 1.) * mix(1., .035 + .42 * edge * edge, quiet);
           if (gl_FragColor.a < .012) discard;`}, {flow: 1, kind: 1, root: 1, girth: 1},
-      pick('uCloud', 'uTime', 'uBeat', 'uPress', 'uAged', 'uWhole', 'uStop', 'uFront', 'uOpen', 'uCutA', 'uCutB', 'uCutC', 'uCutD', 'uArtery', 'uQuiet', 'uFocus', 'uFace', 'uFork', 'uHeartGhost'), `
+      pick('uCloud', 'uTime', 'uBeat', 'uPress', 'uSupple', 'uAged', 'uWhole', 'uStop', 'uFront', 'uOpen', 'uCutA', 'uCutB', 'uCutC', 'uCutD', 'uArtery', 'uQuiet', 'uFocus', 'uFace', 'uFork', 'uHeartGhost'), `
         int kind = int(v_kind + .5);
         // Đoạn mạch đang mở thì lưới gốc nhường chỗ: cắt bằng hai mặt phẳng vuông góc với mạch, để chỗ nối là một vòng tròn, không hở hình chữ V
         if (kind == 2 && v_flow > uOpen.x && v_flow < uOpen.y && dot(v_at, uCutA.xyz) > uCutA.w && dot(v_at, uCutB.xyz) < uCutB.w) discard;
@@ -250,11 +251,14 @@
       const {kind: sort} = groups.kidney.fields; groups.kidney = settle(groups.kidney, (x, y, z, i) => sort[i] > .5 ? 1 : 0, 3);
       flesh('kidney', 1.2, '.46, .125, .10', '.13, .025, .022', {kind: true, extra: ['uWorn', 'uAdrenal'], bumps: 'uWorn * (cloud(v_at * 3.2) * .016 + cloud(v_at * 9.) * .0045)', move: `transformed.y -= uBreath * .03;
           if (kind < .5) { vec3 c = vec3(sign(position.x) * .6, -4.96, -.12); transformed = c + (transformed - c) * (1. - .09 * uWorn); }`,
-        paint: `if (v_kind > .5) { tone = mix(vec3(.88, .63, .24), vec3(.40, .22, .07), shade); hot = uAdrenal; }
+        paint: `if (v_kind > 1.5) { tone = mix(vec3(.80, .58, .44), vec3(.36, .19, .13), shade); hot *= .4; }          // bể thận và niệu quản
+          else if (v_kind > .5) { tone = mix(vec3(.88, .63, .24), vec3(.40, .22, .07), shade); hot = uAdrenal; }
           else tone = mix(tone, vec3(.40, .25, .19) * (1. - shade * .5), uWorn * (.45 + .55 * smoothstep(.20, .85, cloud(v_at * 4.4)))); tone *= .88 + .24 * cloud(v_at * 6.);`});
-      flesh('vein', 1, '.10, .15, .42', '.03, .04, .15', {kind: true, solid: '1.', shadow: '.05 + .5 * pow(1. - face, 2.)', paint: `if (v_kind > .5) tone = vec3(.62, .05, .04);
+      // Thận lùi thành bóng thì các nhánh mạch đi vào thận cũng lùi theo, không trơ ra giữa bụng
+      const away = 'gl_FragColor.a *= 1. - .93 * uAway * smoothstep(.20, .30, abs(v_at.x)) * step(v_at.y, -4.68) * step(-5.4, v_at.y) * step(v_at.z, .12);';
+      flesh('vein', 1, '.10, .15, .42', '.03, .04, .15', {kind: true, extra: ['uAway'], before: away, solid: '1.', shadow: '.05 + .5 * pow(1. - face, 2.)', paint: `if (v_kind > .5) tone = vec3(.62, .05, .04);
           float along = v_at.y > -3. ? -v_at.y : v_at.y; tone += (v_kind > .5 ? vec3(.7, .2, .13) : vec3(.12, .20, .52)) * pow(.5 + .5 * sin(along * 12. - uTime * 5.), 4.) * .5;`});
-      flesh('belly', 1, '.62, .035, .028', '.20, .01, .01', {extra: ['uDown'], shadow: '.05 + .5 * pow(1. - face, 2.)', paint: 'tone += vec3(.75, .20, .13) * beatAt(uDown - 3.9 - v_at.y) * .55;'});
+      flesh('belly', 1, '.62, .035, .028', '.20, .01, .01', {extra: ['uDown', 'uAway'], before: away, shadow: '.05 + .5 * pow(1. - face, 2.)', paint: 'tone += vec3(.75, .20, .13) * beatAt(uDown - 3.9 - v_at.y) * .55;'});
 
       const joint = [];          // quãng đường từ tim tới chỗ động mạch chủ xuống bụng, để nhịp đập nối liền giữa hai lưới
       const {flow: far, position: spots} = groups.artery.fields ? {flow: groups.artery.fields.flow, position: groups.artery.position} : {};
@@ -522,6 +526,8 @@
       const down = this.apex.clone().sub(mid).normalize(), face = V(Math.sin(30 * RAD) * Math.cos(30 * RAD), Math.sin(30 * RAD), Math.cos(30 * RAD) * Math.cos(30 * RAD));
       face.addScaledVector(down, -face.dot(down)).normalize(); const across = face.clone().cross(down), level = face.dot(mid);
       u.uPlane.value.set(face.x, face.y, face.z, level); this.cavity = {mid, down, across, face};
+      // Máu quẩn chậm ngay phía trên chỗ đã chết, xoay trong mặt phẳng dọc của tâm thất, nằm gọn trong lòng và phía sau mặt cắt
+      this.eddy = [mid.clone().addScaledVector(down, .17).addScaledVector(across, .055).addScaledVector(face, -.08), across.clone().multiplyScalar(.108), down.clone().multiplyScalar(.135), .12];
       // deep: 0 là mặt trong của thành, 1 là mặt ngoài. Cùng một hướng nhìn từ giữa lòng thất ra, mặt nào gần hơn là mặt trong.
       const first = new Map(), way = Array.from({length: many}, (_, v) => { const p = at(v).sub(mid), r = p.length(), key = p.divideScalar(r).toArray().map(x => Math.round(x * 7)).join(); first.set(key, Math.min(first.get(key) || 9, r)); return [key, r]; });
       let deep = Float32Array.from(way, ([key, r], v) => !inside(v) && r > first.get(key) + .055 ? 1 : 0);
@@ -545,7 +551,7 @@
       const know = Object.fromEntries(['uCloud', 'uTime', 'uBeat', 'uForce', 'uDead', 'uApex', 'uSlice', 'uPlane'].map(key => [key, u[key]])), group = new T.Group();
       const move = `float gone = uDead * smoothstep(.38, .2, distance(position, uApex)), pull = squeeze() * uForce * smoothstep(-2.62, -3.05, position.y) * (1. - gone);
           vec3 mid = vec3(.3, -3.1, .28), d = transformed - mid; float turn = pull * .10; d.xz = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * d.xz;
-          transformed = mid + d * (1. - vec3(.085, .05, .085) * pull); vec3 heart = vec3(${mid.toArray().map(x => x.toFixed(4)).join(', ')}); transformed += (heart - transformed) * .16 * pull * (1. - deep) + normalize(position - heart) * .058 * gone * (1. - deep);`;          // co bóp thì thành dày lên, lòng hẹp lại; chỗ đã chết thành sẹo thì mỏng đi
+          transformed = mid + d * (1. - vec3(.085, .05, .085) * pull); vec3 heart = vec3(${mid.toArray().map(x => x.toFixed(4)).join(', ')}); transformed += (heart - transformed) * .16 * pull * (1. - deep) + normalize(position - heart) * .0634 * gone * (1. - deep);`;          // co bóp thì thành dày lên, lòng hẹp lại; chỗ đã chết thành sẹo thì mỏng đi
       const tone = `float grain = cloud(v_at * 6.), away = distance(v_at, uApex) + (cloud(v_at * 3.) - .5) * .12, gone = uDead * smoothstep(.40, .28, away);`;
       const bowl = new T.Mesh(g, tinted(T, {color: '#ffffff', roughness: .46, clearcoat: .5, transparent: true, side: T.DoubleSide, move, after: 'if (dot(v_at, uPlane.xyz) > uPlane.w) discard; gl_FragColor.a *= uSlice;',
         relief: 'abs(sin(dot(v_at, vec3(21., 9., -13.)) + 2.2 * cloud(v_at * 2.6))) * .010 * smoothstep(.62, .2, distance(v_at, uApex)) + cloud(v_at * 8.) * .003'}, {deep: 1}, know, `${tone}
@@ -646,8 +652,7 @@
       // Vùng cơ tim chết ở mỏm; cục máu đông nằm trong buồng tim sát chỗ đó, rồi theo động mạch cảnh lên não.
       this.apex = this.tip('heart', 'Tâm thất trái', [.55, -.62, .5]);
       u.uApex.value.copy(this.apex); this.sliced = this.ventricle(); this.scene.add(this.sliced);
-      const bed = this.apex.clone().lerp(chamber, .26), ring = V(.11, .02, -.05), tall = V(.02, .1, .06);          // cục máu bám vào vết sẹo ở mỏm
-      this.eddy = [this.apex.clone().lerp(chamber, .68), ring.multiplyScalar(1.15), tall.multiplyScalar(1.5)];
+      const bed = this.apex.clone().lerp(chamber, .26);          // cục máu bám vào vết sẹo ở mỏm
       // Chỗ hẹp ở đoạn gần của nhánh gian thất trước (LAD): cách đầu trên của nhánh khoảng 2 cm
       u.uPinch.value.copy(this.stenosis());
       this.heartClot = clot(T, .075, 31, 1);
@@ -742,6 +747,48 @@
       return {position: Float32Array.from(spots), index: Uint32Array.from(faces), fields: Object.fromEntries(Object.entries(notes).map(([key, all]) => [key, Float32Array.from(all)])), parts: more};
     }
 
+    // Nối thêm ống vào một nhóm lưới. list: [tên, tên Latin, các điểm, bán kính ở từng điểm]; own: giá trị riêng của các đỉnh mới.
+    lengthen({position, index, fields, parts}, list, own = {}) {
+      const spots = [...position], faces = [...index], notes = Object.fromEntries(Object.entries(fields).map(([key, all]) => [key, [...all]])), more = [...parts];
+      for (const [name, latin, points, radii] of list) {
+        const made = pipe(this.T, points, radii, 14), first = spots.length / 3, count = made.position.length / 3;
+        for (const v of made.position) spots.push(v);
+        for (const v of made.index) faces.push(v + first);
+        for (const [key, all] of Object.entries(notes)) for (let i = 0; i < count; i += 1) all.push({ao: .18, ...own}[key] || 0);
+        more.push([name, made.index.length / 3, latin]);
+      }
+      return {position: Float32Array.from(spots), index: Uint32Array.from(faces), fields: Object.fromEntries(Object.entries(notes).map(([key, all]) => [key, Float32Array.from(all)])), parts: more};
+    }
+
+    // Lưới gốc cắt cụt mạch thận ở giữa đường và để hở miệng bể thận. Nối tiếp tới rốn thận, chia nhánh ngay ngoài rốn; niệu quản đi từ bể
+    // thận xuống, sát phía trong cực dưới của thận.
+    renal(groups) {
+      const {position, index, parts, fields: {kind}} = groups.kidney; let start = 0;
+      for (const [name, count] of parts) {
+        if (name.startsWith('Bể thận')) {
+          const own = index.subarray(start * 3, (start + count) * 3), [mouth] = rims(own), mid = [0, 1, 2].map(k => mouth.reduce((sum, v) => sum + position[v * 3 + k], 0) / mouth.length);
+          for (const v of own) kind[v] = 2;
+          for (const v of mouth) { const off = mid.map((m, k) => position[v * 3 + k] - m), pull = Math.min(1, .045 / Math.hypot(...off)); off.forEach((x, k) => { position[v * 3 + k] = mid[k] + x * pull; }); }          // mép lởm chởm: gom lại thành miệng tròn
+        }
+        start += count;
+      }
+      const LA = ['Động mạch thận trái', 'Left renal artery'], RA = ['Động mạch thận phải', 'Right renal artery'], LV = ['Tĩnh mạch thận trái', 'Left renal vein'], RV = ['Tĩnh mạch thận phải', 'Right renal vein'], thin = [.021, .017, .009];
+      groups.belly = this.lengthen(groups.belly, [
+        [...LA, [[.285, -4.844, .085], [.31, -4.846, .05], [.36, -4.86, -.02], [.415, -4.875, -.09], [.47, -4.885, -.14], [.54, -4.87, -.17]], [.035, .036, .034, .030, .024, .014]],
+        [...LA, [[.385, -4.866, -.055], [.455, -4.80, -.12], [.53, -4.73, -.16]], thin], [...LA, [[.40, -4.872, -.075], [.46, -4.965, -.10], [.53, -5.06, -.13]], thin],
+        [...RA, [[-.285, -4.93, .055], [-.31, -4.936, .04], [-.36, -4.945, 0], [-.41, -4.957, -.04], [-.47, -4.968, -.07], [-.54, -4.965, -.09]], [.030, .031, .030, .027, .022, .013]],
+        [...RA, [[-.38, -4.95, -.015], [-.45, -4.875, -.05], [-.53, -4.80, -.08]], thin], [...RA, [[-.40, -4.955, -.03], [-.46, -5.045, -.045], [-.53, -5.14, -.06]], thin]]);
+      groups.vein = this.lengthen(groups.vein, [
+        [...LV, [[.235, -4.90, .02], [.262, -4.90, -.008], [.32, -4.905, -.02], [.39, -4.918, -.045], [.46, -4.93, -.085], [.54, -4.935, -.13]], [.026, .029, .034, .034, .028, .015]],
+        [...LV, [[.385, -4.916, -.04], [.45, -4.845, -.075], [.53, -4.775, -.13]], thin], [...LV, [[.395, -4.92, -.045], [.46, -5.01, -.065], [.53, -5.10, -.10]], thin],
+        [...RV, [[-.255, -5.01, 0], [-.283, -5.007, -.02], [-.33, -5.012, -.015], [-.40, -5.03, -.005], [-.47, -5.045, -.025], [-.55, -5.05, -.06]], [.026, .029, .034, .034, .028, .015]],
+        [...RV, [[-.40, -5.03, 0], [-.46, -5.12, .02], [-.53, -5.22, .01]], thin]]);
+      const drain = [.052, .046, .032, .022, .019, .019, .019];          // niệu quản rộng 3 đến 4 mm
+      groups.kidney = this.lengthen(groups.kidney, [
+        ['Niệu quản trái', 'Left ureter', [[.46, -4.95, -.16], [.405, -4.97, -.148], [.368, -5.07, -.115], [.352, -5.30, -.04], [.34, -5.62, .06], [.315, -5.95, .13], [.29, -6.21, .16]], drain],
+        ['Niệu quản phải', 'Right ureter', [[-.40, -5.11, -.055], [-.338, -5.14, -.040], [-.300, -5.25, -.01], [-.288, -5.45, .05], [-.29, -5.72, .11], [-.295, -5.98, .14], [-.285, -6.21, .16]], drain]], {kind: 2});
+    }
+
     // Các tam giác của một bộ phận theo tên.
     eachVertex(layer, name, visit) {
       const {index, attributes} = this[layer].geometry, at = attributes.position;
@@ -792,7 +839,7 @@
       const fork = line(this.neck, this.fork + .05), stop = this.stopPoint.clone(), nucleus = this.hematoma.position;
       const whole = {x: .04, y: -2.3, z: 0, az: 22, el: 4, w: 4.5, h: 8.3}, rise = {x: .05, y: -1.55, z: .1, az: 26, el: 4, w: 3.2, h: 6.2}, trunk = {x: .04, y: -3.05, z: .05, az: 22, el: 4, w: 3.8, h: 5.6};
       const NECK = ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery', 4.6], HEART = ['Tim', a.heart, 'r', 'Heart', 4.2];
-      const pinch = this.u.uPinch.value.clone(), chest = {x: 0, y: -2.95, z: .1, az: 24, el: 4, w: 3.1, h: 3.5};
+      const pinch = this.u.uPinch.value.clone(), chest = {x: 0, y: -2.95, z: .1, az: 24, el: 4, w: 3.1, h: 3.5}, arch = at('artery', 'Cung động mạch chủ', [-.2, 1, .4]);
       const organ = (key, focus, near, more) => ({key, seconds: 8.4, rest: 3.3, keys: [[0, near], [3.4, rise]], ...more,          // khung đứng yên dừng khi cơ quan còn ở giữa hình
         origin: focus, own: more.look || {}, look: body(focus, more.look)});
       const NEAR = {lung: 0, airway: 0, skin: .3, liver: 0};          // nhìn sát tim: bỏ những lớp che ngang
@@ -804,7 +851,7 @@
 
         // --- Khởi đầu: cơ quan của từng bệnh ---
         organ('hypertension', ['heart'], {x: .16, y: -2.72, z: .2, az: 20, el: 5, w: 2.1, h: 2.5}, {look: {force: 1.5, press: .10, rate: 1.25}, trails: [['heart', 'blood', .9, 6.4]],
-          labels: [['Tim phải bơm mạnh hơn', a.heart, 'r', 'Left ventricle'], ['Động mạch chủ căng lên mỗi nhịp', at('artery', 'Cung động mạch chủ', [-.2, 1, .4]), 'l', 'Aortic arch'], NECK]}),
+          labels: [['Tim phải bơm mạnh hơn', a.heart, 'r', 'Left ventricle'], ['Động mạch chủ căng lên mỗi nhịp', arch, 'l', 'Aortic arch'], NECK]}),
         organ('high_cholesterol', ['liver'], {x: -.1, y: -4.1, z: .2, az: 16, el: 5, w: 2.7, h: 2.7}, {trails: [['liver', 'fat', 1.4, 7.4]],
           labels: [['Gan: nơi dọn mỡ trong máu', a.liver, 'l', 'Liver'], ['Mỡ xấu (LDL)', this.centre('heart', 'Tâm nhĩ phải'), 'l', 'LDL-cholesterol', 2], HEART, NECK]}),
         organ('diabetes', ['pancreas'], {x: .12, y: -4.75, z: .2, az: 18, el: 4, w: 2.1, h: 2.1}, {look: {liverDim: .6}, trails: [['gut', 'sugar', 1.4, 7.4]],
@@ -829,8 +876,11 @@
           labels: [['Đường và mỡ ít được dùng tới', V(-.1, -4.2, .3), 'l', 'Glucose, lipids'], ['Tim', a.heart, 'r', 'Heart'], ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery', 3.6]]},
         organ('heavy_drinking', ['liver', 'heart'], {x: 0, y: -3.7, z: .2, az: 18, el: 4, w: 2.8, h: 3.4}, {look: {fatty: .5, press: .08, force: 1.3, rate: 1.2}, trails: [['gut', 'alcohol', 1.2, 7.2]],
           labels: [['Gan: nơi xử lý rượu', a.liver, 'l', 'Liver'], ['Huyết áp tăng', a.heart, 'r', 'Arterial hypertension', 2.6], NECK]}),
-        {key: 'age', seconds: 7.5, pose: {x: .04, y: -1.25, z: .05, az: 24, el: 4, w: 2.9, h: 5.6}, origin: ['heart'], own: {aged: 1, press: .07}, look: body(['heart'], {heartHot: 0, aged: 1, press: .07, vein: 0}),
-          labels: [['Động mạch chủ cứng lại', at('artery', 'Cung động mạch chủ', [-.2, 1, .4]), 'l', 'Aortic arch'], ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery'], ['Mạch não', at('artery', 'Động mạch não giữa, đoạn M2 trái', [.6, .3, .6]), 'r', 'Middle cerebral artery (MCA)']]},
+        // Bốn mươi năm trong vài giây: động mạch chủ lúc trẻ giãn 15% bề ngang mỗi nhịp, sau 60 tuổi chỉ còn hơn 4% (Redheuil 2010)
+        {key: 'age', seconds: 9.6, rest: 5.9, keys: [[0, {x: .10, y: -2.3, z: .15, az: 22, el: 6, w: 1.9, h: 2.5}], [6.4, {x: .04, y: -1.25, z: .05, az: 24, el: 4, w: 2.9, h: 5.6}]], origin: ['heart'], own: {aged: 1, press: .07},
+          look: body(['heart'], {heartHot: 0, press: .07, vein: 0}), play: t => { const old = span(t, 3, 5.2); return {aged: old, supple: .2 * (1 - old)}; },
+          labels: [['Lúc trẻ: giãn ra theo mỗi nhịp', arch, 'l', 'Aortic area strain 33%, age 20-29', .6, 3.4], ['Về già: cứng, giãn được rất ít', arch, 'l', 'Aortic area strain 9%, age 60-69', 4.4], ['Động mạch cảnh trái, lên não', a.artery, 'r', 'Left common carotid artery'],
+            ['Mạch não', at('artery', 'Động mạch não giữa, đoạn M2 trái', [.6, .3, .6]), 'r', 'Middle cerebral artery (MCA)', 7.6]]},
         organ('air', ['lung', 'airway'], chest, {look: {tar: .35, swollen: .35}, trails: [['air-left', 'dust', .3, 2.4], ['air-right', 'dust', .3, 2.4], ['lung', 'dust', 3, 7.6]],
           labels: [['Bụi mịn vào sâu trong phổi', a.lung, 'r', 'PM2.5'], ['Khí quản', at('airway', 'Khí quản', [-.6, 0, 1], [0, -1.7, 0]), 'l', 'Trachea'], ['Gây viêm, theo máu lan đi', V(.42, -2.82, -.08), 'r', 'Pulmonary veins', 3.4], NECK]}),
 
@@ -869,7 +919,7 @@
         // --- Cục máu đông từ tim ---
         {key: 'buong-tim', seconds: 7.5, pose: {x: .44, y: -3.20, z: .28, az: 30, el: 26, w: 1.12, h: 1.12}, look: {skin: .3, flesh: 0, trunk: 1, heart: 1, heartGhost: .84, slice: 1, dead: 1, artery: 1, quiet: 1, focus: 1},
           play: t => ({pool: span(t, 1.6, 6)}), trails: [['swirl', 'blood', .2, 1.4]],
-          labels: [['Máu xoáy chậm trong tâm thất trái', this.heartClot.position.clone().add(V(-.06, .2, 0)), 'l', 'Left ventricle'], ['Cục máu đông', this.heartClot.position.clone(), 'r', 'Left ventricular thrombus', 2.6], ['Cơ tim đã chết: mỏng, không bóp', this.scar(-.18), 'l', 'Transmural apical scar', 1.2]]},
+          labels: [['Máu xoáy chậm trong tâm thất trái', this.eddy[0].clone().addScaledVector(this.cavity.across, -.05), 'l', 'Left ventricle'], ['Cục máu đông', this.heartClot.position.clone(), 'r', 'Left ventricular thrombus', 2.6], ['Cơ tim đã chết: mỏng, không bóp', this.scar(-.18), 'l', 'Transmural apical scar', 1.2]]},
         {key: 'tu-tim', seconds: 7.6, rest: 5.9, pose: {x: fork.x, y: fork.y + .1, z: fork.z, az: 46, el: 3, w: 1, h: 1.5}, look: {skin: .6, flesh: 0, trunk: 1, cortex: 1, ghost: .9, stem: 1, heart: 1, heartGhost: .82, slice: 1, dead: 1, quiet: .55, focus: 2, emboluslit: 1},
           play: t => ({ride: ease(clamp((t - .6) / 6.6)), pool: 1 - .45 * span(t, .4, 1), slice: 1 - span(t, 2.4, 3.6)}), follow: t => { const w = this.state.ride < 0 ? 0 : this.state.ride; return {at: this.ways.ventricle.getPointAt(clamp(w)), h: mix(2.1, 1.15, w), az: mix(28, 50, w)}; },
           labels: [['Cục máu đông', this.beside, 'r', 'Cardiac embolus', .9], ['Động mạch cảnh chung trái', a.neck, 'l', 'Left common carotid artery', 4.6]]},
@@ -920,7 +970,7 @@
             ['Mảng xơ vữa chậm lớn', full(it => it.core(V(), q.at + .02)), 'r', 'Atheroma', 4.6]]},
         {key: 'tim-khoe', seconds: 12.5, pose: {x: .47, y: -3.24, z: .30, az: 30, el: 26, w: 1.05, h: 1.12}, look: {skin: .3, flesh: 0, trunk: 1, heart: 1, heartGhost: .84, slice: 1, dead: 1, artery: 1, quiet: 1, focus: 1}, trails: [['swirl', 'blood', .2, 1.4], ['heart', 'blood', 2.6, 5]],          // chỗ đã chết vẫn không bóp, máu vẫn quẩn; uống thuốc thì khác ở chỗ không đông lại
           pair: {w: .72, look: t => ({pool: span(t, 3.4, 9)}), trails: [['swirl', 'blood', .2, 1.4]]},
-          labels: [['Máu dễ đông thành cục', this.heartClot.position.clone(), 'l', 'Left ventricular thrombus', 5.6], ['Máu không đông lại', this.heartClot.position.clone().add(V(0, .24, 0)), 'r', 'Left ventricle', 3.4]]},
+          labels: [['Máu dễ đông thành cục', this.heartClot.position.clone(), 'l', 'Left ventricular thrombus', 5.6], ['Máu không đông lại', this.eddy[0].clone(), 'r', 'Left ventricle', 3.4]]},
         {key: 'nhi-yen', seconds: 12.5, pose: atrial, look: {...inAtrium}, trails: [['pocket', 'blood', .2, 1.4]],
           pair: {w: .62, look: t => ({pocket: span(t, 3.4, 9)}), trails: [['pocket', 'blood', .2, 1.4]]},          // thuốc chống đông không làm tim hết rung: hai bên vẫn rung, máu vẫn quẩn, chỉ khác là không đông lại
           labels: [['Máu đọng, đông thành cục', this.pocketClot.position.clone(), 'l', 'LAA thrombus', 5.6], ['Tim vẫn rung, máu không đông lại', V(.55, -2.70, .30), 'r', 'Anticoagulated, no thrombus', 3.4]]},
@@ -1082,7 +1132,7 @@
       const {u, T, left} = this, s = side ? this.state : left.state, flowing = dt > 0 && !still.matches && !this.calm && !this.paused;
       if (flowing && side) { u.uTime.value += dt; this.beat += dt * s.rate * mix(1, uneven(Math.floor(this.beat)), s.uneven); this.air += dt * (s.swollen > .8 ? .36 : .24); }
       const breath = (.5 - .5 * Math.cos(this.air * Math.PI * 2)) * s.breath, whole = clamp(s.trunk);
-      u.uBeat.value = this.beat; u.uBreath.value = breath; u.uPress.value = s.press; u.uHarm.value = s.harm; u.uHard.value = s.hard; u.uAged.value = s.aged; u.uWhole.value = whole; u.uStrain.value = s.strain;
+      u.uBeat.value = this.beat; u.uBreath.value = breath; u.uPress.value = s.press; u.uHarm.value = s.harm; u.uHard.value = s.hard; u.uAged.value = s.aged; u.uSupple.value = s.supple; u.uWhole.value = whole; u.uStrain.value = s.strain;
       u.uArtery.value = s.artery; u.uFront.value = s.front; u.uPen.value = s.pen; u.uCore.value = s.core; u.uGhost.value = s.ghost; u.uCortex.value = s.cortex; u.uBrainHot.value = s.brainHot;
       u.uHeart.value = s.heart; u.uHeartGhost.value = s.heartGhost; u.uHeartHot.value = s.heartHot; u.uForce.value = s.force; u.uDead.value = s.dead; u.uCoronary.value = s.coronary; u.uDeep.value = s.deep;
       u.uQuiver.value = s.quiver; u.uShell.value = s.atrium; this.atrium.visible = s.atrium > .012 || s.slice > .012; u.uSlice.value = s.slice; this.sliced.visible = s.slice > .012;
@@ -1092,6 +1142,7 @@
       const show = (mesh, value) => { mesh.visible = value > .012; };
       show(this.cortex, s.cortex); show(this.stem, s.cortex * s.stem); show(this.heart, s.heart); show(this.deep, s.deep); show(this.artery, s.artery);
       this.striate.visible = s.deep > .3 || (s.ghost > .5 && s.cortex > .2); this.deep.material.depthWrite = s.deep > .9; this.artery.material.depthWrite = s.artery > .5;
+      this.organ.vein.uAway.value = this.organ.belly.uAway.value = s.kidneyDim;
       for (const name of ORGANS) {
         const own = this.organ[name];
         show(this[name], s[name]); own.uShow.value = s[name]; own.uDim.value = s[name + 'Dim']; own.uHot.value = s[name + 'Hot'];

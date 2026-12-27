@@ -240,14 +240,16 @@ vài phiến mỏng dọc màng đàn hồi trong. `tests/test_plaque.py` giữ 
 **Quả tim và mỡ trong bụng.** Lưới gốc cho hình khối của tim; bề mặt thì dựng lúc chạy: mỡ vàng nằm theo mạch vành, bên thất phải nhiều hơn,
 và thớ cơ lớp ngoài xoắn từ đáy tim xuống mỏm. Bệnh mạch vành làm hẹp thân chính của nhánh gian thất trước, ngay dưới tiểu nhĩ trái. Hai động
 mạch phổi được dựng tiếp từ gốc tới rốn phổi. Với người từng nhồi máu, tâm thất trái được bổ dọc: mặt cắt là chỗ mặt phẳng đi qua mặt trong và
-mặt ngoài của thành cơ trong lưới giải phẫu; vết sẹo ở mỏm trắng, mỏng còn 3 đến 5,5 mm và không bóp, cục máu bám ngay trên đó
-(`tests/test_ventricle.py`). Người béo phì có thêm đại tràng ngang và tấm mỡ bám vào đó, rủ trước ruột (mạc nối lớn).
-`tests/test_heart.py` giữ mỡ không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản,
+mặt ngoài của thành cơ trong lưới giải phẫu; vết sẹo ở mỏm trắng, mỏng còn khoảng 4 mm và không bóp, cục máu bám ngay trên đó, máu quẩn
+chậm phía trên và không xuyên qua thành cơ (`tests/test_ventricle.py`). Người béo phì có thêm đại tràng ngang và tấm mỡ bám vào đó, rủ trước ruột (mạc nối lớn).
+Lưới gốc cắt cụt mạch thận ở giữa đường, nên phần còn lại được dựng
+tiếp vào tới rốn thận, cùng hai niệu quản (`tests/test_kidney.py`). `tests/test_heart.py` giữ mỡ không cách mạch vành quá 1 cm, thớ cơ xoắn đúng chiều, động mạch phổi không xuyên qua động mạch chủ hay phế quản,
 và tấm mỡ nằm trong thành bụng.
 
 **Bề mặt tròn trịa.** Lưới gốc đã giảm số tam giác cho nhẹ nên nhìn sát thì lộ góc cạnh. Lúc mở trang, chỗ nào lệch khỏi mặt cong quá mức thì
 được thêm đỉnh; đỉnh cũ giữ nguyên chỗ, màn hình nhỏ thì thêm ít hơn. Mạch máu phồng theo bán kính của chính nó khi máu ép, nên mạch nhỏ trong
-não không phình thành khúc. Các động mạch đậu vân, nơi hay vỡ khi huyết áp cao, được dựng lại cả nhánh theo số đo trên não người.
+não không phình thành khúc. Mạch đã cứng thì phồng ít hơn: cảnh "Tuổi từ 55" tua mấy chục năm trong vài giây, động mạch chủ lúc trẻ giãn 15%
+bề ngang mỗi nhịp, về già chỉ còn hơn 4%, theo số đo bằng cộng hưởng từ (`tests/test_pulse.py`). Các động mạch đậu vân, nơi hay vỡ khi huyết áp cao, được dựng lại cả nhánh theo số đo trên não người.
 `tests/test_shapes.py` giữ lưới không rách, mặt và bàn tay không đổi, và các số đo đó.
 
 **Những chỗ vẽ khác thật**, ghi ngay dưới hình hoặc trong `GIAY-PHEP.md`: hồng cầu, các hạt trong máu, tinh thể cholesterol và tế bào bọt vẽ to hơn thật để dễ

@@ -176,7 +176,7 @@ STORIES: dict[str, Story] = {
         "Tuổi không đổi được, nhưng huyết áp, mỡ máu và đường huyết thì được.", "Giữ cả ba số",
         Proof("Khoảng 90 trong 100 ca đột quỵ gắn với những điều thay đổi được.",
               "PAR 90,0% ở người trên 55 tuổi, 10 yếu tố (riêng Đông Nam Á, mọi tuổi: 97,4%); nghiên cứu bệnh chứng INTERSTROKE, 26.919 người ở 32 nước", "interstroke", 90),
-        "lakatta", name="Tuổi từ 55", inputs=("age",), organ="artery"),
+        "lakatta", "redheuil", name="Tuổi từ 55", inputs=("age",), organ="artery"),
     "air": _clogged(
         Beat("air", "Phổi", "Bụi mịn vào sâu trong phổi, gây viêm."),
         "Phản ứng viêm lan theo máu, làm hại lớp lót mạch.",
@@ -260,6 +260,7 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "pantoni": ("Bệnh mạch nhỏ trong não do tuổi và tăng huyết áp, có thể gây chảy máu", "Pantoni, Lancet Neurol 2010;9:689-701", "https://doi.org/10.1016/S1474-4422(10)70104-6"),
     "ich": ("Chảy máu trong não", "Khuyến cáo AHA/ASA 2022", "https://doi.org/10.1161/STR.0000000000000407"),
     "lakatta": ("Động mạch già đi mở đường cho bệnh mạch máu", "Lakatta và Levy, Circulation 2003;107:139-146", "https://doi.org/10.1161/01.cir.0000048892.83521.58"),
+    "redheuil": ("Động mạch chủ người già giãn theo nhịp tim ít hơn hẳn người trẻ", "Redheuil và cộng sự, Hypertension 2010;55:319-326", "https://doi.org/10.1161/HYPERTENSIONAHA.109.141275"),
     "song": ("Hút thuốc, tăng huyết áp và đái tháo đường đều gắn với mảng xơ vữa ở động mạch cảnh", "Song và cộng sự, Lancet Glob Health 2020;8:e721-e729",
              "https://doi.org/10.1016/S2214-109X(20)30117-0"),
     "parish": ("Mỡ xấu, huyết áp và thuốc lá, mỗi thứ đều gắn với mảng xơ vữa ở cổ dày hơn; mảng càng dày, đột quỵ càng nhiều", "Parish và cộng sự, JAMA Netw Open 2019;2:e194873",
