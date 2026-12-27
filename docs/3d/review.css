@@ -4,6 +4,14 @@
 .rv-who { display: grid; gap: 14px 20px; margin-top: 28px; } .rv-who label { display: grid; gap: 4px; font-weight: 500; }
 .rv-who input { min-height: 48px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; }
 @media (min-width: 720px) { .rv-who { grid-template-columns: 2fr 3fr 1fr; } }
+.rv-size { display: grid; gap: 10px; margin-top: 26px; } @media (min-width: 720px) { .rv-size { grid-template-columns: 1fr 1fr; } }
+.rv-size button { display: grid; gap: 2px; min-height: 64px; padding: 13px 18px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; } .rv-size button:hover { border-color: var(--head); }
+.rv-size b { color: var(--head); font-size: 1.25rem; letter-spacing: -.015em; } .rv-size [aria-pressed="true"] { border-color: var(--head); box-shadow: inset 0 0 0 2px var(--head); }
+/* Bản mười phút: chỉ có chữ, xếp cột như một trang báo. Câu nguy hiểm thì phải đánh dấu từng câu, không có nút duyệt cả phần. */
+.is-brief .rv-card:not(.has-vital), .is-brief .rv-tiles > li:not(.has-vital), .is-brief .rv-tile:not(.is-vital), .is-brief .rv-shots, .is-brief .rv-names, .is-brief .rv-film, .is-brief .rv-all { display: none; }
+.is-brief .rv-card { padding-block: 16px 10px; border-top: 0; } .is-brief .rv-card:not(.is-tall) { break-inside: avoid; } .is-brief .rv-card header { margin-bottom: 10px; break-after: avoid; } .is-brief .rv-card h2 { flex-basis: 100%; font-size: 1.3125rem; }
+.is-brief .rv-tiles { grid-template-columns: 1fr; gap: 10px; } .is-brief .rv-tiles > li { gap: 10px; break-inside: avoid; } .is-brief .is-wide { grid-column: auto; } .is-brief .rv-tile { padding: 14px 16px 16px; border-radius: 10px; background: var(--wash); break-inside: avoid; }
+.is-brief .rv-cards { column-gap: 24px; } .is-brief .rv-more, .is-brief .rv-end { column-span: all; } @media (min-width: 720px) { .is-brief .rv-cards { columns: 2; } } @media (min-width: 1080px) { .is-brief .rv-cards { columns: 3; } }
 .rv-card { padding-block: 34px 26px; border-top: 1px solid var(--line); } .rv-top + .rv-cards .rv-card:first-child { margin-top: 26px; }
 .rv-card header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin-bottom: 16px; } .rv-card h2 { flex: 1 1 14rem; font-size: clamp(1.5rem, 2.4vw, 2rem); letter-spacing: -.03em; }
 .rv-film { min-height: 44px; padding: 0; border: 0; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -38,7 +46,7 @@
 
 @page duyet { size: A4 landscape; margin: 8mm 10mm; }
 @media print {
-  .rv { page: duyet; padding: 0; font-size: 9pt; line-height: 1.3; color: #000; } .rv .mine__staff, .rv-bar, .rv-all, .rv-film, .rv-studio { display: none; } .rv .wrap { max-width: none; padding: 0; }
+  .rv { page: duyet; padding: 0; font-size: 9pt; line-height: 1.3; color: #000; } .rv .mine__staff, .rv-bar, .rv-all, .rv-film, .rv-studio, .rv-size { display: none; } .rv .wrap { max-width: none; padding: 0; }
   .rv-top h1 { font-size: 20pt; } .rv-top .one { margin-top: 1.5mm; font-size: 10.5pt; color: #333; } .rv-who { grid-template-columns: 2fr 3fr 1fr; gap: 6mm; margin-top: 3mm; } .rv-who input { min-height: 0; height: 7mm; padding: 0; border: 0; border-bottom: 1px solid #000; border-radius: 0; background: none; color: #000; }
   .rv-card { padding-block: 2.5mm 2mm; border-color: #999; } .rv-top + .rv-cards .rv-card:first-child { margin-top: 4mm; } .rv-card header { margin-bottom: 1.5mm; break-after: avoid; } .rv-card h2 { flex: none; font-size: 13pt; color: #000; } .rv-card header .rv-from { flex: 1 1 60%; margin: 0; text-align: right; }
   .rv-card:not(:has(.is-long)) { break-inside: avoid; }          /* một hàng hình thì không cắt đôi giữa hai trang */
@@ -48,6 +56,8 @@
   .rv-mark { gap: 1mm 4mm; } .rv-mark label { flex: none; } .rv-mark input { display: none; } .rv-mark span { display: flex; align-items: center; gap: 1.2mm; min-height: 0; padding: 0; border: 0; background: none !important; color: #000 !important; font-weight: 500; }
   .rv-mark span::before { content: ""; width: 3.4mm; height: 3.4mm; border: 1.2px solid #000; border-radius: .5mm; } .rv-mark input:checked + span::before { content: "✓"; display: grid; place-items: center; font: 700 9pt/1 var(--font); } .rv-mark input:checked + span { font-weight: 700; }
   .rv-mark textarea, .rv .rv-mark textarea[hidden] { display: block; height: 6mm; padding: 0; border: 0; border-bottom: 1px dotted #666; border-radius: 0; background: none; color: #000; resize: none; } .rv-mark textarea::placeholder { color: transparent; }
+  .rv.is-brief .rv-cards { columns: 4; column-gap: 4mm; } .is-brief .rv-card { padding-block: 2mm 1mm; } .is-brief .rv-card h2 { font-size: 11pt; } .rv.is-brief .rv-tiles, .rv.is-brief .rv-tiles > li { grid-template-columns: 1fr; gap: 2mm; } .rv.is-brief .rv-card header .rv-from { text-align: left; } .is-brief .rv-tile { padding: 1.8mm 2.4mm; border: 1px solid #aaa; border-radius: 1.5mm; background: none; } .is-brief .rv-more textarea { height: 20mm; } .is-brief .rv-tile > svg { display: none; }
+  .rv.is-brief .rv-mark { flex-wrap: nowrap; align-items: end; gap: 3mm; } .rv.is-brief .rv-mark textarea, .rv.is-brief .rv-mark textarea[hidden] { flex: 1 1 0; width: 0; min-width: 0; height: 4mm; } .rv.is-brief .rv-card header { margin-bottom: 1mm; } .rv.is-brief .rv-from { font-size: 6.5pt; }
   .rv-more { padding-block: 3mm; border-color: #999; break-inside: avoid; } .rv-more label { font-size: 11pt; color: #000; } .rv-more textarea { height: 48mm; border: 1px solid #999; border-radius: 1.5mm; background: none; color: #000; font-size: 9.5pt; resize: none; } .rv-sign { display: block; justify-self: end; width: 60mm; height: 24mm; border-bottom: 1px solid #000; }
   .rv-end { padding-top: 2mm; font-size: 7.5pt; color: #333; }
 }

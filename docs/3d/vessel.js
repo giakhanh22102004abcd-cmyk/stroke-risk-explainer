@@ -172,7 +172,7 @@
           // Da thật: nửa dưới mặt, vai và hai cánh tay có màu da; đỉnh đầu, cổ và thân để trong, thấy não, mạch và cơ quan. uFlesh = 1 thì cổ cũng có da.
           float neck = smoothstep(.9, 1., uFlesh), chin = max(smoothstep(-1.65, -1.15, vAt.y), neck * smoothstep(-2.3, -1.5, vAt.y)), warm = clamp(key * .8 + .3, 0., 1.);
           float top = smoothstep(.75, 1.3, abs(vAt.x) + (vAt.y + 2.3) * .9) * smoothstep(-3.2, -2.6, vAt.y) * smoothstep(-1.35, -1.6, vAt.y);
-          float skin = uFlesh * max(max(smoothstep(-.02, -.34, vAt.y) * chin * smoothstep(-.95, -.35, vAt.z), top), max(smoothstep(.25, .95, vArm), low * pow(1. - face, 1.6)));
+          float skin = uFlesh * max(max(smoothstep(-.02, -.34, vAt.y) * chin * smoothstep(-.95, -.35, vAt.z), top), max(smoothstep(.02, .40, vArm), low * pow(1. - face, 1.6)));
           vec3 real = mix(mix(vec3(.17, .07, .055), vec3(.60, .345, .25), smoothstep(0., .55, warm)), vec3(.85, .645, .53), smoothstep(.35, 1., warm)) * (1. - .45 * vAo)
             + vec3(.40, .19, .14) * pow(1. - face, 3.) * .4 + vec3(.9, .85, .8) * pow(clamp(dot(n, normalize(vec3(-.35, .7, .6) + v)), 0., 1.), 36.) * .07;
           real = mix(real, real * vec3(.94, .70, .68), exp(-pow(vAt.x / .25, 4.) - pow((vAt.y + .735) / .05, 2.)) * smoothstep(.55, .8, vAt.z));      // môi
