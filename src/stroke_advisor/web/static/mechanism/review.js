@@ -186,7 +186,7 @@
         stage.className = 'm3 rv-studio'; stage.setAttribute('aria-hidden', 'true');
         stage.innerHTML = '<div class="m3__stage"><canvas></canvas><svg class="m3__lines"></svg><div class="m3__labels"></div></div>';
         document.body.append(stage);
-        const studio = new Mechanism(stage, THREE(), parts, {ratio: SIZE.ratio}), paper = document.createElement('canvas'), ink = paper.getContext('2d');
+        const studio = await Mechanism.open(stage, THREE(), parts, {ratio: SIZE.ratio}), paper = document.createElement('canvas'), ink = paper.getContext('2d');
         paper.width = SIZE.width * SIZE.ratio; paper.height = SIZE.height * SIZE.ratio;
         studio.together(MANY.map(key => ({key, organ: data.stories[key].organ, text: data.stories[key].name})));
         studio.u.uTime.value = 7.3; studio.beat = .1; studio.air = .3;                 // giữa một nhịp tim, giữa một hơi thở

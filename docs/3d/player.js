@@ -229,12 +229,13 @@
       try {
         if (!root.WebGLRenderingContext || !root.DecompressionStream) throw new Error('thiếu WebGL');
         const parts = await anatomy(base);
-        scene = new Mechanism(host, root.THREE, parts, {onFrame: frame});
+        scene = await Mechanism.open(host, root.THREE, parts, {onFrame: frame});
         host.scene = scene;
         if (look) scene.wear(look);
         if (whole) scene.together(each());
-        host.classList.add('is-ready');
         if (disease) show(beat, part); else if (free) { scene.layers = layers(); scene.go('kham-pha'); } else overview();
+        await scene.warm();
+        host.classList.add('is-ready');
         scene.run(); prepare();
         new ResizeObserver(fit).observe(film);
       } catch (error) {
