@@ -5,7 +5,7 @@ Ba câu mà máy tính không tự trả lời được: câu chữ và hình c�
 | Khi nào | Làm gì | Mất bao lâu | Xong khi |
 | --- | --- | --- | --- |
 | Ngày 1 | [Mở ứng dụng](../README.md#chạy-cả-ứng-dụng), nhập chính mình, mở trang của mình trên điện thoại | 30 phút | Phim chạy, đúng bệnh đã nhập |
-| Ngày 2 | Đưa bác sĩ [phiếu 10 phút](03_web_va_quy_trinh.md#phiếu-duyệt-cho-bác-sĩ) | 10 phút | Câu nào cũng được đánh dấu |
+| Ngày 2 | Đưa bác sĩ [phiếu 10 phút](03_web_va_quy_trinh.md#phiếu-duyệt-cho-bác-sĩ), rồi dán kết quả vào Quản trị, Bác sĩ duyệt | 10 phút | Trang của bệnh nhân ghi tên bác sĩ |
 | Ngày 3 đến 7 | Mời 40 người xem phim của chính họ | 5 phút mỗi người | Trang Hỏi thăm báo đủ 40 người |
 | Bảy ngày sau | Gọi hỏi thăm, hỏi thêm một câu | 1 phút mỗi người | Có thanh "Bảy ngày sau" |
 

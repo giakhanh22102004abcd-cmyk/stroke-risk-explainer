@@ -9,7 +9,8 @@
 
   // data: dữ liệu của phần 3D (mechanism.stories_json); steps: việc cho tuần này theo từng thông tin của hồ sơ. Câu và hình nào đã nằm ở
   // thẻ trước thì thẻ sau không hỏi lại, nên thẻ đầu kể trọn con đường, các thẻ sau chỉ còn phần riêng.
-  function cards({stories, together, extra: films, of, asks, places, common}, steps, extra = []) {
+  // call: những ô chỉ trang mới có của thẻ "Gọi 115", [đứng trước phim, đứng sau phim].
+  function cards({stories, together, extra: films, of, asks, places, common}, steps, extra = [], call = [[], []]) {
     const said = new Set(), shown = new Set(), once = (set, key) => !set.has(key) && !!set.add(key);
     const told = (key, story, many = 1) => story.beats.flatMap(it => {
       const parts = it.then ? [[it.say, it.scenes.slice(0, -1)], [it.then, it.scenes.slice(-1)]] : [[it.say, it.scenes]];
@@ -27,7 +28,7 @@
     const recall = Object.values(asks).map(([line, picks, right, why, , , exact, cite]) => ({where: 'Câu hỏi sau phim', say: `${line} ${(picks || places)[right]}.`, note: `${picks ? `Sai: ${picks.filter((_, n) => n !== right).join('; ')}. ` : ''}${why}`, exact, sources: common.filter(it => it.cite === cite), scenes: []}));
     const first = ['hypertension', 'bleeding', 'lacunar', 'intracranial'], order = [...first, ...Object.keys(stories).filter(key => !first.includes(key))];
     return [...order.map(key => ({key, title: stories[key].name, units: [...told(key, stories[key]), ...weekly(key)], sources: stories[key].sources})),
-      {key: 'together', title: 'Khi có nhiều điều cùng lúc', units: told('together', together, MANY.length), sources: together.sources}, {key: 'recall', title: 'Hỏi lại sau phim', units: recall, sources: common.filter(({cite}) => /^Talevski/.test(cite))}, ...extra, {key: 'rescue', title: 'Gọi 115', units: told('rescue', films.rescue), sources: films.rescue.sources}, {key: 'passing', title: 'Méo miệng rồi tự hết', units: told('passing', films.passing), sources: films.passing.sources}].filter(card => card.units.length);
+      {key: 'together', title: 'Khi có nhiều điều cùng lúc', units: told('together', together, MANY.length), sources: together.sources}, {key: 'recall', title: 'Hỏi lại sau phim', units: recall, sources: common.filter(({cite}) => /^Talevski/.test(cite))}, ...extra, {key: 'rescue', title: 'Gọi 115', units: [...call[0], ...told('rescue', films.rescue), ...call[1]], sources: films.rescue.sources}, {key: 'passing', title: 'Méo miệng rồi tự hết', units: told('passing', films.passing), sources: films.passing.sources}].filter(card => card.units.length);
   }
   // Câu mà sai thì có thể hại người: dấu hiệu gọi 115, thuốc đừng tự ngưng, ngưỡng huyết áp. Bác sĩ chỉ có mười phút thì đọc những câu này trước.
   const DANGER = /115|khám ngay|đi khám|bệnh viện ngay|ngưng|chụp phim|ít natri|aspirin|chống đông|huyết áp dưới/i;
@@ -40,9 +41,11 @@
     return {all, good: all.filter(({mark}) => mark.ok === true), fix: all.filter(({mark}) => mark.ok === false), left: all.filter(({mark}) => mark.ok === undefined)};
   }
   // Kết quả dạng chữ, để dán vào Zalo hay email.
-  function report(list, marks, {who = '', field = '', day = '', general = ''} = {}, version = '') {
+  // Ứng dụng đọc lại được (doctor.py, hàm ``read``): đổi chữ ở đây thì sửa cả ở đó.
+  function report(list, marks, {who = '', field = '', day = '', general = '', named = false} = {}, version = '', content = '') {
     const {all, good, fix, left} = tally(list, marks), line = ({card, unit}) => `${card.title}, ${unit.where}: "${idOf(unit)}"`, first = all.filter(it => vital(it.card, it.unit));
-    return [`PHIẾU DUYỆT NỘI DUNG Y KHOA, Stroke Risk Explainer bản ${version}`, `Người duyệt: ${who || '(chưa ghi tên)'}${field ? `, ${field}` : ''}${day ? `, ngày ${day}` : ''}`,
+    return [`PHIẾU DUYỆT NỘI DUNG Y KHOA, Stroke Risk Explainer bản ${version}`, `Mã nội dung: ${content}`, `Người duyệt: ${who || '(chưa ghi tên)'}`,
+      ...field ? [`Chuyên khoa, nơi làm việc: ${field}`] : [], ...day ? [`Ngày: ${day}`] : [], `Cho ghi tên trên trang của bệnh nhân: ${who && named ? 'có' : 'không'}`,
       `Đúng: ${good.length} câu. Cần sửa: ${fix.length} câu. Chưa xem: ${left.length} câu.`,
       `Riêng ${first.length} câu mà sai thì nguy hiểm: đã xem ${first.filter(({mark}) => mark.ok !== undefined).length} câu.`,
       ...fix.length ? ['', 'CẦN SỬA', ...fix.map((it, i) => `${i + 1}. ${line(it)}\n   Nên sửa: ${it.mark.fix || '(chưa ghi)'}`)] : [],
@@ -91,18 +94,18 @@
   // chữ do trang thêm vào, như sổ huyết áp (pressure.js).
   function mount(box, {data, base, anatomy, clock, Mechanism, THREE}, steps, more = []) {
     // Thẻ "Gọi 115": ba dấu hiệu, phim, rồi những câu chỉ có chữ. Ba dấu hiệu là một ô, ba dòng cho lúc chờ xe là một ô: đọc liền một mạch như bệnh nhân.
-    const list = cards(data, steps, more), call = list[list.length - 1], signs = [...document.querySelectorAll('.signs li')], of = (li, part) => li.querySelector(part).textContent;
-    call.units = [{where: 'Ba dấu hiệu', say: signs.map(li => `${of(li, 'b')}: ${of(li, 'span').toLowerCase()}.`).join(' '), icon: signs.map(li => li.querySelector('svg').outerHTML).join(''), scenes: []}, ...call.units,
-      {where: document.querySelector('.wait h3').textContent, say: [...document.querySelectorAll('.wait li')].map(li => li.textContent).join(' '), scenes: [], stack: true},
-      {where: 'Thanh thời gian ở cảnh não', say: clock(300), scenes: [], stack: true}];
-    const units = list.flatMap(card => card.units), old = saved(), marks = old.marks || {}, begun = !!Object.keys(marks).length || !!(old.person && old.person.who), person = {who: '', field: '', general: '', ...old.person, day: begun ? today() : ''}, version = box.dataset.version;
+    const signs = [...document.querySelectorAll('.signs li')], of = (li, part) => li.querySelector(part).textContent;
+    const list = cards(data, steps, more, [[{where: 'Ba dấu hiệu', say: signs.map(li => `${of(li, 'b')}: ${of(li, 'span').toLowerCase()}.`).join(' '), icon: signs.map(li => li.querySelector('svg').outerHTML).join(''), scenes: []}],
+      [{where: document.querySelector('.wait h3').textContent, say: [...document.querySelectorAll('.wait li')].map(li => li.textContent).join(' '), scenes: [], stack: true},
+        {where: 'Thanh thời gian ở cảnh não', say: clock(300), scenes: [], stack: true}]]);
+    const units = list.flatMap(card => card.units), old = saved(), marks = old.marks || {}, begun = !!Object.keys(marks).length || !!(old.person && old.person.who), person = {who: '', field: '', general: '', named: false, ...old.person, day: begun ? today() : ''}, {version, content} = box.dataset;
     const urgent = list.flatMap(card => card.units.filter(unit => vital(card, unit))), pictures = units.reduce((sum, unit) => sum + unit.scenes.length, 0);
     let n = 0, making = null, drawn = false, brief = person.brief ?? !begun;            // người đang duyệt dở từ bản trước thì mở tiếp cả phiếu
     box.innerHTML = `<p class="mine__staff"><span>Phiếu dành cho bác sĩ</span><a href="#tieu-chi">Quay lại</a></p>
       <div class="wrap rv-top"><h1 tabindex="-1">Nhờ bác sĩ đọc và sửa giúp.</h1>
       <p class="one">Đây là những câu và hình bệnh nhân sẽ thấy. Mỗi câu, xin đánh dấu đúng hay cần sửa.</p>
       <div class="rv-size" role="group" aria-label="Đọc bao nhiêu"><button type="button" data-size="brief"><b>Có 10 phút</b>${urgent.length} câu mà sai thì nguy hiểm</button><button type="button" data-size="full"><b>Cả phiếu</b>${units.length} câu, ${pictures} hình</button></div>
-      <form class="rv-who" autocomplete="off"><label>Họ tên<input name="who" maxlength="80"></label><label>Chuyên khoa, nơi làm việc<input name="field" maxlength="120"></label><label>Ngày<input name="day" maxlength="20"></label></form></div>
+      <form class="rv-who" autocomplete="off"><label>Họ tên<input name="who" maxlength="80"></label><label>Chuyên khoa, nơi làm việc<input name="field" maxlength="120"></label><label>Ngày<input name="day" maxlength="20"></label><label class="rv-named"><input type="checkbox" name="named"><span>Cho ghi tên tôi trên trang của bệnh nhân</span></label></form></div>
       <div class="wrap rv-cards">${list.map((card, i) => `<article class="rv-card${['', ' has-vital', ' has-vital is-tall'][Math.min(2, Math.ceil(card.units.filter(unit => vital(card, unit)).length / 4))]}" data-card="${i}"><header><h2>${safe(card.title)}</h2>${stories(card)}<button type="button" class="rv-all">Cả phần này đúng</button>${from(card.sources)}</header>
         ${row(card, (n += card.units.length) - card.units.length)}</article>`).join('')}
         <div class="rv-more"><label>Ý kiến chung, điều còn thiếu<textarea rows="4" data-general></textarea></label><p>Mô hình không biết rung nhĩ, vì dữ liệu nó học không hỏi. Phần mềm hỏi riêng, và mời người có rung nhĩ trước.</p><p class="rv-sign">Chữ ký</p></div>
@@ -113,10 +116,11 @@
     function stories({key}) { return key && key !== 'recall' ? `<button type="button" class="rv-film" data-show="${key}" data-own="${key === 'together' ? MANY.join(' ') : /^(rescue|passing)$/.test(key) ? 'hypertension' : key}">Xem phim 3D</button>` : ''; }
     const $ = selector => box.querySelector(selector), form = $('.rv-who'), told = $('.rv-bar p'), out = $('.rv-out');
     for (const name of ['who', 'field', 'day']) form.elements[name].value = person[name];
+    form.elements.named.checked = person.named;
     $('[data-general]').value = person.general;
 
     let dated = begun;                                 // ngày chỉ điền khi bác sĩ bắt đầu ghi: phiếu in ra giấy thì để trống cho họ viết
-    const keep = () => { if (!dated) { dated = true; form.elements.day.value = person.day = today(); } try { localStorage.setItem(KEY, JSON.stringify({marks, person: {who: person.who, field: person.field, general: person.general, brief}})); } catch (error) { /* trình duyệt chặn lưu: phiếu vẫn dùng được tới khi đóng trang */ } };
+    const keep = () => { if (!dated) { dated = true; form.elements.day.value = person.day = today(); } try { localStorage.setItem(KEY, JSON.stringify({marks, person: {who: person.who, field: person.field, general: person.general, named: person.named, brief}})); } catch (error) { /* trình duyệt chặn lưu: phiếu vẫn dùng được tới khi đóng trang */ } };
     function show(message = '') {
       const {all, good, fix, left} = tally(list, marks), read = unit => (marks[idOf(unit)] || {}).ok !== undefined, seen = list.map(card => card.units.filter(unit => !brief || vital(card, unit)).every(read)), rest = seen.filter(done => !done).length;
       const wrong = fix.length ? `, <b>${fix.length}</b> câu cần sửa` : '', wait = urgent.filter(unit => !read(unit)).length;
@@ -141,7 +145,7 @@
     }
 
     form.addEventListener('submit', event => event.preventDefault());
-    form.addEventListener('input', event => { person[event.target.name] = event.target.value.trim(); dated = dated || event.target.name === 'day'; keep(); });
+    form.addEventListener('input', event => { person[event.target.name] = event.target.type === 'checkbox' ? event.target.checked : event.target.value.trim(); dated = dated || event.target.name === 'day'; keep(); });
     box.addEventListener('change', event => {
       const el = event.target.closest('[data-unit]');
       if (!el || event.target.type !== 'radio') return;
@@ -170,7 +174,7 @@
         show(); root.addEventListener('beforeprint', seen); root.print(); root.removeEventListener('beforeprint', seen);
         if (!opened) show('Ở đây không in được. Đánh dấu trên màn hình rồi bấm Chép kết quả.');
       } else if (act) {
-        const words = report(list, marks, person, version), area = out.querySelector('textarea');
+        const words = report(list, marks, person, version, content), area = out.querySelector('textarea');
         const done = await (navigator.clipboard ? navigator.clipboard.writeText(words).then(() => true, () => false) : Promise.resolve(false));
         area.value = words; out.hidden = done;
         if (!done) { area.focus(); area.select(); }

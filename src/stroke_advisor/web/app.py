@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import gzip
 import hmac
+import html
 import json
 import math
 import re
@@ -33,7 +34,7 @@ from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from starlette.formparsers import MultiPartParser
 
-from .. import __version__, batch, config, content, demo_page, goal, guidelines, home_pressure, local_check, mechanism, record_reader, report
+from .. import __version__, batch, config, content, demo_page, doctor, goal, guidelines, home_pressure, local_check, mechanism, record_reader, report
 from ..formatting import pct, share_below, so, vi_number
 from ..prediction_engine import BAND_LABELS, BAND_LOW, POPULATION_LABELS, PredictionEngine
 from ..schema import ENVIRONMENT_FEATURES, FEATURE_NAMES, FEATURES, GROUPS, SAMPLE_PROFILES, features_in_group
@@ -112,6 +113,10 @@ _REPORT_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe
 NOTICES = {
     "da-luu": "Đã lưu.",
     "cap-nhat": "Đã cập nhật trạng thái.",
+    "da-ghi-duyet": "Đã ghi kết quả của bác sĩ.",
+    "da-doi-cau": "Đã đổi. Trang của bệnh nhân dùng câu mới từ bây giờ.",
+    "da-giu-cau": "Đã ghi: bác sĩ đồng ý giữ câu cũ.",
+    "da-bo-duyet": "Đã bỏ lần duyệt đó. Câu sửa theo lần đó cũng trở về câu gốc.",
     "mat-khau": "Đã đổi mật khẩu.",
     "doi-mat-khau": "Đây là lần đăng nhập đầu tiên hoặc mật khẩu vừa được đặt lại: hãy đổi mật khẩu để tiếp tục.",
     "da-xoa": "Đã xoá đợt khám và toàn bộ dữ liệu của đợt đó.",
@@ -152,6 +157,7 @@ AUDIT_LABELS = {
     "hoi_tham": "Hỏi thăm bệnh nhân", "xem_hoi_tham": "Xem danh sách hỏi thăm", "benh_nhan_tra_loi": "Bệnh nhân báo về việc đã chọn",
     "ghi_huyet_ap": "Ghi huyết áp đo ở nhà",
     "xin_ve_ho_so": "Bệnh nhân xin về hồ sơ của mình", "xu_ly_yeu_cau": "Xử lý yêu cầu về hồ sơ", "ghi_dong_y": "Ghi nhận sự đồng ý",
+    "ghi_duyet": "Ghi kết quả bác sĩ duyệt", "sua_cau": "Xử lý câu bác sĩ muốn sửa", "bo_duyet": "Bỏ một lần bác sĩ duyệt",
     "sao_luu": "Tải bản sao lưu", "phuc_hoi": "Phục hồi từ bản sao lưu",
     "quyen_va_han": "Đổi người xem được, hạn giữ",
     "bao_cao": "Mở báo cáo in được", "tao_tai_khoan": "Tạo tài khoản",
@@ -369,14 +375,20 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         if not expected or not hmac.compare_digest(expected, token or ""):
             raise HTTPException(400, "Biểu mẫu đã hết hạn. Hãy tải lại trang rồi gửi lại.")
 
-    def render(request: Request, name: str, status_code: int = 200, **context: Any) -> HTMLResponse:
+    def render(request: Request, name: str, status_code: int = 200, amended: bool = True, **context: Any) -> HTMLResponse:
+        """``amended``: thay những câu bác sĩ đã sửa vào trang (doctor.amend)."""
         notice = NOTICES.get(request.query_params.get("tb", ""), "")
+        results = database.reviews()
+        holding = doctor.approval(results)
+        context.update(reviewed=doctor.said_by(holding) or mechanism.reviewed_text(), checked=bool(holding or mechanism.REVIEWS))
         context.setdefault("user", getattr(request.state, "user", None) or current_user(request))
         if context["user"] is not None:                 # con số cạnh "Hỏi thăm" trên thanh của mọi trang
             with database.connect() as conn:
                 context["asks"] = follow.waiting(conn, context["user"]) + privacy.count(conn, context["user"])
         context.update(request=request, csrf=request.state.csrf, notice=notice, settings=settings)
-        return templates.TemplateResponse(request, name, context, status_code=status_code)
+        page = templates.TemplateResponse(request, name, context, status_code=status_code)
+        changes = doctor.swaps(results) if amended else {}
+        return HTMLResponse(doctor.amend(bytes(page.body).decode("utf-8"), changes), status_code) if changes else page
 
     def redirect(url: str) -> RedirectResponse:
         return RedirectResponse(url, status_code=303)
@@ -398,7 +410,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     templates.env.globals.update(
         version=__version__, band_labels=BAND_LABELS, status_labels=service.STATUS_LABELS, outcome_labels=service.OUTCOME_LABELS,
         role_labels=storage.ROLE_LABELS, audit_labels=AUDIT_LABELS, pct=pct, vi_number=vi_number,
-        local_text=storage.local_text, reviewed=mechanism.reviewed_text(), time_frame_note=report.PLAIN_NOTES[0], sources=content.SOURCES,
+        local_text=storage.local_text, time_frame_note=report.PLAIN_NOTES[0], sources=content.SOURCES,
         score_meaning=service.SCORE_MEANING, data_origin=service.DATA_ORIGIN, n_features=len(FEATURE_NAMES),
         required_fields=service.REQUIRED_FIELDS, context_features=guidelines.PROXY_FEATURES,
         ruler=service.ruler_position, ruler_screening=service.RULER_SCREENING, ruler_high=service.RULER_HIGH,
@@ -501,7 +513,9 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             with engine_lock:
                 if "landing" not in state:
                     state["landing"] = demo_page.app_page(engine, evidence, __version__, webfonts=settings.webfonts)
-            response = HTMLResponse(state["landing"])
+            results = database.reviews()
+            who = html.escape(doctor.said_by(doctor.approval(results)) or demo_page.UNREVIEWED)
+            response = HTMLResponse(doctor.amend(state["landing"].replace(demo_page.UNREVIEWED, who), doctor.swaps(results)))
         response.headers["Cache-Control"] = "no-cache"
         return response
 
@@ -1663,6 +1677,70 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         log(request, user, "sao_luu", name)
         copy = database.backup(database.path.with_name(f".tai-ve-{security.new_token()[:12]}.db"))
         return FileResponse(copy, media_type="application/octet-stream", filename=name, background=BackgroundTask(copy.unlink, missing_ok=True))
+
+    # --- Bác sĩ duyệt nội dung cho bệnh nhân ---------------------------------------------------------
+    def doctor_page(request: Request, status_code: int = 200, **more: Any) -> Response:
+        results = database.reviews()
+        changes = doctor.swaps(results)
+        rows = [{**result, "standing": doctor.standing(result), "at_text": storage.local_text(result["at"]),
+                 "fixes": [{**fix, "n": n, "parts": doctor.parts(fix["said"], changes)} for n, fix in enumerate(result["fixes"])]} for result in reversed(results)]
+        todo = [(row, fix) for row in rows for fix in row["fixes"] if not fix["done"]]
+        done = [(row, fix, old, new) for row in rows for fix in row["fixes"] if fix["done"] == doctor.NEW for old, new in fix["swaps"].items()]
+        return render(request, "doctor.html", status_code, amended=False, rows=rows, todo=todo, done=done, holding=doctor.approval(results),
+                      suggest=doctor.suggest, room=doctor.room, **more)
+
+    @app.get("/quan-tri/duyet", response_class=HTMLResponse)
+    def doctor_view(request: Request, user: Any = Depends(require_admin)) -> Response:
+        return doctor_page(request)
+
+    @app.post("/quan-tri/duyet")
+    def doctor_result(request: Request, user: Any = Depends(require_admin), csrf: str = Form(""), ket_qua: str = Form("")) -> Response:
+        """Dán kết quả của phiếu duyệt."""
+        check_csrf(request, csrf)
+        try:
+            result = doctor.carry(doctor.read(ket_qua), database.reviews())
+        except doctor.NotAResult as error:
+            return doctor_page(request, 400, wrong=str(error), pasted=ket_qua[:20_000])
+        database.add_review(user["id"], result)
+        log(request, user, "ghi_duyet", f"{result['name'] or 'không ghi tên'}, bản {result['version']}")
+        return redirect("/quan-tri/duyet?tb=da-ghi-duyet")
+
+    @app.post("/quan-tri/duyet/{review_id}/cau/{n}")
+    def doctor_fix(request: Request, review_id: int, n: int, user: Any = Depends(require_admin), csrf: str = Form(""), cach: str = Form(""),
+                   dong_y: str = Form(""), cau: list[str] = Form([])) -> Response:
+        """Một câu bác sĩ muốn sửa: dùng câu mới, giữ câu cũ (cả hai đều cần bác sĩ đồng ý), hoặc mở ra làm lại."""
+        check_csrf(request, csrf)
+        results = database.reviews()
+        result = next((item for item in results if item["id"] == review_id), None)
+        if result is None or not 0 <= n < len(result["fixes"]) or cach not in (doctor.NEW, doctor.KEPT, "lai"):
+            raise HTTPException(404)
+        fix, parts = result["fixes"][n], doctor.parts(result["fixes"][n]["said"], doctor.swaps(results))
+        if cach == "lai":
+            fix["done"] = ""
+        elif not dong_y:
+            return doctor_page(request, 400, wrong_fix=(review_id, n, "Hãy hỏi lại bác sĩ, rồi đánh dấu là bác sĩ đồng ý."), written=cau)
+        elif cach == doctor.KEPT:
+            fix.update(done=doctor.KEPT, swaps={})
+        else:
+            try:
+                new = {old: doctor.tidy(line, old) for (old, _), line in zip(parts, cau, strict=True)}
+                if all(line == now for line, (_, now) in zip(new.values(), parts)):
+                    raise ValueError("Câu mới giống hệt câu đang dùng.")
+            except ValueError as error:
+                return doctor_page(request, 400, wrong_fix=(review_id, n, str(error)), written=cau)
+            fix.update(done=doctor.NEW, swaps={old: line for old, line in new.items() if line != old})
+        database.change_review(review_id, result)
+        told, notice = {doctor.NEW: ("dùng câu mới", "da-doi-cau"), doctor.KEPT: ("giữ câu cũ", "da-giu-cau")}.get(cach, ("mở lại", "da-luu"))
+        log(request, user, "sua_cau", f"{fix['where']}: {told}")
+        return redirect(f"/quan-tri/duyet?tb={notice}")
+
+    @app.post("/quan-tri/duyet/{review_id}/bo")
+    def doctor_drop(request: Request, review_id: int, user: Any = Depends(require_admin), csrf: str = Form("")) -> Response:
+        check_csrf(request, csrf)
+        if not database.drop_review(review_id):
+            raise HTTPException(404)
+        log(request, user, "bo_duyet", str(review_id))
+        return redirect("/quan-tri/duyet?tb=da-bo-duyet")
 
     # --- API JSON ----------------------------------------------------------------------------------
     @app.get("/api/v1/health", tags=["Hệ thống"], summary="Máy chủ và mô hình đang chạy")

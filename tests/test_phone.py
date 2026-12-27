@@ -57,7 +57,7 @@ def pages(admin) -> dict[str, str]:  # noqa: F811
     url = new_list(admin)
     person = person_ids(admin.get(url).text)[0]
     paths = ["/tong-quan", "/dot-kham/moi", url, f"{url}/phan-tich", f"{url}/kham", f"/nguoi/{person}", f"/kham/{person}", "/kham", "/hoi-tham",
-             "/cham-nhanh", "/tai-khoan", "/quan-tri/nguoi-dung", "/quan-tri/nhat-ky", "/quan-tri/du-lieu", "/tieu-chi", "/tai-lieu-api"]
+             "/cham-nhanh", "/tai-khoan", "/quan-tri/nguoi-dung", "/quan-tri/nhat-ky", "/quan-tri/du-lieu", "/quan-tri/duyet", "/tieu-chi", "/tai-lieu-api"]
     return {path: admin.get(path).text for path in paths}
 
 

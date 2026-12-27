@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -144,6 +144,12 @@ CREATE INDEX IF NOT EXISTS readings_by_person ON readings(person_id, since);
 CREATE TABLE IF NOT EXISTS switches (
     name TEXT PRIMARY KEY,
     since TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reviews (
+    id INTEGER PRIMARY KEY,
+    at TEXT NOT NULL,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    result TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY,
@@ -486,6 +492,25 @@ class Database:
                 conn.execute("INSERT OR IGNORE INTO switches (name, since) VALUES (?, ?)", (name, stamp()))
             else:
                 conn.execute("DELETE FROM switches WHERE name = ?", (name,))
+
+    # --- Bác sĩ duyệt nội dung cho bệnh nhân (doctor.py) -------------------------
+    def reviews(self) -> list[dict[str, Any]]:
+        """Các lần bác sĩ duyệt, cũ trước mới sau."""
+        with self.connect() as conn:
+            return [{**json.loads(row["result"]), "id": row["id"], "at": row["at"]} for row in conn.execute("SELECT id, at, result FROM reviews ORDER BY id")]
+
+    def add_review(self, user_id: int, result: Mapping[str, Any]) -> None:
+        with self.connect() as conn:
+            conn.execute("INSERT INTO reviews (at, user_id, result) VALUES (?, ?, ?)", (stamp(), user_id, json.dumps(result, ensure_ascii=False)))
+
+    def change_review(self, review_id: int, result: Mapping[str, Any]) -> None:
+        kept = {key: value for key, value in result.items() if key not in ("id", "at")}
+        with self.connect() as conn:
+            conn.execute("UPDATE reviews SET result = ? WHERE id = ?", (json.dumps(kept, ensure_ascii=False), review_id))
+
+    def drop_review(self, review_id: int) -> bool:
+        with self.connect() as conn:
+            return conn.execute("DELETE FROM reviews WHERE id = ?", (review_id,)).rowcount > 0
 
     # --- Nhật ký truy cập -------------------------------------------------------
     def log(self, user: Any, action: str, detail: str = "", ip: str = "") -> None:

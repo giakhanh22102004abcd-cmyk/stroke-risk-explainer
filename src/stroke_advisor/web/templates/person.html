@@ -46,7 +46,7 @@
     {% else %}<p>{% if link_qr %}Cho bệnh nhân quét mã, hoặc gửi đường dẫn này:{% else %}Gửi đường dẫn này cho bệnh nhân:{% endif %}</p>{% endif %}
     <p class="handout__link"><code id="duong-dan">{{ link }}</code> <button class="btn btn--secondary btn--sm" type="button" data-copy="duong-dan">Sao chép</button></p>
     <p class="small muted">Chỉ hiện một lần. Mở được tới {{ local_text(patient_link['expires_at'], False) }}; ai có đường dẫn đều xem được. Lấy đường dẫn mới thì đường dẫn cũ đóng lại.</p>
-    {% if not reviewed %}<p class="small muted">Chữ và hình trên trang này chưa có bác sĩ duyệt. <a href="/#duyet">Mở phiếu duyệt</a></p>{% endif %}
+    {% if not checked %}<p class="small muted">Chữ và hình trên trang này chưa có bác sĩ duyệt. <a href="/#duyet">Mở phiếu duyệt</a>{% if user['role'] == 'admin' %}, hoặc <a href="/quan-tri/duyet">dán kết quả</a>{% endif %}</p>{% endif %}
   </div>
 </section>
 {% elif patient_link %}

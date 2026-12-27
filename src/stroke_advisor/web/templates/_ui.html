@@ -87,7 +87,7 @@
 
 {# Các trang chỉ quản trị mở được. #}
 {% macro admin_tabs(here) %}
-<nav class="tabs" aria-label="Quản trị">{% for url, label in {'nguoi-dung': 'Người dùng', 'du-lieu': 'Sao lưu', 'nhat-ky': 'Nhật ký'}.items() %}<a href="/quan-tri/{{ url }}"{% if here == url %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<nav class="tabs" aria-label="Quản trị">{% for url, label in {'nguoi-dung': 'Người dùng', 'duyet': 'Bác sĩ duyệt', 'du-lieu': 'Sao lưu', 'nhat-ky': 'Nhật ký'}.items() %}<a href="/quan-tri/{{ url }}"{% if here == url %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% endmacro %}
 
 {# Ba nút ghi câu trả lời khi hỏi thăm. back: đang ở trang nào thì bấm xong quay lại trang đó (app.staff_answer). #}

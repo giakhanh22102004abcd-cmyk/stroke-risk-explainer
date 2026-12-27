@@ -12,7 +12,7 @@ from html.parser import HTMLParser
 import numpy as np
 import pytest
 
-from stroke_advisor import __version__, config, demo_page, goal, guidelines, mechanism
+from stroke_advisor import __version__, config, demo_page, doctor, goal, guidelines, mechanism
 from stroke_advisor.prediction_engine import PredictionEngine
 from stroke_advisor.schema import FEATURE_NAMES, FEATURES
 
@@ -154,7 +154,7 @@ def test_the_patient_can_start_with_any_task_on_their_list(real):
     data = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', page, re.S).group(1))
     assert {row["name"] for row in data["actions"]} <= set(data["steps"]) == set(guidelines.FIRST_STEPS)
     assert all(step["do"] and step["source"] and step["url"].startswith("https://") for step in data["steps"].values())
-    assert re.search(r'<section id="viec"[^>]* data-then>', page) and f'id="duyet" data-version="{__version__}" hidden' in page and 'href="#duyet"' in page
+    assert re.search(r'<section id="viec"[^>]* data-then>', page) and f'id="duyet" data-version="{__version__}" data-content="{doctor.content_id()}" hidden' in page and 'href="#duyet"' in page
 
 
 def test_the_application_shows_the_same_page_without_inline_code(real):

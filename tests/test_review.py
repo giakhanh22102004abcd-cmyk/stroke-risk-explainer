@@ -71,11 +71,12 @@ def test_the_reference_list_has_every_first_step():
 def test_marks_belong_to_the_words_the_doctor_read():
     good, wrong, text, after = run("""
         const [a, b] = list[0].units, marks = {[R.idOf(a)]: {ok: true}, [R.idOf(b)]: {ok: false, fix: 'Nói rõ hơn.'}}, all = R.tally(list, marks);
-        const text = R.report(list, marks, {who: 'BS. A', field: 'Thần kinh', day: '3/1/2027', general: 'Thiếu rung nhĩ.'}, '2.5.0');
+        const text = R.report(list, marks, {who: 'BS. A', field: 'Thần kinh', day: '3/1/2027', general: 'Thiếu rung nhĩ.', named: true}, '2.5.0', 'abc12345');
         a.say += ' Thêm một chữ.';
         out = [all.good.length, all.fix.length, text, R.tally(list, marks).good.length]""")
     assert (good, wrong, after) == (1, 1, 0)                                                    # câu đã đổi thì dấu cũ hết hiệu lực
-    assert "bản 2.5.0" in text and "Người duyệt: BS. A, Thần kinh, ngày 3/1/2027" in text and "Đúng: 1 câu. Cần sửa: 1 câu." in text
+    assert "bản 2.5.0\nMã nội dung: abc12345\nNgười duyệt: BS. A\nChuyên khoa, nơi làm việc: Thần kinh\nNgày: 3/1/2027\nCho ghi tên trên trang của bệnh nhân: có\n" in text
+    assert "Đúng: 1 câu. Cần sửa: 1 câu." in text
     assert "Ý KIẾN CHUNG\nThiếu rung nhĩ." in text and "Nên sửa: Nói rõ hơn." in text and mechanism.STORIES["hypertension"].beats[0].then in text and "CHƯA XEM" in text
 
 
@@ -87,6 +88,9 @@ def test_ten_minutes_are_spent_on_the_lines_that_could_hurt(cards):
     page_cards = 3 + 8                                                                          # ba ô trang thêm vào thẻ "Gọi 115", và "Sổ huyết áp": tính cả
     for name in ("README.md", "docs/03_web_va_quy_trinh.md"):
         assert f"{len(first) + page_cards} câu mà sai thì" in (config.PROJECT_ROOT / name).read_text(encoding="utf-8"), name
+    signs = run("""const call = [[{where: 'Ba dấu hiệu', say: 'Méo miệng.', scenes: []}], [{where: 'Trong lúc chờ xe', say: 'Cho nằm nghiêng.', scenes: []}, {where: 'Thanh thời gian', say: 'Phút thứ năm.', scenes: []}]];
+        const whole = R.cards(data, steps, [], call); out = [whole.flatMap(card => card.units.filter(unit => R.vital(card, unit))).length, whole.find(card => card.key === 'rescue').units.map(unit => unit.where)]""")
+    assert signs[0] == len(first) + 3 and signs[1][0] == "Ba dấu hiệu" and signs[1][-2:] == ["Trong lúc chờ xe", "Thanh thời gian"]                 # nằm trong thẻ "Gọi 115", dù sau nó còn thẻ khác
     told = run("""const [a] = list[0].units.filter(unit => R.vital(list[0], unit)); out = R.report(list, {[R.idOf(a)]: {ok: true}}, {}, '2')""")
     assert f"Riêng {len(first)} câu mà sai thì nguy hiểm: đã xem 1 câu." in told
 
