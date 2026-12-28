@@ -198,7 +198,7 @@
       beat = b; part = p; hide();
       const it = beatsOf()[b];
       done = stepwise() && b + 1 === beatsOf().length && p + 1 === it.scenes.length;
-      text(lineOf(it, p), it.note, it.proof, it.names && it.names[p]); time.hidden = it.scenes[p] !== 'thieu-mau'; mark();
+      text(lineOf(it, p), it.first && p && p + 1 === it.scenes.length ? '' : it.note, it.proof, it.names && it.names[p]); time.hidden = it.scenes[p] !== 'thieu-mau'; mark();
       if (done) bars[b].style.setProperty('--p', 1);
       halves(it);
       if (scene) { scene.paused = false; scene.go(it.scenes[p], disease); }

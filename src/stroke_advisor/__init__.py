@@ -27,4 +27,4 @@ Công cụ làm việc hằng ngày (dùng lại các lớp trên, không thêm 
     cli.py       Lệnh `stroke-advisor`: app, predict, score, chat, template, goal, verify, pipeline...
 """
 
-__version__ = "2.67.0"
+__version__ = "2.68.0"

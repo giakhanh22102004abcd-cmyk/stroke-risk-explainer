@@ -50,6 +50,7 @@ class Beat:
     proof: Proof | None = None
     pair: str = ""      # đoạn "Cách chặn" chia đôi khung hình: bên trái là để yên, bên phải là khi đã làm điều này
     leave: str = ""     # tên nửa trái, khi nó không phải là "Để yên"
+    first: bool = False  # điều cần nhớ chỉ nói về câu đầu: tới cảnh cuối thì cất đi, vì hình đã sang chuyện khác
 
 
 @dataclass(frozen=True)
@@ -262,8 +263,8 @@ RESCUE = Story("Gọi 115 sớm cứu được gì", (), "brain", (
 
 # Vì sao mỗi người đột quỵ một kiểu: mỗi vùng não lo một việc. Năm cảnh đầu tô màu ngay trên mạch máu và các hồi não của lưới giải phẫu, không vẽ thêm. Cũng dành cho mọi người.
 MAP = Story("Tắc ở đâu, mất gì?", (), "brain", (
-    Beat("ba-mach mat-trong ban-do", "Bản đồ não", "Ba cặp động mạch chia nhau nuôi vỏ não.", "Riêng động mạch não giữa nuôi hơn nửa đại não.", then="Mỗi vùng một việc. Mạch nào tắc thì mất việc ở đó."),
-    Beat("vung-cu-dong", "Cử động", "Tắc động mạch não giữa: thường yếu mặt và tay nhiều hơn chân. Tắc não trước: yếu chân.", "Não trái lo bên phải, não phải lo bên trái.", proof=Proof(
+    Beat("ba-mach mat-trong ban-do", "Bản đồ não", "Ba cặp động mạch chia nhau nuôi vỏ não.", "Riêng động mạch não giữa nuôi hơn nửa đại não.", then="Mỗi vùng một việc. Mạch nào tắc thì mất việc ở đó.", first=True),
+    Beat("vung-cu-dong", "Cử động", "Tắc động mạch não giữa: thường mặt và tay yếu hơn chân. Động mạch não trước: chân yếu hơn.", "Não trái lo bên phải, não phải lo bên trái.", proof=Proof(
         "Cứ 100 người đột quỵ, khoảng 82 người yếu liệt, 45 người bị tê.",
         "Yếu liệt 81,6% (KTC 95%: 78,1-85,1), rối loạn cảm giác 44,5% (40,0-49,0); 474 ca đột quỵ lần đầu phải nằm viện, nghiên cứu ARIC ở Mỹ", "rathore")),
     Beat("vung-noi", "Nói và hiểu", "Tắc ở đây thì nói khó, hoặc nghe mà không hiểu.", "Ở phần lớn mọi người, hai vùng này nằm bên trái.", proof=Proof(
@@ -618,7 +619,7 @@ def stories_data() -> dict[str, Any]:
     """Mọi câu chuyện và chữ của phần 3D, viết đầy đủ."""
     def told(story: Story, **asks: str) -> dict[str, Any]:
         return {"name": story.name, "organ": story.organ, **asks, "beats": [{
-            "scenes": beat.scenes.split(), "title": beat.title, "say": beat.say, **{key: text for key, text in (("note", beat.note), ("then", beat.then), ("pair", beat.pair), ("leave", beat.leave)) if text},
+            "scenes": beat.scenes.split(), "title": beat.title, "say": beat.say, **{key: text for key, text in (("note", beat.note), ("then", beat.then), ("pair", beat.pair), ("leave", beat.leave), ("first", int(beat.first))) if text},
             **({"proof": {"say": beat.proof.say, "exact": beat.proof.exact, **({"dots": beat.proof.dots} if beat.proof.dots else {})}} if beat.proof else {})} for beat in story.beats],
             "sources": list(story.sources)}
 

@@ -73,6 +73,7 @@ def create_demo(path: Path) -> Path:
     from ..prediction_engine import POPULATION_EMPLOYED, PredictionEngine
     from . import service
 
+    engine = PredictionEngine.load().for_population(POPULATION_EMPLOYED)          # nạp trước: mô hình hỏng thì dừng ở đây, không để lại cơ sở dữ liệu dở dang
     database = storage.Database(path)
     accounts = [("quantri", "Quản trị thử", storage.ROLE_ADMIN), ("ytecongty", "Phòng y tế (thử)", storage.ROLE_STAFF)]
     lines = []
@@ -82,7 +83,6 @@ def create_demo(path: Path) -> Path:
         lines.append(f"{username}\t{password}\t{storage.ROLE_LABELS[role]}")
     credentials = demo_credentials(path)
     credentials.write_text("Tài khoản thử (chỉ dùng trên máy phát triển)\n" + "\n".join(lines) + "\n", encoding="utf-8")
-    engine = PredictionEngine.load().for_population(POPULATION_EMPLOYED)
     filename, data = service.demo_upload(engine)
     service.import_campaign(database, engine, user=database.user_by_name("quantri"),
                             name="Khám định kỳ thử - 50 hồ sơ mẫu", exam_date="",
