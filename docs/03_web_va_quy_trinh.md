@@ -179,6 +179,10 @@ trái đến muộn, bên phải đến sớm. Dưới nút gọi 115 có ba dò
 328 người đột quỵ, 55,4% tới viện sau 4,5 giờ, chỉ 8 người đi xe cấp cứu, 34 người đi xe máy, 62 người được cho uống thuốc, và 91,4% chưa từng
 nghe về ba dấu hiệu ([Truong và cộng sự 2024](04_tai_lieu_tham_khao.md#gọi-115-sớm)).
 
+**Vì sao người này liệt tay, người kia chỉ nói khó.** Phim "Tắc ở đâu, mất gì?" (`mechanism.MAP`, gần một phút) chiếu ngay sau phim trên. Màu tô thẳng lên các hồi não của lưới giải phẫu (`mapped` trong `mechanism.js`): cử động, cảm giác, nói,
+hiểu lời, nhìn, thăng bằng. Rồi từng vùng chết đi, và người xem thấy mất việc gì; tới vùng nhìn thì nửa bên phải của khung hình tối đen, đúng như người bệnh thấy. Ở mọi cảnh có não, bấm vào một hồi não là đọc được tên và việc của nó
+([số liệu và giới hạn](04_tai_lieu_tham_khao.md#tắc-ở-đâu-mất-gì-ở-đó)).
+
 **Dấu hiệu tự hết thì sao.** Phim "Méo miệng rồi tự hết?" (`mechanism.PASSING`, 40 giây) chiếu ngay sau phim trên, hoặc bấm từ phần gọi 115. Tay phải rơi xuống, vài phút sau
 cục máu tự tan, tay giơ lại được; nhưng mảng xơ vữa ở cổ vẫn còn nứt. Lúc đã hết là lúc người ta hay bỏ qua nhất, mà nửa số ca đột quỵ sau đó tới ngay trong hai ngày
 đầu ([số liệu và giới hạn](04_tai_lieu_tham_khao.md#méo-miệng-rồi-tự-hết)).
@@ -195,7 +199,7 @@ xem thử.
 ![Màn hình lớn ở phòng chờ đang chạy phim 3D về tăng huyết áp, chữ to, năm chặng của phim nằm dưới cùng](anh/35_phong_cho.jpg)
 
 **Màn hình phòng chờ.** Mở `/co-che` rồi bấm "Chiếu ở phòng chờ"; máy nối với TV thì mở thẳng địa chỉ `/co-che#phong-cho`. Mười một phim bản ngắn tự chạy
-vòng, khoảng 13 phút một vòng, giữa hai phim là bốn dấu hiệu gọi 115. Không cần đăng nhập, không có hồ sơ của ai. Chuột nằm yên ba giây thì các nút ẩn đi,
+vòng, khoảng 14 phút một vòng, giữa hai phim là bốn dấu hiệu gọi 115. Không cần đăng nhập, không có hồ sơ của ai. Chuột nằm yên ba giây thì các nút ẩn đi,
 bấm Esc để thoát. Mở bằng `localhost` hoặc HTTPS thì màn hình không tự tắt; mở qua địa chỉ mạng nội bộ thì nhớ tắt chế độ ngủ của máy. Máy yếu, hay máy đã
 tắt hiệu ứng chuyển động, thì hiện lần lượt từng hình. Mã: `lobby.js`. Chỉ chiếu phim thì chưa đủ: [hai thử nghiệm](04_tai_lieu_tham_khao.md#xem-phim-ở-phòng-chờ).
 
@@ -745,14 +749,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 170 câu, 117 hình, chia
-27 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 177 câu, 121 hình, chia
+28 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối, và chọn có cho ghi tên mình trên trang của bệnh nhân hay không. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
-vào Zalo hay email, hoặc "In phiếu" ra 24 trang A4 ngang rồi đánh dấu bằng bút.
+vào Zalo hay email, hoặc "In phiếu" ra 25 trang A4 ngang rồi đánh dấu bằng bút.
 
 **Bác sĩ chỉ có 10 phút** thì đọc trước 40 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 170 câu và hình.
+Bấm "Cả phiếu" để xem đủ 177 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.

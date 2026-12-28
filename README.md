@@ -138,6 +138,10 @@ Mỗi người một tờ A4, hoặc ảnh gửi qua Zalo, có hình 3D của ch
 <details>
 <summary>Từng trường hợp: chuyện gì xảy ra trong đầu, và nguồn</summary>
 
+**Tắc ở đâu, mất gì ở đó.** Mỗi vùng não lo một việc, nên mỗi người đột quỵ một kiểu: cứ 100 người thì khoảng 82 người yếu liệt, 45 người bị tê, 24 người nói khó, 15 người mất nửa tầm nhìn. Bấm vào một hồi não là đọc được tên và việc của nó. [Nguồn và giới hạn](docs/04_tai_lieu_tham_khao.md#tắc-ở-đâu-mất-gì-ở-đó).
+
+![Bản đồ não tô ngay trên các hồi não: vùng cử động, cảm giác, nói, hiểu lời, nhìn và thăng bằng. Ba hình sau: tắc ở vùng cử động thì yếu tay chân bên phải; tắc ở vùng nói thì nói khó; tắc ở vùng nhìn bên trái thì nửa bên phải của khung hình tối đen](docs/anh/42_ban_do_nao.jpg)
+
 **Từng phút đều quý.** Hết máu thì tế bào não tắt tín hiệu, sợi nhánh nổi hạt, rồi chết dần. Máu về sớm thì phần lớn lành lại, [đã thấy ở chuột](docs/04_tai_lieu_tham_khao.md#tế-bào-não-phóng-to). Phóng to 2.000 lần, kích thước như tế bào não người.
 
 ![Tế bào não phóng to 2.000 lần. Bên trái: máu còn chảy, tín hiệu vàng chạy dọc các sợi. Giữa: máu ngừng, tế bào chết hoá đen, tế bào còn sống nhưng im lặng có màu tím. Bên phải: máu về muộn thì chết hết, về sớm thì tín hiệu chạy lại](docs/anh/29_te_bao_nao.jpg)
@@ -402,4 +406,4 @@ Trên Windows, thay `stroke-advisor` bằng `run`. Muốn huấn luyện lại v
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.60 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.61 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
