@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from html import escape
 from pathlib import Path
@@ -144,7 +144,7 @@ class Report:
     generated_at: datetime
     label: str = ""          # mã hồ sơ hoặc ghi chú tuỳ ý của người lập
     population: str = ""     # bộ ngưỡng theo quần thể, khi khác bộ gốc (ví dụ "Người đang đi làm")
-    afib: bool = False       # hồ sơ ghi rung nhĩ: mô hình không dùng, nhưng lời khuyên thì có
+    outside: Mapping[str, int] = field(default_factory=dict)       # đã từng đột quỵ, rung nhĩ (guidelines.OUTSIDE): mô hình không dùng, nhưng lời khuyên thì có
 
     # --- Nội dung dùng chung cho cả hai định dạng ------------------------------
     @property
@@ -216,7 +216,7 @@ class Report:
     @property
     def advice(self) -> list[str]:
         """Yếu tố cần xử lý theo khuyến cáo, ở mọi nhóm nguy cơ (dựa vào hồ sơ, không dựa vào mô hình)."""
-        return [f"**{state}:** {text}" for _, state, text in guidelines.action_items({**self.profile, guidelines.AFIB: int(self.afib)})]
+        return [f"**{state}:** {text}" for _, state, text in guidelines.action_items({**self.profile, **self.outside})]
 
     @property
     def caveats(self) -> list[str]:
@@ -526,7 +526,7 @@ def build_report(
     explanation: Explanation | None = None,
     label: str = "",
     now: datetime | None = None,
-    afib: bool = False,
+    outside: Mapping[str, int] | None = None,
 ) -> Report:
     """Gom mọi thứ cần cho báo cáo; tính lại kết quả nếu chưa được truyền vào."""
     profile = validate_profile(profile)
@@ -541,7 +541,7 @@ def build_report(
         generated_at=now or datetime.now(),
         label=label.strip(),
         population="" if engine.population == POPULATION_ALL else engine.population_label,
-        afib=afib,
+        outside=dict(outside or {}),
     )
 
 

@@ -132,6 +132,12 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Jeremias và cộng sự, Atherosclerosis 2000;152:209-215](https://doi.org/10.1016/s0021-9150(99)00461-x) | Siêu âm trong lòng mạch vành: 63% mảng xơ vữa mọc lệch nằm về phía cơ tim. | Bệnh mạch vành |
 | [Tanimoto và cộng sự, Stroke 2005;36:2094-2098](https://doi.org/10.1161/01.STR.0000185337.82019.9e) | 25,4% người bệnh mạch vành cũng hẹp động mạch cảnh. | Bệnh mạch vành |
 | [Hội Tim Hoa Kỳ, Circulation 2022;146:e205-e223](https://doi.org/10.1161/CIR.0000000000001092) | Cục máu đông trong tâm thất trái sau nhồi máu cơ tim. | Từng nhồi máu cơ tim |
+| [Mena và cộng sự, Acta Neuropathologica 2004;108:524-530](https://doi.org/10.1007/s00401-004-0918-z) | Ổ nhồi máu não cũ: mô chết được dọn dần, để lại hốc và sẹo; 137 ca, từ 1 ngày tới 53 năm. | Đã từng đột quỵ |
+| [Hara, Journal of Nippon Medical School 2015;82:4-13](https://doi.org/10.1272/jnms.82.4) | Sau tổn thương, vùng não còn lành sắp xếp lại và làm thay được một phần; tập luyện giúp việc đó. | Đã từng đột quỵ |
+| [Peng và cộng sự, Stroke 2022;53:2538-2548](https://doi.org/10.1161/STROKEAHA.121.038155) | 313.162 người đột quỵ lần đầu ở Úc và New Zealand: 11,0% bị lại sau 1 năm, 19,8% sau 5 năm, 26,8% sau 10 năm. | Đã từng đột quỵ |
+| [Pham và cộng sự, Nutrients 2023;15:2305](https://doi.org/10.3390/nu15102305) | 951 người nằm viện vì đột quỵ ở 6 bệnh viện Việt Nam: 17,5% là bị lại; người tăng huyết áp hay bị lại hơn, OR 1,93. | Đã từng đột quỵ |
+| [Lee và cộng sự, Journal of the American Heart Association 2017;6:e005658](https://doi.org/10.1161/JAHA.117.005658) | 45.151 người tắc mạch não ở Đài Loan: thôi thuốc statin thì hay bị lại hơn, aHR 1,42 (KTC 95%: 1,28-1,57). | Đã từng đột quỵ |
+| [Thử nghiệm PROGRESS, Lancet 2001;358:1033-1041](https://doi.org/10.1016/S0140-6736(01)06178-5) | Hạ huyết áp ở 6.105 người từng đột quỵ hoặc thiếu máu não thoáng qua: đột quỵ lần nữa giảm 28%. | Đã từng đột quỵ |
 | [Khuyến cáo ACC/AHA 2023, Circulation 2024;149:e1-e156](https://doi.org/10.1161/CIR.0000000000001193) | Rung nhĩ: cục máu đông hay hình thành nhất ở tiểu nhĩ trái; thuốc chống đông khi nguy cơ đột quỵ từ 2% một năm. | Rung nhĩ |
 | [Phong và cộng sự, J Clin Med 2023;12:5516](https://doi.org/10.3390/jcm12175516) | Bệnh viện Bạch Mai: 369 trong 2.038 người đột quỵ thiếu máu não hoặc thiếu máu não thoáng qua có rung nhĩ (18,1%). | Rung nhĩ |
 | [Wysokinski và cộng sự, J Thromb Haemost 2004;2:1637-1644](https://doi.org/10.1111/j.1538-7836.2004.00899.x) | Cục máu của 22 người rung nhĩ: phần sợi tơ (fibrin) nhiều hơn phần tiểu cầu. | Rung nhĩ |
@@ -205,6 +211,7 @@ chưa mở được bản đầy đủ miễn phí nào của bảy nguồn này
 | Phổi tắc nghẽn mạn | Thuốc hít giúp phổi, chưa thấy làm giảm đột quỵ; bỏ thuốc lá và hạ huyết áp thì có. | Biến cố tim mạch gộp: HR 0,93 (KTC 95%: 0,75-1,14); riêng đột quỵ 31 ca so với 33 ca giả dược; thử nghiệm SUMMIT, 16.485 người | [Thử nghiệm SUMMIT, Heart 2017;103:1536-1542](https://doi.org/10.1136/heartjnl-2016-310897) |
 | Bệnh mạch vành | Uống đều thuốc ức chế men chuyển theo đơn: cứ 100 ca đột quỵ tránh được khoảng 21. | Đột quỵ 2,2% so với 2,8% (p = 0,0004); gộp HOPE, EUROPA và PEACE, 29.805 người bệnh mạch máu ổn định | [Dagenais và cộng sự, Lancet 2006;368:581-588](https://doi.org/10.1016/S0140-6736(06)69201-5) |
 | Từng nhồi máu cơ tim | Aspirin liều thấp theo đơn: cứ 100 ca đột quỵ tránh được khoảng 19. | RR 0,81 (KTC 95%: 0,71-0,92); 16 thử nghiệm, 17.000 người từng nhồi máu cơ tim, đột quỵ hoặc thiếu máu não thoáng qua | [Antithrombotic Trialists, Lancet 2009;373:1849-1860](https://doi.org/10.1016/S0140-6736(09)60503-1) |
+| Đã từng đột quỵ | Thuốc hạ huyết áp: cứ 100 ca đột quỵ lần nữa tránh được khoảng 28. | Giảm 28% (KTC 95%: 17-38), sau 4 năm 10% so với 14% đột quỵ lại; thử nghiệm PROGRESS, 6.105 người từng đột quỵ hoặc thiếu máu não thoáng qua ở châu Á, châu Úc và châu Âu | [Thử nghiệm PROGRESS, Lancet 2001;358:1033-1041](https://doi.org/10.1016/S0140-6736(01)06178-5) |
 | Rung nhĩ | Uống thuốc chống đông theo đơn: cứ 100 ca đột quỵ tránh được khoảng 64. | Giảm 64% (KTC 95%: 49-74), warfarin chỉnh liều so với không dùng; gộp 6 thử nghiệm, 2.900 người rung nhĩ không do bệnh van tim | [Hart và cộng sự, Ann Intern Med 2007;146:857-867](https://doi.org/10.7326/0003-4819-146-12-200706190-00007) |
 | Trầm cảm | Chữa trầm cảm giúp bạn khoẻ lên; có giảm đột quỵ hay không thì chưa rõ. | Hết triệu chứng trong 2 năm, nguy cơ vẫn cao: aHR 1,66 (KTC 95%: 1,22-2,26); nghiên cứu theo dõi HRS, 16.178 người | [Gilsanz và cộng sự, J Am Heart Assoc 2015;4:e001923](https://doi.org/10.1161/JAHA.115.001923) |
 | Uống nhiều rượu bia | Người uống nhiều bớt đi một nửa: huyết áp hạ khoảng 5,5 mmHg. | -5,50 mmHg tâm thu (KTC 95%: -6,70 đến -4,30) ở người uống từ 6 ly mỗi ngày, mỗi ly 12 g cồn; gộp 36 thử nghiệm | [Roerecke và cộng sự, Lancet Public Health 2017;2:e108-e120](https://doi.org/10.1016/S2468-2667(17)30003-8) |
@@ -251,6 +258,7 @@ liều thuốc hay bảo đổi thuốc. Các trang nguồn đọc ngày 26/12/2
 
 | Điều cần xử lý | Việc cho tuần này | Khi nào phải cẩn thận | Nguồn |
 |---|---|---|---|
+| Đã từng đột quỵ | Mang hết thuốc đang uống tới gặp bác sĩ, hỏi hai điều: lần trước tôi bị do đâu, và viên nào phải uống lâu dài. | Đừng tự ngưng viên nào. Lại méo miệng, yếu tay chân, nói khó: gọi 115 ngay. | [Hội Đột quỵ Hoa Kỳ](https://www.stroke.org/en/life-after-stroke/preventing-another-stroke/taking-steps-to-prevent-another-stroke) |
 | Rung nhĩ | Hỏi bác sĩ: tôi có cần thuốc chống đông không? Đang uống rồi thì hẹn chuông, uống đúng giờ mỗi ngày. | Đừng tự ngưng. Chảy máu quá 10 phút không cầm, hoặc đi ngoài phân đen: đi khám ngay. | [Bệnh viện Vinmec](https://www.vinmec.com/vi/tin-tuc/thong-tin-suc-khoe/nhung-dieu-can-ghi-nho-voi-benh-nhan-su-dung-thuoc-chong-dong/) |
 | Tăng huyết áp | Đo huyết áp 7 ngày liền: sáng 2 lần trước khi uống thuốc, tối 2 lần trước khi ngủ. Ghi lại, đưa bác sĩ xem. | Cao hơn 180/120 mà đau ngực, khó thở, nhìn mờ, nói khó hay yếu tay chân: gọi 115. | [Hiệp hội Tim mạch Hoa Kỳ, bảng theo dõi huyết áp tiếng Việt](https://www.goredforwomen.org/-/media/Files/Health-Topics/High-Blood-Pressure/My-BP-Log-Vietnamese.pdf?sc_lang=en) |
 | Từng nhồi máu cơ tim, bệnh mạch vành | Đếm lại thuốc tim: còn đủ tới ngày tái khám không? Thiếu thì xin thêm trước khi hết. | Đừng tự ngưng viên nào, kể cả aspirin. | [Hiệp hội Tim mạch Hoa Kỳ](https://www.heart.org/en/around-the-aha/how-to-help-reduce-your-risk-of-another-heart-attack) |
@@ -520,6 +528,20 @@ Bài của Cabrera và bài của Ionescu-Tirgoviste đã đọc phần liên qu
 | [Llewellyn và cộng sự, Nature 2008;454:784-788](https://doi.org/10.1038/nature07104) | Đốt cơ của người sống, đo bằng ống soi ở cẳng tay: khoảng 3 µm. Trên hình 2,9 µm. |
 
 Bài của DeFronzo và Llewellyn đã đọc bản đầy đủ trên PubMed Central; hai bài còn lại mới đọc phần tóm tắt, tra qua PubMed.
+
+### Đã từng đột quỵ
+
+Người đã từng đột quỵ được mời trước mọi người khác, nên từ bản 2.58 trang của họ kể điều này đầu tiên. Mô hình không dùng thông tin này làm đầu vào: đó chính là điều nó học cách nhận ra.
+
+- **Vết cũ trông thế nào.** Mena và cộng sự soi 137 ổ nhồi máu não, từ 1 ngày tới 53 năm: mô chết được dọn dần, để lại hốc và sẹo. Trên hình, chỗ đó lõm chừng 1 cm, trơn, màu vàng nâu, mạch máu vẫn bắc ngang ở trên. Chỗ vẽ (vùng của động mạch não giữa trái) chỉ là ví dụ; phim nói rõ vết của mỗi người một khác.
+- **Vùng quanh đó làm thay được một phần.** Não còn lành sắp xếp lại, và tập luyện giúp việc đó (Hara, bài tổng quan). Màu xanh ngọc trên hình là cách tô để thấy vùng này, không phải màu thật. Không phải ai cũng hồi phục hết.
+- **Bị lại nhiều không.** Theo dõi 313.162 người đột quỵ lần đầu ở Úc và New Zealand: 11,0% bị lại sau 1 năm, 19,8% sau 5 năm (Peng). Gộp 13 nghiên cứu trước đó cho số gần như vậy ở năm đầu, 11,1%, và cao hơn sau 5 năm, 26,4% ([Mohan và cộng sự, Stroke 2011;42:1489-1494](https://doi.org/10.1161/STROKEAHA.110.602615)).
+- **Ở Việt Nam.** Trong 951 người nằm viện vì đột quỵ ở 6 bệnh viện, 17,5% là bị lại (Pham). Đây là tỉ lệ trong những người đang nằm viện và còn trả lời được, không phải khả năng bị lại. Chưa có nghiên cứu theo dõi nào ở Việt Nam mà dự án tìm được.
+- **Chặn được bao nhiêu.** PROGRESS bốc thăm 6.105 người: sau 4 năm, 307 trong 3.051 người uống thuốc hạ huyết áp bị đột quỵ lại, so với 420 trong 3.054 người không uống. Người không tăng huyết áp cũng có lợi.
+- **Thôi thuốc thì sao.** Ở Đài Loan, trong 45.151 người tắc mạch não đang uống thuốc mỡ máu, ai thôi uống sau ba tới sáu tháng thì bị lại nhiều hơn 42% trong một năm sau đó (Lee). Đây là theo dõi, không bốc thăm, và bài không biết vì sao họ thôi thuốc; nên phim chỉ dặn đừng tự ngưng, không nêu con số này.
+- **Việc của bác sĩ:** tìm nguyên nhân lần trước rồi chọn thuốc theo nguyên nhân đó ([khuyến cáo AHA/ASA 2021, Stroke 2021;52:e364-e467](https://doi.org/10.1161/STR.0000000000000375)). Người từng chảy máu não thì thuốc khác hẳn người từng tắc mạch, nên phim không nêu tên thuốc nào để uống.
+
+Pham và Lee đọc bản đầy đủ trên PubMed Central; Mena, Hara, Peng, Mohan và PROGRESS mới đọc phần tóm tắt trên PubMed. Cách vẽ được kiểm ở `tests/test_prior_stroke.py`.
 
 ### Hẹp mạch trong sọ
 

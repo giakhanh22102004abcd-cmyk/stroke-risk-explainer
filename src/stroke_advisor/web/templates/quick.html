@@ -159,7 +159,7 @@
   <div class="page-head__text">
     <p class="crumbs"><a href="/cham-nhanh">Nhập một bệnh nhân</a> / Xem thử, chưa lưu</p>
     <h1>{{ result['label'] or 'Hồ sơ vừa nhập' }}</h1>
-    <p class="lead-line"><strong>{% if result['afib'] %}Có rung nhĩ: mời khám trước{% elif result['flagged'] %}Nên mời khám chuyên sâu{% else %}Chưa cần ưu tiên khám chuyên sâu{% endif %}</strong>. {{ result['facts']|join(', ') }}.</p>
+    <p class="lead-line"><strong>{% if result['prior_stroke'] %}Đã từng đột quỵ: mời khám trước{% elif result['atrial_fibrillation'] %}Có rung nhĩ: mời khám trước{% elif result['flagged'] %}Nên mời khám chuyên sâu{% else %}Chưa cần ưu tiên khám chuyên sâu{% endif %}</strong>. {{ result['facts']|join(', ') }}.</p>
   </div>
   <div class="actions"><a class="btn btn--primary btn--lg" href="#sua">Sửa hoặc lưu</a><a class="btn btn--secondary btn--lg" href="/cham-nhanh">Hồ sơ mới</a></div>
 </div>

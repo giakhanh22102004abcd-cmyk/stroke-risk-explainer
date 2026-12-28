@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
 from . import guidelines
-from .guidelines import AFIB
+from .guidelines import AFIB, OUTSIDE, PRIOR
 from .schema import FEATURE_NAMES
 
 ASSETS = ("three.slim.min.js", "anatomy.js", "body.js", "vessel.js", "mechanism.js", "player.js", "take.js", "take.css", "review.js", "review.css", "lobby.js", "lobby.css", "mechanism.css", "poster.jpg", "GIAY-PHEP.md")
@@ -160,6 +160,17 @@ STORIES: dict[str, Story] = {
             "Aspirin liều thấp theo đơn: cứ 100 ca đột quỵ tránh được khoảng 19.",
             "RR 0,81 (KTC 95%: 0,71-0,92); 16 thử nghiệm, 17.000 người từng nhồi máu cơ tim, đột quỵ hoặc thiếu máu não thoáng qua", "att", 19)),
     ), ("levine", "patrono", "att")),
+    # Người đã từng đột quỵ được mời trước mọi người khác, nên trang của họ kể điều này đầu tiên. Cũng không phải đầu vào của mô hình.
+    PRIOR: Story("Đã từng đột quỵ", (), "brain", (
+        Beat("prior_stroke", "Vết cũ", "Chỗ não đã chết thành sẹo. Tập đều thì vùng quanh đó làm thay được một phần.", "Vết của bạn có thể ở chỗ khác, to hay nhỏ hơn."),
+        Beat("cuc-mau dong-mau tac-mach", "Còn đó", "Nguyên nhân lần trước thường vẫn còn: mảng xơ vữa, tim rung nhĩ, hay huyết áp cao.",
+             "Cứ 100 người, khoảng 11 người bị lại ngay năm đầu.", "Mảng xơ vữa nứt lần nữa, cục máu mới trôi lên não."),
+        Beat("thieu-mau te-bao yeu-liet", "Não", "Vùng cạnh vết cũ chết thêm: mỗi phút mất khoảng 2 triệu tế bào.", CALL, WEAK),
+        Beat("lan-nua", "Cách chặn", "Uống đủ thuốc bác sĩ cho mỗi ngày, kể cả khi thấy khoẻ. Đừng tự ngưng.",
+             leave="Tự ngưng thuốc", pair="Uống đều", proof=Proof(
+                 "Thuốc hạ huyết áp: cứ 100 ca đột quỵ lần nữa tránh được khoảng 28.",
+                 "Giảm 28% (KTC 95%: 17-38), sau 4 năm 10% so với 14% đột quỵ lại; thử nghiệm PROGRESS, 6.105 người từng đột quỵ hoặc thiếu máu não thoáng qua ở châu Á, châu Úc và châu Âu", "progress_all", 28)),
+    ), ("mena", "hara", "peng", "vnagain", "leestatin", "progress_all")),
     # Rung nhĩ không phải đầu vào của mô hình nên không có con số nào đi kèm; hồ sơ nào ghi rung nhĩ thì người đó thấy nó đầu tiên.
     AFIB: Story("Rung nhĩ", (), "heart", (
         Beat("atrial_fibrillation", "Tim", "Hai tâm nhĩ rung loạn, không bóp đều được nữa.", "Bắt mạch thấy lúc nhanh lúc chậm: đi đo điện tim."),
@@ -340,13 +351,13 @@ ASKS: dict[str, Ask] = {
                  cite="Herttua và cộng sự, Eur Heart J 2013;34:2933-2939"),
     "hut": Ask("Hút ít đi một nửa đã đủ chưa?", ("Đủ rồi", "Chưa, phải bỏ hẳn"), 1, "Bỏ hẳn thì đột quỵ ít đi khoảng 23%. Hút bớt thì chưa thấy giảm.", "phải bỏ hẳn thuốc lá, hút bớt chưa đủ"),
 }
-_WHERE_OF = {AFIB: "nhi", "heart_attack": "tim", "bleeding": "vo", "heavy_drinking": "vo", "lacunar": "nho", "intracranial": "so"}
-_PILLS = ("hypertension", "high_cholesterol", "diabetes", "kidney_disease", "coronary_disease", "heart_attack", AFIB, "bleeding", "lacunar", "intracranial")
+_WHERE_OF = {PRIOR: "", AFIB: "nhi", "heart_attack": "tim", "bleeding": "vo", "heavy_drinking": "vo", "lacunar": "nho", "intracranial": "so"}
+_PILLS = ("hypertension", "high_cholesterol", "diabetes", "kidney_disease", "coronary_disease", "heart_attack", PRIOR, AFIB, "bleeding", "lacunar", "intracranial")
 
 
 def asks_of(key: str) -> tuple[str, ...]:
     """Hỏi gì sau phim của một bệnh: bệnh làm hại chỗ nào, khi nào gọi 115, và điều hay làm sai nhất của riêng bệnh đó nếu có."""
-    return (_WHERE_OF.get(key, "co"), "goi", *(["thuoc"] if key in _PILLS else ["hut"] if key == "smoking" else []))
+    return (*filter(None, [_WHERE_OF.get(key, "co")]), "goi", *(["thuoc"] if key in _PILLS else ["hut"] if key == "smoking" else []))          # người đã đột quỵ: nguyên nhân mỗi người một khác, nên không hỏi chỗ nào
 
 
 def recalled(marks: Mapping[str, int]) -> dict[str, Any] | None:
@@ -379,6 +390,12 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "ritt": ("Mạch nhỏ ở đáy mắt người tăng huyết áp chưa uống thuốc: thành dày so với lòng mạch 0,36, người khoẻ 0,28", "Ritt và cộng sự, J Hypertens 2008;26:1427-1434", "https://doi.org/10.1097/HJH.0b013e3282ffdc66"),
     "park": ("Mạch nhỏ hẹp lại là tổn thương hay gặp nhất ở người tăng huyết áp nhẹ", "Park và Schiffrin, J Hypertens 2001;19:921-930", "https://doi.org/10.1097/00004872-200105000-00013"),
     "ettehad": ("Hạ huyết áp tâm thu 10 mmHg: nguy cơ đột quỵ còn 0,73 lần", "Ettehad và cộng sự, Lancet 2016;387:957-967", "https://doi.org/10.1016/S0140-6736(15)01225-8"),
+    "mena": ("Ổ nhồi máu não cũ: mô chết được dọn dần, để lại hốc và sẹo; 137 ca, từ 1 ngày tới 53 năm", "Mena và cộng sự, Acta Neuropathologica 2004;108:524-530", "https://doi.org/10.1007/s00401-004-0918-z"),
+    "hara": ("Sau tổn thương, vùng não còn lành sắp xếp lại và làm thay được một phần; tập luyện giúp việc đó", "Hara, Journal of Nippon Medical School 2015;82:4-13", "https://doi.org/10.1272/jnms.82.4"),
+    "peng": ("313.162 người đột quỵ lần đầu ở Úc và New Zealand: 11,0% bị lại sau 1 năm, 19,8% sau 5 năm, 26,8% sau 10 năm", "Peng và cộng sự, Stroke 2022;53:2538-2548", "https://doi.org/10.1161/STROKEAHA.121.038155"),
+    "vnagain": ("951 người nằm viện vì đột quỵ ở 6 bệnh viện Việt Nam: 17,5% là bị lại; người tăng huyết áp hay bị lại hơn, OR 1,93", "Pham và cộng sự, Nutrients 2023;15:2305", "https://doi.org/10.3390/nu15102305"),
+    "leestatin": ("45.151 người tắc mạch não ở Đài Loan: thôi thuốc statin thì hay bị lại hơn, aHR 1,42 (KTC 95%: 1,28-1,57)", "Lee và cộng sự, Journal of the American Heart Association 2017;6:e005658", "https://doi.org/10.1161/JAHA.117.005658"),
+    "progress_all": ("Hạ huyết áp ở 6.105 người từng đột quỵ hoặc thiếu máu não thoáng qua: đột quỵ lần nữa giảm 28%", "Thử nghiệm PROGRESS, Lancet 2001;358:1033-1041", "https://doi.org/10.1016/S0140-6736(01)06178-5"),
     "progress": ("Hạ huyết áp ở người từng đột quỵ: chảy máu não giảm 50%, tắc mạch não giảm 24%", "Thử nghiệm PROGRESS, Stroke 2004;35:116-121",
                  "https://doi.org/10.1161/01.STR.0000106480.76217.6F"),
     "wardlaw": ("Tắc mạch nhỏ trong não: ổ chết dưới 20 mm, khoảng 1/4 số ca tắc mạch não", "Wardlaw và cộng sự, Lancet Neurol 2013;12:483-497",
@@ -556,7 +573,7 @@ def present_factors(profile: Mapping[str, Any]) -> list[str]:
 
 def present_stories(profile: Mapping[str, Any], parts: Mapping[str, float] | None = None) -> list[tuple[str, float]]:
     """Bệnh của một hồ sơ: (khoá câu chuyện, phần góp vào con số), mạnh trước yếu sau; không có ``parts`` thì giữ thứ tự chung.
-    Rung nhĩ, nếu hồ sơ có ghi, đứng đầu và không kèm con số vì mô hình không dùng nó."""
+    Đã từng đột quỵ và rung nhĩ, nếu hồ sơ có ghi, đứng đầu và không kèm con số vì mô hình không dùng hai điều này."""
     weight: dict[str, float] = {}
     for name in present_factors(profile):
         key = STORY_OF[name]
@@ -564,7 +581,7 @@ def present_stories(profile: Mapping[str, Any], parts: Mapping[str, float] | Non
     order = list(STORIES)
     found = sorted(weight.items(), key=lambda item: (-item[1], order.index(item[0])))
     found += [(key, 0.0) for key, causes in MORE.items() if any(cause in weight for cause in causes)]
-    return [(AFIB, 0.0), *found] if profile.get(AFIB) == 1 else found
+    return [*((key, 0.0) for key in OUTSIDE if profile.get(key) == 1), *found]
 
 
 def build_of(profile: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -583,7 +600,7 @@ def stories_data() -> dict[str, Any]:
             "sources": list(story.sources)}
 
     asks = {key: [it.ask, [*it.picks] if it.picks != PLACES else 0, it.right, it.why, it.scene, it.back, *([it.exact, it.cite] if it.exact else [])] for key, it in ASKS.items()}
-    return {"asks": asks, "places": [*PLACES], "check": [CHECK, CHECK_SEEN, CHECK_CLEAR, CHECK_AGAIN, CHECK_FIRST], "start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "closer": [*CLOSER], "choose": CHOOSE, "of": {AFIB: AFIB, **{name: key for name, key in STORY_OF.items() if key}},
+    return {"asks": asks, "places": [*PLACES], "check": [CHECK, CHECK_SEEN, CHECK_CLEAR, CHECK_AGAIN, CHECK_FIRST], "start": START, "startOne": START_ONE, "startMany": START_MANY, "trace": TRACE, "leave": LEFT_ALONE, "closer": [*CLOSER], "choose": CHOOSE, "of": {**{key: key for key in OUTSIDE}, **{name: key for name, key in STORY_OF.items() if key}},
             "stories": {key: told(story, asks=" ".join(asks_of(key))) for key, story in STORIES.items()}, "together": told(TOGETHER), "extra": {key: told(story) for key, story in EXTRAS.items()},
             "sources": {key: {"cite": cite, "url": url, "what": what} for key, (what, cite, url) in SOURCES.items()}, "common": [{"cite": cite, "url": url, "what": what} for what, cite, url in COMMON_SOURCES]}
 

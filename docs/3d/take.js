@@ -9,6 +9,7 @@
 
   // Có nhiều điều thì phim chung đi theo mảng xơ vữa ở mạch cổ. Hai bệnh này đẩy cục máu đông thẳng từ tim, nên lấy hình và câu ở đoạn máu đọng trong
   // tim: tờ giấy phải nói được vì sao chính bệnh đó dẫn tới đột quỵ. Số là thứ tự các đoạn lấy câu, đoạn cuối cho hình.
+  const again = own => own.some(({key}) => key === 'prior_stroke') ? ' lần nữa' : '';
   const FROM_HEART = {atrial_fibrillation: [1], heart_attack: [0, 1]};
 
   // film: phim của người này; own: các điều họ có, mạnh trước yếu sau. Mỗi điều một hình; mỗi chặng chung một hình, một câu; rồi tới cách chặn.
@@ -16,8 +17,10 @@
     const rest = film.beats.slice(1), stop = rest.pop(), last = it => it.scenes.filter(name => name !== 'mau-dung').pop();          // cảnh nhìn gần đứng cuối đoạn thì lấy cảnh trước nó: trên giấy cần thấy cục máu nằm trong tim
     const told = key => { const {beats} = stories[key], take = own.length > 1 && FROM_HEART[key] || [0]; return {scene: beats[take[take.length - 1]].scenes[0], say: take.map(i => beats[i].say).join(' ')}; };
     return {now: own.slice(0, MOST).map(({key, text}) => ({...told(key), disease: key, title: text})), more: own.slice(MOST).map(({text}) => text),
-      road: rest.flatMap(it => last(it) === 'yeu-liet' ? [{scene: it.scenes[0], title: it.title, say: it.say}, {scene: last(it), title: 'Cơ thể', say: it.then}] : [{scene: last(it), title: it.title, say: it.say}]),
-      stop: {scene: stop.scenes[0], title: stop.title, say: stop.say, pair: stop.pair}};
+      // Bốn chặng, bốn hình. Câu chuyện chỉ có một đoạn trước đoạn não (đã từng đột quỵ) thì đoạn đó chia đôi theo hai câu của nó.
+      road: rest.flatMap(it => last(it) === 'yeu-liet' ? [{scene: it.scenes[0], title: it.title, say: it.say}, {scene: last(it), title: 'Cơ thể', say: it.then}]
+        : rest.length < 3 && it.then ? [{scene: it.scenes[0], title: it.title, say: it.say}, {scene: last(it), title: 'Cục máu đông', say: it.then}] : [{scene: last(it), title: it.title, say: it.say}]),
+      stop: {scene: stop.scenes[0], title: stop.title, say: stop.say, pair: stop.pair, leave: stop.leave}};
   }
 
   // Áp phích treo tường: bốn dấu hiệu theo đúng thứ tự trên trang, rồi cơn đau đầu dữ dội. Không của riêng ai. [cảnh, bệnh, giây (0: khung cuối), [mép trái, mép trên, phần khung lấy lại gần]]
@@ -58,8 +61,8 @@
     const tasks = [...invited ? [item(invited.slice(0, -1), how)] : [], ...[...page.querySelectorAll('.tasks > li:not(.is-done)')].slice(0, 3).map(li => item(text(li, 'b'), text(li, 'span'), text(li, 'em')))].join('');
     const paper = document.createElement('div');
     paper.className = 'take is-measured';
-    paper.innerHTML = `<header><h1>Vì sao bạn dễ bị đột quỵ</h1><p>${safe(text(page, '.mine__who'))}<br>In ngày ${new Date().toLocaleDateString('vi-VN')}</p></header>
-      <h2>Bạn đang có${own.length > 1 ? ` ${own.length} điều` : ''}</h2><ol class="take__row is-${now.length}">${now.map(card).join('')}</ol>${more.length ? `<p class="take__more">Và: ${safe(more.join(', '))}.</p>` : ''}
+    paper.innerHTML = `<header><h1${again(own) ? ' class="is-long"' : ''}>Vì sao bạn dễ bị đột quỵ${again(own)}</h1><p>${safe(text(page, '.mine__who'))}<br>In ngày ${new Date().toLocaleDateString('vi-VN')}</p></header>
+      <h2>${own.length < 2 && again(own) ? 'Vết cũ' : `Bạn đang có${own.length > 1 ? ` ${own.length} điều` : ''}`}</h2><ol class="take__row is-${now.length}">${now.map(card).join('')}</ol>${more.length ? `<p class="take__more">Và: ${safe(more.join(', '))}.</p>` : ''}
       <h2>Nếu để yên</h2><ol class="take__row take__road">${road.map(card).join('')}</ol>
       <div class="take__act"><div><h2>${safe(stop.title)}</h2><img src="${stop.src}" alt=""><p>${safe(stop.say)}</p></div>${tasks ? `<div><h2>Bắt đầu từ một điều</h2><ul>${tasks}</ul><p>Đừng tự thêm, đổi hay ngưng thuốc.</p></div>` : ''}</div>
       ${signs ? `<div class="take__call"><h2>${safe(text(signs.closest('section'), 'h2'))}</h2><ul class="signs">${signs.innerHTML}</ul>${worst ? `<p class="take__worst">${safe(worst)}</p>` : ''}${wait ? `<ul class="take__wait">${wait.innerHTML}</ul>` : ''}</div>` : ''}
@@ -73,6 +76,7 @@
     trim(2);
     if (over()) paper.classList.add('is-tight');
     trim(1);
+    if (over()) paper.classList.add('is-least');          // vẫn dài: thu mọi hình thêm một nấc, chữ giữ nguyên
     for (const last of cut) { list.append(last); if (over()) { last.remove(); break; } }          // thu chữ xong mà còn chỗ thì trả lại việc đã bớt
     paper.classList.remove('is-measured');
   }
@@ -108,7 +112,7 @@
     const image = (it, x, y, w) => { const img = seen.get(it), h = w * img.height / img.width; ink.save(); ink.beginPath(); ink[ink.roundRect ? 'roundRect' : 'rect'](x, y, w, h, 14); ink.clip(); ink.drawImage(img, x, y, w, h); ink.restore(); return y + h + 12; };
     const row = (list, y, gap, big, small) => { const w = (inner - gap * (list.length - 1)) / list.length; return Math.max(...list.map((it, i) => { const x = SIDE + i * (w + gap), at = say(it.title, x, image(it, x, y, w), w, big, 650); return small ? say(it.say, x, at + 2, w, small) : at; })); };
     const draw = most => {
-      ink.fillStyle = '#f7faf9'; ink.fillRect(0, 0, WIDE, paper.height); ink.fillStyle = DEEP; ink.fillRect(0, 0, WIDE, 160); say('Vì sao tôi dễ bị đột quỵ', SIDE, 46, inner, 64, 700, '#fff', 1);
+      ink.fillStyle = '#f7faf9'; ink.fillRect(0, 0, WIDE, paper.height); ink.fillStyle = DEEP; ink.fillRect(0, 0, WIDE, 160); say(`Vì sao tôi dễ bị đột quỵ${again(own)}`, SIDE, 46, inner, 64, 700, '#fff', 1);
       let y = say(`Tôi đang có${own.length > 1 ? ` ${own.length} điều` : ''}`, SIDE, 192, inner, 42, 700) + 10;
       if (now.length > 1) y = row(now, y, 26, 36, 33); else { const [it] = now, x = SIDE + 480; y = Math.max(image(it, SIDE, y, 450), say(it.say, x, say(it.title, x, y, inner - 480, 44, 650) + 6, inner - 480, 38)); }
       if (more.length) y = say(`Và: ${more.join(', ')}.`, SIDE, y + 8, inner, 33);
@@ -163,7 +167,7 @@
         for (const [n, shot] of shots.entries()) {
           if (!many) told(`Đang vẽ hình ${n + 1} trên ${shots.length}`);
           if (shot === plan.road[0]) { frame(SIZE.small); studio.resize(); }
-          shot.src = shoot(studio, {disease: who.key, ...shot}, data.leave); await new Promise(done => setTimeout(done));
+          shot.src = shoot(studio, {disease: who.key, ...shot}, shot.leave || data.leave); await new Promise(done => setTimeout(done));
         }
         if (sending) await show(await picture(who, plan)); else await sheet(who, plan); count += 1;
       }

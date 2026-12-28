@@ -74,7 +74,7 @@ def test_advice_and_story_come_first_and_never_touch_the_model(engine):
     story = mechanism.STORIES[AFIB]
     assert "bác sĩ" in story.beats[-1].say and "đừng tự ngưng" in story.beats[-1].say                              # không ai tự uống, tự bỏ thuốc chống đông vì một đoạn phim
     assert "phân đen" in guidelines.FIRST_STEPS[AFIB].careful and "đi khám ngay" in guidelines.FIRST_STEPS[AFIB].careful
-    text = report.build_report(engine, {name: profile[name] for name in FEATURE_NAMES}, afib=True).to_markdown()
+    text = report.build_report(engine, {name: profile[name] for name in FEATURE_NAMES}, outside={AFIB: 1}).to_markdown()
     assert "**Rung nhĩ:**" in text and "**Rung nhĩ:**" not in report.build_report(engine, {name: profile[name] for name in FEATURE_NAMES}).to_markdown()
 
 
@@ -107,8 +107,8 @@ def test_a_list_invites_them_first_and_says_so(admin):
     with admin.app.state.db.connect() as conn:
         order = [conn.execute("SELECT code FROM people WHERE id = ?", (pid,)).fetchone()[0] for pid in person_ids(page)]
         counts = service.stats(conn, int(url.rsplit("/", 1)[1]))
-        for row in conn.execute(f"SELECT profile, {AFIB}, {service._ACTIONS_SQL} AS n FROM people"):                      # SQL và Python đếm việc nên làm giống nhau
-            assert row["n"] == len(guidelines.personal_action_items(service.health(json.loads(row["profile"]), row[AFIB])))
+        for row in conn.execute(f"SELECT profile, prior_stroke, {AFIB}, {service._ACTIONS_SQL} AS n FROM people"):                      # SQL và Python đếm việc nên làm giống nhau
+            assert row["n"] == len(guidelines.personal_action_items(service.health(json.loads(row["profile"]), row)))
     assert order == ["NV3", "NV2", "NV1"] and (counts["prior"], counts["afib"], counts["ahead"], counts["ahead_planned"]) == (1, 1, 2, 2)
     assert "2 người đã từng đột quỵ hoặc có rung nhĩ: mời trước" in page and page.count("Mời trước</span>") == 2 and ">Rung nhĩ</td>" in page
     assert "Rung nhĩ" in admin.get(url + "/phan-tich").text

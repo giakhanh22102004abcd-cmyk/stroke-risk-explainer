@@ -72,6 +72,7 @@ def _at_least(name: str, low: float, below: float = float("inf")) -> Callable[[d
 
 # (khoá, tên vấn đề, đặc trưng lấy khuyến cáo, điều kiện trên hồ sơ). Cùng mốc với ``guidelines.action_items``.
 ISSUES: tuple[tuple[str, str, str, Callable[[dict[str, Any]], bool]], ...] = (
+    (guidelines.PRIOR, guidelines.PRIOR_LABEL, guidelines.PRIOR, _is(guidelines.PRIOR, 1)),
     (guidelines.AFIB, guidelines.AFIB_LABEL, guidelines.AFIB, _is(guidelines.AFIB, 1)),
     ("hypertension", "Tăng huyết áp", "hypertension", _is("hypertension", 1)),
     ("heart_attack", "Từng nhồi máu cơ tim", "heart_attack", _is("heart_attack", 1)),
@@ -98,19 +99,19 @@ def _share(part: int, whole: int) -> float:
 
 def _load(conn: sqlite3.Connection, campaign_id: int) -> list[dict[str, Any]]:
     rows = conn.execute(
-        "SELECT profile, extra, band, flagged, in_plan, status, outcome, sbp, dbp, atrial_fibrillation, first_step, done_steps FROM people"
+        "SELECT profile, extra, band, flagged, in_plan, status, outcome, sbp, dbp, prior_stroke, atrial_fibrillation, first_step, done_steps FROM people"
         " WHERE campaign_id = ? AND ok = 1", (campaign_id,)
     ).fetchall()
     people = []
     for row in rows:
-        profile = {**json.loads(row["profile"]), guidelines.AFIB: row[guidelines.AFIB]}
+        profile = {**json.loads(row["profile"]), **service.beyond(row)}
         people.append({
             "profile": profile, "extra": json.loads(row["extra"]), "band": row["band"],
             "flagged": bool(row["flagged"]), "in_plan": bool(row["in_plan"]), "status": row["status"],
             "outcome": row["outcome"], "done": row["done_steps"] != "{}", "chose": bool(row["first_step"]) or row["done_steps"] != "{}",
             "bp_known": row["sbp"] is not None or row["dbp"] is not None,
             "bp_high": batch.bp_is_high(row["sbp"], row["dbp"]),
-            "actions": len(guidelines.personal_action_items(service.health(profile, row[guidelines.AFIB]))),
+            "actions": len(guidelines.personal_action_items(service.health(profile, row))),
         })
     return people
 
@@ -121,7 +122,7 @@ def _issues(people: list[dict[str, Any]]) -> list[dict[str, Any]]:
         hit = [person for person in people if test(person["profile"])]
         if not hit:
             continue
-        guide = guidelines.AFIB_GUIDE if feature == guidelines.AFIB else guidelines.GUIDELINES[feature]
+        guide = {guidelines.PRIOR: guidelines.PRIOR_GUIDE, guidelines.AFIB: guidelines.AFIB_GUIDE}.get(feature) or guidelines.GUIDELINES[feature]
         flagged = sum(person["flagged"] for person in hit)
         items.append({
             "key": key, "label": label, "n": len(hit), "share": _share(len(hit), len(people)),
