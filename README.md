@@ -142,7 +142,7 @@ Mỗi người một tờ A4, hoặc ảnh gửi qua Zalo, có hình 3D của ch
 
 ![Ba cặp động mạch nuôi vỏ não. Bên trái, nhìn xuyên qua não: cây động mạch não trước màu xanh, não giữa màu đỏ, não sau màu vàng. Giữa: phần vỏ não mỗi cặp nuôi, não giữa chiếm gần hết mặt ngoài. Bên phải, nhấc nửa não trái lên: mặt trong phía trước của não trước, phía sau của não sau](docs/anh/43_ba_cap_dong_mach.jpg)
 
-![Bản đồ não tô ngay trên các hồi não: vùng cử động, cảm giác, nói, hiểu lời, nhìn và thăng bằng. Ba hình sau: tắc ở vùng cử động thì yếu tay chân bên phải; tắc ở vùng nói thì nói khó; tắc ở vùng nhìn bên trái thì nửa bên phải của khung hình tối đen](docs/anh/42_ban_do_nao.jpg)
+![Bản đồ não tô ngay trên các hồi não: vùng cử động, cảm giác, nói, hiểu lời, nhìn và thăng bằng. Ba hình sau: tắc động mạch não giữa thì mặt và tay phải yếu, chân ít bị hơn; tắc ở vùng nói thì nói khó; tắc ở vùng nhìn bên trái thì nửa bên phải của khung hình tối đen](docs/anh/42_ban_do_nao.jpg)
 
 **Từng phút đều quý.** Hết máu thì tế bào não tắt tín hiệu, sợi nhánh nổi hạt, rồi chết dần. Máu về sớm thì phần lớn lành lại, [đã thấy ở chuột](docs/04_tai_lieu_tham_khao.md#tế-bào-não-phóng-to). Phóng to 2.000 lần, kích thước như tế bào não người.
 
@@ -408,4 +408,4 @@ Trên Windows, thay `stroke-advisor` bằng `run`. Muốn huấn luyện lại v
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.64 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.65 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

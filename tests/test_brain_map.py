@@ -44,7 +44,9 @@ global.window = global; global.matchMedia = () => ({matches: false}); for (const
   // Vùng chết trong các phim (harm) nằm trong phần của động mạch nào: sau 8 giờ, và vùng đói máu rộng nhất
   const {harm, feed, left} = cortex.fields, dead = [.248, .07].map(level => { const sum = [0, 0, 0, 0]; for (let i = 0; i < cortex.index.length; i += 3) { const ids = [0, 1, 2].map(j => cortex.index[i + j]); if (ids.reduce((all, v) => all + harm[v], 0) / 3 < level) continue; const [a, b, c] = ids.map(corner), u = b.map((x, k) => x - a[k]), w = c.map((x, k) => x - a[k]), size = Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]), mean = ids.reduce((all, v) => all + feed[v], 0) / 3; sum[mean > .5 ? 0 : mean < -.5 ? 2 : 1] += size; if (!left[ids[0]]) sum[3] += size; } const all = sum[0] + sum[1] + sum[2]; return sum.map(part => part / all); });
   const tap = (fed, rear) => StrokeMechanism.Mechanism.prototype.fedBy.call({cortex: {geometry: {attributes: {feed: {array: [fed]}, rear: {array: [rear]}}}}}, {face: {a: 0, b: 0, c: 0}}, 'Hồi');
-  process.stdout.write(JSON.stringify({dead, taps: [tap(1, 0), tap(0, 0), tap(-1, 1), tap(-.5, .5), tap(0, .5)], zones, parts, said, mixed, total: cortex.index.length / 3, hind, brain, area, land, tree, crest, halves, belt: belt.map(([sum, n]) => sum / n)}));
+  // Hồi trước trung tâm bên trái: phần nào còn khi tắc não giữa, cao tới đâu
+  const strip = {part: 0, low: 9, wide: 0}; let whole = 0; start = 0; for (const [name, count] of cortex.parts) { if (name === 'Hồi trước trung tâm (vỏ vận động), trái') for (let i = start * 3; i < (start + count) * 3; i += 1) { const v = cortex.index[i]; whole += 1; if (cortex.fields.feed[v] + cortex.fields.rear[v] > .65) { strip.part += 1; strip.low = Math.min(strip.low, at(v, 1)); strip.wide = Math.max(strip.wide, Math.abs(at(v, 0))); } } start += count; } strip.part /= whole;
+  process.stdout.write(JSON.stringify({strip, dead, taps: [tap(1, 0), tap(0, 0), tap(-1, 1), tap(-.5, .5), tap(0, .5)], zones, parts, said, mixed, total: cortex.index.length / 3, hind, brain, area, land, tree, crest, halves, belt: belt.map(([sum, n]) => sum / n)}));
 })();
 """
 
@@ -119,6 +121,15 @@ def test_the_dying_area_stays_in_the_middle_artery_share(seen):
 
 
 @node
+def test_the_leg_area_survives_a_blocked_middle_artery(seen):
+    """Phần lo chân ở đỉnh đầu do não trước nuôi: tắc não giữa thì mặt và tay yếu nhiều hơn chân. Phần còn lại phải nhỏ, nằm trên cao và sát đường giữa."""
+    strip = seen["strip"]
+    assert .05 < strip["part"] < .35 and strip["low"] > .60 and strip["wide"] < .35
+    assert "(1. - smoothstep(.35, .65, v_feed + v_rear))" in SCENE and FILM.beats[1].say == "Tắc động mạch não giữa: thường yếu mặt và tay nhiều hơn chân. Tắc não trước: yếu chân."
+    assert "71 trong 1.160 ca của Kim, 29 trong 1.298 ca của Liu" in NOTES and "71 trong 1.160" not in FILM.beats[1].say
+
+
+@node
 def test_a_tap_says_which_artery_feeds_the_fold(seen):
     """Đang nói ai nuôi vùng nào thì bấm vào não phải trả lời đúng câu đó; hai bên gần ngang nhau thì nói là giáp ranh."""
     assert seen["taps"] == ["Hồi: động mạch não trước nuôi", "Hồi: động mạch não giữa nuôi", "Hồi: động mạch não sau nuôi", "Hồi: giáp ranh não giữa và não sau", "Hồi: giáp ranh não trước và não sau"]
@@ -158,7 +169,7 @@ def test_the_scenes_lose_the_left_side_and_the_view_loses_the_right():
     assert "rot = v_own * mine * step(0., v_at.x)" in SCENE and "uGone * smoothstep(-.015, .045, vAt)" in SCENE          # hỏng bên trái (x dương), tối nửa bên phải khung hình
     dead, dark = (float(re.search(rf"{key}: span\(t, [\d.]+, ([\d.]+)\)", scene("vung-nhin")).group(1)) for key in ("lost", "blind"))
     assert dead < float(re.search(r"blind: span\(t, ([\d.]+)", scene("vung-nhin")).group(1)) < dark          # vùng não chết rồi mới mất tầm nhìn
-    assert re.findall(r"\['([^']+)', at", scene("vung-cu-dong") + "]") == ["Yếu tay chân bên phải", "Tê nửa người bên phải"] and "ở cả hai mắt" in scene("vung-nhin")
+    assert re.findall(r"\['([^']+)', at", scene("vung-cu-dong") + "]") == ["Mặt và tay phải: yếu", "Chân phải: ít bị hơn", "Mặt và tay phải: tê"] and "ở cả hai mắt" in scene("vung-nhin")
 
 
 def test_the_words_match_the_paper_and_end_with_115():

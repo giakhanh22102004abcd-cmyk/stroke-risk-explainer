@@ -270,7 +270,7 @@
           vNormal = normalize(mix(vNormal, normalMatrix * normalize(way / (wide * wide)), gone * .94)); }`,
         relief: '-uHealed * .085 * smoothstep(1. - uScar, 1.075 - uScar, v_harm)',
         after: ghost('uGhost', 'uCortex', '.07 + 1.35 * pow(1. - face, 2.)') + heat('uBrainHot') + halved}, {ao: 1, harm: 1, region: 1, own: 1, feed: 1, rear: 1, left: 1}, pick('uFeed', 'uApart', 'uSlab', 'uPen', 'uCore', 'uGhost', 'uCortex', 'uRegion', 'uTime', 'uBrainHot', 'uFlood', 'uScan', 'uScar', 'uHealed', 'uRelearn'), `
-        float deep = smoothstep(.12, .8, v_ao);
+        float deep = smoothstep(.12, .8, v_ao); if (uApart > 0.) deep = mix(deep, smoothstep(.62, 1., v_ao) * .8, uApart * smoothstep(-.20, -.08, v_at.x) * (1. - v_left));          // nửa kia đã nhấc đi thì khe giữa hai bán cầu không còn tối
         vec3 skin = mix(vec3(.74, .43, .36), vec3(.21, .045, .042), deep);
         float shot = smoothstep(.02, -.02, v_at.y - uScan), pen = shot * smoothstep(1. - uPen, 1.03 - uPen, v_harm), core = shot * smoothstep(1. - uCore, 1.03 - uCore, v_harm);          // máy chụp quét tới đâu thì thấy tới đó
         if (uApart > .99 && v_left > .5) discard;
@@ -278,7 +278,7 @@
         if (uRegion.x > 0.) { int zone = int(v_region + .5); float turn = v_region / 6., mine = uRegion.y < .5 ? 1. : uRegion.y < 1.5 ? step(v_region, 2.5) : uRegion.y < 2.5 ? step(2.5, v_region) * step(v_region, 4.5) : step(4.5, v_region), lit = v_own * smoothstep(turn - .14, turn, uRegion.x) * mix(.12, 1., mine);          // bản đồ não: các vùng sáng lên lần lượt; đang nói tới nhóm nào thì nhóm khác lùi đi
           vec3 tone = zone == 1 ? vec3(.98, .36, .16) : zone == 2 ? vec3(.98, .68, .16) : zone == 3 ? vec3(.16, .56, .92) : zone == 4 ? vec3(.14, .74, .62) : vec3(.62, .40, .96);
           skin = mix(mix(skin, vec3(dot(skin, vec3(.36))) * vec3(1.06, .98, .96), .34 * uRegion.x), tone * mix(1., .30, deep), lit * .84);
-          float spread = uRegion.z * 1.36 - .36 * (.5 + .5 * grain(v_at * 12.)), rot = v_own * mine * step(0., v_at.x) * smoothstep(0., .16, spread);
+          float spread = uRegion.z * 1.36 - .36 * (.5 + .5 * grain(v_at * 12.)), rot = v_own * mine * step(0., v_at.x) * smoothstep(0., .16, spread) * (1. - smoothstep(.35, .65, v_feed + v_rear));          // phần lo chân ở đỉnh đầu do não trước nuôi: tắc não giữa thì phần đó còn
           skin = mix(skin, mix(vec3(.075, .05, .07), vec3(.02, .013, .022), deep), rot * .96) + vec3(.50, .24, .08) * pow(rot * (1. - rot) * 4., 3.) * .5; }
         skin = mix(skin, mix(vec3(.27, .235, .42), vec3(.07, .045, .13), deep), pen * .94);
         skin = mix(skin, mix(vec3(.075, .05, .07), vec3(.02, .013, .022), deep), core * .96);
@@ -292,8 +292,8 @@
       yield;
       this.brainVeil = veil(this.cortex, new T.MeshBasicMaterial({...only, transparent: true}));
       yield;
-      this.stem = add('stem', tinted(T, {color: '#ffffff', roughness: .55, clearcoat: .25, transparent: true, after: ghost('uGhost', 'uCortex') + halved}, {ao: 1, own: 1}, pick('uSlab', 'uGhost', 'uCortex', 'uHind', 'uFlood', 'uRegion'),
-        `diffuseColor.rgb = mix(vec3(.66, .38, .31), vec3(.18, .04, .038), smoothstep(.1, .8, v_ao));
+      this.stem = add('stem', tinted(T, {color: '#ffffff', roughness: .55, clearcoat: .25, transparent: true, after: ghost('uGhost', 'uCortex') + halved}, {ao: 1, own: 1}, pick('uSlab', 'uGhost', 'uCortex', 'uHind', 'uFlood', 'uRegion', 'uApart'),
+        `diffuseColor.rgb = mix(vec3(.66, .38, .31), vec3(.18, .04, .038), smoothstep(.1, .8, v_ao) * (1. - .8 * uApart * step(0., v_at.x)));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .78, .26) * mix(1., .30, smoothstep(.1, .8, v_ao)), v_own * smoothstep(.86, 1., uRegion.x) * mix(1., .12, step(.5, uRegion.y)) * .80);          // tiểu não trên bản đồ não
         // Vùng của động mạch tiểu não sau dưới trái: mặt sau dưới của bán cầu tiểu não. Tím là đang đói máu, đen là đã chết, lan từ giữa ra
         if (uHind > 0.) { float deep = smoothstep(.1, .8, v_ao), far = length((v_at - vec3(.24, -.31, -.50)) / vec3(.27, .20, .31)) + .13 * grain(v_at * 13.), own = smoothstep(1.02, .92, far) * smoothstep(.012, .030, v_at.x), pale = own * smoothstep(0., .35, uHind - .25 * far), core = own * smoothstep(0., .22, uHind * 1.25 - .28 - .72 * far);
@@ -1619,7 +1619,7 @@
           labels: [['Cử động', at('cortex', 'Hồi trước trung tâm (vỏ vận động), trái', [.4, 1, .1]), 'l', 'Primary motor cortex, precentral gyrus', 1.2], ['Cảm giác', at('cortex', 'Hồi sau trung tâm (vỏ cảm giác), trái', [.6, 1, -.3]), 'r', 'Primary somatosensory cortex, postcentral gyrus', 2.4], ['Nói', at('cortex', 'Hồi trán dưới, phần tam giác (vùng Broca), trái', [1, 0, .3]), 'l', "Broca's area, BA 44/45", 3.6],
             ['Hiểu lời', at('cortex', 'Hồi thái dương trên (có vùng Wernicke), trái', [1, 0, -.9]), 'r', "Wernicke's area, posterior BA 22", 4.8], ['Nhìn', at('cortex', 'Cực chẩm trái', [.4, .2, -1]), 'r', 'Visual cortex: calcarine sulcus, cuneus, lingual gyrus', 6], ['Thăng bằng', V(.40, -.26, -.62), 'r', 'Cerebellum', 7]]},
         {key: 'vung-cu-dong', map: 1, seconds: 9.5, rest: 8.6, clear: [1.02, -.10], pose: {x: .16, y: .44, z: -.02, az: 66, el: 24, w: 1.9, h: 1.8}, look: {skin: .4, cortex: 1, stem: 1, artery: 0, jobs: 1, job: 1}, play: t => ({lost: span(t, 2, 6.4)}),
-          labels: [['Yếu tay chân bên phải', at('cortex', 'Hồi trước trung tâm (vỏ vận động), trái', [1, .5, .1]), 'l', 'Left precentral gyrus: right hemiparesis', 1.4], ['Tê nửa người bên phải', at('cortex', 'Hồi sau trung tâm (vỏ cảm giác), trái', [1, .5, -.2]), 'r', 'Left postcentral gyrus: right hemisensory loss', 3.4]]},
+          labels: [['Mặt và tay phải: yếu', at('cortex', 'Hồi trước trung tâm (vỏ vận động), trái', [1, .5, .1]), 'l', 'Left lateral precentral gyrus (MCA): right faciobrachial weakness', 1.4], ['Chân phải: ít bị hơn', at('cortex', 'Hồi trước trung tâm (vỏ vận động), trái', [-.2, 1, 0]), 'l', 'Leg area of the motor cortex (ACA territory)', 3], ['Mặt và tay phải: tê', at('cortex', 'Hồi sau trung tâm (vỏ cảm giác), trái', [1, .5, -.2]), 'r', 'Left lateral postcentral gyrus (MCA): right faciobrachial sensory loss', 4.6]]},
         {key: 'vung-noi', map: 1, seconds: 9.5, rest: 8.6, clear: [1.02, -.16], pose: {x: .1, y: .30, z: .02, az: 86, el: 2, w: 2.0, h: 1.9}, look: {skin: .4, cortex: 1, stem: 1, artery: 0, jobs: 1, job: 2}, play: t => ({lost: span(t, 2, 6.4)}),
           labels: [['Nói khó', at('cortex', 'Hồi trán dưới, phần tam giác (vùng Broca), trái', [1, 0, .3]), 'l', "Broca's area: non-fluent aphasia", 1.4], ['Nghe mà không hiểu', at('cortex', 'Hồi thái dương trên (có vùng Wernicke), trái', [1, 0, -.9]), 'r', "Wernicke's area: fluent aphasia", 3.4]]},
         {key: 'vung-nhin', map: 1, seconds: 11.5, rest: 10.4, clear: [1.02, -.16], keys: [[0, {x: .04, y: .22, z: -.3, az: 158, el: 8, w: 1.9, h: 1.8}], [5.2, {x: .04, y: .22, z: -.3, az: 158, el: 8, w: 1.9, h: 1.8}], [7.2, {x: -.38, y: .22, z: -.47, az: 158, el: 8, w: 2.1, h: 1.9}]], look: {skin: .4, cortex: 1, stem: 1, artery: 0, jobs: 1, job: 3}, play: t => ({lost: span(t, 1.6, 5), blind: span(t, 6.2, 7.8)}),
