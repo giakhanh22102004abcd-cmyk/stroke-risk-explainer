@@ -263,7 +263,7 @@ RESCUE = Story("Gọi 115 sớm cứu được gì", (), "brain", (
 # Vì sao mỗi người đột quỵ một kiểu: mỗi vùng não lo một việc. Năm cảnh đầu tô màu ngay trên mạch máu và các hồi não của lưới giải phẫu, không vẽ thêm. Cũng dành cho mọi người.
 MAP = Story("Tắc ở đâu, mất gì?", (), "brain", (
     Beat("ba-mach mat-trong ban-do", "Bản đồ não", "Ba cặp động mạch chia nhau nuôi vỏ não.", "Riêng động mạch não giữa nuôi hơn nửa đại não.", then="Mỗi vùng một việc. Mạch nào tắc thì mất việc ở đó."),
-    Beat("vung-cu-dong", "Cử động", "Tắc ở đây thì yếu tay chân. Ngay phía sau là vùng cảm giác: tê nửa người.", "Não trái lo bên phải, não phải lo bên trái.", proof=Proof(
+    Beat("vung-cu-dong", "Cử động", "Tắc động mạch não giữa: thường yếu mặt và tay nhiều hơn chân. Tắc não trước: yếu chân.", "Não trái lo bên phải, não phải lo bên trái.", proof=Proof(
         "Cứ 100 người đột quỵ, khoảng 82 người yếu liệt, 45 người bị tê.",
         "Yếu liệt 81,6% (KTC 95%: 78,1-85,1), rối loạn cảm giác 44,5% (40,0-49,0); 474 ca đột quỵ lần đầu phải nằm viện, nghiên cứu ARIC ở Mỹ", "rathore")),
     Beat("vung-noi", "Nói và hiểu", "Tắc ở đây thì nói khó, hoặc nghe mà không hiểu.", "Ở phần lớn mọi người, hai vùng này nằm bên trái.", proof=Proof(

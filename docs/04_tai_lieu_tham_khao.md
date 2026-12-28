@@ -622,6 +622,8 @@ Phim cho mọi người, trả lời câu hay bị hỏi nhất: vì sao ngườ
   Tiểu não và thân não do cặp động mạch đốt sống nuôi, không tính trong ba cặp này. Ở mặt trong, thể chai, vách mỏng giữa hai não thất và vòm não là vẽ thêm vì lưới gốc để trống; mép trên của thể chai đi ngay dưới động mạch quanh thể chai của lưới, đồi thị là của lưới.
 - **Vùng nào ở đâu.** Màu tô thẳng lên các hồi não của lưới giải phẫu, theo tên hồi: vùng cử động ở hồi trước trung tâm, vùng cảm giác ở hồi sau trung tâm; vùng Broca ở phần nắp và phần tam giác của hồi trán dưới trái, vùng Wernicke ở phần sau của hồi thái dương trên trái;
   vùng nhìn ở quanh rãnh cựa (hồi chêm, hồi lưỡi, cực chẩm). Ranh giới vùng Wernicke mỗi sách vẽ một khác: có sách tính cả hồi trên viền và hồi góc. Hình lấy phần ít bị tranh luận nhất. Vị trí và độ rộng từng vùng còn khác nhau ở mỗi người.
+- **Vì sao mặt và tay yếu nhiều hơn chân.** Trên hồi trước trung tâm, phần lo mặt và tay nằm ở mặt ngoài, do não giữa nuôi; phần lo chân nằm ở đỉnh đầu và mặt trong, do não trước nuôi (StatPearls, Precentral Gyrus). Nên trong phim, tắc não giữa thì đỉnh đầu còn màu, không chết theo.
+  Câu trên phim viết "thường": tắc ngay gốc não giữa thì bó dây thần kinh ở sâu cũng chết, chân yếu nặng như tay. Tắc não trước ít gặp hơn nhiều (71 trong 1.160 ca của Kim, 29 trong 1.298 ca của Liu) và hay bị bỏ sót vì dấu hiệu khó thấy ([StatPearls, Anterior Cerebral Artery Stroke](https://www.ncbi.nlm.nih.gov/books/NBK537333/)).
 - **Bên trái, bên phải.** Não trái điều khiển nửa người bên phải và ngược lại; tiểu não thì cùng bên. Vùng nói nằm bên trái ở phần lớn mọi người: đo ở 326 người khoẻ, chỉ 4% người thuận hẳn tay phải có vùng nói ở não phải, người thuận hẳn tay trái là 27% (Knecht).
 - **Dấu hiệu nào hay gặp.** 474 ca đột quỵ lần đầu phải nằm viện ở Mỹ: yếu liệt 81,6%, rối loạn cảm giác 44,5%, nói khó 24,0%, mất nửa tầm nhìn 14,6%, đi không vững 10,8% (Rathore). Một người có thể có nhiều dấu hiệu, nên cộng lại quá 100.
   Số này lấy từ hồ sơ bệnh viện: dấu hiệu không ai ghi thì không đếm được, nên tê và nhìn mờ có thể còn nhiều hơn.
@@ -629,7 +631,7 @@ Phim cho mọi người, trả lời câu hay bị hỏi nhất: vì sao ngườ
 - **Những chỗ vẽ khác thật:** ổ nhồi máu thật đi theo vùng của động mạch, thường rộng hơn và lẫn nhiều vùng; ở đây tô đúng một vùng cho dễ hiểu. Yếu tay chân còn hay do tắc mạch nằm sâu, vỏ não không việc gì (phim "Tắc mạch nhỏ vì huyết áp"). Màu là để phân biệt, não thật không có màu như vậy.
   Bấm vào não thì trang đọc tên hồi não kèm việc chính của nó, không phải việc duy nhất: cử động, cảm giác, nói, hiểu lời, nhìn, nghe, suy tính và tính nết, ghi nhớ; tiểu não giữ thăng bằng; thân não lo thở, nuốt, tỉnh táo (`tests/test_brain_map.py`).
 
-Liu đọc bản đầy đủ trên PubMed Central; Kim đọc trên PubMed Central qua một bản tóm lược tự động. Rathore, Knecht, Kumral và van der Zwan mới đọc phần tóm tắt trên PubMed; ba bài StatPearls mới đọc đoạn trích.
+Liu đọc bản đầy đủ trên PubMed Central; Kim đọc trên PubMed Central qua một bản tóm lược tự động. Rathore, Knecht, Kumral và van der Zwan mới đọc phần tóm tắt trên PubMed; bốn bài StatPearls mới đọc đoạn trích.
 
 ### Đột ngột mất thăng bằng
 
