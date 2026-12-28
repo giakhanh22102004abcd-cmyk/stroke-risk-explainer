@@ -26,7 +26,7 @@
     paper.width = width * RATIO; paper.height = height * RATIO;
     studio.go(scene, disease, true);
     const t = studio.seconds(), wish = POINT[scene], seen = studio.step.labels.filter(([, , , , from = 1.1, until = Infinity]) => t >= from && t < until);
-    studio.setLabels(pair || wish === null ? [] : [wish && seen.find(([text]) => wish.test(text)) || seen[0]].filter(Boolean).map(([text, ...rest]) => [text.replace(/ trong thành mạch$/, '').replace(/^Vệt vàng: s/, 'S'), ...rest]));
+    studio.setLabels(pair || wish === null ? [] : [wish && seen.find(([text]) => wish.test(text)) || seen[0]].filter(Boolean).map(([text, at, side, ...rest]) => [text.replace(/ trong thành mạch$/, '').replace(/^Vệt vàng: s/, 'S'), at, scene === 'xo-vua' ? 'l' : side, ...rest]));          // bên phải là lát cắt ngang
     studio.advance(0); studio.render();
     const back = ink.createRadialGradient(paper.width / 2, paper.height * .42, 0, paper.width / 2, paper.height * .42, paper.width * .62);
     back.addColorStop(0, '#15434d'); back.addColorStop(.68, '#0b252d'); back.addColorStop(1, '#081a20');
