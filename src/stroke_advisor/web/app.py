@@ -36,7 +36,7 @@ from starlette.formparsers import MultiPartParser
 
 from .. import __version__, batch, ceiling, config, content, demo_page, doctor, goal, guidelines, home_pressure, local_check, mechanism, record_reader, report
 from ..formatting import pct, share_below, so, vi_number
-from ..prediction_engine import BAND_LABELS, BAND_LOW, POPULATION_LABELS, PredictionEngine
+from ..prediction_engine import BAND_LABELS, BAND_LOW, POPULATION_LABELS, PredictionEngine, WrongModelFile
 from ..schema import ENVIRONMENT_FEATURES, FEATURE_NAMES, FEATURES, GROUPS, SAMPLE_PROFILES, features_in_group
 from . import db as storage
 from . import access, charts, company, follow, pressure, privacy, real_list, security, service, tables
@@ -301,6 +301,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                     state["engine"] = PredictionEngine.load()
                 except FileNotFoundError as error:
                     raise HTTPException(503, "Chưa có mô hình trên máy chủ. Chạy: python scripts/run_pipeline.py") from error
+                except WrongModelFile as error:
+                    raise HTTPException(503, str(error)) from error
             return state["engine"]
 
     def goal_evidence() -> dict[str, Any] | None:

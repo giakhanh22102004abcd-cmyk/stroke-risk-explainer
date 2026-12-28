@@ -690,8 +690,10 @@ Năm điểm cuối, xác thực bằng tiêu đề `Authorization: Bearer <kho�
   người đó. Hết hạn thì trang Đợt khám nhắc, quản trị bấm xoá hoặc giữ thêm. Phần mềm không tự xoá, vì xoá nhầm thì không lấy lại được.
 - **Cookie:** vào bằng HTTPS thì cookie cũng chỉ đi qua HTTPS (`Secure`). `STROKE_WEB_SECURE_COOKIES=1` để luôn đòi HTTPS.
 - **Thư viện:** quét bằng `pip-audit` ngày 28/12/2026 còn hai lỗi đã biết, chưa có bản sửa, và cả hai không chạm tới cách phần mềm này dùng chúng. LightGBM 4.7.0
-  (CVE-2026-92786) chỉ hỏng khi mở một tệp mô hình do kẻ xấu làm; phần mềm chỉ mở mô hình đi kèm. Pillow 13.0.0 (CVE-2026-137940) hỏng ở phép chia của ImageMath trên ảnh
+  (CVE-2026-92786) chỉ hỏng khi mở một tệp mô hình do kẻ xấu làm; phần mềm chỉ mở mô hình đi kèm (xem ngay dưới). Pillow 13.0.0 (CVE-2026-137940) hỏng ở phép chia của ImageMath trên ảnh
   TIFF; phần mềm không dùng phép đó và không nhận TIFF. Trước khi dùng thật thì quét lại.
+- **Tệp mô hình:** trước khi mở, phần mềm so mã SHA-256 của tệp với mã đi kèm (`models/prediction_engine.joblib.sha256`). Tải thiếu, hỏng hay chép nhầm thì
+  dừng và nói rõ, không mở. Nó không chặn được người đã có quyền sửa cả thư mục. Tự kiểm: `cd models` rồi `sha256sum -c prediction_engine.joblib.sha256`.
 - **Còn để ngỏ:** tài liệu API (`/api/v1/openapi.json`) mở công khai để bên tích hợp đọc.
 
 ### Theo Luật Bảo vệ dữ liệu cá nhân

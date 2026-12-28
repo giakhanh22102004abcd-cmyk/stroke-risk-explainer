@@ -1,10 +1,12 @@
 """Prediction Engine, thước đo và Explanation Engine."""
 
+import hashlib
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from stroke_advisor import evaluation, guidelines
+from stroke_advisor import config, evaluation, guidelines
 from stroke_advisor.explanation_engine import METHOD_LABELS, plain_language
 from stroke_advisor.formatting import share_below
 from stroke_advisor.modeling import MONOTONE_INCREASING
@@ -190,6 +192,37 @@ def test_engine_survives_save_and_load(engine, profile, tmp_path):
     assert restored.background.equals(engine.background)
     with pytest.raises(FileNotFoundError):
         PredictionEngine.load(tmp_path / "missing.joblib")
+
+
+def test_a_model_file_that_is_not_the_checked_one_is_never_opened(engine, profile, tmp_path, monkeypatch, capsys):
+    """Tệp joblib chạy được mã khi mở: sai dấu SHA-256 thì phải dừng trước khi mở."""
+    from stroke_advisor import cli, prediction_engine
+
+    path = engine.save(tmp_path / "engine.joblib")
+    seal, whole = prediction_engine.seal_of(path), path.read_bytes()
+    assert seal.read_text(encoding="utf-8").split() == [hashlib.sha256(whole).hexdigest(), "engine.joblib"]
+    seal.write_bytes(seal.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))          # Git trên Windows đổi kiểu xuống dòng
+    assert PredictionEngine.load(path).predict_proba(profile) == pytest.approx(engine.predict_proba(profile))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(prediction_engine.joblib, "load", lambda *_: pytest.fail("đã mở tệp sai dấu"))
+        for wrong in (whole[:-20], whole + b"x", b""):
+            path.write_bytes(wrong)
+            with pytest.raises(prediction_engine.WrongModelFile, match="SHA-256"):
+                PredictionEngine.load(path)
+        assert cli.main(["check", "--model", str(path)]) == 1 and "không khớp mã SHA-256" in capsys.readouterr().out
+        assert cli.main(["predict", "--model", str(path), "--sample", "1"]) == 2 and "không khớp mã SHA-256" in capsys.readouterr().err
+    path.write_bytes(whole)
+    seal.unlink()                                                                              # mô hình lưu bằng bản cũ, chưa có dấu
+    assert PredictionEngine.load(path).thresholds == engine.thresholds
+
+
+def test_the_model_in_the_repo_carries_its_seal():
+    from stroke_advisor.prediction_engine import seal_of
+
+    if not config.ENGINE_PATH.is_file():
+        pytest.skip("chưa có mô hình")
+    assert seal_of(config.ENGINE_PATH).read_text(encoding="utf-8").split() == [hashlib.sha256(config.ENGINE_PATH.read_bytes()).hexdigest(), config.ENGINE_PATH.name]
 
 
 # --- Explanation Engine ------------------------------------------------------
