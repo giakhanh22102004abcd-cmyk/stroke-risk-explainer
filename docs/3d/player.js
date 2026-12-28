@@ -252,7 +252,7 @@
       const top = Math.max(0, ...own.map(([, weight]) => weight));
       $('.m3__own').innerHTML = (whole ? `<li class="m3__whole"><button type="button" data-disease="together" aria-pressed="false"><span>Xem ${safe(whole.name)}</span></button></li>` : '') + own.map(([key, weight]) => `<li><button type="button" data-disease="${key}" aria-pressed="false"><span>${safe(stories[key].name)}</span>${weight > 0 ? `<u style="--w:${(weight / top * 100).toFixed(1)}"></u>` : ''}</button></li>`).join('');
       $('.m3__mine').hidden = !own.length;
-      $('.m3__more > summary').textContent = own.length ? 'Xem điều khác' : 'Bấm một điều để xem';
+      $('.m3__more > summary').textContent = own.length ? 'Xem điều khác' : 'Bấm để xem';
       $('.m3__more').open = !own.length;
       overview();
       if (auto) reveal();

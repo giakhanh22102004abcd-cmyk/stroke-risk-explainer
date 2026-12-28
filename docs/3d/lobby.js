@@ -1,7 +1,7 @@
 // Màn hình phòng chờ: phim 3D tự chạy vòng, chữ to đọc được từ xa, giữa hai phim là bốn dấu hiệu gọi 115. Chỉ có kiến thức chung, không có hồ sơ của ai.
 (function (root) {
   'use strict';
-  const FILMS = ['rescue', 'hypertension', 'passing', 'smoking', 'high_cholesterol', 'balance', 'bleeding', 'headache', 'diabetes', 'atrial_fibrillation'];
+  const FILMS = ['rescue', 'hypertension', 'passing', 'smoking', 'high_cholesterol', 'balance', 'bleeding', 'headache', 'diabetes', 'waking', 'atrial_fibrillation'];
   const REST = 3, CALL = 11, SLIDE = 9, IDLE = 3000;          // giây: nghỉ sau câu cuối, bảng gọi 115, mỗi hình khi máy không chạy được phim; mili giây: chuột nằm yên bao lâu thì ẩn nút
 
   // Mỗi nhịp hỏi một lần: đang ở đâu thì làm gì tiếp. calling: đang hiện bảng gọi 115; mark: lúc phim hết hay lúc bảng hiện ra; it: phim đang ra sao; want: phim đáng lẽ đang chạy.

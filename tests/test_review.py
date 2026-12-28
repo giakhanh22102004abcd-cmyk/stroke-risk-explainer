@@ -84,7 +84,7 @@ def test_ten_minutes_are_spent_on_the_lines_that_could_hurt(cards):
     """Phiếu 10 phút phải có mọi câu nói tới gọi 115, tự ngưng thuốc, hay đi khám ngay; và số câu ghi trong tài liệu là số thật."""
     first = run("out = list.flatMap(card => card.units.filter(unit => R.vital(card, unit)).map(R.idOf))")
     every = run("out = list.flatMap(card => card.units.map(R.idOf))")
-    assert {line for line in every if re.search("115|ngưng|đi khám ngay|chống đông|aspirin", line, re.I)} <= set(first) and len(first) < len(every) / 3
+    assert {line for line in every if re.search("115|ngưng|đi khám ngay|chống đông|aspirin", line.replace("Bệnh viện Nhân dân 115", ""), re.I)} <= set(first) and len(first) < len(every) / 3
     page_cards = 3 + 8                                                                          # ba ô trang thêm vào thẻ "Gọi 115", và "Sổ huyết áp": tính cả
     for name in ("README.md", "docs/03_web_va_quy_trinh.md", "docs/05_thu_that.md"):
         assert f"{len(first) + page_cards} câu mà sai thì" in (config.PROJECT_ROOT / name).read_text(encoding="utf-8"), name

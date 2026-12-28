@@ -17,8 +17,8 @@ FILMS = re.findall(r"'(\w+)'", re.search(r"const FILMS = \[(.*?)\]", CODE).group
 
 
 def test_the_loop_opens_with_the_emergency_and_every_film_exists():
-    assert FILMS[0] == "rescue" and set(FILMS) <= {*mechanism.STORIES, *mechanism.EXTRAS} and set(mechanism.EXTRAS) <= set(FILMS) and len(FILMS) == len(set(FILMS)) == 10
-    assert "Mười phim bản ngắn" in (config.PROJECT_ROOT / "docs" / "03_web_va_quy_trinh.md").read_text(encoding="utf-8")
+    assert FILMS[0] == "rescue" and set(FILMS) <= {*mechanism.STORIES, *mechanism.EXTRAS} and set(mechanism.EXTRAS) <= set(FILMS) and len(FILMS) == len(set(FILMS)) == 11
+    assert "Mười một phim bản ngắn" in (config.PROJECT_ROOT / "docs" / "03_web_va_quy_trinh.md").read_text(encoding="utf-8")
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="cần Node để chạy mã")

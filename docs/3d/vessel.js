@@ -181,7 +181,7 @@
 
   // Lớp vỏ "kính": chỉ rõ ở viền, để thấy hình dáng đầu, sọ mà vẫn nhìn được mạch máu bên trong.
   function glass(T, color, power, floor, lift = limbs(T)) {
-    const uniforms = {...lift, uColor: {value: new T.Color(color)}, uAlpha: {value: 0}, uPower: {value: power}, uFloor: {value: floor}, uLow: {value: -3.2}, uBreath: {value: 0}, uBelly: {value: 0}, uArms: {value: 0}, uSolid: {value: 0}, uFlesh: {value: 0}, uDroop: {value: 0}};
+    const uniforms = {...lift, uColor: {value: new T.Color(color)}, uAlpha: {value: 0}, uPower: {value: power}, uFloor: {value: floor}, uLow: {value: -3.2}, uBreath: {value: 0}, uBelly: {value: 0}, uArms: {value: 0}, uSolid: {value: 0}, uFlesh: {value: 0}, uDroop: {value: 0}, uNight: {value: 0}, uScan: {value: 9}};
     // Yếu mặt do não: chỉ nửa dưới mặt bên phải trễ xuống, trán vẫn cử động; khoé miệng bên lành bị kéo lên.
     const vertexShader = `${LIMB} attribute float ao; uniform float uBreath, uBelly, uDroop; varying vec3 vN, vV, vAt; varying float vAo, vBelly, vArm;
       float around(vec2 c, float r) { vec2 d = position.xy - c; return exp(-dot(d, d) / (r * r)) * smoothstep(.35, .70, position.z); }
@@ -192,7 +192,7 @@
         raise(at, n);
         vec4 p = modelViewMatrix * vec4(at, 1.); vN = normalMatrix * n; vV = -p.xyz; vAt = position; vAo = ao; vArm = limb.x; gl_Position = projectionMatrix * p; }`;
     const skin = new T.ShaderMaterial({transparent: true, depthWrite: false, side: T.FrontSide, uniforms, vertexShader,
-      fragmentShader: `uniform vec3 uColor; uniform float uAlpha, uPower, uFloor, uLow, uBelly, uArms, uSolid, uFlesh; varying vec3 vN, vV, vAt; varying float vAo, vBelly, vArm;
+      fragmentShader: `uniform vec3 uColor; uniform float uAlpha, uPower, uFloor, uLow, uBelly, uArms, uSolid, uFlesh, uNight, uScan; varying vec3 vN, vV, vAt; varying float vAo, vBelly, vArm;
         void main() { vec3 n = normalize(vN), v = normalize(vV); float face = abs(dot(n, v)), rim = pow(1. - face, uPower), key = dot(n, normalize(vec3(-.35, .7, .6)));
           float light = .55 + .45 * clamp(key, 0., 1.), fat = uBelly * vBelly, low = mix(smoothstep(uLow, uLow + .9, vAt.y), 1., uArms * smoothstep(.5, .9, vArm));
           float a = (uFloor + (1. - uFloor) * rim) * uAlpha * low + fat * .3 * uAlpha;
@@ -209,6 +209,7 @@
           real = mix(real, real * vec3(.94, .70, .68), exp(-pow(vAt.x / .25, 4.) - pow((vAt.y + .735) / .05, 2.)) * smoothstep(.55, .8, vAt.z));      // môi
           tone = mix(mix(tone, stone, clay), real, skin);
           tone = mix(tone, vec3(.17, .075, .06), .88 * smoothstep(0., .03, vArm) * smoothstep(.34, .20, vArm) * smoothstep(-3.05, -3.4, vAt.y) * smoothstep(-4.1, -3.75, vAt.y) * smoothstep(.06, -.10, vAt.z));      // khe hẹp giữa cánh tay và thân: khuất sáng
+          tone = tone * mix(vec3(1.), vec3(.40, .50, .78), uNight) + vec3(1., .16, .08) * 1.3 * exp(-pow((vAt.y - uScan) / .022, 2.));          // ánh đêm; vạch sáng của máy chụp chạy qua da
           gl_FragColor = vec4(tone, mix(mix(a, .94, clay), mix(.80, .96, 1. - vArm), skin)); }`});
     // Ghi độ sâu trước, để chỉ thấy lớp da ngoài cùng
     skin.userData.depth = new T.ShaderMaterial({uniforms, vertexShader, fragmentShader: 'void main() { gl_FragColor = vec4(0.); }', colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 4});
@@ -2087,5 +2088,44 @@
     return new T.Mesh(g, new T.MeshPhysicalMaterial({vertexColors: true, roughness: .45, clearcoat: .55, clearcoatRoughness: .35, transparent: true}));
   }
 
-  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, easel, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, Muscle, Wall, Arteriole, Alveoli, Fat, Glomerulus, Islet, Neurons, Thrombus, StillBlood, Coronary, Tear, Pouch, Perforator, Hepatocyte, clamp, mix, ease, span, TAU, rough};
+  // Giường ngủ, và bàn cùng vòng quay của máy chụp cắt lớp. Đặt theo trục của người: họ nằm ngửa, lưng về phía -z, đầu về phía +y; máy quay xoay 90 độ (state.roll) là thấy
+  // người đang nằm. 1 đơn vị là 100 mm. Không có bóng đổ thật, nên chỗ người tì xuống thì tô tối dần. Vòng máy hở về phía người xem, nếu không nó che mất đầu.
+  const BACK = -1.36, puff = (v, k) => 1 - clamp(Math.abs(v)) ** k, SHORE = -2.02;          // lưng ở đâu; mép trên của chăn ở đâu
+  class Bed extends Block {
+    constructor(T, {uCloud, uBreath}) {
+      super(T, 57); const one = value => ({value}); this.u = {uCloud, uBreath, uWard: one(0), uBeam: one(0)}; this.fading = [];
+      const cloth = (paint, more = {}) => { const it = tinted(T, {color: '#ffffff', roughness: .94, clearcoat: 0, side: T.DoubleSide, transparent: true, relief: 'mist(v_at.xy * vec2(.30, .17)) * .030', ...more}, {}, this.u, paint); this.fading.push(it); return it; };
+      const lay = (mesh, text, pro) => { mesh.renderOrder = -6; return this.add(mesh, text, pro); };
+      // Mép tròn rồi rủ xuống: s chạy từ mép này qua mặt trên tới mép kia
+      const brim = (s, half, round, drop) => { const a = Math.abs(s) * (half + round + drop), side = Math.sign(s); if (a < half) return [side * a, 0]; const turn = Math.min(1, (a - half) / round); return [side * (half + round * .64 * Math.sin(turn * Math.PI / 2)), -round * .64 * (1 - Math.cos(turn * Math.PI / 2)) - Math.max(0, a - half - round)]; };
+      const top = (half, from, to) => (i, j) => { const [x, z] = brim(i * 2 - 1, half, .34, 2.6); return [x, mix(from, to, j), BACK + z]; };
+      this.mattress = lay(new T.Mesh(sheet(T, 70, 40, top(4.6, -13, 4.1)), cloth(`float under = smoothstep(3.5, 1.7, abs(v_at.x)) * smoothstep(-1.0, -1.9, v_at.y); diffuseColor.rgb = vec3(.80, .85, .88) * (1. - .62 * under) * mix(.62, 1., smoothstep(-2.6, -1.4, v_at.z));`)), 'Nệm', 'Mattress');
+      this.table = lay(new T.Mesh(sheet(T, 60, 30, (i, j) => { const [x, z] = brim(i * 2 - 1, 2.02, .30, .30); return [x, mix(-13, 1.75, j), BACK + z]; }), cloth(`float under = smoothstep(2.6, 1.2, abs(v_at.x)); diffuseColor.rgb = mix(vec3(.26, .33, .37), vec3(.15, .20, .23), under);`, {roughness: .5, clearcoat: .3, relief: ''})), 'Bàn máy chụp', 'Scanner table');
+      // Giá đỡ đầu: một máng cong ôm gáy
+      this.cradle = lay(new T.Mesh(sheet(T, 44, 20, (i, j) => { const a = mix(-1.18, 1.18, i), r = 1.20 + .10 * (2 * j - 1) ** 2; return [r * Math.sin(a), mix(-.70, 1.10, j), .10 - r * Math.cos(a)]; }), cloth('diffuseColor.rgb = mix(vec3(.10, .15, .18), vec3(.22, .30, .34), smoothstep(-1.1, -.2, v_at.z));', {roughness: .7, relief: ''})), 'Giá đỡ đầu', 'Head holder');
+      // Gối: phồng ở mép, lún xuống dưới gáy
+      const dent = (x, y) => Math.exp(-((x / 1.22) ** 2) - ((y - .16) / 1.34) ** 2);
+      this.pillow = lay(new T.Mesh(sheet(T, 90, 70, (i, j) => { const u = i * 2 - 1, v = j * 2 - 1, body = (puff(u, 3.4) * puff(v, 3.4)) ** .40, x = 3.15 * u, y = 1.02 + 2.12 * v, ruck = .05 * Math.sin(u * 7 + 2.2 * Math.sin(v * 3)) * Math.sin(v * 5 + 1) * body; return [x, y, BACK - .02 + (1.02 + ruck) * body - .80 * dent(x, y) * body ** .5]; }), cloth(`vec2 q = v_at.xy - vec2(0., .16); float d = length(q / vec2(1.16, 1.28)); diffuseColor.rgb = vec3(.93, .945, .95) * mix(.34, 1., smoothstep(.55, 1.55, d)) * mix(.72, 1., smoothstep(-1.3, -.8, v_at.z));`)), 'Gối', 'Pillow');
+      // Chăn: theo dáng người ở dưới, rủ ra hai bên; mép trên gập lại thành một dải vải trắng
+      const cover = (x, y) => { const low = clamp((SHORE - y) / 3), chest = mix(2.62, 3.06, clamp((-2.5 - y) / 1.4)), wide = 2.95; return -1.27 + chest / (1 + Math.abs(x / wide) ** 5.2) + (.045 + .055 * low) * Math.sin(x * 1.9 + 1.4 * Math.sin(y * .8 + .6)) * Math.sin(y * .62 + 1.1) + .035 * Math.sin(x * 4.1 + y * 1.3 + 2 * Math.sin(x * .7)) * (.4 + .6 * low); };
+      this.blanket = lay(new T.Mesh(sheet(T, 120, 110, (i, j) => { const x = mix(-5.3, 5.3, i), edge = SHORE + .10 * Math.sin(x * 1.3 + .5) - .34 * clamp((Math.abs(x) - 1.6) / 2.4) ** 2, down = j ** 1.5 * 11, y = edge - down, band = down < 1 ? .055 * ease(clamp((1 - down) / .10)) : 0, lip = .16 * Math.exp(-down * 14), over = Math.abs(x) - 4.75; return [x, y, Math.min(cover(x, y), over > 0 ? BACK + .06 - over * 2.4 : 9) + band - lip]; }), cloth(`float down = ${SHORE.toFixed(2)} + .10 * sin(v_at.x * 1.3 + .5) - .34 * pow(clamp((abs(v_at.x) - 1.6) / 2.4, 0., 1.), 2.) - v_at.y, band = smoothstep(1.02, .98, down), seam = exp(-pow((down - 1.02) / .05, 2.));
+        vec3 warm_ = mix(vec3(.105, .235, .30), vec3(.155, .315, .385), mist(v_at.xy * vec2(1.2, .5))), ward = mix(vec3(.56, .72, .74), vec3(.68, .82, .83), mist(v_at.xy * vec2(1.2, .5))); diffuseColor.rgb = mix(mix(warm_, ward, uWard), vec3(.90, .925, .935), band) * (1. - .55 * seam) * mix(.60, 1., smoothstep(0., .16, down)) * mix(.55, 1., smoothstep(-1.6, -.2, v_at.z));`, {move: 'transformed.z += uBreath * .07 * exp(-pow((position.y + 3.) / 1.3, 2.)) * smoothstep(2.6, .4, abs(position.x));'})), 'Chăn', 'Blanket');
+      // Vòng máy chụp, lòng rộng 70 cm như máy thật: thành trong của vòng, khe nơi bóng phát tia quay, và quạt tia mờ đi qua đầu
+      const FACE_ = 62 * Math.PI / 180, ring = new T.Group(), rim = [[5.4, -.95], [4.03, -.95], [3.70, -.86], [3.54, -.62], [3.50, 0], [3.54, .62], [3.70, .86], [4.03, .95], [5.4, .95]], far = j => { const k = Math.min(rim.length - 2, Math.floor(j * (rim.length - 1))), f = j * (rim.length - 1) - k; return [mix(rim[k][0], rim[k + 1][0], f), mix(rim[k][1], rim[k + 1][1], f)]; };
+      const shell = tinted(T, {color: '#ffffff', roughness: .34, clearcoat: .7, side: T.DoubleSide, transparent: true,
+        after: `gl_FragColor.a *= smoothstep(-.42, -.02, dot(normalize(v_at.xz), vec2(${Math.sin(FACE_ + Math.PI).toFixed(4)}, ${Math.cos(FACE_ + Math.PI).toFixed(4)}))); if (gl_FragColor.a < .01) discard;`}, {}, this.u,          // hai đầu chỗ hở mờ dần
+         `float inner = step(length(v_at.xz), 3.8), slit = smoothstep(.20, .17, abs(v_at.y)) * inner, glow = exp(-pow(v_at.y / .055, 2.)) * inner; diffuseColor.rgb = mix(vec3(.80, .86, .88), vec3(.03, .06, .075), slit) + vec3(1.4, .32, .20) * glow * uBeam;`);
+      const bore = new T.Mesh(sheet(T, 120, 40, (i, j) => { const a = FACE_ + Math.PI + mix(-2.02, 2.02, i), [r, y] = far(j); return [r * Math.sin(a), y, r * Math.cos(a)]; }), shell); this.fading.push(shell); bore.renderOrder = -7;
+      const fan = new T.Mesh(sheet(T, 40, 30, (i, j) => { const a = mix(-.42, .42, i), r = 6.96 * j; return [r * Math.sin(a), 0, 3.48 - r * Math.cos(a)]; }), new T.MeshBasicMaterial({color: '#ff7a4d', transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: 2})); fan.renderOrder = 9;
+      ring.add(bore, fan); this.group.add(ring); Object.assign(this, {ring, fan}); this.names.push([bore, 'Vòng máy chụp', 'CT gantry']); bore.frustumCulled = fan.frustumCulled = false;
+    }
+    step(time, s) {
+      const ward = s.ward > .5, on = ease(clamp(s.bed)), scanning = clamp((s.scan + 2.6) / .5) * clamp((2.6 - s.scan) / .5); this.u.uWard.value = s.ward; this.u.uBeam.value = ward ? scanning : 0;
+      this.mattress.visible = this.pillow.visible = !ward; this.table.visible = this.cradle.visible = this.ring.visible = ward;
+      for (const it of this.fading) { it.opacity = on; it.depthWrite = on > .6; }
+      this.ring.position.y = clamp(s.scan, -3.4, 3.4); this.fan.rotation.y = time * 2.6; this.fan.material.opacity = .16 * scanning * on;
+    }
+  }
+
+  root.StrokeMechanismParts = {unpack, cloudTexture, netTexture, tinted, glass, OpenVessel, Cells, Agents, AGENTS, Trail, Swirl, Nerves, Valve, refine, smooth, settle, girth, curve, pipe, rims, slices, easel, sac, section, uneven, heartline, limbs, limbOf, raised, figure, clot, Muscle, Wall, Arteriole, Alveoli, Fat, Glomerulus, Islet, Neurons, Thrombus, StillBlood, Coronary, Tear, Pouch, Bed, Perforator, Hepatocyte, clamp, mix, ease, span, TAU, rough};
 })(window);

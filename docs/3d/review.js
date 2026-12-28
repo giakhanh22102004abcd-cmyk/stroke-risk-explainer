@@ -19,7 +19,7 @@
         const fresh = scenes.filter(scene => !shown.has(faceOf(scene, key, it)));
         const units = say && once(said, say) ? [{where: it.title, say, note: !i && it.note && once(said, it.note) ? it.note : '', pair: it.pair || '', leave: it.leave, scenes: (fresh.length ? fresh : scenes).map(scene => [scene, key])}] : [];
         if (units.length) for (const scene of scenes) shown.add(faceOf(scene, key, it));
-        return proof && once(said, proof.say) ? [...units, {where: {rescue: 'Cứu được bao nhiêu', passing: 'Bao nhiêu người', balance: it.pair ? 'Chữa rồi thì sao' : 'Bao nhiêu người', headache: it.pair ? 'Đi sớm được gì' : 'Bao nhiêu người'}[key] || 'Chặn được bao nhiêu', say: proof.say, exact: proof.exact, scenes: [], stack: true}] : units;
+        return proof && once(said, proof.say) ? [...units, {where: {rescue: 'Cứu được bao nhiêu', passing: 'Bao nhiêu người', balance: it.pair ? 'Chữa rồi thì sao' : 'Bao nhiêu người', headache: it.pair ? 'Đi sớm được gì' : 'Bao nhiêu người', waking: it.pair || it.scenes[0] === 'chup-nao' ? 'Cứu được bao nhiêu' : 'Bao nhiêu người'}[key] || 'Chặn được bao nhiêu', say: proof.say, exact: proof.exact, scenes: [], stack: true}] : units;
       });
     });
     const weekly = key => Object.keys(of).filter(name => of[name] === key && steps[name] && once(said, steps[name].do)).map(name =>
@@ -29,6 +29,7 @@
     const first = ['hypertension', 'bleeding', 'lacunar', 'intracranial'], order = [...first, ...Object.keys(stories).filter(key => !first.includes(key))];
     return [...order.map(key => ({key, title: stories[key].name, units: [...told(key, stories[key]), ...weekly(key)], sources: stories[key].sources})),
       {key: 'together', title: 'Khi có nhiều điều cùng lúc', units: told('together', together, MANY.length), sources: together.sources}, {key: 'recall', title: 'Hỏi lại sau phim', units: recall, sources: common.filter(({cite}) => /^Talevski/.test(cite))}, ...extra, {key: 'rescue', title: 'Gọi 115', units: [...call[0], ...told('rescue', films.rescue), ...call[1]], sources: films.rescue.sources}, {key: 'passing', title: 'Méo miệng rồi tự hết', units: told('passing', films.passing), sources: films.passing.sources},
+      {key: 'waking', title: 'Ngủ dậy mới thấy', units: told('waking', films.waking), sources: films.waking.sources},
       {key: 'balance', title: 'Đột ngột mất thăng bằng', units: told('balance', films.balance), sources: films.balance.sources},
       {key: 'headache', title: 'Đột ngột đau đầu dữ dội', units: told('headache', films.headache), sources: films.headache.sources}].filter(card => card.units.length);
   }
@@ -115,7 +116,7 @@
       <div class="rv-bar"><div class="wrap"><p role="status"></p><button type="button" class="btn btn--line" data-do="copy">Chép kết quả</button><button type="button" class="btn btn--hot" data-do="print">In phiếu</button></div>
         <div class="wrap rv-out" hidden><label>Kết quả<textarea rows="8" readonly></textarea></label></div></div>`;
     // Mở trang của bệnh nhân với đúng phim của thẻ này; data-own là các bệnh có trong phim.
-    function stories({key}) { return key && key !== 'recall' ? `<button type="button" class="rv-film" data-show="${key}" data-own="${key === 'together' ? MANY.join(' ') : /^(rescue|passing|balance|headache)$/.test(key) ? 'hypertension' : key}">Xem phim 3D</button>` : ''; }
+    function stories({key}) { return key && key !== 'recall' ? `<button type="button" class="rv-film" data-show="${key}" data-own="${key === 'together' ? MANY.join(' ') : /^(rescue|passing|waking|balance|headache)$/.test(key) ? 'hypertension' : key}">Xem phim 3D</button>` : ''; }
     const $ = selector => box.querySelector(selector), form = $('.rv-who'), told = $('.rv-bar p'), out = $('.rv-out');
     for (const name of ['who', 'field', 'day']) form.elements[name].value = person[name];
     form.elements.named.checked = person.named;

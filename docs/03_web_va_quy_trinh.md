@@ -187,8 +187,8 @@ xem thử.
 
 ![Màn hình lớn ở phòng chờ đang chạy phim 3D về tăng huyết áp, chữ to, năm chặng của phim nằm dưới cùng](anh/35_phong_cho.jpg)
 
-**Màn hình phòng chờ.** Mở `/co-che` rồi bấm "Chiếu ở phòng chờ"; máy nối với TV thì mở thẳng địa chỉ `/co-che#phong-cho`. Mười phim bản ngắn tự chạy
-vòng, khoảng 12 phút một vòng, giữa hai phim là bốn dấu hiệu gọi 115. Không cần đăng nhập, không có hồ sơ của ai. Chuột nằm yên ba giây thì các nút ẩn đi,
+**Màn hình phòng chờ.** Mở `/co-che` rồi bấm "Chiếu ở phòng chờ"; máy nối với TV thì mở thẳng địa chỉ `/co-che#phong-cho`. Mười một phim bản ngắn tự chạy
+vòng, khoảng 13 phút một vòng, giữa hai phim là bốn dấu hiệu gọi 115. Không cần đăng nhập, không có hồ sơ của ai. Chuột nằm yên ba giây thì các nút ẩn đi,
 bấm Esc để thoát. Mở bằng `localhost` hoặc HTTPS thì màn hình không tự tắt; mở qua địa chỉ mạng nội bộ thì nhớ tắt chế độ ngủ của máy. Máy yếu, hay máy đã
 tắt hiệu ứng chuyển động, thì hiện lần lượt từng hình. Mã: `lobby.js`. Chỉ chiếu phim thì chưa đủ: [hai thử nghiệm](04_tai_lieu_tham_khao.md#xem-phim-ở-phòng-chờ).
 
@@ -727,14 +727,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 156 câu, 105 hình, chia
-25 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 163 câu, 110 hình, chia
+26 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối, và chọn có cho ghi tên mình trên trang của bệnh nhân hay không. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
-vào Zalo hay email, hoặc "In phiếu" ra 21 trang A4 ngang rồi đánh dấu bằng bút.
+vào Zalo hay email, hoặc "In phiếu" ra 22 trang A4 ngang rồi đánh dấu bằng bút.
 
-**Bác sĩ chỉ có 10 phút** thì đọc trước 37 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
+**Bác sĩ chỉ có 10 phút** thì đọc trước 38 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 156 câu và hình.
+Bấm "Cả phiếu" để xem đủ 163 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.
@@ -744,7 +744,7 @@ nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đ
 ra cùng lời của họ. Quản trị viết câu mới, đánh dấu là bác sĩ đã đồng ý, và mọi trang dùng câu đó ngay. Mã nguồn vẫn giữ câu gốc
 (`doctor.py` chỉ thay câu lúc gửi trang đi), nên bỏ lần duyệt là trở về như cũ. Câu có chỗ điền số, như huyết áp trung bình, thì phải sửa trong mã.
 
-Tên bác sĩ chỉ hiện trên trang của bệnh nhân khi đủ bốn điều: họ cho ghi tên, đã xem hết 37 câu mà sai thì nguy hiểm, không còn câu nào
+Tên bác sĩ chỉ hiện trên trang của bệnh nhân khi đủ bốn điều: họ cho ghi tên, đã xem hết 38 câu mà sai thì nguy hiểm, không còn câu nào
 chờ sửa, và những câu đang dùng đúng là những câu họ đã đọc. Điều cuối kiểm bằng "Mã nội dung" trên phiếu: bản sau đổi một chữ là mã đổi,
 và tên thôi hiện cho tới khi có người đọc lại. Mới đọc phiếu 10 phút thì trang ghi đúng như vậy: "Những câu quan trọng nhất trên trang này
 đã được … đọc duyệt." Muốn tên hiện cả trên trang xem thử trong `docs/` thì ghi vào `mechanism.REVIEWS`.
