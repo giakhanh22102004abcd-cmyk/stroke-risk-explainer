@@ -257,6 +257,12 @@ def test_profile_scored_alone_and_in_a_list_show_the_same_number(engine):
     assert single.risk_text == f"{single.shown_percent:.1f}%".replace(".", ",")
 
 
+def test_the_browser_finds_the_icon_on_pages_without_html(app):
+    """Mở một trang JSON thì trình duyệt tự xin /favicon.ico; không có thì bảng lỗi của trình duyệt báo 404."""
+    answer = TestClient(app).get("/favicon.ico")
+    assert answer.status_code == 200 and answer.headers["content-type"].startswith("image/svg+xml") and answer.text.lstrip().startswith("<svg")
+
+
 def test_static_files_travel_packed_and_pages_do_not(app):
     """Hình 3D phải mở nhanh trên điện thoại; trang HTML thì không nén, vì có mã bảo vệ biểu mẫu trong đó."""
     import gzip

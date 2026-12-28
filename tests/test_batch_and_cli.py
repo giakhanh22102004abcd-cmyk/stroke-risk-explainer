@@ -557,6 +557,19 @@ def test_cli_check_needs_the_model_but_not_the_training_data(model_path, tmp_pat
     assert "Chưa có mô hình" in capsys.readouterr().out
 
 
+def test_a_program_installed_away_from_its_folder_says_how_to_fix_it(tmp_path, monkeypatch):
+    """``pip install`` không có -e thì mã nằm trong site-packages còn mô hình nằm ở thư mục dự án: phải nói đúng cách sửa, đừng bảo huấn luyện lại."""
+    from stroke_advisor.prediction_engine import PredictionEngine
+
+    missing = tmp_path / "khong_co.joblib"
+    with pytest.raises(FileNotFoundError, match="run_pipeline"):
+        PredictionEngine.load(missing)
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+    with pytest.raises(FileNotFoundError) as caught:
+        PredictionEngine.load(missing)
+    assert 'pip install -e ".[web]"' in str(caught.value) and "run_pipeline" not in str(caught.value)
+
+
 def test_cli_app_serves_the_web_app_and_pipeline_runs_the_steps_in_order(tmp_path, monkeypatch, capsys):
     import stroke_advisor.web.__main__ as web_cli
 

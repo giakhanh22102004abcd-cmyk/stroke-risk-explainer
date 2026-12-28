@@ -111,6 +111,15 @@ def test_each_fold_wears_the_colour_measured_in_patients(seen):
     assert seen["halves"] == {"left": [1, 1], "right": [0, 0]}
 
 
+def test_the_table_in_the_notes_shows_the_same_numbers():
+    """Bảng "Đối chiếu từng hồi não" để người đọc kiểm lại: đúng số của Liu, và cột cuối đúng với màu tô."""
+    rows = {cells[0]: cells[1:] for cells in ([cell.strip() for cell in line.strip("|").split("|")] for line in NOTES.split("**Đối chiếu từng hồi não.**")[1].split("\n\n")[1].splitlines()[2:])}
+    for fold, shares in MEASURED.items():
+        assert [float(cell.replace(",", ".") or 0) for cell in rows[fold][:3]] == [float(share) for share in shares], fold
+        assert rows[fold][3] == ("não trước", "não giữa", "não sau")[shares.index(max(shares))], fold
+    assert len(rows) == len(MEASURED) + 4 and all("tô lẫn" in rows[fold][3] for fold in ("Hồi chẩm trên", "Hồi chẩm dưới"))
+
+
 @node
 def test_the_dying_area_stays_in_the_middle_artery_share(seen):
     """Vùng chết trong mọi phim vẽ từ trước, theo khoảng cách tới động mạch não giữa trái; bản đồ này đo ở người bệnh thật. Hai bên phải khớp nhau, và đúng số ghi trong tài liệu."""
