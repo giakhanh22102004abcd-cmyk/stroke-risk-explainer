@@ -84,3 +84,14 @@ def test_the_heart_is_opened_only_for_those_who_need_it():
     assert len(inside) == 2 and all("get labels() { const it = within();" in line for line in inside)
     assert "if (open > .012) this.opened(...HEARTCUT);" in SCENE and "if (this.sliced) {" in SCENE
     assert SCENE.count("HEARTCUT = ") == 1                                                  # script() có hằng tên HEART riêng: trùng tên thì tới cảnh buồng tim mới lộ ra lỗi
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="cần Node.js")
+def test_the_slim_three_has_everything_we_use():
+    """Bản three.js mang theo đã cắt bớt. Dùng một tên không có trong đó thì không báo lỗi ngay, chỉ hỏng lúc chiếu."""
+    ask = """global.window = global; const fs = require('fs'), [slim, ...own] = process.argv.slice(1); (0, eval)(fs.readFileSync(slim, 'utf8')); const used = new Set();
+    for (const file of own) for (const [, name] of fs.readFileSync(file, 'utf8').matchAll(/\\bT(?:HREE)?\\.([A-Z]\\w+)/g)) used.add(name); process.stdout.write(JSON.stringify([used.size, [...used].filter(name => THREE[name] === undefined)]));"""
+    done = subprocess.run(["node", "-e", ask, *(str(MECHANISM_DIR / name) for name in ("three.slim.min.js", "vessel.js", "mechanism.js", "player.js"))], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert done.returncode == 0, done.stderr[-800:]
+    size, missing = json.loads(done.stdout)
+    assert size > 20 and not missing

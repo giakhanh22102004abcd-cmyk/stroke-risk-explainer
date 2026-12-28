@@ -14,7 +14,7 @@ Ba câu mà máy tính không tự trả lời được: câu chữ và hình c�
 Gửi kèm phiếu 10 phút (mở phiếu duyệt, bấm in), rồi nhắn:
 
 > Chào bác sĩ, em là [tên]. Em làm phần mềm giúp người đi khám hiểu vì sao mình dễ bị đột quỵ, bằng hình 3D. Trước khi đưa cho ai xem, em nhờ bác sĩ đọc giúp
-> 37 câu mà sai thì nguy hiểm, như khi nào gọi 115, có được tự ngưng thuốc không. Phiếu 2 trang A4, khoảng 10 phút, chỉ cần đánh dấu Đúng hoặc Cần sửa. Ghi tên
+> 38 câu mà sai thì nguy hiểm, như khi nào gọi 115, có được tự ngưng thuốc không. Phiếu 2 trang A4, khoảng 10 phút, chỉ cần đánh dấu Đúng hoặc Cần sửa. Ghi tên
 > hay không là tuỳ bác sĩ. Em cảm ơn bác sĩ.
 
 ## Định trước, rồi mới đo

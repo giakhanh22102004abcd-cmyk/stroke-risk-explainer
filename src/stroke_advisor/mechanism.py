@@ -260,6 +260,21 @@ PASSING = Story("Méo miệng rồi tự hết?", (), "brain", (
         "Đột quỵ trong 90 ngày: 2,1% so với 10,3%, HR 0,20 (KTC 95%: 0,08-0,49); EXPRESS, so trước và sau khi đổi cách làm, 591 người ở Oxford, Anh", "express", 80)),
 ), ("asa", "shahjouei", "express"))
 
+# Đột quỵ khi thức giấc: không biết tắc từ mấy giờ, nên nhiều người tự cho là đã muộn rồi ở nhà. Ảnh chụp não trả lời thay cho đồng hồ.
+# Phải nói đủ hai vế: vẫn đáng đi, và không phải ai cũng còn kịp; nếu không, phim thành lời khuyên rằng cứ từ từ. Cũng dành cho mọi người.
+WAKING = Story("Ngủ dậy mới thấy yếu tay?", (), "brain", (
+    Beat("ngu-dem", "Ban đêm", "Đang ngủ, mạch não có thể bị tắc mà không ai hay.", "Nên không biết tắc từ mấy giờ.", proof=Proof(
+        "Cứ 100 ca đột quỵ, khoảng 14 đến 19 ca ngủ dậy mới thấy.",
+        "14,3% trong 1.854 ca nhồi máu não vào cấp cứu ở vùng Cincinnati, Mỹ, năm 2005; 19,0% trong 60.320 ca đột quỵ ở Na Uy, 2012 đến 2019 (Søyland và cộng sự 2022)", "mackey")),
+    Beat("yeu-liet", "Sáng dậy", "Ngủ dậy thấy méo miệng, yếu tay: gọi 115 ngay, đừng tự nghĩ là muộn.", "Nói giờ đi ngủ, lúc cuối còn bình thường."),
+    Beat("chup-nao", "Chụp não", "Ảnh chụp não cho biết chỗ nào đã chết, chỗ nào còn cứu được.", "Mỗi người lan nhanh chậm khác nhau.", proof=Proof(
+        "Ảnh chụp còn tốt, dùng thuốc: 53 trong 100 người gần như lành hẳn. Không dùng: 42.",
+        "mRS 0-1 sau 90 ngày: 53,3% so với 41,8%; thử nghiệm WAKE-UP, 503 người không rõ giờ bắt đầu, chọn bằng cộng hưởng từ. Chảy máu não có triệu chứng: 2,0% so với 0,4%", "wakeup")),
+    Beat("lay-cuc-mau song-lai", "Còn kịp", "Còn chỗ cứu được thì vẫn kéo cục máu ra, có khi tới 24 giờ.", "Không phải ai cũng còn kịp, nên đi ngay.", leave="Nghĩ là muộn", pair="Vẫn gọi 115", proof=Proof(
+        "Còn kịp mà kéo cục máu: 45 trong 100 người tự lo được cho mình. Không kéo: 17.",
+        "mRS 0-2 sau 90 ngày: 45% so với 17%; DEFUSE 3, 182 người chữa sau 6 đến 16 giờ, một nửa là ngủ dậy mới thấy. Ở Bệnh viện Nhân dân 115, TP.HCM, kéo sau 6 đến 24 giờ: 45,9% trong 122 người (2022 đến 2024)", "defuse3")),
+), ("mackey", "soyland", "wakeup", "dawn", "defuse3", "evtvn"))
+
 # Đột quỵ phía sau não: miệng có thể không méo, tay có thể không yếu, nên hay bị tưởng là rối loạn tiền đình. Cũng dành cho mọi người.
 BALANCE = Story("Đột ngột mất thăng bằng?", (), "brain", (
     Beat("mach-gay", "Sau cổ", "Hai động mạch chui qua xương cổ, lên nuôi phần sau của não.", "Phần này giữ thăng bằng và điều khiển hai mắt."),
@@ -289,7 +304,7 @@ HEADACHE = Story("Đột ngột đau đầu dữ dội?", (), "brain", (
         "Chụp não trong 6 giờ đầu: không sót ca nào. Chụp muộn hơn: sót khoảng 14 trong 100 ca.",
         "Trong 6 giờ: thấy 121 trong 121 ca, độ nhạy 100% (97 đến 100%). Sau 6 giờ: sót 17 trong 119 ca, độ nhạy 85,7% (78,3 đến 90,9%). 3.132 người đau đầu ở 11 bệnh viện Canada, chụp cắt lớp", "perry")),
 ), ("vlak", "minghua", "frosen", "feigin", "linn", "perry", "luong"))
-EXTRAS = {"rescue": RESCUE, "passing": PASSING, "balance": BALANCE, "headache": HEADACHE}          # phim cho mọi người, không thuộc bệnh nào; chiếu theo thứ tự này sau phim của chính họ
+EXTRAS = {"rescue": RESCUE, "passing": PASSING, "waking": WAKING, "balance": BALANCE, "headache": HEADACHE}          # phim cho mọi người, không thuộc bệnh nào; chiếu theo thứ tự này sau phim của chính họ
 
 
 @dataclass(frozen=True)
@@ -343,7 +358,7 @@ def recalled(marks: Mapping[str, int]) -> dict[str, Any] | None:
 # Mỗi thông tin của mô hình -> câu chuyện của nó, hoặc None khi mối liên quan là gián tiếp và không có chỗ nào để chỉ.
 STORY_OF: dict[str, str | None] = {name: next((key for key, story in STORIES.items() if name in story.inputs), None) for name in FEATURE_NAMES}
 
-START = "Cơ thể đang sống: tim đập, máu lên não."
+START = "Tim đập, máu lên não."
 START_ONE = "Màu cam là chỗ bị ảnh hưởng. Bấm để xem nó dẫn tới đột quỵ ra sao."
 START_MANY = "Màu cam là chỗ bị ảnh hưởng."
 TRACE = "Điện tim: nhịp cách nhau không đều"      # cạnh đường điện tim, khi quả tim trong hình rung nhĩ
@@ -458,6 +473,16 @@ SOURCES: dict[str, tuple[str, str, str]] = {
                   "https://doi.org/10.1001/jamaneurol.2020.3627"),
     "express": ("Khám và chữa ngay trong ngày sau cơn thoáng qua hay đột quỵ nhẹ: đột quỵ trong 90 ngày là 2,1%, trước đó 10,3%", "Rothwell và cộng sự, Lancet 2007;370:1432-1442",
                 "https://doi.org/10.1016/S0140-6736(07)61448-2"),
+    "mackey": ("Ngủ dậy mới thấy đột quỵ: 14,3% trong 1.854 ca nhồi máu não vào cấp cứu, ở một vùng 1,3 triệu dân của Mỹ", "Mackey và cộng sự, Neurology 2011;76:1662-1667",
+               "https://doi.org/10.1212/WNL.0b013e318219fb30"),
+    "soyland": ("Sổ bộ đột quỵ quốc gia Na Uy: 11.451 trong 60.320 ca ngủ dậy mới thấy (19%)", "Søyland và cộng sự, European Stroke Journal 2022;7:143-150", "https://doi.org/10.1177/23969873221089800"),
+    "wakeup": ("Không rõ giờ bắt đầu, chọn bằng cộng hưởng từ rồi dùng alteplase: gần như lành hẳn 53,3% so với 41,8%", "Thomalla và cộng sự (WAKE-UP), New England Journal of Medicine 2018;379:611-622",
+               "https://doi.org/10.1056/NEJMoa1804355"),
+    "dawn": ("Kéo cục máu sau 6 đến 24 giờ ở người còn vùng cứu được: tự lo được cho mình 49% so với 13%", "Nogueira và cộng sự (DAWN), New England Journal of Medicine 2018;378:11-21", "https://doi.org/10.1056/NEJMoa1706442"),
+    "defuse3": ("Kéo cục máu sau 6 đến 16 giờ ở người còn vùng cứu được: tự lo được cho mình 45% so với 17%", "Albers và cộng sự (DEFUSE 3), New England Journal of Medicine 2018;378:708-718",
+                "https://doi.org/10.1056/NEJMoa1713973"),
+    "evtvn": ("Bệnh viện Nhân dân 115, TP.HCM: kéo cục máu sau 6 đến 24 giờ ở 122 người, 45,9% tự lo được cho mình sau 90 ngày", "Pham và cộng sự, Cerebrovascular Diseases Extra 2025;15:9-18",
+              "https://doi.org/10.1159/000542653"),
     "goyal": ("Kéo cục máu đông ra khỏi mạch lớn trong não: ít tàn tật hơn so với chỉ dùng thuốc", "Nhóm HERMES, Lancet 2016;387:1723-1731", "https://doi.org/10.1016/S0140-6736(16)00163-X"),
     "zhang": ("Chuột bị hết máu nuôi não: sợi nhánh của tế bào não biến dạng trong 10 phút; máu về trong 20-60 phút thì phần lớn lành lại", "Zhang và cộng sự, J Neurosci 2005;25:5333-5338", "https://doi.org/10.1523/JNEUROSCI.1085-05.2005"),
     "biller": ("Rách động mạch cổ là một trong những nguyên nhân đột quỵ hay gặp ở người trẻ và trung niên. Có liên quan tới nắn vặn cổ, chưa rõ nắn vặn có gây ra hay không",
@@ -614,7 +639,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 <div class="m3__side">
 <div class="m3__head">{head}</div>
 <div class="m3__mine" hidden><p class="m3__hint">Bấm để xem</p><ul class="m3__own"></ul></div>
-<details class="m3__more"{"" if here else " open"}><summary>{"Xem điều khác" if here else "Bấm một điều để xem"}</summary><ul class="m3__all">{every}</ul></details>
+<details class="m3__more"{"" if here else " open"}><summary>{"Xem điều khác" if here else "Bấm để xem"}</summary><ul class="m3__all">{every}</ul></details>
 <p class="m3__rescue">{extra}</p>
 {'<p class="m3__tv"><a href="#phong-cho">Chiếu ở phòng chờ</a> <a href="#ap-phich">In áp phích</a></p>' if lobby else ''}<p class="m3__source" hidden></p>
 <div class="m3__foot">{foot}</div>
@@ -652,7 +677,7 @@ WORST = "Đau đầu dữ dội, đột ngột, chưa từng có: cũng gọi 11
 
 
 def signs_html() -> str:
-    """Bốn dấu hiệu đột quỵ, mỗi dấu hiệu một hình vẽ; một dòng cho cơn đau đầu dữ dội; nút gọi 115, nút mở phim "Gọi 115 sớm cứu được gì", lời nhắc khi dấu hiệu tự hết, và ba dòng cho lúc chờ xe."""
+    """Bốn dấu hiệu đột quỵ, mỗi dấu hiệu một hình vẽ; một dòng cho cơn đau đầu dữ dội; nút gọi 115, nút mở phim "Gọi 115 sớm cứu được gì", lời nhắc khi dấu hiệu tự hết và khi ngủ dậy mới thấy, và ba dòng cho lúc chờ xe."""
     items = "".join(f'<li><svg viewBox="0 0 96 96" aria-hidden="true"><path d="{body}"/><path class="hot" d="{hot}"/></svg><b>{name}</b><span>{how}</span>{BALANCE_LINK if name == SIGNS[3][0] else ""}</li>'
                     for name, how, body, hot in SIGNS)
     waiting = "".join(f'<li class="{kind}">{html.escape(line)}</li>' for kind, line in (("is-do" if do else "is-dont", line) for do, line in WAITING))
@@ -661,6 +686,7 @@ def signs_html() -> str:
     return (f'<ul class="signs">{items}</ul><p class="signs__gone signs__more"><b>{WORST}</b> <button type="button" class="link" data-film="headache" aria-label="Xem 3D: {headache}">Xem 3D</button></p><p class="signs__go"><a class="btn btn--hot" href="tel:115">Gọi 115</a>'
             f'<span>Mỗi phút chậm mất khoảng 2 triệu tế bào não.</span><button type="button" class="link" data-film="rescue" aria-label="Xem 3D: {film}">Xem 3D</button></p>'
             '<p class="signs__gone"><b>Tự hết rồi cũng phải đi ngay.</b> <button type="button" class="link" data-film="passing" aria-label="Xem 3D: méo miệng rồi tự hết">Xem 3D</button></p>'
+            '<p class="signs__gone"><b>Ngủ dậy mới thấy cũng gọi ngay.</b> <button type="button" class="link" data-film="waking" aria-label="Xem 3D: ngủ dậy mới thấy yếu tay">Xem 3D</button></p>'
             f'<div class="wait"><h3>Trong lúc chờ xe</h3><ul>{waiting}</ul></div>')
 
 

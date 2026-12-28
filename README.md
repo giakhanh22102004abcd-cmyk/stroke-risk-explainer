@@ -18,7 +18,7 @@
 | :---: | --- | --- |
 | **1** | Nhập số suất khám, có ngay danh sách nên mời ai trước, kèm lý do | [Danh sách](#nhập-số-suất-có-ngay-danh-sách-kèm-lý-do) |
 | **2** | Người được mời thấy bệnh của chính mình trên cơ thể 3D | [Phim 3D](#bệnh-nhân-tự-xem-bệnh-của-mình-trên-cơ-thể-3d) |
-| **3** | Cả nhà biết khi nào phải gọi 115 | [Gọi 115](#gọi-115-ngay-kể-cả-ba-trường-hợp-dễ-bỏ-qua) |
+| **3** | Cả nhà biết khi nào phải gọi 115 | [Gọi 115](#gọi-115-ngay-kể-cả-bốn-trường-hợp-dễ-bỏ-qua) |
 | **4** | Bác sĩ và người kỹ thuật kiểm lại được từng câu, từng con số | [Đúng tới đâu](#đạt-4-trên-7-tiêu-chí-chưa-thử-ở-việt-nam) |
 
 ## Bệnh nhân tự xem bệnh của mình trên cơ thể 3D
@@ -124,13 +124,13 @@ Chi tiết: [nhập một bệnh nhân, và trang riêng của họ](docs/03_web
 
 Mỗi người một tờ A4, hoặc ảnh gửi qua Zalo, có hình 3D của chính họ. Treo tường: [áp phích gọi 115](docs/ap-phich-goi-115.pdf). Phòng chờ: phim tự chạy, không có hồ sơ của ai. [Chỉ chiếu phim thì chưa đủ](docs/04_tai_lieu_tham_khao.md#xem-phim-ở-phòng-chờ).
 
-## Gọi 115 ngay, kể cả ba trường hợp dễ bỏ qua
+## Gọi 115 ngay, kể cả bốn trường hợp dễ bỏ qua
 
 ![Bên trái, động mạch não giữa mở ra: ống nhỏ luồn tới cục máu đông, lưới thép ôm lấy để kéo ra. Bên phải, cùng một bộ não: đến muộn thì vùng đen lan gần hết, đến sớm thì chỉ còn một ổ nhỏ, vùng tím đã sống lại](docs/anh/24_goi_115_som.jpg)
 
-![Ba trường hợp dễ bỏ qua. Bên trái: miệng vừa méo, tay vừa rơi, vài phút sau tự hết. Giữa: người ngã về một bên, miệng không méo, hai tay vẫn giơ được. Bên phải: đau đầu dữ dội đột ngột, máu tràn khắp quanh não](docs/anh/38_ba_ca_de_bo_qua.jpg)
+![Bốn trường hợp dễ bỏ qua. Trên trái: miệng vừa méo, tay vừa rơi, vài phút sau tự hết. Trên phải: người đang ngủ, mạch não bị tắc, vùng thiếu máu lan dần mà không ai hay. Dưới trái: người ngã về một bên, miệng không méo, hai tay vẫn giơ được. Dưới phải: đau đầu dữ dội đột ngột, máu tràn khắp quanh não](docs/anh/38_ba_ca_de_bo_qua.jpg)
 
-Ở Thanh Hóa, 55 trong 100 người đột quỵ tới viện sau 4,5 giờ, trễ để dùng thuốc ([nghiên cứu](https://doi.org/10.7759/cureus.73361)). Mỗi phút chậm mất khoảng [2 triệu tế bào não](docs/04_tai_lieu_tham_khao.md#tế-bào-não-phóng-to). Trang bệnh nhân chỉ việc cần làm lúc chờ xe.
+Ở Thanh Hóa, 55 trong 100 người đột quỵ [tới viện sau 4,5 giờ](https://doi.org/10.7759/cureus.73361), quá giờ dùng thuốc. Mỗi phút chậm mất khoảng [2 triệu tế bào não](docs/04_tai_lieu_tham_khao.md#tế-bào-não-phóng-to). Nhưng đừng nghĩ là muộn: có người cứu được [tới 24 giờ](docs/04_tai_lieu_tham_khao.md#ngủ-dậy-mới-thấy).
 
 <details>
 <summary>Từng trường hợp: chuyện gì xảy ra trong đầu, và nguồn</summary>
@@ -142,6 +142,10 @@ Mỗi người một tờ A4, hoặc ảnh gửi qua Zalo, có hình 3D của ch
 **Méo miệng rồi tự hết.** Cứ 100 người thì khoảng 5 người đột quỵ thật trong 90 ngày, một nửa ngay hai ngày đầu. Bệnh nhân xem phim này trong 40 giây. [Nguồn](docs/04_tai_lieu_tham_khao.md#méo-miệng-rồi-tự-hết).
 
 ![Một cơn thiếu máu não thoáng qua. Bên trái: não trái thiếu máu, miệng méo, tay phải rơi xuống. Giữa: vài phút sau cục máu tự tan, tay giơ lại được. Bên phải: mảng xơ vữa ở cổ vẫn còn nứt, máu lại đông ở đó](docs/anh/34_tu_het.jpg)
+
+**Ngủ dậy mới thấy.** Cứ 100 ca đột quỵ, khoảng 14 đến 19 ca như vậy. Không ai biết tắc từ mấy giờ, nên nhiều nhà tự cho là muộn. Ảnh chụp não cho biết chỗ nào còn cứu được. Còn kịp mà kéo cục máu ra thì 45 trong 100 người tự lo được cho mình, không kéo thì 17. Không phải ai cũng còn kịp. [Nguồn và giới hạn](docs/04_tai_lieu_tham_khao.md#ngủ-dậy-mới-thấy).
+
+![Chụp não cho người ngủ dậy mới thấy yếu tay. Bên trái: máy quét tới đâu thì thấy vùng tổn thương tới đó. Giữa: quét xong, vùng đen đã chết còn nhỏ, vùng tím còn cứu được. Bên phải: cùng một bộ não, nghĩ là muộn thì vùng đen lan gần hết, vẫn gọi 115 thì vùng tím sống lại](docs/anh/39_ngu_day_moi_thay.jpg)
 
 **Miệng không méo.** Cứ 100 ca nhồi máu não, khoảng 14 ca không méo miệng, không yếu tay, không nói khó. Nên trang có thêm dấu hiệu thứ tư: đột ngột mất thăng bằng. [Nguồn và giới hạn](docs/04_tai_lieu_tham_khao.md#đột-ngột-mất-thăng-bằng).
 
@@ -249,7 +253,7 @@ CDC theo dõi 41.306 người Hoa Kỳ chưa từng đột quỵ, tới 20 năm.
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
 
-**Chưa bác sĩ nào duyệt.** Mở phiếu, đọc 37 câu mà sai thì nguy hiểm: 10 phút, 2 trang A4. Dán kết quả vào ứng dụng: trang của bệnh nhân ghi tên bác sĩ, câu họ sửa dùng ngay.
+**Chưa bác sĩ nào duyệt.** Mở phiếu, đọc 38 câu mà sai thì nguy hiểm: 10 phút, 2 trang A4. Dán kết quả vào ứng dụng: trang của bệnh nhân ghi tên bác sĩ, câu họ sửa dùng ngay.
 
 ## Ai cũng tính lại được các con số
 
@@ -389,4 +393,4 @@ Trên Windows, thay `stroke-advisor` bằng `run`. Muốn huấn luyện lại v
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.56 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.57 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

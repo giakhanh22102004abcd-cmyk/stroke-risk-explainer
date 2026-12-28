@@ -27,11 +27,11 @@ A nurse enters a record and sends a private link. Patients see how their own con
 
 One A4 page for each person: 3D pictures of their own body, what to start with, and when to call 115, Vietnam's ambulance number. One click prints the whole invited list. There is a [wall poster](docs/ap-phich-goi-115.pdf) too.
 
-## Three strokes people often wait on
+## Four strokes people often wait on
 
-![Three scenes, labelled in Vietnamese. Left: the mouth drooped and the arm fell, then it all passed within minutes. Middle: the person leans to one side, yet the mouth is straight and both arms still lift. Right: a sudden, violent headache, with blood spreading around the brain](docs/anh/38_ba_ca_de_bo_qua.jpg)
+![Four scenes, labelled in Vietnamese. Top left: the mouth drooped and the arm fell, then it all passed within minutes. Top right: someone asleep at night while a brain artery is blocked and the starved area spreads. Bottom left: the person leans to one side, yet the mouth is straight and both arms still lift. Bottom right: a sudden, violent headache, with blood spreading around the brain](docs/anh/38_ba_ca_de_bo_qua.jpg)
 
-A droop that goes away by itself, a sudden loss of balance, a sudden violent headache: each has its own short film and its own sources. All three mean call 115 now.
+A droop that goes away by itself, weakness found on waking, a sudden loss of balance, a sudden violent headache: each has its own short film and its own sources. All four mean call 115 now. Even hours late, some can still be treated.
 
 ## What is checked, and what is not
 
@@ -65,4 +65,4 @@ stroke-advisor app --demo
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.56
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.57

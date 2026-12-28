@@ -174,7 +174,7 @@ def test_page_is_self_contained_and_light(real):
     assert all("fonts.g" in src for src in loaded), loaded              # mã và hình đều nằm trong docs/
     assert demo_page.REPO_URL in outside
     assert "%%" not in page and page.count("</script>") == page.count("<script")
-    assert len(page.encode()) < 336_000
+    assert len(page.encode()) < 344_000
     payload = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', page, re.S).group(1))
     assert len(payload["people"]) == demo_page.PEOPLE and len(payload["model"]["background"]) == 100
     assert len(payload["places"]) == goal.PLACES and payload["places"] == sorted(payload["places"], reverse=True)
@@ -224,7 +224,7 @@ def test_each_part_of_the_page_makes_one_point(real):
     count = lambda texts: sum(any(c.isalnum() for c in word) for word in " ".join(texts).split())  # noqa: E731          # dấu + và − trên nút không phải là chữ
     # Trần số chữ viết sẵn trong trang của từng phần; độ dài từng câu kể của phần 3D được giữ trong tests/test_mechanism.py.
     most = {"dau-trang": 95, "danh-sach": 100, "ho-so": 75, "vi-sao": 70, "sua-duoc": 85, "tieu-chi": 125, "chay": 170,
-            "benh-nhan": 30, "viec": 20, "dau-hieu": 131}                       # ba phần cuối là trang riêng của bệnh nhân; phần gọi 115 có bốn dấu hiệu, một dòng cho cơn đau đầu dữ dội và ba dòng cho lúc chờ xe: lời dặn an toàn, không cắt cho vừa
+            "benh-nhan": 30, "viec": 20, "dau-hieu": 137}                       # ba phần cuối là trang riêng của bệnh nhân; phần gọi 115 có bốn dấu hiệu, một dòng cho cơn đau đầu dữ dội, hai dòng nhắc (tự hết, ngủ dậy mới thấy) và ba dòng cho lúc chờ xe: lời dặn an toàn, không cắt cho vừa
     assert list(outline.parts) == list(most)
     for name, part in outline.parts.items():
         assert 1 <= count(part["title"]) <= 10, (name, part["title"])           # câu chốt ngắn, chỉ một câu cho mỗi phần
