@@ -17,7 +17,7 @@ from typing import Any
 
 import pandas as pd
 
-from .. import batch, content, goal, guidelines, local_check, mechanism
+from .. import batch, ceiling, content, goal, guidelines, local_check, mechanism, mortality
 from ..formatting import pct, signed_pp, so, vi_number
 from ..prediction_engine import (
     BAND_HIGH,
@@ -413,7 +413,9 @@ def replace_file(database: storage.Database, engine: PredictionEngine, campaign_
 # Hai nhóm luôn được mời trước, không xét theo con số: người đã từng đột quỵ, rồi người có rung nhĩ (mô hình không biết bệnh này).
 MAX_SLOTS = 1_000_000
 AFTER_CUT = 3             # số người hiện thêm ngay dưới vạch "hết suất"
-_PRIORITY = "prior_stroke DESC, atrial_fibrillation DESC, risk DESC, row_no"
+# ``aged``: điểm có tính thêm tuổi, chỉ có ở đợt mà nhân viên bấm "Xếp lại, tính thêm tuổi"; các đợt khác xếp theo con số.
+_PLACE = "COALESCE(aged, risk)"
+_PRIORITY = f"prior_stroke DESC, atrial_fibrillation DESC, {_PLACE} DESC, row_no"
 AHEAD = {"prior_stroke": "Đã từng đột quỵ", guidelines.AFIB: guidelines.AFIB_LABEL}
 _AHEAD = f"({' OR '.join(f'{name} = 1' for name in AHEAD)})"
 _SLOTS_FORMAT = re.compile(r"[0-9]+|[0-9]{1,3}(\.[0-9]{3})+")       # "1200" hoặc "1.200", không nhận "1.5"
@@ -433,9 +435,11 @@ def parse_slots(value: Any) -> int | None:
 
 def refresh_plan(conn: sqlite3.Connection, campaign_id: int) -> None:
     """Tính lại ai trong diện mời khám. Gọi sau mỗi thay đổi về danh sách, số suất hay trạng thái."""
-    row = conn.execute("SELECT slots FROM campaigns WHERE id = ?", (campaign_id,)).fetchone()
+    row = conn.execute("SELECT slots, by_age FROM campaigns WHERE id = ?", (campaign_id,)).fetchone()
     if row is None:
         return
+    if row["by_age"]:
+        _count_age_in(conn, campaign_id)
     if row["slots"] is None:
         conn.execute(f"UPDATE people SET in_plan = CASE WHEN ok = 1 THEN (flagged = 1 OR {_AHEAD}) END"
                      " WHERE campaign_id = ?", (campaign_id,))
@@ -458,6 +462,31 @@ def set_slots(conn: sqlite3.Connection, campaign_id: int, slots: int | None) -> 
     refresh_plan(conn, campaign_id)
 
 
+def age_step(engine: Any) -> dict[str, float] | None:
+    """Bước tuổi học ở ``ceiling.mixed_ages``; ``None`` khi máy đang chạy một mô hình khác, hoặc phép thử không qua luật đã hẹn: lúc đó không có nút xếp lại."""
+    try:
+        evidence = ceiling.stored()
+    except (OSError, ValueError):
+        return None
+    tried = evidence.get("mixed")
+    return dict(tried["step"]) if tried and evidence["model"] == goal.fingerprint(engine) and ceiling.worth_a_button(tried) else None
+
+
+def _count_age_in(conn: sqlite3.Connection, campaign_id: int) -> None:
+    """Tính điểm có thêm tuổi cho ai của đợt chưa có (người mới, hồ sơ vừa sửa). Chỉ để xếp: con số (``risk``, tính bằng phần trăm) và nhóm của từng người giữ nguyên."""
+    rows = conn.execute("SELECT id, json_extract(profile, '$.age') AS age, risk FROM people WHERE campaign_id = ? AND ok = 1 AND aged IS NULL", (campaign_id,)).fetchall()
+    if rows:
+        scores = ceiling.with_age([row["age"] for row in rows], [min(max(row["risk"] / 100, 1e-6), 1 - 1e-6) for row in rows], ceiling.stored()["mixed"]["step"])
+        conn.executemany("UPDATE people SET aged = ? WHERE id = ?", [(float(score), row["id"]) for score, row in zip(scores, rows)])
+
+
+def set_by_age(conn: sqlite3.Connection, campaign_id: int, on: bool) -> None:
+    """Bật hoặc tắt "xếp có tính thêm tuổi" cho một đợt khám lẫn nhiều lứa tuổi."""
+    conn.execute("UPDATE campaigns SET by_age = ? WHERE id = ?", (int(on), campaign_id))
+    conn.execute("UPDATE people SET aged = NULL WHERE campaign_id = ?", (campaign_id,))
+    refresh_plan(conn, campaign_id)
+
+
 def mark_invited(conn: sqlite3.Connection, campaign_id: int, user: Any) -> int:
     """Ghi "Đã mời khám" cho mọi người trong diện mời mà chưa ai liên hệ; trả về số người vừa ghi."""
     return conn.execute(
@@ -469,7 +498,7 @@ def mark_invited(conn: sqlite3.Connection, campaign_id: int, user: Any) -> int:
 def last_planned(conn: sqlite3.Connection, campaign_id: int) -> int | None:
     """Mã của người cuối cùng còn trong diện mời: vạch "hết suất" trong bảng nằm ngay dưới người này."""
     row = conn.execute("SELECT id FROM people WHERE campaign_id = ? AND in_plan = 1 ORDER BY "
-                       "prior_stroke, atrial_fibrillation, risk, row_no DESC LIMIT 1", (campaign_id,)).fetchone()
+                       f"prior_stroke, atrial_fibrillation, {_PLACE}, row_no DESC LIMIT 1", (campaign_id,)).fetchone()
     return int(row["id"]) if row is not None else None
 
 
@@ -520,7 +549,12 @@ def planner(row: Any, counts: Mapping[str, int], evidence: Mapping[str, Any] | N
         "left_out": counts["left_out"], "declined": counts["declined"], "share": share, "share_text": pct(share, 0),
         "waiting": planned - counts["contacted"], "reach": [], "curve": "", "basis": "", "verdict": "",
     }
-    if evidence and pool > 0:
+    if row["by_age"]:          # thứ tự đã khác, nên không dùng số đo của cách xếp thường
+        found = ceiling.stored()
+        tried = found["mixed"]["stroke"]
+        view.update(basis=f"{so(found['groups'][mortality.EVERYONE]['people'])} người Hoa Kỳ đủ mọi lứa tuổi từ 20, theo dõi tới 20 năm", reach=[{"key": key, "label": label, "share": tried["found"][ranking] / tried["cases"], "text": pct(tried["found"][ranking] / tried["cases"], 0)}
+                           for key, ranking, label in (("model", ceiling.NUMBER_AGE, "Tính thêm tuổi"), ("plain", goal.MODEL, "Cách xếp thường"), ("age", goal.AGE_ONLY, "Chỉ xếp theo tuổi"))])
+    elif evidence and pool > 0:
         population = row["population"] if row["population"] in evidence["populations"] else goal.EVERYONE
         block = evidence["populations"][population]
         reached = goal.expected(evidence, population, share)
@@ -1245,6 +1279,7 @@ def info_rows(conn: sqlite3.Connection, campaign_id: int, engine: PredictionEngi
         ("Tóm tắt", f"Đã chấm {so(counts['scored'])}/{so(counts['total'])} người. Cao {so(counts['high'])}, Cần lưu ý "
                     f"{so(counts['moderate'])}, Thấp {so(counts['low'])}. Vượt ngưỡng sàng lọc: {so(counts['flagged'])} người."),
         ("Diện mời khám", plan_text(row, counts)),
+        *([("Thứ tự", "Có tính thêm tuổi, vì danh sách lẫn cả người trẻ và người từ 75 tuổi. Con số của từng người giữ nguyên.")] if row["by_age"] else []),
         ("Nhóm Thấp", f"Nguy cơ dưới {pct(row['threshold_screening'])} (dưới ngưỡng sàng lọc)."),
         ("Nhóm Cần lưu ý", f"Nguy cơ từ {pct(row['threshold_screening'])} đến dưới {pct(row['threshold_high'])}."),
         ("Nhóm Cao", f"Nguy cơ từ {pct(row['threshold_high'])} trở lên."),
@@ -1513,7 +1548,7 @@ def update_person(database: storage.Database, engine: PredictionEngine, item: Ma
     _, values = _score_person(engine, form)
     with database.connect() as conn:
         _check_code(conn, values[0], user, item["id"])
-        conn.execute(f"UPDATE people SET {', '.join(f'{name} = ?' for name in _PERSON_COLUMNS)}, updated_by = ?, updated_at = ? WHERE id = ?", (*values, user["id"], storage.stamp(), item["id"]))
+        conn.execute(f"UPDATE people SET {', '.join(f'{name} = ?' for name in _PERSON_COLUMNS)}, aged = NULL, updated_by = ?, updated_at = ? WHERE id = ?", (*values, user["id"], storage.stamp(), item["id"]))
         if item["first_step"] and person(conn, item["id"])["chosen"] is None:          # hồ sơ sửa lại không còn bệnh đó thì cũng không còn việc đó
             conn.execute("UPDATE people SET first_step = '', first_step_at = '', asked = '', asked_at = '' WHERE id = ?", (item["id"],))
         refresh_plan(conn, item["campaign_id"])

@@ -89,6 +89,11 @@ dựa vào nó (`service.refresh_plan`):
   nên con số của họ thấp hơn thực tế, trong khi thuốc chống đông chặn được phần lớn đột quỵ do nó. Điện tim chỉ ghi "nghi" hay "theo dõi
   rung nhĩ" thì phần mềm không tự kết luận, chỉ nhắc bác sĩ xem lại (`batch.has_afib`).
 
+**Danh sách lẫn người trẻ và người già.** Phần mềm học từ người còn sống sau đột quỵ nên coi nhẹ tuổi ở người già. Khi đợt có cả
+người dưới 60 lẫn người từ 75 tuổi (mỗi bên từ 5%), trang hiện nút **Xếp lại, tính thêm tuổi**. Bấm thì chỉ thứ tự đổi
+(`service.set_by_age`): con số, nhóm và lý do của từng người giữ nguyên, thay tệp hay thêm người thì thứ tự vẫn theo cách này,
+và có nút quay về. Nút chỉ có khi phép thử ở mục 8.6 của `docs/02` qua luật đã hẹn trên đúng mô hình đang chạy; nếu không thì trang chỉ nhắc.
+
 Bên phải khung là bằng chứng cho đúng mức mời đang chọn: khi thử lại trên người đang đi làm năm 2025, mời chừng ấy phần
 danh sách thì mỗi cách xếp (mô hình, đếm yếu tố nguy cơ, theo tuổi) gặp bao nhiêu phần số người từng đột quỵ, và một câu
 nói mức đó có đáng dùng mô hình không. Các con số đọc từ `models/goal_evidence.json`, tệp đi kèm mô hình; nếu mô hình đổi

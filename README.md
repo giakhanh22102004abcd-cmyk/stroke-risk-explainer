@@ -295,6 +295,7 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 - **Giải thích.** TreeSHAP tách con số của từng người thành phần đóng góp của 19 thông tin, cộng lại đúng bằng con số. Lý do nào trái khuyến cáo y khoa thì bị giữ lại, không nêu cho bác sĩ.
 <!-- tran:bat-dau -->
 - **Gần sát trần của bộ câu hỏi.** Người 20 đến 64 tuổi, mời 10%: cứ 100 người về sau chết vì tim hoặc đột quỵ thì phần mềm gặp 45. Dạy hẳn một mô hình bằng chính những người chết ấy, cùng đúng những câu hỏi này, cũng chỉ gặp 48; thêm một lần đo huyết áp thì 50 ([mục 8.6](docs/02_huan_luyen_va_kiem_dinh.md#86-còn-hơn-được-nữa-không)).
+- **Danh sách lẫn người trẻ và người từ 75 tuổi.** Có nút xếp lại. Tính thêm tuổi thì đúng hơn: mời 10%, trong 100 người về sau chết vì đột quỵ gặp được 44 thay vì 34 (thử trên 41.306 người). Ngang xếp theo tuổi, chưa hơn.
 <!-- tran:ket-thuc -->
 - **Ngưỡng.** Bản 2.0 dùng một ngưỡng chung, chọn trên mọi người trưởng thành. Ngưỡng đó bỏ sót gần một nửa số ca ở người đang đi làm, nên ứng dụng có thêm bộ ngưỡng riêng cho họ.
 
@@ -328,7 +329,8 @@ LightGBM học từ 647.463 hồ sơ CDC, rồi thử lại trên 162.637 hồ s
 
 - Khảo sát chỉ gặp người còn sống, trả lời được điện thoại. Dự án dùng "giống người từng đột quỵ" để xếp thứ tự mời khám; việc mời theo thứ tự này có làm giảm đột quỵ hay không thì chưa ai đo.
 - Xem phim 3D xong có hiểu hơn không thì cũng chưa ai đo. Trang Hỏi thăm [đo được ngay tại nơi khám](docs/03_web_va_quy_trinh.md#6-theo-dõi), cần 40 người.
-- Phần mềm dành cho người trong tuổi lao động. Muốn tìm người sẽ chết vì đột quỵ ở mọi lứa tuổi thì xếp theo tuổi trúng nhiều hơn; nơi nào đo được huyết áp cho mọi người thì thang Framingham ít nhất cũng tốt ngang ([mục 8.5](docs/02_huan_luyen_va_kiem_dinh.md#85-nhìn-về-sau-người-chưa-đột-quỵ-theo-dõi-tới-20-năm)).
+- Phần mềm dành cho người trong tuổi lao động. Danh sách lẫn cả người già thì con số của nó trúng ít hơn cách xếp theo tuổi; bấm "Xếp lại, tính thêm tuổi" thì ngang nhau ([mục 8.6](docs/02_huan_luyen_va_kiem_dinh.md#86-còn-hơn-được-nữa-không)).
+- Nơi nào đo được huyết áp cho mọi người thì thang Framingham ít nhất cũng tốt ngang phần mềm ([mục 8.5](docs/02_huan_luyen_va_kiem_dinh.md#85-nhìn-về-sau-người-chưa-đột-quỵ-theo-dõi-tới-20-năm)).
 - Khảo sát không hỏi rung nhĩ, một nguyên nhân lớn của đột quỵ do cục máu đông từ tim, nên mô hình không biết bệnh này. Phần mềm hỏi riêng, nhận ra cả chữ "rung nhĩ" trong cột Điện tim, và mời những người đó trước. Ai chưa từng đo điện tim thì phần mềm không biết được.
 - Giả lập theo bệnh nền và thuốc lá của người Việt thì vẫn hơn xếp theo tuổi, nhưng chưa thấy hơn đếm yếu tố nguy cơ ([mục 8.4](docs/02_huan_luyen_va_kiem_dinh.md#84-giả-lập-bệnh-nền-và-thuốc-lá-như-người-việt)).
 - Ở người đang đi làm, con số cao hơn tỉ lệ thật khoảng 1,4 lần; riêng người gốc Á đang đi làm thì khoảng 2,1 lần.
@@ -400,4 +402,4 @@ Trên Windows, thay `stroke-advisor` bằng `run`. Muốn huấn luyện lại v
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.59 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.60 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

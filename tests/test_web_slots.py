@@ -13,7 +13,7 @@ pytest.importorskip("multipart")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from stroke_advisor import batch, goal  # noqa: E402
+from stroke_advisor import batch, ceiling, goal  # noqa: E402
 from stroke_advisor.web import db as storage  # noqa: E402
 from stroke_advisor.web import service  # noqa: E402
 from stroke_advisor.web.app import Settings, create_app  # noqa: E402
@@ -260,12 +260,68 @@ def test_older_databases_keep_their_invitations(tmp_path):
         assert service.stats(conn, 1)["planned"] == 2
 
 
-def test_a_list_mixing_the_young_and_the_very_old_says_so(admin):
+@pytest.fixture
+def step_for_this_model(engine, monkeypatch):
+    """Phép thử thêm tuổi đo trên mô hình phát hành; mô hình nhỏ của bộ kiểm thử thì mượn kết quả ấy như thể đo trên chính nó."""
+    known = {**ceiling.stored(), "model": goal.fingerprint(engine)}
+    monkeypatch.setattr(ceiling, "stored", lambda *_: known)
+
+
+def test_a_list_mixing_the_young_and_the_very_old_says_so(admin, step_for_this_model):
     """Ở danh sách lẫn người trẻ và người từ 75 tuổi, con số của phần mềm coi nhẹ tuổi. Danh sách toàn người đi làm, hay toàn người già, thì không nhắc."""
     ages = {"lan": [30] * 30 + [45] * 28 + [80] * 4, "di-lam": [30] * 30 + [58] * 32, "gia": [66] * 30 + [80] * 32}
     said = {}
     for name, some in ages.items():
         frame = pd.DataFrame([{**PROFILE, "age": age} for age in some])
         page = admin.get(upload(admin, "/dot-kham/moi", as_csv(frame), name=name).headers["location"]).text
-        said[name] = "người từ 75 tuổi. Phần mềm coi nhẹ tuổi ở người già" in page
-    assert said == {"lan": True, "di-lam": False, "gia": False}
+        said[name] = ("người từ 75 tuổi, mà phần mềm coi nhẹ tuổi ở người già" in page, "Xếp lại, tính thêm tuổi" in page)
+    assert said == {"lan": (True, True), "di-lam": (False, False), "gia": (False, False)}
+
+
+def test_one_button_ranks_a_mixed_list_with_age_and_another_goes_back(admin, engine, step_for_this_model):
+    """Chỉ thứ tự và diện mời đổi; con số, nhóm và lý do của từng người giữ nguyên. Thay tệp thì cách xếp vẫn còn, bấm lại thì về đúng như cũ."""
+    ill = {**PROFILE, "age": 58, "smoking_status": "smokes", "diabetes": "yes", "heart_attack": 1, "kidney_disease": 1}
+    well = {**PROFILE, "age": 82, "hypertension": 0, "high_cholesterol": "no", "smoking_status": "never smoked", "diabetes": "no", "heart_attack": 0, "kidney_disease": 0}
+    mixed = pd.DataFrame([{**well, "age": 30}] * 30 + [ill] * 28 + [well] * 5 + [{**ill, "age": 82}])
+    url = upload(admin, "/dot-kham/moi", as_csv(mixed), name="lan", so_suat="8").headers["location"].split("?")[0]
+    order = "prior_stroke DESC, atrial_fibrillation DESC, COALESCE(aged, risk) DESC, row_no"
+
+    def rows(sql: str) -> list[tuple]:
+        with admin.app.state.db.connect() as conn:
+            return [tuple(row) for row in conn.execute(sql)]
+
+    numbers = "SELECT row_no, risk, band, flagged, top_increase FROM people ORDER BY row_no"
+    ages = f"SELECT json_extract(profile, '$.age') FROM people ORDER BY {order}"
+    invited_ages = "SELECT json_extract(profile, '$.age') FROM people WHERE in_plan = 1"
+    before, known, first = rows(ages), rows(numbers), rows(invited_ages)
+    assert sorted(first) == [(58,)] * 7 + [(82,)] and "gặp bao nhiêu phần người về sau chết" not in admin.get(url).text
+
+    assert admin.post(f"{url}/tinh-tuoi", data={"csrf": csrf(admin), "bat": "1"}, follow_redirects=False).status_code == 303
+    page = admin.get(url).text
+    assert rows(numbers) == known and sorted(rows(invited_ages)) == [(58,)] * 2 + [(82,)] * 6
+    scored = rows("SELECT json_extract(profile, '$.age'), risk, aged FROM people")
+    assert [aged for *_, aged in scored] == pytest.approx(list(ceiling.with_age([age for age, *_ in scored], [risk / 100 for _, risk, _ in scored], ceiling.stored()["mixed"]["step"])))
+    assert rows(f"SELECT row_no FROM people ORDER BY {order} LIMIT 1") == rows("SELECT row_no FROM people ORDER BY row_no DESC LIMIT 1")          # cùng 82 tuổi: người nhiều bệnh đứng trước
+    assert "Đang xếp có tính thêm tuổi" in page and "gặp bao nhiêu phần người về sau chết vì đột quỵ" in page and "data-curve" not in page and "Xếp lại, tính thêm tuổi" not in page
+    with admin.app.state.db.connect() as conn:
+        assert "Thứ tự" in dict(service.info_rows(conn, 1, engine))
+
+    assert upload(admin, f"{url}/thay-tep", as_csv(mixed.iloc[::-1])).status_code == 303
+    assert sorted(rows(invited_ages)) == [(58,)] * 2 + [(82,)] * 6 and "Đang xếp có tính thêm tuổi" in admin.get(url).text
+    assert admin.post(f"{url}/tinh-tuoi", data={"csrf": csrf(admin)}, follow_redirects=False).status_code == 303
+    assert rows(ages) == before and rows("SELECT COUNT(*) FROM people WHERE aged IS NOT NULL") == [(0,)] and "Xếp lại, tính thêm tuổi" in admin.get(url).text
+
+
+def test_age_is_not_added_where_the_rule_does_not_apply(admin, engine, step_for_this_model, monkeypatch):
+    """Danh sách toàn người đi làm: không có nút, gọi thẳng cũng không được. Phép thử không qua, hay đo trên mô hình khác: chỉ còn lời nhắc."""
+    young = upload(admin, "/dot-kham/moi", as_csv(pd.DataFrame([{**PROFILE, "age": age} for age in [30] * 30 + [58] * 32])), name="di-lam").headers["location"].split("?")[0]
+    assert admin.post(f"{young}/tinh-tuoi", data={"csrf": csrf(admin), "bat": "1"}, follow_redirects=False).status_code == 400
+    mixed = upload(admin, "/dot-kham/moi", as_csv(pd.DataFrame([{**PROFILE, "age": age} for age in [30] * 58 + [80] * 4])), name="lan").headers["location"].split("?")[0]
+    assert admin.post(f"{mixed}/tinh-tuoi", data={"csrf": "sai", "bat": "1"}, follow_redirects=False).status_code == 400
+    assert "Xếp lại, tính thêm tuổi" in admin.get(mixed).text
+    known = ceiling.stored()
+    for change in ({"model": {**known["model"], "key": "khac"}}, {"mixed": {**known["mixed"], "stroke": {**known["mixed"]["stroke"], "gain": {goal.MODEL: [0.1, -0.01, 0.2], goal.AGE_ONLY: [0, 0, 0]}}}}):
+        monkeypatch.setattr(ceiling, "stored", lambda *_, changed={**known, **change}: changed)
+        page = admin.get(mixed).text
+        assert "Xếp lại, tính thêm tuổi" not in page and "khi chọn, hãy xem cả tuổi của họ" in page
+        assert admin.post(f"{mixed}/tinh-tuoi", data={"csrf": csrf(admin), "bat": "1"}, follow_redirects=False).status_code == 400

@@ -15,4 +15,9 @@
 "young":{"cases":553,"found":{"model":247,"risk_count":245,"age_only":182,"nha_trang":243},
 "gain":{"model":[-0.00723,-0.03386,0.01945],"age_only":[0.11031,0.0659,0.15392]}},
 "job":{"cases":1224,"found":{"model":556,"risk_count":486,"age_only":361,"nha_trang":535},
-"gain":{"model":[-0.01716,-0.0326,-0.00166],"age_only":[0.14216,0.1134,0.17045]}}}}
+"gain":{"model":[-0.01716,-0.0326,-0.00166],"age_only":[0.14216,0.1134,0.17045]}}},
+"mixed":{"step":{"age":0.01386,"age_40":0.01847,"age_55":0.0271,"age_70":0.05413,"number":0.64557},
+"stroke":{"cases":390,"found":{"model":131,"number_age":170,"age_only":169,"risk_count":153},
+"gain":{"model":[0.1,0.05098,0.148],"age_only":[0.00256,-0.02745,0.03255]}},
+"heart_or_stroke":{"cases":2287,"found":{"model":928,"number_age":1090,"age_only":1071,"risk_count":907},
+"gain":{"model":[0.07084,0.04974,0.09181],"age_only":[0.00831,-0.00512,0.02173]}}}}

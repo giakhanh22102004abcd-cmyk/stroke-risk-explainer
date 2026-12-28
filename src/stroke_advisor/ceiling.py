@@ -16,6 +16,13 @@ Thêm sau khi đã xem kết quả: các mức mời khác, một lần đo huy�
 2025 (:func:`price`). Mức phạt chọn bằng kiểm chéo ra từ 0,00001 đến
 0,0003 tuỳ đợt; ở đây dùng 0,0001 cho mọi đợt để tính lại được trong một phút, kết quả của phép so chính không đổi.
 
+Danh sách lẫn nhiều lứa tuổi (:func:`mixed_ages`). Kế hoạch, viết đầu giờ chiều 28/12/2026, trước khi đếm ca chết vì đột quỵ của cách xếp này:
+
+* cách xếp: con số của phần mềm cộng thêm bước tuổi, học từ ca chết vì tim hoặc đột quỵ của bảy đợt, xếp đợt còn lại, như ở trên;
+* ca để đếm: riêng chết vì đột quỵ; mọi người từ 20 tuổi; mời 10% mỗi đợt;
+* luật: hơn phần mềm với cận dưới 95% lớn hơn 0, và không kém xếp theo tuổi (điểm ước lượng từ 0 trở lên), thì ứng dụng mới có nút xếp lại
+  như vậy, và chỉ cho đợt khám lẫn cả người dưới 60 lẫn người từ 75 tuổi. Không qua thì không có nút, và ghi lại là không qua.
+
     python scripts/13_mortality.py            # tính cùng lúc với phép thử "nhìn về sau", ghi models/ceiling_evidence.json
 """
 
@@ -44,6 +51,7 @@ GROUPS = {**{key: mortality.GROUPS[key] for key in (mortality.WORKING_AGE, morta
 SHARES, MAIN = (0.05, 0.10, 0.20, 0.30), 1
 OUTCOME = "heart_or_stroke"
 PENALTY = 1e-4
+OLDEST = 85                                                               # tuổi cao nhất mà NHANES còn ghi riêng: già hơn thì tính như 85, không ngoại suy
 AGE_KNOTS = (40, 55, 70)
 MIDDLE_BMI, MIDDLE_PRESSURE = 27.5, 122.0                                # điền chỗ trống; đã có cột riêng báo là trống
 NHA_TRANG = "nha_trang"
@@ -118,6 +126,47 @@ def measure(people: pd.DataFrame, risk: np.ndarray) -> dict[str, Any]:
     return {"people": len(people), "cases": int(died.sum()), "found": found, "gain": gain}
 
 
+def with_age(age: Any, risk: Any, step: Mapping[str, float]) -> np.ndarray:
+    """Điểm để xếp thứ tự: con số của phần mềm cộng thêm bước tuổi. ``step``: hệ số ở :func:`mixed_ages`. Chỉ để xếp hạng, không phải khả năng."""
+    table = number_and_age(pd.DataFrame({"age": np.minimum(np.atleast_1d(np.asarray(age, float)), OLDEST)}), np.atleast_1d(np.asarray(risk, float)))
+    return sum(table[name].to_numpy() * value for name, value in step.items())
+
+
+def mixed_ages(people: pd.DataFrame, risk: np.ndarray) -> dict[str, Any]:
+    """Kế hoạch ở đầu tệp. ``step``: hệ số học từ cả tám đợt, để ứng dụng dùng; số đếm thì vẫn từ mô hình chưa thấy người của đợt ấy."""
+    from sklearn.linear_model import PoissonRegressor
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    table, cycle, years = number_and_age(people, risk), people["cycle"].to_numpy(), people["years"].to_numpy(float)
+    scores = {**local_check.rankings(people[list(FEATURE_NAMES)].reset_index(drop=True), risk), NUMBER_AGE: learned(table, people)}
+    model = make_pipeline(StandardScaler(), PoissonRegressor(alpha=PENALTY, max_iter=3_000)).fit(
+        table.to_numpy(float), people[f"died_{OUTCOME}"].to_numpy(float) / years, poissonregressor__sample_weight=years)
+    out: dict[str, Any] = {"step": {name: round(float(value / scale), 5) for name, value, scale in zip(table.columns, model[1].coef_, model[0].scale_)}}
+    for outcome in ("stroke", OUTCOME):
+        died = people[f"died_{outcome}"].to_numpy(bool)
+        met = local_check.pool([local_check.measure(died[cycle == one], {key: score[cycle == one] for key, score in scores.items()}, SHARES[MAIN]) for one in dict.fromkeys(cycle)]).met
+        out[outcome] = {"cases": int(died.sum()), "found": {key: int(met[key].sum()) for key in (MODEL, NUMBER_AGE, AGE_ONLY, RISK_COUNT)},
+                        "gain": {key: [round(part, 5) for part in local_check.matched_gain(met[NUMBER_AGE], met[key])] for key in (MODEL, AGE_ONLY)}}
+    return out
+
+
+def worth_a_button(tried: Mapping[str, Any]) -> bool:
+    """Luật chốt trước ở đầu tệp."""
+    return tried["stroke"]["gain"][MODEL][1] > 0 and tried["stroke"]["gain"][AGE_ONLY][0] >= 0
+
+
+def told() -> str:
+    """Một câu cho nhân viên đang nhìn một danh sách lẫn nhiều lứa tuổi. Rỗng khi chưa có phép thử này."""
+    evidence = stored()
+    if "mixed" not in evidence:
+        return ""
+    tried = evidence["mixed"]["stroke"]
+    ours, plain = (round(tried["found"][key] / tried["cases"] * 100) for key in (NUMBER_AGE, MODEL))
+    return (f"Tính thêm tuổi thì đúng hơn: mời {pct(SHARES[MAIN], 0)}, trong 100 người về sau chết vì đột quỵ gặp được {ours} thay vì {plain} "
+            f"(thử trên {so(evidence['groups'][mortality.EVERYONE]['people'])} người).")
+
+
 def price(engine: Any, people: pd.DataFrame, risk: np.ndarray, test: Any) -> dict[str, list[int]]:
     """Cộng thêm tuổi thì phép thử chính của dự án (BRFSS 2025, tìm người từng đột quỵ) được hay mất: [số ca, phần mềm gặp, cộng thêm tuổi gặp], mời 10%."""
     rest = pd.concat([people.assign(cycle="learn"), test.X.assign(cycle="rank", years=1.0, **{f"died_{OUTCOME}": False})], ignore_index=True)
@@ -171,7 +220,7 @@ def build(engine: Any, people: pd.DataFrame, dev: Any, test: Any) -> dict[str, A
     risk, age = engine.predict_proba_frame(people[list(FEATURE_NAMES)]), people["age"].to_numpy(float)
     chosen = {mortality.WORKING_AGE: age < 65, mortality.EMPLOYED: people["working"].to_numpy(bool), mortality.EVERYONE: np.ones(len(people), dtype=bool), ELDER: age >= 65}
     return {"model": fingerprint(engine), "groups": {key: measure(people[mask].reset_index(drop=True), risk[mask]) for key, mask in chosen.items()},
-            "price": price(engine, people, risk, test), "nha_trang": try_nha_trang(engine, people, risk, dev, test)}
+            "price": price(engine, people, risk, test), "nha_trang": try_nha_trang(engine, people, risk, dev, test), "mixed": mixed_ages(people, risk)}
 
 
 def save(evidence: Mapping[str, Any], path: Path = EVIDENCE) -> Path:
@@ -195,6 +244,10 @@ def differences(new: Mapping[str, Any], old: Mapping[str, Any]) -> list[str]:
     for key, group in old["nha_trang"].items():
         if key != "usual":
             out += [f"bước tuổi Nha Trang, {key}: {name}" for name, count in group["found"].items() if abs(new["nha_trang"][key]["found"][name] - count) > 1]
+    for key in ("stroke", OUTCOME):
+        ours, saved = new["mixed"][key], old["mixed"][key]
+        out += [f"danh sách lẫn nhiều lứa tuổi, {mortality.OUTCOMES[key]}: {LABELS[ranking]}" for ranking, count in saved["found"].items()
+                if abs(ours["found"][ranking] - count) > (2 + round(0.02 * saved["cases"]) if ranking == NUMBER_AGE else 1)]
     out += [f"trần, BRFSS 2025, {key}" for key, (cases, *counts) in old["price"].items()
             if new["price"][key][0] != cases or max(abs(ours - saved) for ours, saved in zip(new["price"][key][1:], counts)) > 2 + round(0.01 * cases)]
     return out
@@ -251,10 +304,21 @@ def reading_markdown(evidence: Mapping[str, Any]) -> str:
         f"- **Đo huyết áp một lần thì thêm được ít.** Gặp {found[PRESSURE][MAIN]}, hơn trần của câu hỏi {_points(gain[PRESSURE][MAIN])} điểm.",
         f"- **Có nhiều người trên 65 tuổi thì chưa sát.** Mọi lứa tuổi: học thẳng gặp {so(every['found'][CEILING][MAIN])}, phần mềm gặp {so(every['found'][MODEL][MAIN])} trên {so(every['cases'])} ca. Người đang đi làm, có cả người trên 65 tuổi: "
         f"{working['found'][CEILING][MAIN]} và {working['found'][MODEL][MAIN]}. Chỗ thiếu là tuổi: giữ nguyên con số của phần mềm, chỉ học thêm phần cộng cho tuổi, thì gặp {so(every['found'][NUMBER_AGE][MAIN])} và {working['found'][NUMBER_AGE][MAIN]}.",
-        f"- **Cộng thêm tuổi có cái giá của nó, nên chưa sửa mô hình.** Chấm lại trên BRFSS {config.TEST_YEAR}, mời {share}: cứ 100 người từng đột quỵ thì ở người đang đi làm gặp {_swap(evidence['price'][EMPLOYED])}; ở mọi người từ 18 tuổi gặp {_swap(evidence['price'][EVERYONE])}. "
-        "Một bên là người còn sống sau đột quỵ, một bên là người về sau chết; muốn đổi thì phải dạy lại và đo lại mọi phép thử. Tới lúc đó, danh sách có cả người trẻ lẫn người trên 75 tuổi thì nên xem cả tuổi khi chọn.",
+        f"- **Cộng thêm tuổi có cái giá của nó, nên không sửa mô hình.** Chấm lại trên BRFSS {config.TEST_YEAR}, mời {share}: cứ 100 người từng đột quỵ thì ở người đang đi làm gặp {_swap(evidence['price'][EMPLOYED])}; ở mọi người từ 18 tuổi gặp {_swap(evidence['price'][EVERYONE])}. "
+        "Một bên là người còn sống sau đột quỵ, một bên là người về sau chết; muốn đổi thì phải dạy lại và đo lại mọi phép thử.",
+        mixed_reading(evidence["mixed"]),
         f"- **Danh sách chỉ gồm người từ 65 tuổi thì phần mềm không kém hai cách kia.** Mời {share}: gặp {elder[MODEL][MAIN]}, đếm yếu tố nguy cơ {elder[RISK_COUNT][MAIN]}, xếp theo tuổi {elder[AGE_ONLY][MAIN]}; cộng thêm tuổi thì {elder[NUMBER_AGE][MAIN]}.",
     ])
+
+
+def mixed_reading(tried: Mapping[str, Any]) -> str:
+    """Danh sách lẫn nhiều lứa tuổi: luật đã hẹn, kết quả, và ứng dụng làm gì."""
+    stroke, either, share = tried["stroke"], tried[OUTCOME], pct(SHARES[MAIN], 0)
+    counts = lambda part: ", ".join(f"{label} {so(part['found'][key])}" for key, label in ((NUMBER_AGE, "cộng thêm tuổi"), (AGE_ONLY, "xếp theo tuổi"), (RISK_COUNT, "đếm yếu tố nguy cơ"), (MODEL, "phần mềm")))
+    lead = 'có nút "Xếp lại, tính thêm tuổi"' if worth_a_button(tried) else "ứng dụng chỉ nhắc nhân viên xem cả tuổi, vì chưa qua luật đã hẹn"
+    return (f"- **Danh sách lẫn cả người dưới 60 lẫn người từ 75 tuổi thì {lead}.** Luật chốt trước khi đếm: tính riêng ca chết vì đột quỵ, mời {share}, cộng thêm tuổi phải rõ là hơn phần mềm và không kém xếp theo tuổi. "
+            f"Trên {stroke['cases']} ca: {counts(stroke)}. Hơn phần mềm {_points(stroke['gain'][MODEL])} điểm; so với xếp theo tuổi {_points(stroke['gain'][AGE_ONLY])} điểm. Chết vì tim hoặc đột quỵ, {so(either['cases'])} ca: {counts(either)}. "
+            "Con số của từng người giữ nguyên, chỉ thứ tự mời đổi, và chỉ khi nhân viên bấm nút.")
 
 
 def passed(tried: Mapping[str, Any]) -> bool:
@@ -281,7 +345,7 @@ def readme_line(evidence: Mapping[str, Any]) -> str:
     ours, top, more = (round(young["found"][ranking][MAIN] / young["cases"] * 100) for ranking in (MODEL, CEILING, PRESSURE))
     return (f"- **{'Gần sát trần của bộ câu hỏi' if near(evidence) else 'Chưa sát trần của bộ câu hỏi'}.** Người 20 đến 64 tuổi, mời {pct(SHARES[MAIN], 0)}: cứ 100 người về sau chết vì tim hoặc đột quỵ thì phần mềm gặp {ours}. "
             f"Dạy hẳn một mô hình bằng chính những người chết ấy, cùng đúng những câu hỏi này, cũng chỉ gặp {top}; thêm một lần đo huyết áp thì {more} "
-            "([mục 8.6](docs/02_huan_luyen_va_kiem_dinh.md#86-còn-hơn-được-nữa-không)).")
+            "([mục 8.6](docs/02_huan_luyen_va_kiem_dinh.md#86-còn-hơn-được-nữa-không))." + (f"\n- **Danh sách lẫn người trẻ và người từ 75 tuổi.** Có nút xếp lại. {told()} Ngang xếp theo tuổi, chưa hơn." if told() else ""))
 
 
 def draw(evidence: Mapping[str, Any], path: Path = config.FIGURES_DIR / FIGURE) -> Path:

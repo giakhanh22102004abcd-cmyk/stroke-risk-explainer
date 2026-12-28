@@ -28,6 +28,7 @@
       <summary class="btn btn--quiet btn--lg">Thêm</summary>
       <div class="more__menu">
         {% if counts['planned'] %}<a href="/dot-kham/{{ cid }}/to-mang-ve">In tờ mang về cho người được mời</a>{% endif %}
+        {% if for_company %}<a href="/dot-kham/{{ cid }}/cho-cong-ty">Trang gửi công ty, không có tên ai</a>{% endif %}
         {% if can_replace %}<a href="/dot-kham/{{ cid }}/thay-tep">Thay tệp đã sửa</a>{% endif %}
         <a href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=tat-ca">Tải cả danh sách (Excel)</a>
         <a href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=csv&pham_vi=tat-ca" title="Tệp văn bản để nhập vào phần mềm nhân sự hoặc phần mềm y tế; số thập phân dùng dấu chấm">CSV cho phần mềm khác</a>
@@ -40,7 +41,10 @@
 {{ flow(3, cid=cid, screening=t_screen, high=t_high, slots=campaign['slots'], progress=counts['contacted']|so ~ ' / ' ~ counts['planned']|so ~ ' đã liên hệ') }}
 
 {% if not single and not campaign['consent_at'] and campaign['source_name'] != demo_file %}<form class="notice notice--warn consent-late" method="post" action="/dot-kham/{{ cid }}/dong-y"><input type="hidden" name="csrf" value="{{ csrf }}"><span>Chưa ghi nhận người trong danh sách có đồng ý hay không. <a href="/dong-y" target="_blank" rel="noopener">Phiếu để đọc và ký</a></span><button class="btn btn--secondary btn--sm">Mọi người đã đồng ý</button></form>{% endif %}
-{% if oldest %}<p class="notice">Đợt này có {{ oldest|so }} người từ 75 tuổi. Phần mềm coi nhẹ tuổi ở người già: khi chọn, hãy xem cả tuổi của họ.</p>{% endif %}
+{% if campaign['by_age'] or oldest %}<form class="notice consent-late" method="post" action="/dot-kham/{{ cid }}/tinh-tuoi"><input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if campaign['by_age'] %}<span><strong>Đang xếp có tính thêm tuổi.</strong> Con số của từng người giữ nguyên, chỉ thứ tự đổi.</span><button class="btn btn--secondary btn--sm" type="submit">Về cách xếp thường</button>
+  {% elif can_age %}<span><strong>Đợt này có {{ oldest|so }} người từ 75 tuổi, mà phần mềm coi nhẹ tuổi ở người già.</strong> {{ aged }}</span><button class="btn btn--secondary btn--sm" name="bat" value="1" type="submit">Xếp lại, tính thêm tuổi</button>
+  {% else %}<span>Đợt này có {{ oldest|so }} người từ 75 tuổi. Phần mềm coi nhẹ tuổi ở người già: khi chọn, hãy xem cả tuổi của họ.</span>{% endif %}</form>{% endif %}
 {% for notice in notices if notice.startswith('Chỉ đọc trang tính') %}<p class="notice notice--warn">{{ notice }}</p>{% endfor %}
 {% if errors %}<p class="notice notice--warn">{{ errors|so }} dòng không chấm được vì thiếu hoặc sai thông tin. <a href="{{ link('errors', '', '', 1) }}">Xem các dòng lỗi</a>, sửa trong tệp gốc rồi {% if can_replace %}<a href="/dot-kham/{{ cid }}/thay-tep">thay bằng tệp đã sửa</a>{% else %}tải lên thành một đợt mới (đợt này đã có ghi nhận theo dõi nên không thay tệp){% endif %}.</p>{% endif %}
 {% if duplicates %}<p class="notice notice--warn">{{ duplicates|length }} mã xuất hiện hơn một lần trong tệp ({{ duplicates[:5]|join(', ') }}{% if duplicates|length > 5 %}, ...{% endif %}). Nếu là dán trùng dòng, một người đang bị tính hai lần: tìm mã này ở ô tìm kiếm, xoá dòng thừa trong tệp gốc rồi tải lại.</p>{% endif %}
@@ -71,10 +75,13 @@
   </div>
   <div class="planner__worth">
     {% if plan['reach'] %}
-    <h3>Mời <span data-share-text>{{ plan['share_text'] }}</span> danh sách, tìm ra bao nhiêu phần người từng đột quỵ?</h3>
+    {% if campaign['by_age'] %}<h3>Mời 10% danh sách, gặp bao nhiêu phần người về sau chết vì đột quỵ?</h3>
+    {{ reach_bars(plan['reach']) }}
+    <p class="small muted">Đo trên {{ plan['basis'] }}; không phải dự báo cho danh sách này.</p>
+    {% else %}<h3>Mời <span data-share-text>{{ plan['share_text'] }}</span> danh sách, tìm ra bao nhiêu phần người từng đột quỵ?</h3>
     {{ reach_bars(plan['reach']) }}
     <p data-verdict>{{ plan['verdict'] }}</p>
-    <p class="small muted">Đo trên {{ plan['basis'] }}, không phải dự báo cho danh sách này. <a href="/tieu-chi#muc-tieu">Cách đo</a></p>
+    <p class="small muted">Đo trên {{ plan['basis'] }}, không phải dự báo cho danh sách này. <a href="/tieu-chi#muc-tieu">Cách đo</a></p>{% endif %}
     {% else %}
     <h3>Thứ tự mời dựa vào đâu</h3>
     <p>{% if plan['ahead'] %}Người {{ plan['ahead'] }} đứng đầu; những người còn lại xếp{% else %}Danh sách xếp{% endif %} theo con số, cao nhất trước. Ngưỡng sàng lọc là {{ pct(t_screen) }}, nhóm Cao từ {{ pct(t_high) }}.</p>
