@@ -187,6 +187,7 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Frösen và cộng sự, Acta Neuropathol 2012;123:773-786](https://doi.org/10.1007/s00401-011-0939-3) | Thành túi phình: có túi nằm yên lâu dài, có túi mất dần tế bào, chỉ còn sợi rồi vỡ. | Đột ngột đau đầu dữ dội? |
 | [Feigin và cộng sự, Stroke 2005;36:2773-2780](https://doi.org/10.1161/01.STR.0000190838.02954.e8) | Chảy máu quanh não: hút thuốc gấp 2,2 lần, tăng huyết áp 2,5 lần, uống nhiều rượu 2,1 lần. | Đột ngột đau đầu dữ dội? |
 | [Linn và cộng sự, Lancet 1994;344:590-593](https://doi.org/10.1016/S0140-6736(94)91970-4) | 148 người đau đầu dữ dội đột ngột đi khám: 25% đang chảy máu quanh não. | Đột ngột đau đầu dữ dội? |
+| [Dubosh và cộng sự, Stroke 2016;47:750-755](https://doi.org/10.1161/STROKEAHA.115.011386) | Chụp cắt lớp trong 6 giờ đầu: sót khoảng 1 trong 100 ca chảy máu quanh não, gộp 5 nghiên cứu. | Đột ngột đau đầu dữ dội? |
 | [Perry và cộng sự, BMJ 2011;343:d4277](https://doi.org/10.1136/bmj.d4277) | Chụp cắt lớp trong 6 giờ đầu: thấy đủ 121 ca chảy máu quanh não; sau 6 giờ sót 17 trong 119 ca. | Đột ngột đau đầu dữ dội? |
 | [Luong và cộng sự, PLoS One 2021;16:e0256150](https://doi.org/10.1371/journal.pone.0256150) | Hà Nội, 168 người vỡ túi phình: 87,5% đau đầu dữ dội đột ngột; hơn một nửa tới bệnh viện trung ương sau 24 giờ. | Đột ngột đau đầu dữ dội? |
 | [Bộ Y tế, Quyết định 3312/QĐ-BYT, 5/11/2024](https://trungtamthuoc.com/pdf/huong-dan-chan-doan-va-dieu-tri-dot-quy-nao-bo-y-te-05-11-2024-trungtamthuoc.pdf) | Chẩn đoán và điều trị đột quỵ não ở Việt Nam: chụp phim, thuốc tan cục máu, lấy cục máu qua động mạch đùi. | Gọi 115 sớm cứu được gì |
@@ -243,7 +244,7 @@ chưa mở được bản đầy đủ miễn phí nào của bảy nguồn này
 | Đột ngột đau đầu dữ dội? | Cứ 100 người lớn, khoảng 3 đến 7 người có túi này mà không biết. | 3,2% (1,9 đến 5,2%), gộp 94.912 người ở 21 nước; ở Thượng Hải 7,0% (6,3 đến 7,7%) trong 4.813 người 35 đến 75 tuổi, 90,2% túi nhỏ hơn 5 mm (Li và cộng sự 2013) | [Vlak và cộng sự, Lancet Neurol 2011;10:626-636](https://doi.org/10.1016/S1474-4422(11)70109-0) |
 | Đột ngột đau đầu dữ dội? | Hút thuốc: hay bị chảy máu kiểu này gấp khoảng 2 lần. Huyết áp cao: khoảng 2,5 lần. | Theo dõi dọc: đang hút thuốc 2,2 lần (1,3 đến 3,6), tăng huyết áp 2,5 lần (2,0 đến 3,1), uống nhiều rượu 2,1 lần (1,5 đến 2,8); gộp 14 nghiên cứu | [Feigin và cộng sự, Stroke 2005;36:2773-2780](https://doi.org/10.1161/01.STR.0000190838.02954.e8) |
 | Đột ngột đau đầu dữ dội? | Cứ 100 người đau đầu kiểu này, khoảng 25 người đang chảy máu quanh não. | 25% (18 đến 32%) trong 148 người đau đầu dữ dội đột ngột tới khám bác sĩ gia đình ở Hà Lan; tính cả các bệnh nặng khác là 37% | [Linn và cộng sự, Lancet 1994;344:590-593](https://doi.org/10.1016/S0140-6736(94)91970-4) |
-| Đột ngột đau đầu dữ dội? | Chụp não trong 6 giờ đầu: không sót ca nào. Chụp muộn hơn: sót khoảng 14 trong 100 ca. | Trong 6 giờ: thấy 121 trong 121 ca, độ nhạy 100% (97 đến 100%). Sau 6 giờ: sót 17 trong 119 ca, độ nhạy 85,7% (78,3 đến 90,9%). 3.132 người đau đầu ở 11 bệnh viện Canada, chụp cắt lớp | [Perry và cộng sự, BMJ 2011;343:d4277](https://doi.org/10.1136/bmj.d4277) |
+| Đột ngột đau đầu dữ dội? | Chụp não trong 6 giờ đầu: sót khoảng 1 trong 100 ca. Chụp muộn hơn: sót khoảng 14. | Chụp cắt lớp. Trong 6 giờ: độ nhạy 98,7% (97,1 đến 99,4%), gộp 5 nghiên cứu, khoảng 8.907 người. Sau 6 giờ: sót 17 trong 119 ca, độ nhạy 85,7% (78,3 đến 90,9%), 11 bệnh viện Canada (Perry và cộng sự 2011) | [Dubosh và cộng sự, Stroke 2016;47:750-755](https://doi.org/10.1161/STROKEAHA.115.011386) |
 
 Đọc bản đầy đủ thì thấy thêm mấy giới hạn, cần nhớ khi giải thích cho người khác:
 
@@ -680,12 +681,13 @@ Phim cho mọi người, vì đây là dạng đột quỵ thứ ba mà bốn d�
   ([UCAS Japan, N Engl J Med 2012;366:2474-2482](https://doi.org/10.1056/NEJMoa1113260)). Túi to, túi có múi nhỏ và túi ở động mạch thông trước hay vỡ hơn; hình vẽ đúng loại đó. Không ai nên đi chụp tìm túi phình chỉ vì xem phim này.
 - **Thành túi.** Túi hay vỡ là túi mất dần tế bào, chỉ còn sợi (Frösen). Hút thuốc, tăng huyết áp và uống nhiều rượu đi cùng nguy cơ chảy máu gấp khoảng hai lần (Feigin): đây là nghiên cứu quan sát, nên trang viết "dễ vỡ hơn", không viết "tránh được".
 - **Đau đầu kiểu này có phải lúc nào cũng nguy hiểm.** Không. Trong 148 người đau đầu dữ dội đột ngột tới khám bác sĩ gia đình ở Hà Lan, 25% chảy máu quanh não, thêm 12% bệnh nặng khác, còn lại không tìm ra gì (Linn). Ở phòng cấp cứu Canada là 7,7%: ở đó tính cả cơn đau tăng dần trong một giờ, và chỉ tính người khám thần kinh còn bình thường (Perry).
-- **Đi sớm được gì.** Chụp cắt lớp trong 6 giờ đầu thấy đủ 121 trong 121 ca; chụp muộn hơn thì sót 17 trong 119 ca (Perry, đọc bản đầy đủ). Sau lần vỡ đầu, 4 đến 14% vỡ lại trong 24 giờ (số do Luong và cộng sự dẫn lại).
+- **Đi sớm được gì.** Chụp cắt lớp trong 6 giờ đầu: nghiên cứu đầu thấy đủ 121 trong 121 ca (Perry 2011, đọc bản đầy đủ), nhưng gộp 5 nghiên cứu thì sót khoảng 1 trong 100 ca (độ nhạy 98,7%, Dubosh), và khi đem ra dùng ở 6 bệnh viện thì sót 5 ca (độ nhạy 95,5%, 89,8 đến 98,5%;
+  [Perry và cộng sự, Stroke 2020;51:424-430](https://doi.org/10.1161/STROKEAHA.119.026969)). Vì vậy từ bản 2.69 trang không còn viết "không sót ca nào": chụp sớm vẫn có thể sót, bác sĩ còn nghi thì làm thêm. Chụp muộn hơn thì sót 17 trong 119 ca (Perry 2011). Sau lần vỡ đầu, 4 đến 14% vỡ lại trong 24 giờ (số do Luong và cộng sự dẫn lại).
 - **Ở Việt Nam.** 168 người vỡ túi phình ở ba bệnh viện trung ương tại Hà Nội, 2019 đến 2020: 87,5% đau đầu dữ dội đột ngột; 57,1% tới nơi sau 24 giờ, 80,4% được chuyển từ tuyến dưới; sau 90 ngày, 33,9% chết hoặc tàn phế nặng (Luong, đọc bản đầy đủ).
 - **Lấp túi hay mổ kẹp.** Thử nghiệm ISAT, 2.143 người: sau một năm, 23,5% chết hoặc phải nhờ người khác nếu lấp bằng cuộn kim loại, 30,9% nếu mổ ([Molyneux và cộng sự, Lancet 2005;366:809-817](https://doi.org/10.1016/S0140-6736(05)67214-5)). Chọn cách nào là việc của bác sĩ; hình vẽ cách thứ nhất vì dễ thấy.
 - **Những chỗ vẽ khác thật:** hồng cầu vẽ to hơn khoảng bốn mươi lần; túi rộng 5,6 mm, cổ túi 3 mm và mạch rộng 2,6 mm là cỡ chọn để vẽ; cuộn kim loại thật mảnh hơn và gồm nhiều cuộn; túi lớn lên trong nhiều năm, không phải vài giây. Vị trí túi và các mạch quanh nó lấy từ lưới giải phẫu (`tests/test_headache.py`).
 
-Vlak, Li, Frösen, Feigin, Linn, UCAS Japan và ISAT mới đọc phần tóm tắt trên PubMed.
+Vlak, Li, Frösen, Feigin, Linn, Dubosh, Perry 2020, UCAS Japan và ISAT mới đọc phần tóm tắt trên PubMed.
 
 ### Hỏi lại sau phim
 

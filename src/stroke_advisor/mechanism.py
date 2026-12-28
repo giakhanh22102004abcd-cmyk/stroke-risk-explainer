@@ -328,9 +328,9 @@ HEADACHE = Story("Đột ngột đau đầu dữ dội?", (), "brain", (
         "Cứ 100 người đau đầu kiểu này, khoảng 25 người đang chảy máu quanh não.",
         "25% (18 đến 32%) trong 148 người đau đầu dữ dội đột ngột tới khám bác sĩ gia đình ở Hà Lan; tính cả các bệnh nặng khác là 37%", "linn")),
     Beat("dat-cuon", "Đi ngay", "Gọi 115 ngay. Bác sĩ lấp kín túi trước khi nó vỡ lần nữa.", "Luồn cuộn kim loại rất nhỏ, hoặc mổ kẹp cổ túi.", leave="Ở nhà chờ", pair="Chữa ngay", proof=Proof(
-        "Chụp não trong 6 giờ đầu: không sót ca nào. Chụp muộn hơn: sót khoảng 14 trong 100 ca.",
-        "Trong 6 giờ: thấy 121 trong 121 ca, độ nhạy 100% (97 đến 100%). Sau 6 giờ: sót 17 trong 119 ca, độ nhạy 85,7% (78,3 đến 90,9%). 3.132 người đau đầu ở 11 bệnh viện Canada, chụp cắt lớp", "perry")),
-), ("vlak", "minghua", "frosen", "feigin", "linn", "perry", "luong"))
+        "Chụp não trong 6 giờ đầu: sót khoảng 1 trong 100 ca. Chụp muộn hơn: sót khoảng 14.",
+        "Chụp cắt lớp. Trong 6 giờ: độ nhạy 98,7% (97,1 đến 99,4%), gộp 5 nghiên cứu, khoảng 8.907 người. Sau 6 giờ: sót 17 trong 119 ca, độ nhạy 85,7% (78,3 đến 90,9%), 11 bệnh viện Canada (Perry và cộng sự 2011)", "dubosh")),
+), ("vlak", "minghua", "frosen", "feigin", "linn", "dubosh", "perry", "luong"))
 EXTRAS = {"rescue": RESCUE, "map": MAP, "passing": PASSING, "waking": WAKING, "balance": BALANCE, "headache": HEADACHE}          # phim cho mọi người, không thuộc bệnh nào; chiếu theo thứ tự này sau phim của chính họ
 
 
@@ -537,6 +537,7 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "frosen": ("Thành túi phình: có túi nằm yên lâu dài, có túi mất dần tế bào, chỉ còn sợi rồi vỡ", "Frösen và cộng sự, Acta Neuropathol 2012;123:773-786", "https://doi.org/10.1007/s00401-011-0939-3"),
     "feigin": ("Chảy máu quanh não: hút thuốc gấp 2,2 lần, tăng huyết áp 2,5 lần, uống nhiều rượu 2,1 lần", "Feigin và cộng sự, Stroke 2005;36:2773-2780", "https://doi.org/10.1161/01.STR.0000190838.02954.e8"),
     "linn": ("148 người đau đầu dữ dội đột ngột đi khám: 25% đang chảy máu quanh não", "Linn và cộng sự, Lancet 1994;344:590-593", "https://doi.org/10.1016/S0140-6736(94)91970-4"),
+    "dubosh": ("Chụp cắt lớp trong 6 giờ đầu: sót khoảng 1 trong 100 ca chảy máu quanh não, gộp 5 nghiên cứu", "Dubosh và cộng sự, Stroke 2016;47:750-755", "https://doi.org/10.1161/STROKEAHA.115.011386"),
     "perry": ("Chụp cắt lớp trong 6 giờ đầu: thấy đủ 121 ca chảy máu quanh não; sau 6 giờ sót 17 trong 119 ca", "Perry và cộng sự, BMJ 2011;343:d4277", "https://doi.org/10.1136/bmj.d4277"),
     "luong": ("Hà Nội, 168 người vỡ túi phình: 87,5% đau đầu dữ dội đột ngột; hơn một nửa tới bệnh viện trung ương sau 24 giờ", "Luong và cộng sự, PLoS One 2021;16:e0256150", "https://doi.org/10.1371/journal.pone.0256150"),
     "byt": ("Chẩn đoán và điều trị đột quỵ não ở Việt Nam: chụp phim, thuốc tan cục máu, lấy cục máu qua động mạch đùi", "Bộ Y tế, Quyết định 3312/QĐ-BYT, 5/11/2024",

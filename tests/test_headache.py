@@ -74,7 +74,8 @@ def test_the_numbers_are_the_ones_in_the_papers():
     assert "3 đến 7 người" in base.say and "3,2%" in base.exact and "7,0%" in base.exact
     assert "gấp khoảng 2 lần" in wall.say and "2,2 lần" in wall.exact and "2,5 lần" in wall.exact
     assert "khoảng 25 người" in burst.say and "148 người" in burst.exact and round(100 * 37 / 148) == 25
-    assert "không sót ca nào" in now.say and "121 trong 121" in now.exact and "sót khoảng 14 trong 100" in now.say and round(100 * 17 / 119) == 14 and "17 trong 119" in now.exact
+    assert "không sót" not in now.say and "sót khoảng 1 trong 100 ca" in now.say and round(100 - 98.7) == 1 and "98,7% (97,1 đến 99,4%)" in now.exact          # bài đầu thấy đủ 121 ca, gộp 5 bài thì không
+    assert now.say.endswith("sót khoảng 14.") and round(100 * 17 / 119) == 14 and "17 trong 119" in now.exact and now.source == "dubosh"
     part = NOTES[NOTES.index("### Đột ngột đau đầu dữ dội"):]
     part = part[:part.index("\n### ", 5)]
     assert "mới đọc phần tóm tắt" in part and "57,1%" in part and round(100 * 92 / 161, 1) == 57.1 and "33,9%" in part and round(100 * 57 / 168, 1) == 33.9
