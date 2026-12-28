@@ -653,6 +653,21 @@ Màn hình phòng chờ dựa trên hai thử nghiệm bốc thăm của cùng m
 Nên phim ở phòng chờ chỉ là bước đầu: phần mềm còn có trang riêng, tờ mang về và lượt hỏi thăm sau bảy ngày. Hai thử nghiệm đều nhỏ; ở bài 2015, một tháng
 sau chỉ gọi lại được 90 trong 231 người. Cả hai chỉ đo hiểu biết, chưa đo việc gọi cấp cứu sớm hơn hay ít bị đột quỵ hơn, và không dùng phim của phần mềm này.
 
+### Công ty làm được gì
+
+Trang gửi công ty (`src/stroke_advisor/web/company.py`) nêu vài việc làm được ngay ở nơi làm việc, và một kết quả đã đo:
+
+| Việc | Dựa vào đâu |
+| --- | --- |
+| Đặt máy đo huyết áp kèm cách tự đo; căng tin có món ít dầu mỡ, nhiều rau; đi khám trong giờ làm; dán cách nhận ra đột quỵ | [CDC Hoa Kỳ, bảng tự chấm sức khoẻ nơi làm việc, 2019](https://stacks.cdc.gov/view/cdc/80300): các mục Huyết áp 5, Dinh dưỡng 2, Chính sách 21, Đau tim và đột quỵ 2 |
+| Căng tin nấu bớt mặn; giữa ca nghỉ vài phút để vận động | Có trong chương trình của nghiên cứu ngay dưới |
+| Trong nhà không ai hút thuốc | [Luật Phòng, chống tác hại của thuốc lá](https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/02/11-vbhn-vpqh.pdf), Điều 11 khoản 2: nơi làm việc là nơi cấm hút thuốc hoàn toàn trong nhà |
+| Đã có nơi làm: 66 so với 44 trong 100 người tăng huyết áp giữ được dưới 140/90 | [Wang và cộng sự, JAMA Cardiology 2020;5:567-575](https://doi.org/10.1001/jamacardio.2019.6161): bốc thăm 60 nơi làm việc ở Trung Quốc, 4.166 người, 24 tháng; 66,2% so với 44,0%, OR 1,77 (KTC 95%: 1,58-2,00) |
+
+Ở nghiên cứu ấy, nơi có chương trình vừa được bác sĩ khám hằng tháng, vừa có căng tin bớt mặn, nghỉ giữa giờ vận động và cấm hút thuốc, nên không tách được phần nào có tác dụng nhất;
+chính tác giả nói có thể là nhờ khám hằng tháng. Người tham gia biết mình ở nhóm nào, phần lớn là nam, và nghiên cứu không đủ lớn để đếm số ca đột quỵ. Bài này đọc qua bản tóm lược tự
+động của bản đầy đủ trên PubMed Central. Các mục của CDC là việc nên làm, không phải bằng chứng rằng làm riêng từng việc thì bớt đột quỵ.
+
 ### Phần "Phần lớn nguy cơ sửa được" của trang giới thiệu
 
 | Nguồn | Nội dung lấy từ nguồn |

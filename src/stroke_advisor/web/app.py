@@ -144,7 +144,7 @@ _CODE = TypeAdapter(int)         # mã đợt, mã người trên đường dẫ
 
 AUDIT_LABELS = {
     "dang_nhap": "Đăng nhập", "dang_nhap_sai": "Đăng nhập sai", "dang_xuat": "Đăng xuất",
-    "tao_dot_kham": "Tạo đợt khám", "xem_dot_kham": "Xem đợt khám", "xem_phan_tich": "Xem phân tích đợt khám", "xem_nguoi": "Xem hồ sơ một người",
+    "tao_dot_kham": "Tạo đợt khám", "xem_dot_kham": "Xem đợt khám", "xem_phan_tich": "Xem phân tích đợt khám", "xem_trang_cong_ty": "Xem trang gửi công ty", "xem_nguoi": "Xem hồ sơ một người",
     "xem_danh_sach_kham": "Xem danh sách khám", "xem_phieu_kham": "Xem phiếu khám",
     "ghi_ket_qua_kham": "Ghi kết quả khám",
     "cap_nhat_trang_thai": "Cập nhật trạng thái", "tai_ve": "Tải tệp kết quả", "xoa_dot_kham": "Xoá đợt khám",
@@ -786,13 +786,27 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
 
     @app.get("/dot-kham/{campaign_id}/phan-tich", response_class=HTMLResponse)
     def analysis_page(request: Request, campaign_id: int, user: Any = Depends(require_user)) -> Response:
-        from . import analysis
+        from . import analysis, company
 
         with database.connect() as conn:
             row = load_campaign(conn, campaign_id)
             data = analysis.campaign_analysis(conn, campaign_id, campaign_engine(row), user)
         log(request, user, "xem_phan_tich", f"đợt #{campaign_id}")
-        return render(request, "analysis.html", campaign=row, a=data, check=local_check)
+        return render(request, "analysis.html", campaign=row, a=data, check=local_check, least=company.LEAST_LIST, single=service.is_single(row))
+
+    @app.get("/dot-kham/{campaign_id}/cho-cong-ty", response_class=HTMLResponse)
+    def company_page(request: Request, campaign_id: int, user: Any = Depends(require_user)) -> Response:
+        """Một trang A4 gửi công ty: cả đợt gộp lại, không có tên ai, nhóm quá nhỏ thì không nêu (``company.py``)."""
+        from . import company
+
+        with database.connect() as conn:
+            row = load_campaign(conn, campaign_id)
+            single = service.is_single(row)
+            data = None if single else company.campaign_page(conn, campaign_id)
+        if data:
+            log(request, user, "xem_trang_cong_ty", f"đợt #{campaign_id}")
+        return render(request, "company.html", campaign=row, c=data, single=single, least=company.LEAST_LIST, group=company.LEAST_GROUP,
+                      today=storage.local_text(storage.stamp(), False), assets=MECHANISM_ASSETS)
 
     @app.get("/tieu-chi", response_class=HTMLResponse)
     def criteria_page(request: Request, user: Any = Depends(require_user)) -> Response:

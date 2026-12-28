@@ -25,7 +25,7 @@ A nurse enters a record and sends a private link. Patients see how their own con
 
 ![Three A4 sheets printed for three patients, in Vietnamese: 3D pictures of their own body, the road from the illness to the brain, how to stop it, what to start with, and when to call an ambulance. On the right, a wall poster: the four signs that mean call 115, and what to do while waiting](docs/anh/19_to_mang_ve.jpg)
 
-One A4 page for each person: 3D pictures of their own body, what to start with, and when to call 115, Vietnam's ambulance number. One click prints the whole invited list. There is a [wall poster](docs/ap-phich-goi-115.pdf) too.
+One A4 page for each person: 3D pictures of their own body, what to start with, and when to call 115, Vietnam's ambulance number. One click prints the whole invited list. There is a [wall poster](docs/ap-phich-goi-115.pdf) too. The employer gets [one page, with no names](docs/anh/41_trang_gui_cong_ty.jpg).
 
 ## Four strokes people often wait on
 
@@ -65,4 +65,4 @@ stroke-advisor app --demo
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.58
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.59

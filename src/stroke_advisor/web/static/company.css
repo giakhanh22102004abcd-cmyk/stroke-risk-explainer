@@ -1,0 +1,22 @@
+/* Trang gửi công ty: một tờ A4 dọc, xem trên màn hình thế nào thì in ra thế ấy. */
+.firm { width: 210mm; max-width: 100%; min-width: 0; margin: 0 auto; padding: 12mm; background: #fff; color: #1b3236; border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow); font-size: 11.5pt; line-height: 1.35; }
+.firm :is(h2, h3) { color: #06525c; font-weight: 600; letter-spacing: -.015em; } .firm :is(ol, ul) { margin: 0; padding: 0; list-style: none; gap: 0; } .firm p { max-width: none; }
+.firm header { display: flex; justify-content: space-between; gap: 8mm; padding-bottom: 2mm; border-bottom: .5mm solid #06525c; } .firm header b { font-weight: 600; overflow-wrap: anywhere; } .firm header span { flex: none; }
+.firm h2 { margin-top: 4.4mm; font-size: 23pt; line-height: 1.14; } .firm__why { margin: 1.6mm 0 4mm; font-size: 13pt; } .firm h3 { margin: 4.8mm 0 1.8mm; font-size: 14pt; line-height: 1.2; }
+.firm__people { display: block; width: 100%; fill: #c3d3cf; } .firm__people .on { fill: #cf3f0f; }
+.firm .firm__found { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5mm; } .firm__found li { display: grid; align-content: start; } .firm__found div { aspect-ratio: 380 / 272; margin-bottom: 1.6mm; border-radius: 2mm; background: #0b252d; overflow: hidden; } .firm__found img { display: block; width: 100%; height: 100%; } .firm__found div.is-none { display: none; }
+.firm__found b { font-size: 13pt; font-weight: 600; } .firm__found strong { color: #a8330a; font-size: 13pt; font-weight: 600; } .firm__found p { margin-top: .6mm; }
+.firm__two { display: grid; grid-template-columns: 1.16fr 1fr; gap: 9mm; } .firm__two.is-one { grid-template-columns: 1fr; }
+.firm__deeds li { position: relative; padding: 0 0 1.7mm 8mm; } .firm__deeds li::before { content: ""; position: absolute; left: 0; top: .6mm; width: 4mm; height: 4mm; border: .45mm solid #06525c; border-radius: .8mm; }
+.firm .firm__bars { margin: 2mm 0 1.4mm; } .firm__bars li { display: grid; grid-template-columns: 1fr 24mm 7mm; gap: 2.4mm; align-items: center; padding: .7mm 0; } .firm__bars i { height: 3.6mm; border-radius: 1mm; background: #e4ecea; overflow: hidden; } .firm__bars u { display: block; height: 100%; background: #8fa9a5; } .firm__bars b { text-align: right; font-weight: 600; } .firm__bars .on { font-weight: 600; } .firm__bars .on u { background: #06525c; }
+.firm__small { font-size: 9.5pt; color: #405b5f; }
+.firm .firm__steps { display: flex; gap: 9mm; margin-top: 4mm; padding: 2.4mm 4mm; border-radius: 2mm; background: #edf3f1; } .firm__steps b { margin-right: 1mm; color: #06525c; font-size: 14pt; font-weight: 600; }
+.firm footer { margin-top: 4mm; padding-top: 2.4mm; border-top: .3mm solid #b5c9c5; font-size: 9pt; line-height: 1.32; color: #405b5f; } .firm footer a { color: inherit; } .firm footer p + p { margin-top: 1mm; }
+.firm .firm__found.is-1 { grid-template-columns: 1fr; } .firm__found.is-1 li { grid-template-columns: 62mm minmax(0, 1fr); column-gap: 7mm; } .firm__found.is-1 div { grid-row: 1 / 5; margin: 0; } .firm__found.is-1 b { align-self: end; font-size: 18pt; } .firm__found.is-1 strong { font-size: 16pt; } .firm__found.is-1 p { font-size: 13pt; } .firm .firm__found.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 840px) { .page > .firm { width: auto; } }
+@media (max-width: 720px) { .firm { padding: 18px; } .firm__found.is-1 li { display: block; } .firm header, .firm__two, .firm .firm__found { display: grid; grid-template-columns: 1fr; gap: 14px; } .firm header { gap: 2px; } .firm h2 { font-size: 19pt; } .firm .firm__steps { flex-wrap: wrap; gap: 6px 20px; } }
+@page gui-cong-ty { size: A4; margin: 11mm 12mm; }
+@media print {
+  .page-head, .topbar, .foot { display: none; } .page { padding: 0; margin: 0; max-width: none; }
+  .firm { page: gui-cong-ty; width: auto; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; break-inside: avoid; } .firm a { text-decoration: none; }
+}

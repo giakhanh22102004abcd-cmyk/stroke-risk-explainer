@@ -32,7 +32,8 @@
   </div>
   <div class="actions">
     <a class="btn btn--primary btn--lg" href="/dot-kham/{{ cid }}/tai-ve?dinh_dang=xlsx&pham_vi=tat-ca">Tải Excel kèm phân tích</a>
-    <a class="btn btn--secondary btn--lg" href="/dot-kham/{{ cid }}">Về danh sách</a>
+    {% if a['scored'] >= least and not single %}<a class="btn btn--secondary btn--lg" href="/dot-kham/{{ cid }}/cho-cong-ty">Trang gửi công ty</a>{% endif %}
+    <a class="btn btn--quiet btn--lg" href="/dot-kham/{{ cid }}">Về danh sách</a>
   </div>
 </div>
 

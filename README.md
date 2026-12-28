@@ -177,6 +177,10 @@ Dùng luôn tệp của phòng nhân sự, không cần dọn trước. Chỗ n�
 4. **Giải thích từng người.** Bác sĩ thấy người này có bệnh gì, vì sao được mời và nên xử lý gì.
 5. **Theo dõi.** Ghi ai đã mời, ai đã khám. Người không tham gia thì suất sang người kế tiếp. Dữ liệu tự sao lưu mỗi ngày; mỗi đợt chỉ mở cho người được giao, hết hạn giữ hồ sơ thì phần mềm nhắc xoá.
 
+**Cuối đợt, gửi công ty một trang.** Bao nhiêu người trong 100 có điều cần chữa, ba điều gặp nhiều nhất, công ty làm được gì. Không có tên ai; nhóm dưới 5 người thì không nêu. [Cách che và nguồn](docs/04_tai_lieu_tham_khao.md#công-ty-làm-được-gì).
+
+<p align="center"><img src="docs/anh/41_trang_gui_cong_ty.jpg" width="560" alt="Trang gửi công ty, ví dụ với 83.382 người đi làm trong khảo sát CDC 2025: cứ 100 người thì 81 người có bệnh hoặc thói quen làm dễ bị đột quỵ; gặp nhiều nhất là thừa cân 64, mỡ máu cao 30, tăng huyết áp 28; bốn việc công ty làm được; và kết quả ở 60 nơi làm việc đã làm"></p>
+
 ![Trang của một người: được mời hay chưa, bệnh của họ trên cơ thể 3D, và việc nên xử lý theo khuyến cáo](docs/anh/03_ho_so.jpg)
 
 ![Phiếu khám: vì sao người này được mời, ghi kết quả rồi sang người kế tiếp](docs/anh/07_phieu_kham.png)
@@ -396,4 +400,4 @@ Trên Windows, thay `stroke-advisor` bằng `run`. Muốn huấn luyện lại v
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.58 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.59 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
