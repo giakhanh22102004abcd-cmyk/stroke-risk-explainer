@@ -920,14 +920,14 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             engine = campaign_engine(row)
             profile = service.profile_for_model(item["profile"])
             detail = engine.explain(profile)
-            explanation = service.explain_profile(engine, profile, explanation=detail, afib=item[guidelines.AFIB])
+            explanation = service.explain_profile(engine, profile, explanation=detail, source=item)
             scenario = service.what_if(engine, profile, request.query_params)
             context.update(
                 explained=True, groups=explanation["groups"], reasons_up=explanation["reasons_up"],
                 reasons_down=explanation["reasons_down"], actions=explanation["actions"],
                 notes=service.engine_notes(engine, profile),
                 what_if=scenario, what_if_form=scenario["form"] if scenario else item["profile"],
-                **mechanism_parts(service.illnesses(engine, profile, detail, item[guidelines.AFIB]), profile),
+                **mechanism_parts(service.illnesses(engine, profile, detail, item), profile),
                 patient_link=database.patient_link(person_id), link=link, link_qr=Markup(qr_code(link)) if link else "",
                 link_here=only_here(link),
             )
@@ -967,8 +967,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     def patient_view(request: Request, item: dict[str, Any], row: Any, base: str, until: str = "") -> Response:
         """Trang của một bệnh nhân: có bệnh gì, nằm ở đâu, dẫn tới đột quỵ ra sao, và bắt đầu từ việc gì. ``base``: nơi nhận những
         gì họ bấm. ``until`` rỗng khi nhân viên đang mở tại chỗ cho họ xem."""
-        profile, engine, afib = service.profile_for_model(item["profile"]), campaign_engine(row), item[guidelines.AFIB]
-        found = service.illnesses(engine, profile, afib=afib)
+        profile, engine = service.profile_for_model(item["profile"]), campaign_engine(row)
+        found = service.illnesses(engine, profile, source=item)
         with database.connect() as conn:
             kept = access.kept_until_for(conn, row, item["id"], service.is_single(row))
         book = None
@@ -980,7 +980,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                     "say": home_pressure.say(told), "alarm": home_pressure.alarm(told), "last": home_pressure.text(rows[-1][2:]) if rows else "",
                     "wrong": request.query_params.get("loi") == "so"}
         response = render(request, "patient.html", book=book, person=item, until=until, count=sum(key not in mechanism.MORE for key, _ in found),
-                          steps=follow.patient_steps(item, service.health(profile, afib)), base=base, help_word=follow.HELP, done_word=follow.DONE,
+                          steps=follow.patient_steps(item, service.health(profile, item)), base=base, help_word=follow.HELP, done_word=follow.DONE,
                           ask_on=storage.local_text(storage.stamp(due), False) if item["chosen"] and (due := follow.due_at(item)) > storage.now() else "",
                           before=item["before_after"] == "{}" and not item["recall"] and bool(database.switched(follow.MEASURE)),
                           wish=privacy.request_of(item), wishes=privacy.ASKS, kept=f"{kept:%d/%m/%Y}" if kept else "",
@@ -1025,7 +1025,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         """Ghi việc bệnh nhân chọn làm trước. Chỉ nhận một việc đang có trên trang của chính người đó; rỗng là bỏ chọn."""
         with database.connect() as conn:
             item = load_scored(conn, person_id)
-        if name and name not in [key for key, _, _ in guidelines.first_steps(service.health(item["profile"], item[guidelines.AFIB]))]:
+        if name and name not in [key for key, _, _ in guidelines.first_steps(service.health(item["profile"], item))]:
             raise HTTPException(400, "Việc này không có trên trang. Hãy tải lại trang rồi chọn lại.")
         database.choose_first_step(person_id, name)
         log(request, user, "benh_nhan_chon_viec", f"đợt #{item['campaign_id']}, dòng {item['row_no']}")
@@ -1288,8 +1288,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         log(request, user, "xoa_benh_nhan", f"đợt #{item['campaign_id']}, dòng {item['row_no']}" + (", theo yêu cầu của họ" if item["data_ask"] == privacy.ERASE else ""))
         return redirect("/tong-quan?tb=da-xoa-nguoi")
 
-    def report_response(engine: PredictionEngine, profile: dict[str, Any], label: str, afib: Any = False) -> Response:
-        html = report.build_report(engine, profile, label=label, afib=bool(afib)).to_html(plain=True)
+    def report_response(engine: PredictionEngine, profile: dict[str, Any], label: str, source: Any = None) -> Response:
+        html = report.build_report(engine, profile, label=label, outside=service.beyond(source)).to_html(plain=True)
         return HTMLResponse(html, headers={"Content-Security-Policy": _REPORT_CSP})
 
     @app.get("/nguoi/{person_id}/bao-cao")
@@ -1303,7 +1303,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             raise HTTPException(400, "Đợt khám này được chấm bằng phiên bản cũ của phần mềm. Hãy chấm lại bằng tệp "
                                      "theo mẫu mới rồi mở báo cáo.")
         log(request, user, "bao_cao", f"đợt #{item['campaign_id']}, dòng {item['row_no']}")
-        return report_response(campaign_engine(row), service.profile_for_model(item["profile"]), item["label"], item[guidelines.AFIB])
+        return report_response(campaign_engine(row), service.profile_for_model(item["profile"]), item["label"], item)
 
     # --- Phòng khám: màn hình làm việc của bác sĩ ---------------------------------------------
     @app.get("/kham", response_class=HTMLResponse)
@@ -1348,7 +1348,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             engine = campaign_engine(load_campaign(conn, item["campaign_id"]))
             profile = service.profile_for_model(item["profile"])
             raw = engine.explain(profile)
-            explanation = service.explain_profile(engine, profile, top=4, explanation=raw, afib=item[guidelines.AFIB])
+            explanation = service.explain_profile(engine, profile, top=4, explanation=raw, source=item)
             context.update(explained=True, groups=explanation["groups"], reasons_up=explanation["reasons_up"],
                            reasons_down=explanation["reasons_down"], actions=explanation["actions"],
                            charts=charts.profile_charts(engine, profile, raw),
@@ -1421,11 +1421,11 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                       graded=[FEATURES[name] for name in service.GRADED_CHIPS], bmi=FEATURES["bmi"], environment=environment_fields())
 
     def quick_result(engine: PredictionEngine, profile: dict[str, Any], remarks: list[str], label: str,
-                     unstated: Any = (), afib: bool = False) -> dict[str, Any]:
-        """Mọi thứ trang kết quả cần cho một hồ sơ hợp lệ. ``unstated``: bệnh nền không được ghi, đang coi là Không. ``afib``: có rung nhĩ."""
+                     unstated: Any = (), source: Any = None) -> dict[str, Any]:
+        """Mọi thứ trang kết quả cần cho một hồ sơ hợp lệ. ``unstated``: bệnh nền không được ghi, đang coi là Không. ``source``: biểu mẫu, có hai ô mô hình không dùng (``service.beyond``)."""
         assessment = engine.assess(profile)
         explanation = engine.explain(profile)
-        explained = service.explain_profile(engine, profile, top=4, explanation=explanation, afib=afib)
+        explained = service.explain_profile(engine, profile, top=4, explanation=explanation, source=source)
         assumed = set(unstated)
         for key in ("reasons_up", "reasons_down"):   # "Không" do phần mềm tạm coi không phải điều bệnh án đã ghi
             for item in explained[key]:
@@ -1439,7 +1439,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
             "facts": [service.format_value("gender", profile["gender"]), service.format_value("age", profile["age"]),
                       *([f"BMI {bmi}"] if (bmi := service._bmi_text(profile["bmi"])) else [])],
             **explained,
-            **mechanism_parts(service.illnesses(engine, profile, explanation, afib), profile), "afib": afib,
+            **mechanism_parts(service.illnesses(engine, profile, explanation, source), profile), **service.beyond(source),
             "charts": charts.profile_charts(engine, profile, explanation),
             "gaps": charts.gaps(engine, profile, float(assessment.probability), unstated),
             "notes": service.engine_notes(engine, profile, assessment, remarks),
@@ -1479,10 +1479,10 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         label = str(form.get("label", ""))[:80]
         if form.get("action") == "report":
             log(request, user, "bao_cao", "chấm một người")
-            return await run_in_threadpool(report_response, engine, profile, label, form.get(guidelines.AFIB) == "1")
+            return await run_in_threadpool(report_response, engine, profile, label, form)
         log(request, user, "cham_mot_nguoi")
         unstated = service.complete_profile(form)[1]
-        result = await run_in_threadpool(quick_result, engine, profile, remarks, label, unstated, form.get(guidelines.AFIB) == "1")
+        result = await run_in_threadpool(quick_result, engine, profile, remarks, label, unstated, form)
         return quick_render(request, form=form, result=result)
 
     @app.post("/cham-nhanh/anh", response_class=HTMLResponse)
@@ -1539,7 +1539,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         except service.ServiceError as error:
             return quick_render(request, form=form, reading=view, error=str(error))
         return quick_render(request, form=form, reading=view,
-                            result=quick_result(engine, profile, remarks, label, unstated, reading.atrial_fibrillation))
+                            result=quick_result(engine, profile, remarks, label, unstated, form))
 
     # --- Tài khoản và khoá API ------------------------------------------------------------------
     @app.get("/tai-khoan", response_class=HTMLResponse)

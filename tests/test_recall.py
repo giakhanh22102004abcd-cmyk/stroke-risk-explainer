@@ -39,7 +39,10 @@ def test_every_question_is_short_and_has_one_right_answer():
 def test_the_place_asked_about_is_the_place_the_film_showed():
     """Hỏi "mạch máu hẹp dần ở đâu" sau phim nào thì cảnh chiếu lại phải là một cảnh của chính phim đó."""
     seen = {"Cổ": "Mạch cổ", "Tim": "Tim", "Đầu": "Não"}
+    assert mechanism.asks_of(mechanism.PRIOR) == ("goi", "thuoc")                               # người đã đột quỵ: nguyên nhân mỗi người một khác, không hỏi chỗ nào
     for key, story in mechanism.STORIES.items():
+        if key == mechanism.PRIOR:
+            continue
         where, call, *more = mechanism.asks_of(key)
         it = mechanism.ASKS[where]
         assert it.picks == mechanism.PLACES and it.back in scenes(key) and seen[it.picks[it.right]] in [beat.title for beat in story.beats], key

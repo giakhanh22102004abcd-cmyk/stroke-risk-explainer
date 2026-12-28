@@ -83,7 +83,8 @@ dựa vào nó (`service.refresh_plan`):
   người, phần còn lại bấm mới mở ra.
 - **Chưa có số suất:** mọi người vượt ngưỡng sàng lọc.
 - **Người mà tệp ghi đã từng đột quỵ** (cột Tiền sử đột quỵ, không bắt buộc) luôn đứng đầu, không xét theo con số. Con
-  số chỉ đo mức *giống* người từng đột quỵ nên không nói thêm gì cho họ; họ cần được theo dõi để phòng tái phát.
+  số chỉ đo mức *giống* người từng đột quỵ nên không nói thêm gì cho họ; họ cần được theo dõi để phòng tái phát. Trang riêng của họ cũng kể điều này trước tiên: vết cũ trong
+  não, vì sao dễ bị lần nữa, và vì sao đừng tự ngưng thuốc.
 - **Người có rung nhĩ** (cột Rung nhĩ, hoặc cột Điện tim có ghi "rung nhĩ") đứng ngay sau. Khảo sát làm ra mô hình không hỏi bệnh này
   nên con số của họ thấp hơn thực tế, trong khi thuốc chống đông chặn được phần lớn đột quỵ do nó. Điện tim chỉ ghi "nghi" hay "theo dõi
   rung nhĩ" thì phần mềm không tự kết luận, chỉ nhắc bác sĩ xem lại (`batch.has_afib`).
@@ -155,7 +156,7 @@ giữ cho ghim luôn rơi đúng vùng của nhóm.
 ![Sáu cảnh của hình 3D: tim đẩy máu với áp lực cao, tụy thiếu insulin, phổi ám khói thuốc, mảng xơ vữa ở mạch cổ, cục máu đông trong tim khi rung nhĩ, vùng não chết dần](anh/10_co_che_3d.jpg)
 
 Con số trả lời "mời ai trước". Hình 3D trả lời nửa sau của câu hỏi, "và vì sao", cho người không học y. Bấm vào một bệnh thì
-hình bay tới đúng cơ quan đó, theo dòng máu tới động mạch cổ rồi lên não, và dừng ở cách chặn lại. Có 18 câu chuyện, mỗi câu
+hình bay tới đúng cơ quan đó, theo dòng máu tới động mạch cổ rồi lên não, và dừng ở cách chặn lại. Có 19 câu chuyện, mỗi câu
 chuyện bốn hoặc năm đoạn, mỗi đoạn một câu ngắn (`mechanism.py`):
 
 | Đường tới đột quỵ | Bệnh, thói quen | Năm đoạn |
@@ -163,6 +164,7 @@ chuyện bốn hoặc năm đoạn, mỗi đoạn một câu ngắn (`mechanism.
 | Mảng xơ vữa ở động mạch cảnh | Tăng huyết áp, mỡ máu cao, đái tháo đường, hút thuốc, ít vận động, béo phì, bệnh thận mạn, phổi tắc nghẽn mạn, bệnh mạch vành, trầm cảm, tuổi từ 55, không khí ô nhiễm | Cơ quan bị bệnh, mạch cổ, cục máu đông, não, cách chặn |
 | Cục máu đông từ tim | Rung nhĩ, từng nhồi máu cơ tim | Tim, tiểu nhĩ hoặc buồng tim, cục máu đông, não, cách chặn |
 | Mảng xơ vữa ở mạch ngay trong sọ | Tăng huyết áp, đái tháo đường (thêm một đường) | Mạch trong sọ hẹp dần, máu đông tại chỗ, não, cách chặn |
+| Bị lần nữa, vì điều làm tắc mạch lần trước vẫn còn | Đã từng đột quỵ | Vết cũ thành sẹo, máu lại đông ở mảng xơ vữa, não, cách chặn |
 | Mạch nhỏ trong não bị tắc | Tăng huyết áp (đường thứ ba) | Tim, mạch nhỏ dày lên, ổ chết nhỏ giữa đường vận động rồi nửa người yếu, cách chặn |
 | Mạch nhỏ trong não bị vỡ | Tăng huyết áp (đường thứ hai), uống nhiều rượu bia | Tim hoặc gan, mạch nhỏ, mạch vỡ, não, cách chặn |
 
@@ -180,8 +182,8 @@ cục máu tự tan, tay giơ lại được; nhưng mảng xơ vữa ở cổ v
 `vessel.js`), máu chui vào thành mạch, cục máu trôi lên tiểu não. Rồi người trong hình ngã về một bên, miệng vẫn cân, hai tay vẫn giơ được. Vì cứ 100 ca nhồi máu não thì khoảng 14 ca không có ba dấu hiệu quen thuộc,
 "mất thăng bằng" thành dấu hiệu thứ tư ở mọi chỗ nhắc gọi 115 ([bằng chứng và giới hạn](04_tai_lieu_tham_khao.md#đột-ngột-mất-thăng-bằng)).
 
-Bệnh có trong hồ sơ của một người (`mechanism.present_stories`) thành các nút lớn, bệnh góp vào con số nhiều hơn đứng trước. Rung nhĩ, nếu
-có, luôn đứng đầu và không kèm con số, vì mô hình không biết bệnh này.
+Bệnh có trong hồ sơ của một người (`mechanism.present_stories`) thành các nút lớn, bệnh góp vào con số nhiều hơn đứng trước. Đã từng đột quỵ và
+rung nhĩ, nếu có, luôn đứng đầu và không kèm con số, vì mô hình không dùng hai điều này (`guidelines.OUTSIDE`).
 Cùng một khối này dùng ở bốn nơi: trang của từng người, trang riêng của bệnh nhân, mục **Cơ thể 3D** (`/co-che`) và trang
 xem thử.
 
@@ -197,6 +199,11 @@ Cần khổ A3 thì in tệp PDF, phóng 141%. Câu chữ lấy nguyên từ kh�
 nhờ bác sĩ nơi bạn đọc lại trước khi treo. Không có hồ sơ của ai nên không cần đăng nhập. Mã: `wall` trong `take.js`, giữ bởi `tests/test_wall_poster.py`.
 
 ![Rung nhĩ: sóng điện chạy loạn trên tâm nhĩ và đường điện tim không đều, máu đọng thành cục trong tiểu nhĩ trái, và khung chia đôi có hay không có thuốc chống đông](anh/17_rung_nhi.jpg)
+
+**Vết đột quỵ cũ.** Cảnh `prior_stroke` vẽ vết cũ ngay trong phần tô màu của vỏ não (`uScar`, `uHealed`, `uRelearn`): vùng chết trước tiên khi
+tắc động mạch não giữa trái lún xuống chừng 1 cm, trơn, vàng nâu, mạch máu vẫn bắc ngang phía trên. Viền xanh ngọc là vùng đang tập làm thay, chỉ là
+cách tô để thấy. Vết này đi theo tới cuối phim, và cả trong phim gộp. Vết thật của mỗi người một khác, lời kể nói rõ điều đó
+([nguồn và giới hạn](04_tai_lieu_tham_khao.md#đã-từng-đột-quỵ)).
 
 **Rung nhĩ.** Lưới tâm nhĩ trái của Z-Anatomy có sẵn tiểu nhĩ. Tim trái được bổ theo một mặt phẳng đi qua tiểu nhĩ, giữa van hai lá và mỏm
 tim, đúng mặt cắt "hai buồng" mà bác sĩ siêu âm tim hay dùng (`chamber`, `ventricle` trong `mechanism.js`; `section`, `Valve` trong
@@ -727,14 +734,14 @@ thử: hồ sơ nằm trong trình duyệt, không có đường dẫn để g�
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](anh/16_phieu_duyet.jpg)
 
-Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 163 câu, 110 hình, chia
-26 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
+Nút "Mở phiếu duyệt" (địa chỉ kết thúc bằng `#duyet`, có cả ở ứng dụng) gom mọi câu và hình mà bệnh nhân sẽ thấy: 170 câu, 117 hình, chia
+27 phần. Mỗi hình đánh số từng chỗ, tên tiếng Việt đi kèm tên chuyên môn; mỗi con số có khoảng tin cậy và nguồn. Bác sĩ đánh dấu
 "Đúng" hoặc "Cần sửa" cho từng câu, hay một lần cho cả phần, rồi ghi ý kiến chung ở cuối, và chọn có cho ghi tên mình trên trang của bệnh nhân hay không. Dấu tự lưu trên máy họ, không gửi đi đâu. Xong thì "Chép kết quả" để dán
-vào Zalo hay email, hoặc "In phiếu" ra 22 trang A4 ngang rồi đánh dấu bằng bút.
+vào Zalo hay email, hoặc "In phiếu" ra 24 trang A4 ngang rồi đánh dấu bằng bút.
 
-**Bác sĩ chỉ có 10 phút** thì đọc trước 38 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
+**Bác sĩ chỉ có 10 phút** thì đọc trước 40 câu mà sai thì có thể hại người: dấu hiệu gọi 115, làm gì trong lúc chờ xe, thuốc đừng tự ngưng, ngưỡng huyết áp. Phiếu mở
 ra ở đúng phần này, chỉ có chữ nên hiện ngay cả trên điện thoại, và in vừa 2 trang. Ở đây phải đánh dấu từng câu, không có nút duyệt cả phần.
-Bấm "Cả phiếu" để xem đủ 163 câu và hình.
+Bấm "Cả phiếu" để xem đủ 170 câu và hình.
 
 Phiếu (`review.js`) lấy chữ từ đúng dữ liệu của phần 3D và chụp hình từ đúng cảnh 3D, nên không thể lệch với trang của bệnh nhân. Câu
 nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đi theo câu chữ: câu đã sửa thì dấu cũ không còn tính.
@@ -744,7 +751,7 @@ nào đã hỏi ở phần trước thì phần sau không hỏi lại. Dấu đ
 ra cùng lời của họ. Quản trị viết câu mới, đánh dấu là bác sĩ đã đồng ý, và mọi trang dùng câu đó ngay. Mã nguồn vẫn giữ câu gốc
 (`doctor.py` chỉ thay câu lúc gửi trang đi), nên bỏ lần duyệt là trở về như cũ. Câu có chỗ điền số, như huyết áp trung bình, thì phải sửa trong mã.
 
-Tên bác sĩ chỉ hiện trên trang của bệnh nhân khi đủ bốn điều: họ cho ghi tên, đã xem hết 38 câu mà sai thì nguy hiểm, không còn câu nào
+Tên bác sĩ chỉ hiện trên trang của bệnh nhân khi đủ bốn điều: họ cho ghi tên, đã xem hết 40 câu mà sai thì nguy hiểm, không còn câu nào
 chờ sửa, và những câu đang dùng đúng là những câu họ đã đọc. Điều cuối kiểm bằng "Mã nội dung" trên phiếu: bản sau đổi một chữ là mã đổi,
 và tên thôi hiện cho tới khi có người đọc lại. Mới đọc phiếu 10 phút thì trang ghi đúng như vậy: "Những câu quan trọng nhất trên trang này
 đã được … đọc duyệt." Muốn tên hiện cả trên trang xem thử trong `docs/` thì ghi vào `mechanism.REVIEWS`.

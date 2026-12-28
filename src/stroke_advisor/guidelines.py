@@ -135,6 +135,14 @@ AFIB_GUIDE = Guideline(
     "Khuyến cáo ACC/AHA 2023 về rung nhĩ", "https://doi.org/10.1161/CIR.0000000000001193",
     "Khám tim mạch: đánh giá nguy cơ cục máu đông và thuốc chống đông. Aspirin không thay được thuốc chống đông.")
 
+# Người đã từng đột quỵ được mời trước mọi người khác. Đây chính là điều mô hình học cách nhận ra, nên không thể là đầu vào của nó. Tên khoá là tên cột trong tệp và cơ sở dữ liệu.
+PRIOR, PRIOR_LABEL = "prior_stroke", "Đã từng đột quỵ"
+PRIOR_GUIDE = Guideline(
+    PRIOR, "Người đã đột quỵ một lần dễ bị lại, nhất là trong năm đầu. Mô hình không dùng thông tin này.",
+    "Khuyến cáo AHA/ASA 2021 về phòng đột quỵ lần hai", "https://doi.org/10.1161/STR.0000000000000375",
+    "Khám thần kinh: tìm nguyên nhân lần trước, rà lại thuốc đang uống, huyết áp, mỡ máu, đường huyết và nhịp tim.")
+OUTSIDE = (PRIOR, AFIB)          # hai điều chỉ người khám ghi được, theo đúng thứ tự được mời trước
+
 # Biến bối cảnh: mô hình được dùng để hiệu chỉnh theo vùng, nhưng không nêu thành "lý do" cho người dùng.
 PROXY_FEATURES = {"ozone", "temperature"}
 
@@ -274,12 +282,14 @@ def action_items(profile: Mapping[str, Any]) -> list[tuple[str, str, str]]:
 
     Dựa vào *hồ sơ*, không dựa vào mô hình, và áp dụng cho mọi nhóm nguy cơ: người hút thuốc có tăng huyết áp
     vẫn cần xử lý dù mô hình xếp vào nhóm Thấp. Mốc BMI theo WHO (25 và 30), mốc PM2.5 theo WHO và EPA.
-    Rung nhĩ (:data:`AFIB`, không phải đầu vào của mô hình) đứng đầu nếu hồ sơ có ghi.
+    Đã từng đột quỵ (:data:`PRIOR`) và rung nhĩ (:data:`AFIB`), hai điều không phải đầu vào của mô hình, đứng đầu nếu hồ sơ có ghi.
     """
     def advice(name: str) -> str:
         return GUIDELINES[name].advice
 
     items: list[tuple[str, str, str]] = []
+    if profile.get(PRIOR) == 1:
+        items.append((PRIOR, PRIOR_LABEL, PRIOR_GUIDE.advice))
     if profile.get(AFIB) == 1:
         items.append((AFIB, AFIB_LABEL, AFIB_GUIDE.advice))
     if profile.get("hypertension") == 1:
@@ -342,6 +352,9 @@ _HEART_PILLS = FirstStep("Đếm lại thuốc tim: còn đủ tới ngày tái 
                          "Đừng tự ngưng viên nào, kể cả aspirin.")
 # Khoá trùng với tên yếu tố của action_items: có việc nên làm thì phải có việc đầu tiên để bắt đầu.
 FIRST_STEPS: dict[str, FirstStep] = {
+    PRIOR: FirstStep("Mang hết thuốc đang uống tới gặp bác sĩ, hỏi hai điều: lần trước tôi bị do đâu, và viên nào phải uống lâu dài.", "Hội Đột quỵ Hoa Kỳ",
+                     "https://www.stroke.org/en/life-after-stroke/preventing-another-stroke/taking-steps-to-prevent-another-stroke",
+                     "Đừng tự ngưng viên nào. Lại méo miệng, yếu tay chân, nói khó: gọi 115 ngay."),
     AFIB: FirstStep("Hỏi bác sĩ: tôi có cần thuốc chống đông không? Đang uống rồi thì hẹn chuông, uống đúng giờ mỗi ngày.", "Bệnh viện Vinmec",
                     "https://www.vinmec.com/vi/tin-tuc/thong-tin-suc-khoe/nhung-dieu-can-ghi-nho-voi-benh-nhan-su-dung-thuoc-chong-dong/",
                     "Đừng tự ngưng. Chảy máu quá 10 phút không cầm, hoặc đi ngoài phân đen: đi khám ngay."),

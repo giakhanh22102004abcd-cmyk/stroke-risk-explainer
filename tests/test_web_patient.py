@@ -202,7 +202,7 @@ def choose(client: TestClient, page: str, name: str):
 
 def test_every_task_starts_with_one_small_step():
     """Có việc nên làm thì phải có việc đầu tiên: một câu làm được trong tuần, có nguồn, không nêu liều và không bảo đổi thuốc."""
-    worst = {"atrial_fibrillation": 1, "hypertension": 1, "heart_attack": 1, "coronary_disease": 1, "diabetes": "yes", "high_cholesterol": "yes", "kidney_disease": 1, "copd": 1, "depression": 1,
+    worst = {"prior_stroke": 1, "atrial_fibrillation": 1, "hypertension": 1, "heart_attack": 1, "coronary_disease": 1, "diabetes": "yes", "high_cholesterol": "yes", "kidney_disease": 1, "copd": 1, "depression": 1,
              "smoking_status": "smokes", "heavy_drinking": "yes", "physical_activity": "no", "bmi": 34.0, "pm25": 40.0}
     found = guidelines.first_steps(worst)
     assert [name for name, _, _ in found] == [name for name, _, _ in guidelines.action_items(worst)]

@@ -14,7 +14,7 @@ import subprocess
 import numpy as np
 import pytest
 
-from stroke_advisor import config, content, mechanism
+from stroke_advisor import config, content, guidelines, mechanism
 from stroke_advisor.demo_page import MECHANISM_DIR
 from stroke_advisor.schema import FEATURE_NAMES, SAMPLE_PROFILES
 
@@ -162,11 +162,11 @@ def test_the_last_scene_puts_both_futures_side_by_side():
     for key, story in ALL.items():
         assert [bool(beat.pair) for beat in story.beats] == [False] * (len(story.beats) - 1) + [True] and words(story.beats[-1].pair) <= 4, key
         assert "tránh được" not in story.beats[-1].pair, key
-    split = {key: SCENE[SCENE.index(f"{{key: '{key}'"):SCENE.index(f"{{key: '{after}'")] for key, after in (("chan-lai", "dong-mau-it"), ("dong-mau-it", "gan-mo"), ("gan-mo", "co-chay"), ("tim-khoe", "noi-yen"), ("noi-yen", "chong-dong"), ("chong-dong", "nhi-yen"), ("nhi-yen", "mach-yen"), ("mach-yen", "kham-pha"), ("co-chay", "tim-khoe"))}
+    split = {key: SCENE[SCENE.index(f"{{key: '{key}'"):SCENE.index(f"{{key: '{after}'")] for key, after in (("chan-lai", "dong-mau-it"), ("dong-mau-it", "gan-mo"), ("gan-mo", "co-chay"), ("tim-khoe", "noi-yen"), ("noi-yen", "chong-dong"), ("chong-dong", "nhi-yen"), ("nhi-yen", "mach-yen"), ("mach-yen", "kham-pha"), ("co-chay", "tim-khoe"), ("lan-nua", "lay-cuc-mau"))}
     assert {scene for story in ALL.values() for scene in story.beats[-1].scenes.split()} == set(split) and all("pair: {w:" in text for text in split.values())
     assert "play: t => ({grow: mix(.4, .45," in split["chan-lai"] and "look: t => ({grow: mix(.4, 1," in split["chan-lai"]
     for text in split.values():                                                                                  # mỗi thứ xấu đi đều bắt đầu sau khi khung đã chia xong (3 giây)
-        assert all(float(start) >= 3 for start in re.findall(r"(?:grow: mix\(.4, 1, |crack: |thrombus: |pool: |pocket: |clotted: |bleed: .62 \* |squeeze: |sweet: mix\(.8, [\d.]+, |grip: mix\(5, 14, |load: mix\(1, .61, |stuck: (?:.34 \* )?|woven: (?:.26 \* |.12 \* )?)span\(t, ([\d.]+)", text)), text
+        assert all(float(start) >= 3 for start in re.findall(r"(?:grow: mix\(.4, 1, |crack: |thrombus: |pool: |pocket: |clotted: |bleed: .62 \* |squeeze: |sweet: mix\(.8, [\d.]+, |grip: mix\(5, 14, |load: mix\(1, .61, |stuck: (?:.34 \* )?|embolus: t < [\d.]+ \? -1 : mix\(.17, 1, ease\(|front: 4.2 \* |pen: .93 \* |core: |woven: (?:.26 \* |.12 \* )?)span\(t, ([\d.]+)", text)), text
     data = mechanism.stories_data()
     assert data["leave"] == mechanism.LEFT_ALONE and all(story["beats"][-1]["pair"] for story in data["stories"].values())
     assert "this.split = left ? span(t, 1.8, 3) : 0" in SCENE and "for (const side of split ? [0, 1] : [1])" in SCENE
@@ -256,7 +256,7 @@ def test_section_carries_only_known_stories_and_escapes():
 def test_a_person_with_many_illnesses_gets_one_film():
     """Một phim đi qua đúng những điều của người đó, theo đúng thứ tự, rồi mới tới đoạn chung; một điều thì không cần gộp."""
     data = mechanism.stories_data()
-    people = [["diabetes"], ["smoking", "copd"], ["age", "heart_attack", "bmi", "hypertension", "air"], [key for key in mechanism.STORIES if key not in mechanism.MORE]]
+    people = [["diabetes"], ["smoking", "copd"], ["age", "heart_attack", "bmi", "hypertension", "air"], ["prior_stroke", "hypertension"], [key for key in mechanism.STORIES if key not in mechanism.MORE]]
     script = ("global.window = global; const root = global; root.StrokeMechanismParts = {}; root.StrokeMechanism = {}; global.document = {};"
               "require('vm').runInThisContext(require('fs').readFileSync(process.argv[1], 'utf8'));"
               "const {data, people} = JSON.parse(require('fs').readFileSync(0, 'utf8')), {stories, together} = data;"
@@ -268,7 +268,10 @@ def test_a_person_with_many_illnesses_gets_one_film():
     for keys, film in zip(people[1:], films[1:]):
         body, *shared = film["beats"]
         assert body["scenes"] == keys and body["says"] == [mechanism.STORIES[key].beats[0].say for key in keys] and body["names"] == [mechanism.STORIES[key].name for key in keys]
-        assert film["name"] == f"cả {len(keys)} điều" and shared[0]["say"].startswith(f"Cả {len(keys)} điều gặp nhau ở động mạch cổ") and "{n}" not in json.dumps(film)
+        assert film["name"] == f"cả {len(keys)} điều" and "{n}" not in json.dumps(film)
+        again = mechanism.STORIES[guidelines.PRIOR] if guidelines.PRIOR in keys else None                      # đã từng đột quỵ: đoạn chung viết cho người chưa bị, nên dùng lời và con số của chính câu chuyện đó
+        assert shared[0]["say"].startswith(again.beats[1].say if again else f"Cả {len(keys)} điều gặp nhau ở động mạch cổ") and (shared[0]["note"] == mechanism.EARLY) == (again is None)
+        assert (shared[-1]["proof"]["dots"], shared[-1]["scenes"]) == ((28, ["lan-nua"]) if again else (48, ["chan-lai"])) and (set(again.sources) <= set(film["sources"]) if again else film["sources"] == data["together"]["sources"])
         assert [beat["title"] for beat in shared] == ["Mạch cổ", "Cục máu đông", "Não", "Cách chặn"] and all(set(beat["scenes"]) <= SCENES for beat in shared)
     assert data["together"]["beats"][0]["say"] == ""                                                            # dữ liệu gốc không bị sửa theo người xem trước
 

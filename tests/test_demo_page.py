@@ -92,7 +92,7 @@ def test_browser_gives_the_same_advice_as_the_guidelines(splits):
     for row in rows:
         row.update(pm25=None, no2=None, unhealthy_days=None, bmi=None if row["bmi"] is None else round(row["bmi"], 1))      # trang không hỏi không khí
     rows += [{**rows[0], "bmi": bmi, "heart_attack": attack, "coronary_disease": 1} for bmi in (24.9, 25.0, 29.9, 30.0, 34.9) for attack in (0, 1)]
-    rows += [{**rows[1], guidelines.AFIB: 1}, {**rows[1], guidelines.AFIB: 0}]
+    rows += [{**rows[1], guidelines.AFIB: 1}, {**rows[1], guidelines.AFIB: 0}, {**rows[1], guidelines.AFIB: 1, guidelines.PRIOR: 1}]
     out = run_node("out = input.rows.map(row => S.actions(input.table, row))", {"table": demo_page.export_actions(), "rows": rows})
     assert out == [[list(item) for item in guidelines.action_items(row)] for row in rows]
     assert {state for row in out for _, state, _ in row} >= {"Đang hút thuốc", "BMI 30, béo phì (từ 30)", "BMI 25, thừa cân (25 đến dưới 30)", "Tiền đái tháo đường"}
@@ -174,7 +174,7 @@ def test_page_is_self_contained_and_light(real):
     assert all("fonts.g" in src for src in loaded), loaded              # mã và hình đều nằm trong docs/
     assert demo_page.REPO_URL in outside
     assert "%%" not in page and page.count("</script>") == page.count("<script")
-    assert len(page.encode()) < 344_000
+    assert len(page.encode()) < 350_000
     payload = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', page, re.S).group(1))
     assert len(payload["people"]) == demo_page.PEOPLE and len(payload["model"]["background"]) == 100
     assert len(payload["places"]) == goal.PLACES and payload["places"] == sorted(payload["places"], reverse=True)
@@ -223,7 +223,7 @@ def test_each_part_of_the_page_makes_one_point(real):
     outline.feed(real[2])
     count = lambda texts: sum(any(c.isalnum() for c in word) for word in " ".join(texts).split())  # noqa: E731          # dấu + và − trên nút không phải là chữ
     # Trần số chữ viết sẵn trong trang của từng phần; độ dài từng câu kể của phần 3D được giữ trong tests/test_mechanism.py.
-    most = {"dau-trang": 95, "danh-sach": 100, "ho-so": 75, "vi-sao": 70, "sua-duoc": 85, "tieu-chi": 125, "chay": 170,
+    most = {"dau-trang": 95, "danh-sach": 100, "ho-so": 78, "vi-sao": 70, "sua-duoc": 85, "tieu-chi": 125, "chay": 170,
             "benh-nhan": 30, "viec": 20, "dau-hieu": 137}                       # ba phần cuối là trang riêng của bệnh nhân; phần gọi 115 có bốn dấu hiệu, một dòng cho cơn đau đầu dữ dội, hai dòng nhắc (tự hết, ngủ dậy mới thấy) và ba dòng cho lúc chờ xe: lời dặn an toàn, không cắt cho vừa
     assert list(outline.parts) == list(most)
     for name, part in outline.parts.items():
@@ -236,7 +236,7 @@ def test_form_choices_follow_the_guideline_direction():
     """Mỗi nút của biểu mẫu là một yếu tố có thật, bật lên là bất lợi, tắt đi thì không."""
     for name, (label, on, off) in demo_page.CHIPS.items():
         assert label == label.lower() and len(label.split()) <= 5
-        if name == guidelines.AFIB:                 # điều duy nhất mô hình không biết: có thì được khuyên khám, và không ảnh hưởng con số
+        if name in guidelines.OUTSIDE:              # hai điều mô hình không biết: có thì được khuyên khám, và không ảnh hưởng con số
             assert (on, off) == (1, 0) and name not in FEATURES and guidelines.action_items({name: on}) and not guidelines.action_items({name: off})
             continue
         assert guidelines.expected_direction(name, on) == "increase", name

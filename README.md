@@ -41,8 +41,11 @@ Nhân viên nhập hồ sơ, gửi một đường dẫn riêng. Bệnh nhân xe
 
 ![Ba cảnh: não trái hỏng nên khoé miệng phải trễ xuống, tay phải rơi còn tay trái vẫn giơ, và khung hình chia đôi, bên trái để yên, bên phải đã hạ huyết áp, mỗi bên kèm một lát cắt ngang của mạch cổ](docs/anh/15_yeu_liet_va_cach_chan.jpg)
 
+![Bộ não của người đã từng đột quỵ. Bên trái, vết cũ thành sẹo, lõm xuống, vùng quanh đó tập làm thay. Bên phải, cùng bộ não ấy: tự ngưng thuốc thì đột quỵ lần nữa ngay cạnh vết cũ, uống đều thì chỉ còn vết cũ](docs/anh/40_da_tung_dot_quy.jpg)
+
 - **Một phim cho cả người.** Có năm điều thì không phải xem năm đoạn gần giống nhau: một phim khoảng hai phút đi qua từng cơ quan có bệnh của chính người đó. Ai ít thời gian thì bấm **Bản ngắn**, chừng một phút.
-- **18 câu chuyện, mỗi câu chuyện bốn hoặc năm đoạn.** Từ cơ quan bị bệnh, theo dòng máu tới mạch cổ, cục máu đông, não, rồi cách chặn. Có cả hẹp mạch ngay trong sọ, kiểu hay gặp ở người châu Á. Mỗi câu chuyện kèm [nguồn y khoa](docs/04_tai_lieu_tham_khao.md#5-hình-3d-bệnh-này-dẫn-tới-đột-quỵ-thế-nào) của riêng nó.
+- **19 câu chuyện, mỗi câu chuyện bốn hoặc năm đoạn.** Từ cơ quan bị bệnh, theo dòng máu tới mạch cổ, cục máu đông, não, rồi cách chặn. Có cả hẹp mạch ngay trong sọ, kiểu hay gặp ở người châu Á. Mỗi câu chuyện kèm [nguồn y khoa](docs/04_tai_lieu_tham_khao.md#5-hình-3d-bệnh-này-dẫn-tới-đột-quỵ-thế-nào) của riêng nó.
+- **Đã từng đột quỵ thì phim kể từ vết cũ.** Đây là nhóm được mời trước tiên: cứ 100 người thì khoảng 11 người bị lại trong năm đầu. Phim cho họ thấy vết sẹo trong não, vì sao dễ bị lần nữa, và vì sao đừng tự ngưng thuốc. [Nguồn và giới hạn](docs/04_tai_lieu_tham_khao.md#đã-từng-đột-quỵ).
 - **Thấy vì sao tay rơi, miệng méo.** Não trái hỏng thì tín hiệu xuống tay phải tắt dần, theo đúng đường đi của dây thần kinh, bắt chéo ở hành não. Tay trái vẫn giơ được.
 - **Để yên hay chặn lại, thấy ngay.** Đoạn cuối chia đôi khung hình: hai bên bắt đầu giống hệt nhau, rồi khác dần trước mắt.
 - **Chặn được bao nhiêu, có số.** Dưới đó là 100 chấm, tức 100 ca đột quỵ, ca tránh được thì tắt đi. Mỗi con số đọc từ [một nghiên cứu](docs/04_tai_lieu_tham_khao.md#chặn-được-bao-nhiêu-con-số-ở-đoạn-cách-chặn); bệnh nào chưa có bằng chứng thì hình nói là chưa có.
@@ -253,7 +256,7 @@ CDC theo dõi 41.306 người Hoa Kỳ chưa từng đột quỵ, tới 20 năm.
 
 ![Một phần của phiếu duyệt: bốn hình 3D đánh số từng bộ phận, câu bệnh nhân sẽ đọc, con số kèm nguồn, và hai ô Đúng, Cần sửa](docs/anh/16_phieu_duyet.jpg)
 
-**Chưa bác sĩ nào duyệt.** Mở phiếu, đọc 38 câu mà sai thì nguy hiểm: 10 phút, 2 trang A4. Dán kết quả vào ứng dụng: trang của bệnh nhân ghi tên bác sĩ, câu họ sửa dùng ngay.
+**Chưa bác sĩ nào duyệt.** Mở phiếu, đọc 40 câu mà sai thì nguy hiểm: 10 phút, 2 trang A4. Dán kết quả vào ứng dụng: trang của bệnh nhân ghi tên bác sĩ, câu họ sửa dùng ngay.
 
 ## Ai cũng tính lại được các con số
 
@@ -393,4 +396,4 @@ Trên Windows, thay `stroke-advisor` bằng `run`. Muốn huấn luyện lại v
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.57 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.58 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)

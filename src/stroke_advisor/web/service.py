@@ -546,6 +546,7 @@ def _field(name: str) -> str:
 
 
 _ACTION_TERMS = (
+    "prior_stroke = 1",
     "atrial_fibrillation = 1",
     f"{_field('hypertension')} = 1",
     f"{_field('heart_attack')} = 1",
@@ -694,7 +695,7 @@ _LABEL_TO_FEATURE = {FEATURES[name].label: name for name in FEATURE_NAMES}
 
 # Tên ngắn của yếu tố cần xử lý, cho cột lý do trong danh sách (trang một người ghi đầy đủ).
 ACTION_SHORT = {
-    guidelines.AFIB: "rung nhĩ",
+    guidelines.PRIOR: "từng đột quỵ", guidelines.AFIB: "rung nhĩ",
     "hypertension": "huyết áp", "heart_attack": "nhồi máu cơ tim", "coronary_disease": "mạch vành",
     "diabetes": "đường huyết", "high_cholesterol": "mỡ máu", "kidney_disease": "thận", "copd": "phổi",
     "depression": "trầm cảm", "smoking_status": "hút thuốc", "heavy_drinking": "rượu bia",
@@ -748,9 +749,15 @@ def short_reasons(text: str, profile: Mapping[str, Any], limit: int = 3) -> str:
     return _sentence(", ".join(reason_name(name, profile.get(name), label) for name, label in names))
 
 
-def health(profile: Mapping[str, Any], afib: Any) -> dict[str, Any]:
-    """Hồ sơ cho lời khuyên và hình 3D: các thông tin mô hình dùng, thêm rung nhĩ là điều chỉ người khám ghi được."""
-    return {**profile_for_model(profile), guidelines.AFIB: int(bool(afib))}
+def beyond(source: Any) -> dict[str, int]:
+    """Hai điều chỉ người khám ghi được, mô hình không dùng: đã từng đột quỵ, rung nhĩ (:data:`guidelines.OUTSIDE`). ``source``: một dòng người, hay biểu mẫu."""
+    known = source.keys() if source is not None else ()
+    return {key: int(str(source[key]).strip() in ("1", "True")) if key in known else 0 for key in guidelines.OUTSIDE}
+
+
+def health(profile: Mapping[str, Any], source: Any) -> dict[str, Any]:
+    """Hồ sơ cho lời khuyên và hình 3D: các thông tin mô hình dùng, thêm hai điều chỉ người khám ghi được."""
+    return {**profile_for_model(profile), **beyond(source)}
 
 
 def chosen_step(known: Mapping[str, Any], name: str) -> tuple[str, guidelines.FirstStep] | None:
@@ -801,7 +808,7 @@ def person_view(row: sqlite3.Row, rank: int | None = None) -> dict[str, Any]:
     if ok:
         item.update(top_increase=visible_factors(row["top_increase"], profile),
                     top_decrease=visible_factors(row["top_decrease"], profile))
-    known = health(profile, row[guidelines.AFIB])
+    known = health(profile, row)
     actions = guidelines.action_items(known) if ok else []
     item.update(
         rank=rank,
@@ -1049,12 +1056,12 @@ def profile_groups(profile: Mapping[str, Any], explanation: Any = None, raw: boo
 
 
 def explain_profile(engine: PredictionEngine, profile: Mapping[str, Any], top: int = 3,
-                    explanation: Any = None, afib: Any = False) -> dict[str, Any]:
+                    explanation: Any = None, source: Any = None) -> dict[str, Any]:
     """Lời giải thích cho một hồ sơ hợp lệ: bảng mọi yếu tố theo nhóm, lý do tăng/giảm, việc nên làm.
 
     Lý do chỉ gồm yếu tố qua được ``guidelines.shown_as_reason`` (không có ozone, nhiệt độ, giá trị bỏ trống,
     đóng góp trái khuyến cáo). Việc nên làm lấy từ ``guidelines.action_items``: dựa vào hồ sơ, không dựa vào mô hình.
-    ``explanation``: kết quả ``engine.explain`` đã tính sẵn (trang có biểu đồ dùng chung một lần tính). ``afib``: hồ sơ ghi rung nhĩ.
+    ``explanation``: kết quả ``engine.explain`` đã tính sẵn (trang có biểu đồ dùng chung một lần tính). ``source``: xem :func:`beyond`.
     """
     if explanation is None:
         explanation = engine.explain(profile)
@@ -1062,7 +1069,7 @@ def explain_profile(engine: PredictionEngine, profile: Mapping[str, Any], top: i
         "groups": profile_groups(profile, explanation),
         "reasons_up": [_reason(item) for item in explanation.reasons_up[:top]],
         "reasons_down": [_reason(item) for item in explanation.reasons_down[:top]],
-        "actions": guidelines.action_items(health(profile, afib)),
+        "actions": guidelines.action_items(health(profile, source)),
         "base_text": pct(explanation.base_value),
     }
 
@@ -1173,7 +1180,7 @@ def export_frame(conn: sqlite3.Connection, campaign_id: int, only_plan: bool = F
     records = []
     for rank, row in enumerate(rows, start=1):
         profile, extra = json.loads(row["profile"]), json.loads(row["extra"])
-        model_profile, known = profile_for_model(profile), health(profile, row[guidelines.AFIB])
+        model_profile, known = profile_for_model(profile), health(profile, row)
         record: dict[str, Any] = {"Thứ tự ưu tiên": rank if row["ok"] else None, "Dòng trong tệp gốc": row["row_no"]}
         record.update(extra)
         for name in FEATURE_NAMES:
@@ -1380,7 +1387,7 @@ def score_profiles(engine: PredictionEngine, items: list[Mapping[str, Any]], exp
             first = [name for name in AHEAD if str(item.get(name) or "").strip().casefold() in ("1", "true", "có", "yes")]
             entry["invite_first"] = first          # được mời trước, không xét theo con số
             entry["actions"] = [{"factor": state, "advice": advice}
-                                for _, state, advice in guidelines.action_items({**profile, guidelines.AFIB: int(guidelines.AFIB in first)})]
+                                for _, state, advice in guidelines.action_items({**profile, **{key: int(key in first) for key in guidelines.OUTSIDE}})]
         output.append(entry)
     return output, [str(notice) for notice in result.notices]
 
@@ -1522,10 +1529,10 @@ def remove_person(conn: sqlite3.Connection, item: Mapping[str, Any]) -> None:
     refresh_plan(conn, item["campaign_id"])
 
 
-def illnesses(engine: PredictionEngine, profile: Mapping[str, Any], explanation: Any = None, afib: Any = False) -> list[tuple[str, float]]:
-    """Bệnh của một hồ sơ để kể trên cơ thể 3D: (khoá câu chuyện, phần góp vào con số), mạnh trước yếu sau; rung nhĩ, nếu có, đứng đầu."""
+def illnesses(engine: PredictionEngine, profile: Mapping[str, Any], explanation: Any = None, source: Any = None) -> list[tuple[str, float]]:
+    """Bệnh của một hồ sơ để kể trên cơ thể 3D: (khoá câu chuyện, phần góp vào con số), mạnh trước yếu sau; đã từng đột quỵ và rung nhĩ, nếu có, đứng đầu."""
     explanation = explanation or engine.explain(profile)
-    return mechanism.present_stories(health(profile, afib), {item.feature: item.contribution for item in explanation.contributions})
+    return mechanism.present_stories(health(profile, source), {item.feature: item.contribution for item in explanation.contributions})
 
 
 # --- Thước ngưỡng -----------------------------------------------------------------------------

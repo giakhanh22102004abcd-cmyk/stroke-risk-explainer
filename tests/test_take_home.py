@@ -26,7 +26,7 @@ from test_web_slots import invited, set_slots  # noqa: E402
 TAKE, STYLE = ((MECHANISM_DIR / name).read_text(encoding="utf-8") for name in ("take.js", "take.css"))
 PATIENT = (FRAME_PATH.parents[1] / "web" / "templates" / "patient.html").read_text(encoding="utf-8")
 SAMPLES = [["hypertension", *mechanism.MORE], ["atrial_fibrillation"], ["smoking", "copd"], ["diabetes", "hypertension", "smoking", "age", "high_cholesterol"],
-           [key for key in mechanism.STORIES], ["atrial_fibrillation", "heart_attack", "hypertension"]]
+           [key for key in mechanism.STORIES], ["atrial_fibrillation", "heart_attack", "hypertension"], ["prior_stroke", "hypertension"], ["prior_stroke"]]
 FROM_HEART = {"atrial_fibrillation": "tieu-nhi", "heart_attack": "buong-tim"}
 
 
@@ -64,6 +64,14 @@ def test_a_clot_from_the_heart_is_shown_even_when_there_are_other_illnesses(shee
     assert fibrillation["say"] == mechanism.STORIES["atrial_fibrillation"].beats[1].say and "đông thành cục" in fibrillation["say"]
     assert infarct["say"] == " ".join(beat.say for beat in mechanism.STORIES["heart_attack"].beats[:2]) and "đông thành cục" in infarct["say"]
     assert sheets[1]["now"][0]["scene"] == "atrial_fibrillation" and sheets[1]["road"][0]["scene"] == "tieu-nhi"      # một mình rung nhĩ thì đoạn sau đã có cảnh đó
+
+
+def test_someone_who_had_a_stroke_is_told_not_to_stop_the_pills(sheets):
+    for sheet in (sheets[4], sheets[6], sheets[7]):
+        assert (sheet["stop"]["scene"], sheet["stop"]["leave"], sheet["stop"]["pair"]) == ("lan-nua", "Tự ngưng thuốc", "Uống đều") and "Đừng tự ngưng" in sheet["stop"]["say"]
+    assert [(shot["scene"], shot["title"]) for shot in sheets[7]["road"]] == [("cuc-mau", "Còn đó"), ("tac-mach", "Cục máu đông"), ("thieu-mau", "Não"), ("yeu-liet", "Cơ thể")]
+    assert "leave" not in sheets[3]["stop"] and "shot.leave || data.leave" in TAKE                                   # bệnh khác: bên trái là "Để yên"
+    assert "classList.add('is-least')" in TAKE and ".take.is-least" in STYLE
 
 
 def test_every_sentence_was_already_on_the_patients_page(sheets):

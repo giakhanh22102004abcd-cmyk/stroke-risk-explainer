@@ -60,14 +60,14 @@ REPO_URL = "https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer"
 PORTFOLIO_URL = "https://giakhanh22102004abcd-cmyk.github.io/"
 PEOPLE, PEOPLE_SLOTS = 50, 10       # trùng đợt dùng thử của ứng dụng web (web/service.demo_upload)
 
-AFIB = guidelines.AFIB
-CHIPS = {**content.CHIPS, AFIB: ("rung nhĩ", 1, 0)}          # rung nhĩ không phải đầu vào của mô hình, nhưng hồ sơ vẫn hỏi
+PRIOR, AFIB = guidelines.OUTSIDE
+CHIPS = {**content.CHIPS, AFIB: ("rung nhĩ", 1, 0), PRIOR: ("từng đột quỵ", 1, 0)}          # hai điều không phải đầu vào của mô hình, nhưng hồ sơ vẫn hỏi
 # Mức bất lợi khác có thể gặp ở hồ sơ mẫu.
 OTHER_NAMES = {("diabetes", "prediabetes"): "tiền đái tháo đường", ("smoking_status", "formerly smoked"): "từng hút thuốc"}
 # Việc bác sĩ cần xem với từng yếu tố bất lợi, viết ngắn để ghép thành một dòng trên thẻ (đầy đủ, cùng thứ tự:
 # guidelines.action_items).
 TO_DO = {
-    AFIB: "rung nhĩ",
+    PRIOR: "đột quỵ lần trước", AFIB: "rung nhĩ",
     "hypertension": "huyết áp", "heart_attack": "tim mạch", "coronary_disease": "tim mạch", "diabetes": "đường huyết",
     "high_cholesterol": "mỡ máu", "kidney_disease": "thận", "copd": "phổi", "depression": "trầm cảm",
     "smoking_status": "thuốc lá", "heavy_drinking": "rượu bia", "physical_activity": "ít vận động", "bmi": "cân nặng",
@@ -179,8 +179,8 @@ def export_actions() -> list[dict[str, Any]]:
     """Việc nên làm theo khuyến cáo dạng bảng cho trang của bệnh nhân, suy ra bằng cách hỏi chính ``guidelines.action_items``."""
     table = []
     for name in TO_DO:
-        listed = name == AFIB or FEATURES[name].kind == "categorical"
-        values = (0, 1) if name == AFIB else FEATURES[name].values if listed else (25, 30)          # hai mốc BMI của WHO
+        listed = name in guidelines.OUTSIDE or FEATURES[name].kind == "categorical"
+        values = (0, 1) if name in guidelines.OUTSIDE else FEATURES[name].values if listed else (25, 30)          # hai mốc BMI của WHO
         said = {value: items[0] for value in values if (items := guidelines.action_items({name: value}))}
         row: dict[str, Any] = {"name": name, "advice": next(iter(said.values()))[2]}
         if listed:
