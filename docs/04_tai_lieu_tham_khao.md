@@ -611,6 +611,9 @@ Mackey, Søyland, DEFUSE 3 và Pham đọc bản đầy đủ trên PubMed Centr
 
 Phim cho mọi người, trả lời câu hay bị hỏi nhất: vì sao người này liệt tay mà người kia chỉ nói khó. Mỗi vùng não lo một việc, nên dấu hiệu tuỳ vào chỗ bị tắc.
 
+- **Ai nuôi vùng nào.** Cảnh đầu tô ba cặp động mạch và phần vỏ não của mỗi cặp: não trước nuôi mặt trong và một dải sát đường giữa ở đỉnh đầu, não giữa nuôi gần hết mặt ngoài, não sau nuôi phía sau và mặt dưới.
+  Ranh giới thật khác nhau ở mỗi người: bơm màu vào 50 bán cầu não, [van der Zwan](https://doi.org/10.3171/jns.1992.77.6.0927) đếm được 26 kiểu vùng của não trước, 17 kiểu của não giữa và 22 kiểu của não sau (đọc tóm tắt). Vì vậy hình tô mờ dần chứ không kẻ vạch, và dải ở đỉnh đầu rộng 2,4 cm là chỗ chúng tôi chọn để vẽ, không phải số đo.
+  Tiểu não và thân não do cặp động mạch đốt sống nuôi, không tính trong ba cặp này.
 - **Vùng nào ở đâu.** Màu tô thẳng lên các hồi não của lưới giải phẫu, theo tên hồi: vùng cử động ở hồi trước trung tâm, vùng cảm giác ở hồi sau trung tâm; vùng Broca ở phần nắp và phần tam giác của hồi trán dưới trái, vùng Wernicke ở phần sau của hồi thái dương trên trái;
   vùng nhìn ở quanh rãnh cựa (hồi chêm, hồi lưỡi, cực chẩm). Ranh giới vùng Wernicke mỗi sách vẽ một khác: có sách tính cả hồi trên viền và hồi góc. Hình lấy phần ít bị tranh luận nhất. Vị trí và độ rộng từng vùng còn khác nhau ở mỗi người.
 - **Bên trái, bên phải.** Não trái điều khiển nửa người bên phải và ngược lại; tiểu não thì cùng bên. Vùng nói nằm bên trái ở phần lớn mọi người: đo ở 326 người khoẻ, chỉ 4% người thuận hẳn tay phải có vùng nói ở não phải, người thuận hẳn tay trái là 27% (Knecht).
