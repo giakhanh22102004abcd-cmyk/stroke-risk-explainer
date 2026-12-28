@@ -86,7 +86,7 @@ def test_ten_minutes_are_spent_on_the_lines_that_could_hurt(cards):
     every = run("out = list.flatMap(card => card.units.map(R.idOf))")
     assert {line for line in every if re.search("115|ngưng|đi khám ngay|chống đông|aspirin", line, re.I)} <= set(first) and len(first) < len(every) / 3
     page_cards = 3 + 8                                                                          # ba ô trang thêm vào thẻ "Gọi 115", và "Sổ huyết áp": tính cả
-    for name in ("README.md", "docs/03_web_va_quy_trinh.md"):
+    for name in ("README.md", "docs/03_web_va_quy_trinh.md", "docs/05_thu_that.md"):
         assert f"{len(first) + page_cards} câu mà sai thì" in (config.PROJECT_ROOT / name).read_text(encoding="utf-8"), name
     signs = run("""const call = [[{where: 'Bốn dấu hiệu', say: 'Méo miệng.', scenes: []}], [{where: 'Trong lúc chờ xe', say: 'Cho nằm nghiêng.', scenes: []}, {where: 'Thanh thời gian', say: 'Phút thứ năm.', scenes: []}]];
         const whole = R.cards(data, steps, [], call); out = [whole.flatMap(card => card.units.filter(unit => R.vital(card, unit))).length, whole.find(card => card.key === 'rescue').units.map(unit => unit.where)]""")

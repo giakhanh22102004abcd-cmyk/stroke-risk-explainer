@@ -589,7 +589,7 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 
     ``assets``: đường dẫn tới thư mục chứa hình và mã, kết thúc bằng dấu gạch chéo. ``present``: bệnh của hồ sơ đang xem, từ
     :func:`present_stories`; để trống thì hiện mọi bệnh. ``build``: vóc người, từ :func:`build_of`. ``head``, ``foot``: HTML đặt
-    trên và dưới cột bệnh (đã thoát sẵn). ``lobby``: có đường mở màn hình phòng chờ (lobby.js), chỉ cho trang không gắn với ai.
+    trên và dưới cột bệnh (đã thoát sẵn). ``lobby``: có đường mở màn hình phòng chờ (lobby.js) và in áp phích treo tường (take.js), chỉ cho trang không gắn với ai.
     """
     here = [(key, weight) for key, weight in present if key in STORIES]
     every = "".join(f'<li><button type="button" data-disease="{key}" aria-pressed="false">{html.escape(story.name)}</button></li>' for key, story in STORIES.items())
@@ -616,9 +616,9 @@ def section_html(assets: str, present: Iterable[tuple[str, float]] = (), *, buil
 <div class="m3__mine" hidden><p class="m3__hint">Bấm để xem</p><ul class="m3__own"></ul></div>
 <details class="m3__more"{"" if here else " open"}><summary>{"Xem điều khác" if here else "Bấm một điều để xem"}</summary><ul class="m3__all">{every}</ul></details>
 <p class="m3__rescue">{extra}</p>
-{'<p class="m3__tv"><a href="#phong-cho">Chiếu ở phòng chờ</a></p>' if lobby else ''}<p class="m3__source" hidden></p>
+{'<p class="m3__tv"><a href="#phong-cho">Chiếu ở phòng chờ</a> <a href="#ap-phich">In áp phích</a></p>' if lobby else ''}<p class="m3__source" hidden></p>
 <div class="m3__foot">{foot}</div>
-<details class="m3__free"><summary>Tự xem từng lớp</summary><fieldset class="m3__layers"><legend>Bấm để xem tên</legend>{boxes}</fieldset></details>
+<details class="m3__free"><summary>Tự xem từng lớp</summary><fieldset class="m3__layers"><legend>Bấm xem tên</legend>{boxes}</fieldset></details>
 </div>
 <script type="application/json" class="m3__data">{stories_json()}</script>
 </div>'''

@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const safe = text => String(text).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const MOST = 3, RATIO = 2.6, SIZE = {big: [380, 272], small: [290, 208]};         // khung nhỏ như điện thoại, để chữ trên hình in ra vẫn đọc được
+  const MOST = 3, RATIO = 2.6, TALLEST = 274 / 25.4 * 96, SIZE = {big: [380, 272], small: [290, 208], wall: [560, 300]};         // khung nhỏ như điện thoại, để chữ trên hình in ra vẫn đọc được
   // Mỗi hình một nhãn, thường là nhãn đầu của cảnh. Ở đây ghi cảnh nào nên lấy nhãn khác; null: hình tự nói đủ.
   const POINT = {high_cholesterol: /^Mỡ xấu/, kidney_disease: /^Muối/, 'xo-vua': /^Mảng xơ vữa/, 'thieu-mau': null, 'yeu-liet': /^Tay phải/, 'tieu-nhi': /^Cục máu đông/, 'buong-tim': /^Cục máu đông/};
 
@@ -20,17 +20,21 @@
       stop: {scene: stop.scenes[0], title: stop.title, say: stop.say, pair: stop.pair}};
   }
 
+  // Áp phích treo tường: bốn dấu hiệu theo đúng thứ tự trên trang, rồi cơn đau đầu dữ dội. Không của riêng ai. [cảnh, bệnh, giây (0: khung cuối), [mép trái, mép trên, phần khung lấy lại gần]]
+  const WALL = [['yeu-liet', 'hypertension', 3.8, [.17, .22, .70]], ['yeu-liet', 'hypertension', 0, [.12, .10, .88]], ['thieu-mau', 'hypertension', 0, [.14, .06, .80]], ['nga-nghieng', 'balance', 0, [.15, .08, .76]], ['mau-quanh-nao', 'headache', 0, [.16, .0, .68]]];
+
   // Khung cuối của một cảnh, nhãn vẽ luôn vào ảnh. Nhãn không nhắc tới màu, vì tờ này hay được in đen trắng.
-  function shoot(studio, {scene, disease, pair}, leave) {
+  function shoot(studio, {scene, disease, pair, at = 0, crop}, leave) {
     const {width, height} = studio, paper = document.createElement('canvas'), ink = paper.getContext('2d');
     paper.width = width * RATIO; paper.height = height * RATIO;
     studio.go(scene, disease, true);
-    const t = studio.seconds(), wish = POINT[scene], seen = studio.step.labels.filter(([, , , , from = 1.1, until = Infinity]) => t >= from && t < until);
+    if (at) { studio.jump = false; studio.fromPose = {...studio.poseAt(0)}; for (let left = at; left > 1e-6; left -= .05) studio.advance(.05); }          // dừng giữa cảnh
+    const t = studio.seconds(), wish = crop ? null : POINT[scene], seen = studio.step.labels.filter(([, , , , from = 1.1, until = Infinity]) => t >= from && t < until);
     studio.setLabels(pair || wish === null ? [] : [wish && seen.find(([text]) => wish.test(text)) || seen[0]].filter(Boolean).map(([text, at, side, ...rest]) => [text.replace(/ trong thành mạch$/, '').replace(/^Vệt vàng: s/, 'S'), at, scene === 'xo-vua' ? 'l' : side, ...rest]));          // bên phải là lát cắt ngang
     studio.advance(0); studio.render();
     const back = ink.createRadialGradient(paper.width / 2, paper.height * .42, 0, paper.width / 2, paper.height * .42, paper.width * .62);
     back.addColorStop(0, '#15434d'); back.addColorStop(.68, '#0b252d'); back.addColorStop(1, '#081a20');
-    ink.fillStyle = back; ink.fillRect(0, 0, paper.width, paper.height); ink.drawImage(studio.canvas, 0, 0, paper.width, paper.height);
+    const [left, top, part] = crop || [0, 0, 1], {width: w, height: h} = studio.canvas; ink.fillStyle = back; ink.fillRect(0, 0, paper.width, paper.height); ink.drawImage(studio.canvas, left * w, top * h, part * w, part * h, 0, 0, paper.width, paper.height);
     ink.scale(RATIO, RATIO); ink.textBaseline = 'middle';
     const tag = (text, x, y, w, h) => { ink.fillStyle = 'rgba(5, 22, 27, .88)'; ink.beginPath(); ink[ink.roundRect ? 'roundRect' : 'rect'](x, y, w, h, 6); ink.fill(); ink.fillStyle = '#f1f8f7'; ink.fillText(text, x + (w - ink.measureText(text).width) / 2, y + h / 2 + 1); };
     for (const label of studio.labels) {
@@ -63,13 +67,29 @@
     document.body.append(paper);
     await Promise.all([...paper.querySelectorAll('img')].map(img => img.decode().catch(() => {})));
     // Dài quá một trang: thu hình trước, rồi bớt việc ở cuối danh sách, rồi mới thu chữ. Không bao giờ bớt lời mời khám và phần gọi 115.
-    const over = () => paper.offsetHeight > 274 / 25.4 * 96, list = paper.querySelector('.take__act ul'), cut = [];
+    const over = () => paper.offsetHeight > TALLEST, list = paper.querySelector('.take__act ul'), cut = [];
     const trim = least => { while (list && list.children.length > least && over()) { const before = paper.offsetHeight, last = list.lastElementChild; last.remove(); if (paper.offsetHeight === before) { list.append(last); break; } cut.unshift(last); } };
     if (over()) paper.classList.add('is-snug');
     trim(2);
     if (over()) paper.classList.add('is-tight');
     trim(1);
     for (const last of cut) { list.append(last); if (over()) { last.remove(); break; } }          // thu chữ xong mà còn chỗ thì trả lại việc đã bớt
+    paper.classList.remove('is-measured');
+  }
+
+  // Tờ áp phích. Chữ lấy nguyên từ khối "gọi 115" của trang, là những câu bác sĩ đọc trong phiếu 10 phút.
+  async function wall(shots) {
+    const text = el => (el ? el.textContent.trim() : ''), li = [...document.querySelectorAll('.signs li')], wait = document.querySelector('.wait ul'), paper = document.createElement('div'), [cry, ...rest] = shots.slice().reverse();
+    rest.reverse(); paper.className = 'take wall is-measured';
+    paper.innerHTML = `<header><h1>Gọi 115 ngay</h1><p>khi đột ngột có một trong bốn dấu hiệu này</p></header>
+      <ol>${li.map((el, i) => `<li><div><img src="${rest[i].src}" alt=""><i>${el.querySelector('svg').outerHTML}</i></div><b>${safe(text(el.querySelector('b')))}</b><span>${safe(text(el.querySelector('span')))}</span></li>`).join('')}</ol>
+      <div class="wall__cry"><img src="${cry.src}" alt=""><p>${safe(text(document.querySelector('.signs__more b')))}</p></div>
+      <h2>${safe(text(wait.parentNode.querySelector('h3')))}</h2><ul class="take__wait">${wait.innerHTML}</ul>
+      <p class="wall__last">${safe(text(document.querySelector('.signs__go span')))} ${safe(text(document.querySelector('.signs__go ~ .signs__gone b')))}</p>
+      <footer>Hình 3D là hình minh hoạ. Nhờ bác sĩ nơi bạn đọc lại trước khi treo.</footer>`;
+    document.body.append(paper);
+    await Promise.all([...paper.querySelectorAll('img')].map(img => img.decode().catch(() => {})));
+    for (const less of ['is-snug', 'is-tight']) if (paper.offsetHeight > TALLEST) paper.classList.add(less);          // máy thiếu phông chữ thì chữ rộng hơn: hạ hình, rồi mới hạ chữ
     paper.classList.remove('is-measured');
   }
 
@@ -132,6 +152,11 @@
         if (many) told(`Đang vẽ tờ ${at + 1} trên ${people.length}`);
         const who = await find();
         if (!who || !who.own.length) continue;
+        if (who.wall) {
+          const shots = WALL.map(([scene, disease, at, crop]) => ({scene, disease, at, crop})); frame(SIZE.wall); studio.resize();
+          for (const [n, shot] of shots.entries()) { told(`Đang vẽ hình ${n + 1} trên ${shots.length}`); shot.src = shoot(studio, shot, data.leave); await new Promise(done => setTimeout(done)); }
+          await wall(shots); count += 1; continue;
+        }
         const plan = board(who.film, who.own, data.stories), shots = [...plan.now, plan.stop, ...plan.road];
         studio.wear(who.look); if (who.own.length > 1) studio.together(who.own);
         frame(SIZE.big); studio.resize();
@@ -146,5 +171,5 @@
     } finally { stage.remove(); }
     return count;
   };
-  root.StrokeTake.board = board;
+  Object.assign(root.StrokeTake, {board, WALL});
 })(window);

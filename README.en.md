@@ -16,16 +16,22 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/anh/18_phim_3d.jpg">
-  <img src="docs/anh/18_phim_3d.webp" width="100%" alt="Short film. The heart pumps against high pressure; inside the neck artery wall, bad cholesterol slips in and white cells swallow it; plaque grows and tears; close up, platelets stick to the tear and fibrin weaves a clot; a piece drifts up and blocks a brain artery; brain cells without blood fall silent, then die; the brain cut open shows how deep the damage goes; the right side of the mouth droops and the right arm falls. It ends on the same neck artery years later: left untreated on one side, blood pressure lowered on the other.">
+  <img src="docs/anh/18_phim_3d.webp" width="100%" alt="Short film. The heart pumps against high pressure; inside the neck artery wall, bad cholesterol slips in and white cells swallow it; plaque grows, a cross-section beside it shows the channel narrowing, then the plaque tears; close up, platelets stick to the tear and fibrin weaves a clot; a piece drifts up and blocks a brain artery; brain cells without blood fall silent, then die; the brain cut open shows how deep the damage goes; the right side of the mouth droops and the right arm falls. It ends on the same neck artery years later: left untreated on one side, blood pressure lowered on the other.">
 </picture>
 
 A nurse enters a record and sends a private link. Patients see how their own conditions lead to a stroke, then pick one thing to do this week. The app speaks Vietnamese.
 
 ## No phone? There is a sheet to take home
 
-![Three A4 sheets printed for three patients, in Vietnamese: 3D pictures of their own body, the road from the illness to the brain, how to stop it, what to start with, and the three signs that mean call an ambulance](docs/anh/19_to_mang_ve.jpg)
+![Three A4 sheets printed for three patients, in Vietnamese: 3D pictures of their own body, the road from the illness to the brain, how to stop it, what to start with, and when to call an ambulance. On the right, a wall poster: the four signs that mean call 115, and what to do while waiting](docs/anh/19_to_mang_ve.jpg)
 
-One A4 page for each person: 3D pictures of their own body, what to start with, and when to call 115, Vietnam's ambulance number. One click prints the whole invited list.
+One A4 page for each person: 3D pictures of their own body, what to start with, and when to call 115, Vietnam's ambulance number. One click prints the whole invited list. There is a [wall poster](docs/ap-phich-goi-115.pdf) too.
+
+## Three strokes people often wait on
+
+![Three scenes, labelled in Vietnamese. Left: the mouth drooped and the arm fell, then it all passed within minutes. Middle: the person leans to one side, yet the mouth is straight and both arms still lift. Right: a sudden, violent headache, with blood spreading around the brain](docs/anh/38_ba_ca_de_bo_qua.jpg)
+
+A droop that goes away by itself, a sudden loss of balance, a sudden violent headache: each has its own short film and its own sources. All three mean call 115 now.
 
 ## What is checked, and what is not
 
@@ -43,7 +49,7 @@ One A4 page for each person: 3D pictures of their own body, what to start with, 
 
 ## Try it, nothing to install
 
-1. [Download the project](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/archive/refs/heads/main.zip) (28 MB) and unzip it.
+1. [Download the project](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/archive/refs/heads/main.zip) (29 MB) and unzip it.
 2. Open `docs/index.html`. The model runs in your browser and sends nothing anywhere.
 
 The full app, for a clinic, needs Python 3.10 to 3.13. On Windows, double-click `mo-ung-dung.cmd`. Elsewhere:
@@ -59,4 +65,4 @@ stroke-advisor app --demo
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.55
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)** · Version 2.56
