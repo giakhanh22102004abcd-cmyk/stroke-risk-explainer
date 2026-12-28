@@ -405,6 +405,8 @@ class PredictionEngine:
     def load(cls, path: Path | str = config.ENGINE_PATH) -> "PredictionEngine":
         path = Path(path)
         if not path.exists():
+            if not (config.PROJECT_ROOT / "pyproject.toml").exists():          # pip install không có -e: mã nằm một nơi, mô hình nằm trong thư mục dự án
+                raise FileNotFoundError('Không thấy mô hình, vì phần mềm được cài tách khỏi thư mục dự án. Vào thư mục vừa tải về rồi chạy: pip install -e ".[web]"')
             raise FileNotFoundError(
                 f"Chưa có mô hình tại {path}. Hãy chạy: python scripts/run_pipeline.py"
             )

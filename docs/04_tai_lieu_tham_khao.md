@@ -631,6 +631,28 @@ Phim cho mọi người, trả lời câu hay bị hỏi nhất: vì sao ngườ
 - **Những chỗ vẽ khác thật:** ổ nhồi máu thật đi theo vùng của động mạch, thường rộng hơn và lẫn nhiều vùng; ở đây tô đúng một vùng cho dễ hiểu. Yếu tay chân còn hay do tắc mạch nằm sâu, vỏ não không việc gì (phim "Tắc mạch nhỏ vì huyết áp"). Màu là để phân biệt, não thật không có màu như vậy.
   Bấm vào não thì trang đọc tên hồi não kèm việc chính của nó, không phải việc duy nhất: cử động, cảm giác, nói, hiểu lời, nhìn, nghe, suy tính và tính nết, ghi nhớ; tiểu não giữ thăng bằng; thân não lo thở, nuốt, tỉnh táo (`tests/test_brain_map.py`).
 
+**Đối chiếu từng hồi não.** Ba cột số là chỉ số chắc chắn trung bình (%), dòng "All" trong bảng 3 của Liu và cộng sự; ô trống là bài gốc để trống. Cột cuối là màu tô trên hình.
+
+| Hồi não | Não trước | Não giữa | Não sau | Trên hình |
+|---|---:|---:|---:|---|
+| Hồi trán giữa | 2,4 | 77,0 |  | não giữa |
+| Hồi trán dưới |  | 80,0 |  | não giữa |
+| Hồi thái dương trên |  | 80,9 |  | não giữa |
+| Hồi thái dương giữa |  | 82,1 | 0,2 | não giữa |
+| Hồi thái dương dưới |  | 64,9 | 18,6 | não giữa |
+| Tiểu thùy đỉnh trên | 6,1 | 81,5 | 2,5 | não giữa |
+| Hồi trên viền |  | 96,0 |  | não giữa |
+| Hồi góc |  | 96,0 |  | não giữa |
+| Hồi chẩm ngoài |  | 88,2 | 10,0 | não giữa |
+| Hồi chẩm thái dương ngoài |  | 18,8 | 74,7 | não sau |
+| Hồi lưỡi |  | 0,2 | 94,2 | não sau |
+| Rãnh cựa |  | 3,1 | 93,5 | não sau |
+| Hồi chêm |  | 7,6 | 91,2 | não sau |
+| Hồi chẩm trên |  | 53,9 | 42,5 | giáp ranh, tô lẫn |
+| Hồi chẩm dưới |  | 18,4 | 81,1 | giáp ranh, tô lẫn (Kim: chủ yếu não giữa) |
+| Hồi trán trên, mặt ngoài | 29,5 | 50,9 |  | não trước (Kim: chủ yếu não trước) |
+| Hồi trước chêm | 32,4 | 21,3 | 32,4 | trên não trước, dưới não sau |
+
 Liu đọc bản đầy đủ trên PubMed Central; Kim đọc trên PubMed Central qua một bản tóm lược tự động. Rathore, Knecht, Kumral và van der Zwan mới đọc phần tóm tắt trên PubMed; bốn bài StatPearls mới đọc đoạn trích.
 
 ### Đột ngột mất thăng bằng

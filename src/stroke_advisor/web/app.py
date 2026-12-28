@@ -502,6 +502,11 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                       message="Dữ liệu gửi lên không đúng dạng. Hãy quay lại và thử lại.")
 
     # --- Trang giới thiệu và đăng nhập ---------------------------------------------------
+    # Mở một trang không phải HTML (JSON, PDF) thì trình duyệt tự xin tệp này
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> Response:
+        return FileResponse(HERE / "static" / "favicon.svg", media_type="image/svg+xml")
+
     @app.get("/", response_class=HTMLResponse)
     def landing(request: Request) -> Response:
         """Trang giới thiệu, cùng nội dung với trang xem thử docs/index.html: câu hỏi, câu trả lời đo được, và cơ thể 3D.
