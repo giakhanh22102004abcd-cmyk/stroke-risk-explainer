@@ -262,7 +262,7 @@ RESCUE = Story("Gọi 115 sớm cứu được gì", (), "brain", (
 
 # Vì sao mỗi người đột quỵ một kiểu: mỗi vùng não lo một việc. Năm cảnh đầu tô màu ngay trên mạch máu và các hồi não của lưới giải phẫu, không vẽ thêm. Cũng dành cho mọi người.
 MAP = Story("Tắc ở đâu, mất gì?", (), "brain", (
-    Beat("ba-mach ban-do", "Bản đồ não", "Ba cặp động mạch chia nhau nuôi vỏ não.", then="Mỗi vùng một việc. Mạch nào tắc thì mất việc ở đó."),
+    Beat("ba-mach mat-trong ban-do", "Bản đồ não", "Ba cặp động mạch chia nhau nuôi vỏ não.", "Riêng động mạch não giữa nuôi hơn nửa đại não.", then="Mỗi vùng một việc. Mạch nào tắc thì mất việc ở đó."),
     Beat("vung-cu-dong", "Cử động", "Tắc ở đây thì yếu tay chân. Ngay phía sau là vùng cảm giác: tê nửa người.", "Não trái lo bên phải, não phải lo bên trái.", proof=Proof(
         "Cứ 100 người đột quỵ, khoảng 82 người yếu liệt, 45 người bị tê.",
         "Yếu liệt 81,6% (KTC 95%: 78,1-85,1), rối loạn cảm giác 44,5% (40,0-49,0); 474 ca đột quỵ lần đầu phải nằm viện, nghiên cứu ARIC ở Mỹ", "rathore")),
@@ -273,7 +273,7 @@ MAP = Story("Tắc ở đâu, mất gì?", (), "brain", (
         "Cứ 100 người đột quỵ, khoảng 15 người mất nửa tầm nhìn.",
         "14,6% (KTC 95%: 11,4-17,7) trong 474 ca đột quỵ lần đầu phải nằm viện, nghiên cứu ARIC ở Mỹ", "rathore")),
     Beat("song-lai", "Đi ngay", RESCUE.beats[0].say, leave="Đến muộn", pair="Đến sớm"),
-), ("rathore", "precentral", "cortex", "sylvius", "knecht", "kumral", "emberson"))
+), ("kim", "liu", "rathore", "precentral", "cortex", "sylvius", "knecht", "kumral", "emberson"))
 
 # Thiếu máu não thoáng qua: dấu hiệu tự hết nên hay bị bỏ qua, mà đột quỵ thật thường tới ngay sau đó. Cũng dành cho mọi người.
 PASSING = Story("Méo miệng rồi tự hết?", (), "brain", (
@@ -525,6 +525,8 @@ SOURCES: dict[str, tuple[str, str, str]] = {
     "precentral": ("Vùng cử động nằm ở hồi trước trung tâm, điều khiển nửa người bên đối diện", "StatPearls, NCBI Bookshelf: Neuroanatomy, Precentral Gyrus", "https://www.ncbi.nlm.nih.gov/books/NBK544218/"),
     "cortex": ("Vùng cảm giác nằm ở hồi sau trung tâm của thuỳ đỉnh", "StatPearls, NCBI Bookshelf: Neuroanatomy, Cerebral Cortex", "https://www.ncbi.nlm.nih.gov/books/NBK537247/"),
     "sylvius": ("Vùng Broca ở phần nắp và phần tam giác của hồi trán dưới; vùng Wernicke ở một phần ba sau của hồi thái dương trên và hồi trên viền", "StatPearls, NCBI Bookshelf: Neuroanatomy, Sylvian Fissure", "https://www.ncbi.nlm.nih.gov/books/NBK574552/"),
+    "kim": ("1.160 người Hàn Quốc tắc mạch não lớn: vùng của động mạch não giữa chiếm khoảng 54% đại não, não trước 13%, não sau 14%, còn lại là vùng giáp ranh", "Kim và cộng sự, JAMA Neurol 2019;76:72-80", "https://doi.org/10.1001/jamaneurol.2018.2808"),
+    "liu": ("1.298 người đột quỵ chụp cộng hưởng từ: mỗi hồi não hay chết theo động mạch nào", "Liu và cộng sự, Sci Data 2023;10:74", "https://doi.org/10.1038/s41597-022-01923-0"),
     "knecht": ("326 người khoẻ: vùng nói nằm ở não phải ở 4% người thuận hẳn tay phải, 27% người thuận hẳn tay trái", "Knecht và cộng sự, Brain 2000;123:2512-2518", "https://doi.org/10.1093/brain/123.12.2512"),
     "kumral": ("137 ca nhồi máu vỏ não ở vùng của động mạch não sau: mất một phần tầm nhìn là triệu chứng chính", "Kumral và cộng sự, European Journal of Neurology 2004;11:237-246", "https://doi.org/10.1046/j.1468-1331.2003.00750.x"),
     "aroor": ("Nhồi máu não: 14,1% ca không méo miệng, không yếu tay, không nói khó; tính thêm mất thăng bằng và mắt nhìn kém thì chỉ còn sót 4,4%", "Aroor và cộng sự, Stroke 2017;48:479-481", "https://doi.org/10.1161/STROKEAHA.116.015169"),
