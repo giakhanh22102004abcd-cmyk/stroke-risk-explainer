@@ -305,3 +305,17 @@ def test_a_damaged_model_file_stops_the_web_with_a_clear_answer(tmp_path, monkey
     with TestClient(web_app.create_app(web_app.Settings(database=tmp_path / "thu.db"))) as client:
         answer = client.get("/api/v1/health")
         assert answer.status_code == 503 and "không khớp mã SHA-256" in answer.json()["detail"] and "Tải lại từ GitHub" in answer.json()["detail"]
+
+
+def test_a_broken_model_does_not_leave_a_half_made_demo(tmp_path, monkeypatch):
+    """Mở thử lần đầu mà mô hình hỏng: lần sau phải tạo lại được từ đầu, không mở ra một nơi trống không có đợt khám nào."""
+    from stroke_advisor import prediction_engine
+    from stroke_advisor.web import __main__ as web_cli
+
+    def broken():
+        raise prediction_engine.WrongModelFile("sai dấu")
+
+    monkeypatch.setattr(prediction_engine.PredictionEngine, "load", broken)
+    with pytest.raises(prediction_engine.WrongModelFile):
+        web_cli.create_demo(tmp_path / "thu.db")
+    assert not list(tmp_path.iterdir())

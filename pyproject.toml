@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stroke-risk-explainer"
-version = "2.67.0"
+version = "2.68.0"
 description = "Stroke Risk Explainer - khi suất khám chuyên sâu về đột quỵ có hạn, nên mời ai trước và vì sao: xếp hạng bằng LightGBM học từ khảo sát CDC BRFSS, giải thích từng người bằng SHAP đối chiếu khuyến cáo y khoa, kèm ứng dụng web và hình 3D về cơ chế."
 readme = "README.md"
 requires-python = ">=3.10"

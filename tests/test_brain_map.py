@@ -134,7 +134,7 @@ def test_the_leg_area_survives_a_blocked_middle_artery(seen):
     """Phần lo chân ở đỉnh đầu do não trước nuôi: tắc não giữa thì mặt và tay yếu nhiều hơn chân. Phần còn lại phải nhỏ, nằm trên cao và sát đường giữa."""
     strip = seen["strip"]
     assert .05 < strip["part"] < .35 and strip["low"] > .60 and strip["wide"] < .35
-    assert "(1. - smoothstep(.35, .65, v_feed + v_rear))" in SCENE and FILM.beats[1].say == "Tắc động mạch não giữa: thường yếu mặt và tay nhiều hơn chân. Tắc não trước: yếu chân."
+    assert "(1. - smoothstep(.35, .65, v_feed + v_rear))" in SCENE and FILM.beats[1].say == "Tắc động mạch não giữa: thường mặt và tay yếu hơn chân. Động mạch não trước: chân yếu hơn."
     assert "71 trong 1.160 ca của Kim, 29 trong 1.298 ca của Liu" in NOTES and "71 trong 1.160" not in FILM.beats[1].say
 
 
@@ -179,6 +179,15 @@ def test_the_scenes_lose_the_left_side_and_the_view_loses_the_right():
     dead, dark = (float(re.search(rf"{key}: span\(t, [\d.]+, ([\d.]+)\)", scene("vung-nhin")).group(1)) for key in ("lost", "blind"))
     assert dead < float(re.search(r"blind: span\(t, ([\d.]+)", scene("vung-nhin")).group(1)) < dark          # vùng não chết rồi mới mất tầm nhìn
     assert re.findall(r"\['([^']+)', at", scene("vung-cu-dong") + "]") == ["Mặt và tay phải: yếu", "Chân phải: ít bị hơn", "Mặt và tay phải: tê"] and "ở cả hai mắt" in scene("vung-nhin")
+
+
+def test_the_note_about_the_arteries_leaves_with_their_colours():
+    """Câu nhắc về động mạch não giữa đi với hai cảnh tô theo mạch máu. Sang bản đồ việc của từng vùng thì cất đi: hình đã nói chuyện khác, để lại chỉ thêm chữ."""
+    every = [beat for story in (*mechanism.STORIES.values(), *mechanism.EXTRAS.values()) for beat in story.beats]
+    assert [beat for beat in every if beat.first] == [FILM.beats[0]] and FILM.beats[0].note and FILM.beats[0].then
+    told = mechanism.stories_data()["extra"]["map"]["beats"]
+    assert [beat.get("first") for beat in told] == [1, None, None, None, None]
+    assert "it.first && p && p + 1 === it.scenes.length ? '' : it.note" in (MECHANISM_DIR / "player.js").read_text(encoding="utf-8")
 
 
 def test_the_words_match_the_paper_and_end_with_115():
