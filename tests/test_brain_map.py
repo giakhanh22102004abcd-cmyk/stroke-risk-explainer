@@ -17,6 +17,11 @@ SCENE, FILM = READ["mechanism.js"], mechanism.MAP
 NOTES = (config.PROJECT_ROOT / "docs" / "04_tai_lieu_tham_khao.md").read_text(encoding="utf-8")
 node = pytest.mark.skipif(not shutil.which("node"), reason="cần Node.js để chạy phần 3D")
 MOTOR, SENSORY, SPEAKING, HEARING, SEEING = 1, 2, 3, 4, 5
+# Liu và cộng sự, Sci Data 2023;10:74, bảng 3, dòng "All": hồi não chết theo não trước, não giữa, não sau (chỉ số chắc chắn, %)
+MEASURED = {
+    "Hồi trán giữa": (2.4, 77.0, 0), "Hồi trán dưới": (0, 80.0, 0), "Hồi thái dương trên": (0, 80.9, 0), "Hồi thái dương giữa": (0, 82.1, .2), "Hồi thái dương dưới": (0, 64.9, 18.6), "Tiểu thùy đỉnh trên": (6.1, 81.5, 2.5), "Hồi trên viền": (0, 96.0, 0),
+    "Hồi góc": (0, 96.0, 0), "Hồi chẩm ngoài": (0, 88.2, 10.0), "Hồi chẩm thái dương ngoài": (0, 18.8, 74.7), "Hồi lưỡi": (0, .2, 94.2), "Rãnh cựa": (0, 3.1, 93.5), "Hồi chêm": (0, 7.6, 91.2),
+}
 RUN = """
 global.window = global; global.matchMedia = () => ({matches: false}); for (const file of process.argv.slice(1)) require('vm').runInThisContext(require('fs').readFileSync(file, 'utf8'));
 (async () => {
@@ -32,7 +37,11 @@ global.window = global; global.matchMedia = () => ({matches: false}); for (const
   const area = [0, 0, 0], land = {}, tree = {}, corner = v => [0, 1, 2].map(k => at(v, k)); start = 0;
   for (const [name, count] of cortex.parts) { let sum = 0; for (let i = start; i < start + count; i += 1) { const near = [0, 1, 2].map(j => cortex.index[i * 3 + j]), [a, b, c] = near.map(corner), u = b.map((x, k) => x - a[k]), w = c.map((x, k) => x - a[k]), size = Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2, mean = near.reduce((all, v) => all + cortex.fields.feed[v], 0) / 3; area[mean > .5 ? 0 : mean < -.5 ? 2 : 1] += size; sum += mean; } land[name] = sum / count; start += count; }
   start = 0; for (const [name, count] of artery.parts) { tree[name] = artery.fields.feed[artery.index[start * 3]]; start += count; }
-  process.stdout.write(JSON.stringify({zones, parts, said, mixed, total: cortex.index.length / 3, hind, brain, area, land, tree}));
+  // Động mạch quanh thể chai bên phải thấp nhất ở đâu, theo từng đoạn 5 mm từ trước ra sau
+  const crest = {}; start = 0; for (const [name, count] of artery.parts) { if (name === 'Động mạch quanh thể chai phải') for (let i = start * 3; i < (start + count) * 3; i += 1) { const [x, y, z] = [0, 1, 2].map(k => artery.position[artery.index[i] * 3 + k]), at = Math.round(z * 20) / 20; if (x > -.12) crest[at] = Math.min(crest[at] ?? 9, y); } start += count; }
+  const belt = [[0, 0], [0, 0]]; start = 0; for (const [name, count] of cortex.parts) { if (/^Hồi đai/.test(name)) for (let i = start * 3; i < (start + count) * 3; i += 1) { const v = cortex.index[i], z = at(v, 2), spot = z > -.2 ? 0 : z < -.35 && at(v, 1) < .45 ? 1 : -1; if (spot >= 0) { belt[spot][0] += cortex.fields.feed[v]; belt[spot][1] += 1; } } start += count; }
+  const halves = {}; start = 0; for (const [name, count] of cortex.parts) { const half = name.endsWith('trái') ? 'left' : 'right'; for (let i = start * 3; i < (start + count) * 3; i += 1) { const v = cortex.index[i], seen = halves[half] = halves[half] || [9, -9]; seen[0] = Math.min(seen[0], cortex.fields.left[v]); seen[1] = Math.max(seen[1], cortex.fields.left[v]); } start += count; }
+  process.stdout.write(JSON.stringify({zones, parts, said, mixed, total: cortex.index.length / 3, hind, brain, area, land, tree, crest, halves, belt: belt.map(([sum, n]) => sum / n)}));
 })();
 """
 
@@ -72,7 +81,7 @@ def test_no_colour_leaks_into_another(seen):
 def test_each_pair_of_arteries_feeds_its_own_share(seen):
     """Não giữa nuôi phần lớn nhất; rãnh cựa thuộc não sau; mặt trong và đỉnh đầu thuộc não trước. Mạch ở mặt, tiểu não và cổ không thuộc cặp nào."""
     front, middle, back = (part / sum(seen["area"]) for part in seen["area"])
-    assert .15 < front < .35 and .4 < middle < .65 and .1 < back < .3
+    assert tuple(f"{100 * part:.1f}".replace(".", ",") for part in (front, middle, back)) == re.search(r"ba phần chiếm ([\d,]+)%, ([\d,]+)% và ([\d,]+)% bề mặt vỏ não", NOTES).groups()
     land, tree = seen["land"], seen["tree"]
     assert max(land[f"Rãnh cựa {side}"] for side in ("trái", "phải")) < -.7 and min(land[f"Tiểu thùy cạnh trung tâm {side}"] for side in ("trái", "phải")) > .7
     assert all(abs(land[name]) < .25 for name in ("Hồi trán dưới, phần tam giác (vùng Broca), trái", "Hồi thái dương giữa trái", "Hồi trên viền trái"))
@@ -84,6 +93,32 @@ def test_each_pair_of_arteries_feeds_its_own_share(seen):
 
 
 @node
+def test_each_fold_wears_the_colour_measured_in_patients(seen):
+    """Hồi nào hay chết theo động mạch nào thì tô màu động mạch đó. Hồi chẩm trên và hồi chẩm dưới còn tranh cãi nên tô lẫn; mặt trong phía sau thì trên là não trước, dưới là não sau."""
+    def values(fold: str) -> list[float]:
+        return [value for name, value in seen["land"].items() if name.startswith(fold)]
+    for fold, shares in MEASURED.items():
+        aim = (1, 0, -1)[shares.index(max(shares))]
+        assert len(values(fold)) >= 2 and all(abs(value - aim) < .15 for value in values(fold)), fold
+    assert all(-.7 < value < -.3 for fold in ("Hồi chẩm trên", "Hồi chẩm dưới") for value in values(fold)) and all(-.5 < value < .1 for value in values("Hồi trước chêm"))
+    front, back = seen["belt"]          # hồi đai: phía trước và giữa của não trước (93%), phần dưới ở phía sau của não sau
+    assert front > .95 and back < -.8
+    assert seen["halves"] == {"left": [1, 1], "right": [0, 0]}
+
+
+@node
+def test_the_callosum_sits_just_under_its_artery(seen):
+    """Thể chai vẽ thêm phải vừa khít chỗ trống của lưới: mép trên ở ngay dưới động mạch quanh thể chai, không quá 6 mm."""
+    roof = [tuple(map(float, pair)) for pair in re.findall(r"\[(-?\.\d+), (\.\d+)\]", re.search(r"const ROOF = (\[\[\.20, .*?\]\]);", SCENE).group(1))]
+    checked = 0
+    for (z1, y1), (z2, y2) in zip(roof, roof[1:]):
+        for z, artery in ((float(z), y) for z, y in seen["crest"].items() if min(z1, z2) <= float(z) < max(z1, z2) and -.22 < float(z) < .28 and y1 > .4 and y2 > .4):
+            top = y1 + (y2 - y1) * (z - z1) / (z2 - z1); checked += 1
+            assert -.02 < artery - top < .06, (z, artery, top)
+    assert checked >= 8 and "this.deep.scale.x = s.apart > .02 ? -1 : 1" in SCENE
+
+
+@node
 def test_a_tap_names_the_job_and_the_right_side(seen):
     said = seen["said"]
     assert said["Hồi trước trung tâm (vỏ vận động), trái"].endswith(": cử động nửa người bên phải") and said["Hồi trước trung tâm (vỏ vận động), phải"].endswith(": cử động nửa người bên trái")
@@ -92,7 +127,7 @@ def test_a_tap_names_the_job_and_the_right_side(seen):
 
 
 def test_the_scenes_lose_the_left_side_and_the_view_loses_the_right():
-    assert " ".join(beat.scenes for beat in FILM.beats) == "ba-mach ban-do vung-cu-dong vung-noi vung-nhin song-lai"
+    assert " ".join(beat.scenes for beat in FILM.beats) == "ba-mach mat-trong ban-do vung-cu-dong vung-noi vung-nhin song-lai"
     jobs = {name: float(re.search(r"\bjob: ([\d.]+)", scene(name)).group(1)) for name in ("vung-cu-dong", "vung-noi", "vung-nhin")}
     assert jobs == {"vung-cu-dong": 1, "vung-noi": 2, "vung-nhin": 3} and "job:" not in scene("ban-do") and "lost" not in scene("ban-do")
     assert "rot = v_own * mine * step(0., v_at.x)" in SCENE and "uGone * smoothstep(-.015, .045, vAt)" in SCENE          # hỏng bên trái (x dương), tối nửa bên phải khung hình

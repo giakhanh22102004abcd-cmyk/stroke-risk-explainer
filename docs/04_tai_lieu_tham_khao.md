@@ -176,6 +176,8 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [StatPearls, NCBI Bookshelf: Neuroanatomy, Precentral Gyrus](https://www.ncbi.nlm.nih.gov/books/NBK544218/) | Vùng cử động nằm ở hồi trước trung tâm, điều khiển nửa người bên đối diện. | Tắc ở đâu, mất gì? |
 | [StatPearls, NCBI Bookshelf: Neuroanatomy, Cerebral Cortex](https://www.ncbi.nlm.nih.gov/books/NBK537247/) | Vùng cảm giác nằm ở hồi sau trung tâm của thuỳ đỉnh. | Tắc ở đâu, mất gì? |
 | [StatPearls, NCBI Bookshelf: Neuroanatomy, Sylvian Fissure](https://www.ncbi.nlm.nih.gov/books/NBK574552/) | Vùng Broca ở phần nắp và phần tam giác của hồi trán dưới; vùng Wernicke ở một phần ba sau của hồi thái dương trên và hồi trên viền. | Tắc ở đâu, mất gì? |
+| [Kim và cộng sự, JAMA Neurol 2019;76:72-80](https://doi.org/10.1001/jamaneurol.2018.2808) | 1.160 người Hàn Quốc tắc mạch não lớn: vùng của động mạch não giữa chiếm khoảng 54% đại não, não trước 13%, não sau 14%, còn lại là vùng giáp ranh. | Tắc ở đâu, mất gì? |
+| [Liu và cộng sự, Sci Data 2023;10:74](https://doi.org/10.1038/s41597-022-01923-0) | 1.298 người đột quỵ chụp cộng hưởng từ: mỗi hồi não hay chết theo động mạch nào. | Tắc ở đâu, mất gì? |
 | [Knecht và cộng sự, Brain 2000;123:2512-2518](https://doi.org/10.1093/brain/123.12.2512) | 326 người khoẻ: vùng nói nằm ở não phải ở 4% người thuận hẳn tay phải, 27% người thuận hẳn tay trái. | Tắc ở đâu, mất gì? |
 | [Kumral và cộng sự, European Journal of Neurology 2004;11:237-246](https://doi.org/10.1046/j.1468-1331.2003.00750.x) | 137 ca nhồi máu vỏ não ở vùng của động mạch não sau: mất một phần tầm nhìn là triệu chứng chính. | Tắc ở đâu, mất gì? |
 | [Aroor và cộng sự, Stroke 2017;48:479-481](https://doi.org/10.1161/STROKEAHA.116.015169) | Nhồi máu não: 14,1% ca không méo miệng, không yếu tay, không nói khó; tính thêm mất thăng bằng và mắt nhìn kém thì chỉ còn sót 4,4%. | Đột ngột mất thăng bằng? |
@@ -611,9 +613,11 @@ Mackey, Søyland, DEFUSE 3 và Pham đọc bản đầy đủ trên PubMed Centr
 
 Phim cho mọi người, trả lời câu hay bị hỏi nhất: vì sao người này liệt tay mà người kia chỉ nói khó. Mỗi vùng não lo một việc, nên dấu hiệu tuỳ vào chỗ bị tắc.
 
-- **Ai nuôi vùng nào.** Cảnh đầu tô ba cặp động mạch và phần vỏ não của mỗi cặp: não trước nuôi mặt trong và một dải sát đường giữa ở đỉnh đầu, não giữa nuôi gần hết mặt ngoài, não sau nuôi phía sau và mặt dưới.
-  Ranh giới thật khác nhau ở mỗi người: bơm màu vào 50 bán cầu não, [van der Zwan](https://doi.org/10.3171/jns.1992.77.6.0927) đếm được 26 kiểu vùng của não trước, 17 kiểu của não giữa và 22 kiểu của não sau (đọc tóm tắt). Vì vậy hình tô mờ dần chứ không kẻ vạch, và dải ở đỉnh đầu rộng 2,4 cm là chỗ chúng tôi chọn để vẽ, không phải số đo.
-  Tiểu não và thân não do cặp động mạch đốt sống nuôi, không tính trong ba cặp này.
+- **Ai nuôi vùng nào.** Cảnh đầu tô ba cặp động mạch và phần vỏ não của mỗi cặp, rồi nhấc nửa não trái lên để thấy mặt trong. Mỗi hồi não tô theo động mạch mà nó hay chết theo khi mạch tắc: lấy từ bảng 3 của Liu và cộng sự (1.298 người đột quỵ chụp cộng hưởng từ), đối chiếu với Kim và cộng sự (1.160 người Hàn Quốc tắc mạch lớn).
+  Não trước: mặt trong phía trước và hồi trán trên. Não giữa: gần hết mặt ngoài. Não sau: mặt trong phía sau và mặt dưới. Trên hình, ba phần chiếm 17,7%, 61,7% và 20,6% bề mặt vỏ não; Kim đo theo thể tích đại não thì được 13%, 54% và 14%, còn 20% là vùng giáp ranh.
+  So với hình hay gặp trong sách, phần của não sau nhỏ hơn: hồi thái dương dưới và hồi chẩm ngoài phần lớn chết theo não giữa. Ba chỗ còn tranh cãi: hồi chẩm trên chia đôi, hồi chẩm dưới thì hai nghiên cứu nói ngược nhau, nên cả hai tô lẫn màu; hồi trán trên thì Kim thấy chủ yếu là não trước, Liu thấy lẫn não giữa (mới có 29 ca tắc não trước), hình theo Kim.
+  Ranh giới thật khác nhau ở mỗi người: bơm màu vào 50 bán cầu não, [van der Zwan](https://doi.org/10.3171/jns.1992.77.6.0927) đếm được 26 kiểu vùng của não trước, 17 kiểu của não giữa và 22 kiểu của não sau. Vì vậy hình tô mờ dần chứ không kẻ vạch, và dải ở đỉnh đầu rộng 2,4 cm là chỗ chúng tôi chọn để vẽ, không phải số đo.
+  Tiểu não và thân não do cặp động mạch đốt sống nuôi, không tính trong ba cặp này. Ở mặt trong, thể chai, vách mỏng giữa hai não thất và vòm não là vẽ thêm vì lưới gốc để trống; mép trên của thể chai đi ngay dưới động mạch quanh thể chai của lưới, đồi thị là của lưới.
 - **Vùng nào ở đâu.** Màu tô thẳng lên các hồi não của lưới giải phẫu, theo tên hồi: vùng cử động ở hồi trước trung tâm, vùng cảm giác ở hồi sau trung tâm; vùng Broca ở phần nắp và phần tam giác của hồi trán dưới trái, vùng Wernicke ở phần sau của hồi thái dương trên trái;
   vùng nhìn ở quanh rãnh cựa (hồi chêm, hồi lưỡi, cực chẩm). Ranh giới vùng Wernicke mỗi sách vẽ một khác: có sách tính cả hồi trên viền và hồi góc. Hình lấy phần ít bị tranh luận nhất. Vị trí và độ rộng từng vùng còn khác nhau ở mỗi người.
 - **Bên trái, bên phải.** Não trái điều khiển nửa người bên phải và ngược lại; tiểu não thì cùng bên. Vùng nói nằm bên trái ở phần lớn mọi người: đo ở 326 người khoẻ, chỉ 4% người thuận hẳn tay phải có vùng nói ở não phải, người thuận hẳn tay trái là 27% (Knecht).
@@ -623,7 +627,7 @@ Phim cho mọi người, trả lời câu hay bị hỏi nhất: vì sao ngườ
 - **Những chỗ vẽ khác thật:** ổ nhồi máu thật đi theo vùng của động mạch, thường rộng hơn và lẫn nhiều vùng; ở đây tô đúng một vùng cho dễ hiểu. Yếu tay chân còn hay do tắc mạch nằm sâu, vỏ não không việc gì (phim "Tắc mạch nhỏ vì huyết áp"). Màu là để phân biệt, não thật không có màu như vậy.
   Bấm vào não thì trang đọc tên hồi não kèm việc chính của nó, không phải việc duy nhất: cử động, cảm giác, nói, hiểu lời, nhìn, nghe, suy tính và tính nết, ghi nhớ; tiểu não giữ thăng bằng; thân não lo thở, nuốt, tỉnh táo (`tests/test_brain_map.py`).
 
-Rathore, Knecht và Kumral mới đọc phần tóm tắt trên PubMed; ba bài StatPearls mới đọc đoạn trích.
+Liu đọc bản đầy đủ trên PubMed Central; Kim đọc trên PubMed Central qua một bản tóm lược tự động. Rathore, Knecht, Kumral và van der Zwan mới đọc phần tóm tắt trên PubMed; ba bài StatPearls mới đọc đoạn trích.
 
 ### Đột ngột mất thăng bằng
 
