@@ -462,6 +462,11 @@ khoảng tin cậy 95% từ −3,3 đến 1,2), có người theo sát suốt th
 ([Tucker 2017](https://doi.org/10.1371/journal.pmed.1002389)). Một cuộc gọi sau bảy ngày nhẹ hơn mức theo sát trong các thử nghiệm đó, nên đây
 là lý do để hỏi, không phải lời hứa về kết quả.
 
+**Trang gửi công ty (`/dot-kham/{id}/cho-cong-ty`).** Công ty trả tiền cho đợt khám và muốn biết nên làm gì ở nơi làm việc; họ không cần biết ai có bệnh gì. Trang này gộp
+cả đợt vào một tờ A4: cứ 100 người thì mấy người có bệnh hoặc thói quen làm dễ bị đột quỵ, ba điều gặp nhiều nhất kèm hình 3D, vài việc công ty làm được, và kết quả ở nơi đã làm
+([nguồn và giới hạn](04_tai_lieu_tham_khao.md#công-ty-làm-được-gì)). Bấm "In hoặc lưu PDF" để gửi. Để không ai bị đoán ra (`company.py`): danh sách dưới 30 người thì không lập
+trang; nhóm dưới 5 người không nêu; gần như ai cũng có thì chỉ nói "hơn"; trầm cảm và rượu bia không nêu và không tính. Đường vào: nút trên trang Phân tích.
+
 **Phần mềm tự chấm mình.** Danh sách nào ghi ai từng đột quỵ thì trang Phân tích nói phần mềm gặp được mấy người trong số họ khi mời
 10% danh sách, làm như không biết điều đó, so với xếp theo tuổi. Trang Tiêu chí gộp mọi danh sách và chỉ kết luận từ 100 ca, theo
 luật chốt trước khi có dữ liệu ([cách tính](02_huan_luyen_va_kiem_dinh.md#82-tự-chấm-trên-danh-sách-của-chính-nơi-dùng)).
@@ -593,6 +598,7 @@ nếu có sẽ đưa con số lên 10,6%. Đây là phép thử từng mục, kh
 | `/nguoi/{id}/sua` | Sửa một bệnh nhân nhập tay | Đăng nhập |
 | `/nguoi/{id}/xoa` | Xoá một người, cùng ghi nhận và trang riêng của họ | Quản trị |
 | `/dot-kham/{id}/phan-tich` | Bước 5: phân tích đợt khám | Đăng nhập |
+| `/dot-kham/{id}/cho-cong-ty` | Bước 5: một trang A4 gửi công ty, không có tên ai | Đăng nhập |
 | `/hoi-tham` | Việc bệnh nhân đã chọn mà tới lượt hỏi, và yêu cầu của họ về hồ sơ | Đăng nhập |
 | `/dong-y` | Phiếu đồng ý để in | Công khai (không có dữ liệu của ai) |
 | `/tieu-chi` | Bảy tiêu chí của mục tiêu, phần mềm tự chấm mình trên danh sách ở đây, và toàn bộ bằng chứng kiểm định | Đăng nhập |

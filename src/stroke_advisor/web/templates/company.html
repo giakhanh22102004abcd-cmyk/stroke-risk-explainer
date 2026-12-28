@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Trang gửi công ty: {{ campaign['name'] }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/mechanism/mechanism.css?v={{ version }}">
+<link rel="stylesheet" href="/static/company.css?v={{ version }}">
+<script src="/static/mechanism/vessel.js?v={{ version }}" defer></script>
+<script src="/static/mechanism/mechanism.js?v={{ version }}" defer></script>
+<script src="/static/mechanism/player.js?v={{ version }}" defer></script>
+<script src="/static/company.js?v={{ version }}" defer></script>
+{% endblock %}
+{% macro of_100(it) %}{{ 'hơn ' if it['over'] }}{{ it['share'] }}{% endmacro %}
+{% block content %}
+{% set here = '/dot-kham/' ~ campaign['id'] %}
+<div class="page-head">
+  <div class="page-head__text">
+    <p class="crumbs"><a href="/tong-quan">Đợt khám</a> / <a href="{{ here }}">{{ campaign['name'] }}</a> / <a href="{{ here }}/phan-tich">Phân tích</a></p>
+    <h1>Trang gửi công ty</h1>
+    <p class="lead-line">{% if c %}Một trang A4, không có tên ai. Xem lại rồi in, hoặc lưu thành PDF để gửi.{% elif single %}Danh sách này gồm bệnh nhân nhập từng người, không phải của một công ty.{% else %}Danh sách dưới {{ least }} người thì nhìn số cũng đoán ra ai, nên phần mềm không lập trang này.{% endif %}</p>
+  </div>
+  {% if c %}<div class="actions"><button class="btn btn--primary btn--lg" type="button" data-firm-print disabled>In hoặc lưu PDF</button><p class="small muted" role="status" data-firm-told>Đang chuẩn bị hình…</p></div>{% endif %}
+</div>
+{% if c %}
+<article class="firm" data-firm="{{ assets }}">
+  <header><b>{{ campaign['name'] }}</b><span>{{ c['total']|so }} người, ngày {{ today }}</span></header>
+  <h2>{% if c['any'] %}Cứ 100 người thì {{ of_100(c['any']) }} người có bệnh hoặc thói quen làm dễ bị đột quỵ{% else %}Rất ít người có bệnh hoặc thói quen làm dễ bị đột quỵ{% endif %}</h2>
+  <p class="firm__why">Những điều này chữa được, hoặc đổi được.</p>
+  <svg class="firm__people" viewBox="0 0 500 99" role="img" aria-label="{{ of_100(c['any']) if c['any'] else 'Rất ít' }} trong 100 người"><defs><g id="nguoi"><circle cx="10" cy="5" r="4"/><path d="M4 23v-7a6 6 0 0 1 12 0v7z"/></g></defs>
+    {% for n in range(100) %}<use href="#nguoi" x="{{ n % 25 * 20 }}" y="{{ n // 25 * 25 }}"{% if c['any'] and n < c['any']['share'] %} class="on"{% endif %}/>{% endfor %}
+  </svg>
+  {% if c['found'] %}
+  <h3>Gặp nhiều nhất</h3>
+  <ol class="firm__found is-{{ c['found']|length }}">{% for it in c['found'] %}<li><div data-shot="{{ it['key'] }}" data-name="{{ it['name'] }}"></div><b>{{ it['name'] }}</b><strong>{{ of_100(it) }} trong 100 người</strong><p>{{ it['say'] }}</p></li>{% endfor %}</ol>
+  {% endif %}
+  <div class="firm__two{% if not c['proof'] %} is-one{% endif %}">
+    <section><h3>Công ty làm được gì</h3><ul class="firm__deeds">{% for deed in c['deeds'] %}<li>{{ deed.text }}</li>{% endfor %}</ul></section>
+    {% if c['proof'] %}<section><h3>Đã có nơi làm, và có kết quả</h3>
+      <p>Người tăng huyết áp giữ được dưới 140/90, trên 100 người:</p>
+      <ul class="firm__bars">{% for label, n, kind in (('Lúc bắt đầu', c['proof']['start'], ''), ('Không có chương trình', c['proof']['without'], ''), ('Có, khám mỗi tháng', c['proof']['with'], 'on')) %}<li{% if kind %} class="on"{% endif %}><span>{{ label }}</span><i><u style="width: {{ n }}%"></u></i><b>{{ n }}</b></li>{% endfor %}</ul>
+      <p class="firm__small">{{ c['proof']['places'] }} nơi làm việc ở Trung Quốc, bốc thăm, theo dõi {{ c['proof']['years'] }} năm.</p>
+    </section>{% endif %}
+  </div>
+  {% if c['steps'] %}<p class="firm__steps">{% for label, n in c['steps'] %}<span><b>{{ n|so }}</b> {{ label }}</span>{% endfor %}</p>{% endif %}
+  <footer>
+    <p>Trang này không có tên ai. Nhóm dưới {{ group }} người, trầm cảm và rượu bia không nêu, để không ai bị để ý. Số đếm từ danh sách khám, không phải chẩn đoán.</p>
+    <p>Nguồn: {% for source in c['sources'] %}<a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.name }}</a>{{ '; ' if not loop.last else '.' }}{% endfor %}</p>
+  </footer>
+</article>
+{% else %}<p class="actions"><a class="btn btn--secondary" href="{{ here }}/phan-tich">Về trang phân tích</a></p>{% endif %}
+{% endblock %}

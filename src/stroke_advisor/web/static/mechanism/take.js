@@ -137,21 +137,37 @@
     document.querySelectorAll('.take-shot').forEach(old => old.remove()); document.body.append(box); if (box.showModal) box.showModal(); else box.setAttribute('open', '');
   }
 
-  // people: mỗi phần tử là một hàm trả về một người (player.js: cast), để trang của người sau chỉ tải khi tới lượt. told(câu): đang làm tới
-  // đâu. Mỗi người có điều để vẽ được một tờ, nằm ở cuối trang và chỉ hiện khi in. Trả về số tờ.
-  root.StrokeTake = async function ({data, base, anatomy, Mechanism, THREE}, people, told, sending = false) {
+  // Dựng một khung vẽ nằm ngoài màn hình, giao cho work, xong thì dọn.
+  async function open({base, anatomy, Mechanism, THREE}, told, work) {
     if (!root.WebGLRenderingContext) throw new Error('thiếu WebGL');
-    const stage = document.createElement('div'), many = people.length > 1;
-    let count = 0;
+    const stage = document.createElement('div');
     stage.className = 'm3 take-studio'; stage.setAttribute('aria-hidden', 'true');
     stage.innerHTML = '<div class="m3__stage"><canvas></canvas><svg class="m3__lines"></svg><div class="m3__labels"></div></div>';
-    document.querySelectorAll('.take').forEach(old => old.remove());
     told('Đang chuẩn bị hình…');
     const parts = await anatomy(base), frame = ([width, height]) => Object.assign(stage.firstChild.style, {width: `${width}px`, height: `${height}px`});
     frame(SIZE.big); document.body.append(stage);
     try {
       const studio = await Mechanism.open(stage, THREE(), parts, {ratio: RATIO});
       studio.u.uTime.value = 7.3; studio.beat = .1; studio.air = .3;               // giữa một nhịp tim, giữa một hơi thở
+      const made = await work(studio, frame);
+      studio.renderer.dispose(); studio.renderer.forceContextLoss();
+      return made;
+    } finally { stage.remove(); }
+  }
+  // Chỉ vẽ hình, không lập tờ (trang gửi công ty). list: [{scene, disease}, ...]; trả về ảnh theo đúng thứ tự.
+  const draw = (kit, list, told) => open(kit, told, async studio => {
+    const made = [];
+    for (const shot of list) { told(`Đang vẽ hình ${made.length + 1} trên ${list.length}`); made.push(shoot(studio, shot)); await new Promise(done => setTimeout(done)); }
+    return made;
+  });
+
+  // people: mỗi phần tử là một hàm trả về một người (player.js: cast), để trang của người sau chỉ tải khi tới lượt. told(câu): đang làm tới
+  // đâu. Mỗi người có điều để vẽ được một tờ, nằm ở cuối trang và chỉ hiện khi in. Trả về số tờ.
+  root.StrokeTake = async function (kit, people, told, sending = false) {
+    const {data} = kit, many = people.length > 1;
+    let count = 0;
+    document.querySelectorAll('.take').forEach(old => old.remove());
+    await open(kit, told, async (studio, frame) => {
       for (const [at, find] of people.entries()) {
         if (many) told(`Đang vẽ tờ ${at + 1} trên ${people.length}`);
         const who = await find();
@@ -171,9 +187,8 @@
         }
         if (sending) await show(await picture(who, plan)); else await sheet(who, plan); count += 1;
       }
-      studio.renderer.dispose(); studio.renderer.forceContextLoss();
-    } finally { stage.remove(); }
+    });
     return count;
   };
-  Object.assign(root.StrokeTake, {board, WALL});
+  Object.assign(root.StrokeTake, {board, draw, WALL});
 })(window);

@@ -53,6 +53,8 @@
     return {page, look, own, film: whole || lead && stories[lead.key], key: whole ? 'together' : lead && lead.key};
   }
   const kit = async base => { if (!root.StrokeTake) await Promise.all(['take.js', 'take.css'].map(name => load(base + name))); };
+  // Vài hình 3D thành ảnh, cho trang gửi công ty (company.js). list: [{scene, disease}, ...]
+  const shots = async (base, list, told) => { await kit(base); return root.StrokeTake.draw({base, anatomy, Mechanism, THREE: () => root.THREE}, list, told); };
   // Vẽ tờ mang về cho từng người rồi mở hộp in một lần (take.js, chỉ nạp khi cần). Bấm tiếp vào trang thì lần in sau lại là trang như thường.
   async function papers(base, data, people, told) {
     document.body.classList.remove('has-take', 'is-shown');                          // tờ lần trước còn hiện thì khung vẽ bị ẩn theo
@@ -383,7 +385,7 @@
     box.addEventListener('change', count); count();
   }
 
-  Object.assign(root.StrokeMechanism, {mount, compose, cast, read, shorter});
+  Object.assign(root.StrokeMechanism, {mount, compose, cast, read, shorter, shots});
   // Trang của ứng dụng: thẻ script có data-auto thì tự gắn vào mọi khối 3D (trang không có mã nội tuyến).
   if (document.currentScript && document.currentScript.dataset.auto !== undefined) {
     document.querySelectorAll('.m3').forEach(host => { host.mechanism = mount(host); });
