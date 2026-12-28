@@ -260,6 +260,21 @@ RESCUE = Story("Gọi 115 sớm cứu được gì", (), "brain", (
         "mRS 0-1 sau 3-6 tháng: trong 3 giờ 32,9% so với 23,1%, từ 3 đến 4,5 giờ 35,3% so với 30,1%; gộp 9 thử nghiệm alteplase, 6.756 người. Chảy máu não gây tử vong: 2,7% so với 0,4%", "emberson")),
 ), ("emberson", "goyal", "zhang", "byt", "bachmai"))
 
+# Vì sao mỗi người đột quỵ một kiểu: mỗi vùng não lo một việc. Bốn cảnh đầu tô màu ngay trên các hồi não của lưới giải phẫu, không vẽ thêm. Cũng dành cho mọi người.
+MAP = Story("Tắc ở đâu, mất gì?", (), "brain", (
+    Beat("ban-do", "Bản đồ não", "Mỗi vùng não lo một việc. Mạch nào tắc thì mất việc ở vùng đó.", "Vì vậy mỗi người đột quỵ một kiểu."),
+    Beat("vung-cu-dong", "Cử động", "Tắc ở đây thì yếu tay chân. Ngay phía sau là vùng cảm giác: tê nửa người.", "Não trái lo bên phải, não phải lo bên trái.", proof=Proof(
+        "Cứ 100 người đột quỵ, khoảng 82 người yếu liệt, 45 người bị tê.",
+        "Yếu liệt 81,6% (KTC 95%: 78,1-85,1), rối loạn cảm giác 44,5% (40,0-49,0); 474 ca đột quỵ lần đầu phải nằm viện, nghiên cứu ARIC ở Mỹ", "rathore")),
+    Beat("vung-noi", "Nói và hiểu", "Tắc ở đây thì nói khó, hoặc nghe mà không hiểu.", "Ở phần lớn mọi người, hai vùng này nằm bên trái.", proof=Proof(
+        "Cứ 100 người đột quỵ, khoảng 24 người nói khó.",
+        "24,0% (KTC 95%: 20,2-27,9) trong 474 ca đột quỵ lần đầu phải nằm viện, nghiên cứu ARIC ở Mỹ", "rathore")),
+    Beat("vung-nhin", "Nhìn", "Phía sau não lo việc nhìn. Tắc ở đây thì mất nửa tầm nhìn, dù mắt không hỏng.", proof=Proof(
+        "Cứ 100 người đột quỵ, khoảng 15 người mất nửa tầm nhìn.",
+        "14,6% (KTC 95%: 11,4-17,7) trong 474 ca đột quỵ lần đầu phải nằm viện, nghiên cứu ARIC ở Mỹ", "rathore")),
+    Beat("song-lai", "Đi ngay", RESCUE.beats[0].say, leave="Đến muộn", pair="Đến sớm"),
+), ("rathore", "precentral", "cortex", "sylvius", "knecht", "kumral", "emberson"))
+
 # Thiếu máu não thoáng qua: dấu hiệu tự hết nên hay bị bỏ qua, mà đột quỵ thật thường tới ngay sau đó. Cũng dành cho mọi người.
 PASSING = Story("Méo miệng rồi tự hết?", (), "brain", (
     Beat("thoang-qua", "Vài phút", "Miệng méo, tay yếu, rồi vài phút sau tự hết.", "Thường là cục máu nhỏ kẹt lại rồi tự tan."),
@@ -315,7 +330,7 @@ HEADACHE = Story("Đột ngột đau đầu dữ dội?", (), "brain", (
         "Chụp não trong 6 giờ đầu: không sót ca nào. Chụp muộn hơn: sót khoảng 14 trong 100 ca.",
         "Trong 6 giờ: thấy 121 trong 121 ca, độ nhạy 100% (97 đến 100%). Sau 6 giờ: sót 17 trong 119 ca, độ nhạy 85,7% (78,3 đến 90,9%). 3.132 người đau đầu ở 11 bệnh viện Canada, chụp cắt lớp", "perry")),
 ), ("vlak", "minghua", "frosen", "feigin", "linn", "perry", "luong"))
-EXTRAS = {"rescue": RESCUE, "passing": PASSING, "waking": WAKING, "balance": BALANCE, "headache": HEADACHE}          # phim cho mọi người, không thuộc bệnh nào; chiếu theo thứ tự này sau phim của chính họ
+EXTRAS = {"rescue": RESCUE, "map": MAP, "passing": PASSING, "waking": WAKING, "balance": BALANCE, "headache": HEADACHE}          # phim cho mọi người, không thuộc bệnh nào; chiếu theo thứ tự này sau phim của chính họ
 
 
 @dataclass(frozen=True)
@@ -506,6 +521,12 @@ SOURCES: dict[str, tuple[str, str, str]] = {
                "Biller và cộng sự, tuyên bố khoa học của Hội Tim mạch Hoa Kỳ, Stroke 2014;45:3155-3174", "https://doi.org/10.1161/STR.0000000000000016"),
     "kawchuk": ("Động mạch đốt sống hay rách nhất ở đoạn V3, chỗ uốn vòng sát đốt sống cổ 1 và 2", "Kawchuk và cộng sự, J Neurol 2008;255:371-377", "https://doi.org/10.1007/s00415-008-0667-3"),
     "searls": ("Thiếu máu phần sau của não, 407 người: chóng mặt 47%, yếu một bên 41%, nói khó 31%, đau đầu 28%, nôn 27%", "Searls và cộng sự, Arch Neurol 2012;69:346-351", "https://doi.org/10.1001/archneurol.2011.2083"),
+    "rathore": ("474 ca đột quỵ lần đầu ở Mỹ: yếu liệt 81,6%, rối loạn cảm giác 44,5%, nói khó 24,0%, mất nửa tầm nhìn 14,6%", "Rathore và cộng sự (nghiên cứu ARIC), Stroke 2002;33:2718-2721", "https://doi.org/10.1161/01.STR.0000035286.87503.31"),
+    "precentral": ("Vùng cử động nằm ở hồi trước trung tâm, điều khiển nửa người bên đối diện", "StatPearls, NCBI Bookshelf: Neuroanatomy, Precentral Gyrus", "https://www.ncbi.nlm.nih.gov/books/NBK544218/"),
+    "cortex": ("Vùng cảm giác nằm ở hồi sau trung tâm của thuỳ đỉnh", "StatPearls, NCBI Bookshelf: Neuroanatomy, Cerebral Cortex", "https://www.ncbi.nlm.nih.gov/books/NBK537247/"),
+    "sylvius": ("Vùng Broca ở phần nắp và phần tam giác của hồi trán dưới; vùng Wernicke ở một phần ba sau của hồi thái dương trên và hồi trên viền", "StatPearls, NCBI Bookshelf: Neuroanatomy, Sylvian Fissure", "https://www.ncbi.nlm.nih.gov/books/NBK574552/"),
+    "knecht": ("326 người khoẻ: vùng nói nằm ở não phải ở 4% người thuận hẳn tay phải, 27% người thuận hẳn tay trái", "Knecht và cộng sự, Brain 2000;123:2512-2518", "https://doi.org/10.1093/brain/123.12.2512"),
+    "kumral": ("137 ca nhồi máu vỏ não ở vùng của động mạch não sau: mất một phần tầm nhìn là triệu chứng chính", "Kumral và cộng sự, European Journal of Neurology 2004;11:237-246", "https://doi.org/10.1046/j.1468-1331.2003.00750.x"),
     "aroor": ("Nhồi máu não: 14,1% ca không méo miệng, không yếu tay, không nói khó; tính thêm mất thăng bằng và mắt nhìn kém thì chỉ còn sót 4,4%", "Aroor và cộng sự, Stroke 2017;48:479-481", "https://doi.org/10.1161/STROKEAHA.116.015169"),
     "cadiss": ("Rách động mạch cảnh hoặc đốt sống, dùng thuốc chặn cục máu đông: 2,4% trong 250 người đột quỵ lại trong một năm", "Markus và cộng sự, thử nghiệm CADISS, JAMA Neurol 2019;76:657-664", "https://doi.org/10.1001/jamaneurol.2019.0072"),
     "vlak": ("Túi phình mạch não chưa vỡ: 3,2% người lớn, gộp 68 nghiên cứu ở 21 nước", "Vlak và cộng sự, Lancet Neurol 2011;10:626-636", "https://doi.org/10.1016/S1474-4422(11)70109-0"),
@@ -687,6 +708,7 @@ WAITING: tuple[tuple[bool, str], ...] = (
 
 
 BALANCE_LINK = f'<button type="button" class="link" data-film="balance" aria-label="Xem 3D: {html.escape(BALANCE.name[0].lower() + BALANCE.name[1:])}">Xem 3D</button>'          # dấu hiệu ít người biết nhất có phim riêng
+MAP_LINK = f'<button type="button" class="link" data-film="map" aria-label="Xem 3D: {html.escape(MAP.name[0].lower() + MAP.name[1:])}">Xem 3D</button>'          # nói khó hay liệt tay là tuỳ chỗ bị tắc
 
 
 # Dạng đột quỵ thứ ba không có dấu hiệu nào ở trên, chỉ đau đầu: một dòng riêng, đặt ngay dưới bốn dấu hiệu.
@@ -695,7 +717,7 @@ WORST = "Đau đầu dữ dội, đột ngột, chưa từng có: cũng gọi 11
 
 def signs_html() -> str:
     """Bốn dấu hiệu đột quỵ, mỗi dấu hiệu một hình vẽ; một dòng cho cơn đau đầu dữ dội; nút gọi 115, nút mở phim "Gọi 115 sớm cứu được gì", lời nhắc khi dấu hiệu tự hết và khi ngủ dậy mới thấy, và ba dòng cho lúc chờ xe."""
-    items = "".join(f'<li><svg viewBox="0 0 96 96" aria-hidden="true"><path d="{body}"/><path class="hot" d="{hot}"/></svg><b>{name}</b><span>{how}</span>{BALANCE_LINK if name == SIGNS[3][0] else ""}</li>'
+    items = "".join(f'<li><svg viewBox="0 0 96 96" aria-hidden="true"><path d="{body}"/><path class="hot" d="{hot}"/></svg><b>{name}</b><span>{how}</span>{ {SIGNS[2][0]: MAP_LINK, SIGNS[3][0]: BALANCE_LINK}.get(name, "")}</li>'
                     for name, how, body, hot in SIGNS)
     waiting = "".join(f'<li class="{kind}">{html.escape(line)}</li>' for kind, line in (("is-do" if do else "is-dont", line) for do, line in WAITING))
     film = html.escape(RESCUE.name[0].lower() + RESCUE.name[1:])

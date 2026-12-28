@@ -172,6 +172,12 @@ sách dưới đây trùng với `mechanism.SOURCES`, `mechanism.COMMON_SOURCES`
 | [Biller và cộng sự, tuyên bố khoa học của Hội Tim mạch Hoa Kỳ, Stroke 2014;45:3155-3174](https://doi.org/10.1161/STR.0000000000000016) | Rách động mạch cổ là một trong những nguyên nhân đột quỵ hay gặp ở người trẻ và trung niên. Có liên quan tới nắn vặn cổ, chưa rõ nắn vặn có gây ra hay không. | Đột ngột mất thăng bằng? |
 | [Kawchuk và cộng sự, J Neurol 2008;255:371-377](https://doi.org/10.1007/s00415-008-0667-3) | Động mạch đốt sống hay rách nhất ở đoạn V3, chỗ uốn vòng sát đốt sống cổ 1 và 2. | Đột ngột mất thăng bằng? |
 | [Searls và cộng sự, Arch Neurol 2012;69:346-351](https://doi.org/10.1001/archneurol.2011.2083) | Thiếu máu phần sau của não, 407 người: chóng mặt 47%, yếu một bên 41%, nói khó 31%, đau đầu 28%, nôn 27%. | Đột ngột mất thăng bằng? |
+| [Rathore và cộng sự (nghiên cứu ARIC), Stroke 2002;33:2718-2721](https://doi.org/10.1161/01.STR.0000035286.87503.31) | 474 ca đột quỵ lần đầu ở Mỹ: yếu liệt 81,6%, rối loạn cảm giác 44,5%, nói khó 24,0%, mất nửa tầm nhìn 14,6%. | Tắc ở đâu, mất gì? |
+| [StatPearls, NCBI Bookshelf: Neuroanatomy, Precentral Gyrus](https://www.ncbi.nlm.nih.gov/books/NBK544218/) | Vùng cử động nằm ở hồi trước trung tâm, điều khiển nửa người bên đối diện. | Tắc ở đâu, mất gì? |
+| [StatPearls, NCBI Bookshelf: Neuroanatomy, Cerebral Cortex](https://www.ncbi.nlm.nih.gov/books/NBK537247/) | Vùng cảm giác nằm ở hồi sau trung tâm của thuỳ đỉnh. | Tắc ở đâu, mất gì? |
+| [StatPearls, NCBI Bookshelf: Neuroanatomy, Sylvian Fissure](https://www.ncbi.nlm.nih.gov/books/NBK574552/) | Vùng Broca ở phần nắp và phần tam giác của hồi trán dưới; vùng Wernicke ở một phần ba sau của hồi thái dương trên và hồi trên viền. | Tắc ở đâu, mất gì? |
+| [Knecht và cộng sự, Brain 2000;123:2512-2518](https://doi.org/10.1093/brain/123.12.2512) | 326 người khoẻ: vùng nói nằm ở não phải ở 4% người thuận hẳn tay phải, 27% người thuận hẳn tay trái. | Tắc ở đâu, mất gì? |
+| [Kumral và cộng sự, European Journal of Neurology 2004;11:237-246](https://doi.org/10.1046/j.1468-1331.2003.00750.x) | 137 ca nhồi máu vỏ não ở vùng của động mạch não sau: mất một phần tầm nhìn là triệu chứng chính. | Tắc ở đâu, mất gì? |
 | [Aroor và cộng sự, Stroke 2017;48:479-481](https://doi.org/10.1161/STROKEAHA.116.015169) | Nhồi máu não: 14,1% ca không méo miệng, không yếu tay, không nói khó; tính thêm mất thăng bằng và mắt nhìn kém thì chỉ còn sót 4,4%. | Đột ngột mất thăng bằng? |
 | [Markus và cộng sự, thử nghiệm CADISS, JAMA Neurol 2019;76:657-664](https://doi.org/10.1001/jamaneurol.2019.0072) | Rách động mạch cảnh hoặc đốt sống, dùng thuốc chặn cục máu đông: 2,4% trong 250 người đột quỵ lại trong một năm. | Đột ngột mất thăng bằng? |
 | [Vlak và cộng sự, Lancet Neurol 2011;10:626-636](https://doi.org/10.1016/S1474-4422(11)70109-0) | Túi phình mạch não chưa vỡ: 3,2% người lớn, gộp 68 nghiên cứu ở 21 nước. | Đột ngột đau đầu dữ dội? |
@@ -222,6 +228,9 @@ chưa mở được bản đầy đủ miễn phí nào của bảy nguồn này
 | Hẹp mạch ngay trong sọ | Thuốc tốt hơn stent: sau 30 ngày, 6 so với 15 trong 100 người đột quỵ hoặc chết. | 5,8% so với 14,7% (p = 0,002); thử nghiệm SAMMPRIS, 451 người vừa đột quỵ hoặc thiếu máu não thoáng qua, mạch trong sọ hẹp 70-99% | [Thử nghiệm SAMMPRIS, N Engl J Med 2011;365:993-1003](https://doi.org/10.1056/NEJMoa1105335) |
 | Nhiều điều cùng lúc | Người giữ tốt huyết áp, mỡ máu, đường huyết và lối sống ít bị đột quỵ hơn khoảng 48%. | HR 0,52 (KTC 95%: 0,35-0,76), điểm Life's Simple 7 từ 10 trở lên so với 4 trở xuống; theo dõi 22.914 người Mỹ từ 45 tuổi | [Kulshreshtha và cộng sự, Stroke 2013;44:1909-1914](https://doi.org/10.1161/STROKEAHA.111.000352) |
 | Gọi 115 sớm cứu được gì | Dùng thuốc trong 3 giờ: thêm 10 trong 100 người gần như lành hẳn. Tới 4,5 giờ: còn 5. | mRS 0-1 sau 3-6 tháng: trong 3 giờ 32,9% so với 23,1%, từ 3 đến 4,5 giờ 35,3% so với 30,1%; gộp 9 thử nghiệm alteplase, 6.756 người. Chảy máu não gây tử vong: 2,7% so với 0,4% | [Emberson và cộng sự, Lancet 2014;384:1929-1935](https://doi.org/10.1016/S0140-6736(14)60584-5) |
+| Tắc ở đâu, mất gì? | Cứ 100 người đột quỵ, khoảng 82 người yếu liệt, 45 người bị tê. | Yếu liệt 81,6% (KTC 95%: 78,1-85,1), rối loạn cảm giác 44,5% (40,0-49,0); 474 ca đột quỵ lần đầu phải nằm viện, nghiên cứu ARIC ở Mỹ | [Rathore và cộng sự (nghiên cứu ARIC), Stroke 2002;33:2718-2721](https://doi.org/10.1161/01.STR.0000035286.87503.31) |
+| Tắc ở đâu, mất gì? | Cứ 100 người đột quỵ, khoảng 24 người nói khó. | 24,0% (KTC 95%: 20,2-27,9) trong 474 ca đột quỵ lần đầu phải nằm viện, nghiên cứu ARIC ở Mỹ | [Rathore và cộng sự (nghiên cứu ARIC), Stroke 2002;33:2718-2721](https://doi.org/10.1161/01.STR.0000035286.87503.31) |
+| Tắc ở đâu, mất gì? | Cứ 100 người đột quỵ, khoảng 15 người mất nửa tầm nhìn. | 14,6% (KTC 95%: 11,4-17,7) trong 474 ca đột quỵ lần đầu phải nằm viện, nghiên cứu ARIC ở Mỹ | [Rathore và cộng sự (nghiên cứu ARIC), Stroke 2002;33:2718-2721](https://doi.org/10.1161/01.STR.0000035286.87503.31) |
 | Méo miệng rồi tự hết? | Cứ 100 người thì khoảng 5 người đột quỵ thật trong 90 ngày, một nửa ngay hai ngày đầu. | 4,7% (KTC 95%: 3,3-6,4) trong 90 ngày, 2,4% (1,8-3,2) trong 2 ngày; gộp từ 68 nghiên cứu, 206.455 người | [Shahjouei và cộng sự, JAMA Neurol 2021;78:77-87](https://doi.org/10.1001/jamaneurol.2020.3627) |
 | Méo miệng rồi tự hết? | Nơi chữa ngay trong ngày: đột quỵ sau đó ít đi khoảng 80%. | Đột quỵ trong 90 ngày: 2,1% so với 10,3%, HR 0,20 (KTC 95%: 0,08-0,49); EXPRESS, so trước và sau khi đổi cách làm, 591 người ở Oxford, Anh | [Rothwell và cộng sự, Lancet 2007;370:1432-1442](https://doi.org/10.1016/S0140-6736(07)61448-2) |
 | Ngủ dậy mới thấy yếu tay? | Cứ 100 ca đột quỵ, khoảng 14 đến 19 ca ngủ dậy mới thấy. | 14,3% trong 1.854 ca nhồi máu não vào cấp cứu ở vùng Cincinnati, Mỹ, năm 2005; 19,0% trong 60.320 ca đột quỵ ở Na Uy, 2012 đến 2019 (Søyland và cộng sự 2022) | [Mackey và cộng sự, Neurology 2011;76:1662-1667](https://doi.org/10.1212/WNL.0b013e318219fb30) |
@@ -597,6 +606,21 @@ Phim cho mọi người. Ngủ dậy mới thấy méo miệng, yếu tay thì k
 - **Những chỗ vẽ khác thật:** tia X không nhìn thấy được, vạch sáng chỉ để biết máy quét tới đâu. Ảnh chụp thật là các lát cắt màu xám; màu tím và đen trên não là cách tô của phim. Bàn trượt qua vòng máy, nhưng máy quay trong phim đứng yên so với bàn nên thấy vòng máy trượt. WAKE-UP dùng máy cộng hưởng từ, hình vẽ là máy cắt lớp. Giường, chăn gối và máy chụp là vẽ thêm, không lấy từ lưới giải phẫu (`tests/test_waking.py`).
 
 Mackey, Søyland, DEFUSE 3 và Pham đọc bản đầy đủ trên PubMed Central; WAKE-UP và DAWN mới đọc phần tóm tắt trên PubMed.
+
+### Tắc ở đâu, mất gì ở đó
+
+Phim cho mọi người, trả lời câu hay bị hỏi nhất: vì sao người này liệt tay mà người kia chỉ nói khó. Mỗi vùng não lo một việc, nên dấu hiệu tuỳ vào chỗ bị tắc.
+
+- **Vùng nào ở đâu.** Màu tô thẳng lên các hồi não của lưới giải phẫu, theo tên hồi: vùng cử động ở hồi trước trung tâm, vùng cảm giác ở hồi sau trung tâm; vùng Broca ở phần nắp và phần tam giác của hồi trán dưới trái, vùng Wernicke ở phần sau của hồi thái dương trên trái;
+  vùng nhìn ở quanh rãnh cựa (hồi chêm, hồi lưỡi, cực chẩm). Ranh giới vùng Wernicke mỗi sách vẽ một khác: có sách tính cả hồi trên viền và hồi góc. Hình lấy phần ít bị tranh luận nhất. Vị trí và độ rộng từng vùng còn khác nhau ở mỗi người.
+- **Bên trái, bên phải.** Não trái điều khiển nửa người bên phải và ngược lại; tiểu não thì cùng bên. Vùng nói nằm bên trái ở phần lớn mọi người: đo ở 326 người khoẻ, chỉ 4% người thuận hẳn tay phải có vùng nói ở não phải, người thuận hẳn tay trái là 27% (Knecht).
+- **Dấu hiệu nào hay gặp.** 474 ca đột quỵ lần đầu phải nằm viện ở Mỹ: yếu liệt 81,6%, rối loạn cảm giác 44,5%, nói khó 24,0%, mất nửa tầm nhìn 14,6%, đi không vững 10,8% (Rathore). Một người có thể có nhiều dấu hiệu, nên cộng lại quá 100.
+  Số này lấy từ hồ sơ bệnh viện: dấu hiệu không ai ghi thì không đếm được, nên tê và nhìn mờ có thể còn nhiều hơn.
+- **Mất nửa tầm nhìn.** Nhồi máu vỏ não ở vùng của động mạch não sau thì triệu chứng chính là mất một phần tầm nhìn (137 ca, Kumral). Hỏng bên trái thì mất nửa bên phải ở **cả hai mắt**, không phải mù một mắt: vì vậy khung hình tối đi một nửa, để người xem thấy như người bệnh thấy.
+- **Những chỗ vẽ khác thật:** ổ nhồi máu thật đi theo vùng của động mạch, thường rộng hơn và lẫn nhiều vùng; ở đây tô đúng một vùng cho dễ hiểu. Yếu tay chân còn hay do tắc mạch nằm sâu, vỏ não không việc gì (phim "Tắc mạch nhỏ vì huyết áp"). Màu là để phân biệt, não thật không có màu như vậy.
+  Bấm vào não thì trang đọc tên hồi não kèm việc chính của nó, không phải việc duy nhất: cử động, cảm giác, nói, hiểu lời, nhìn, nghe, suy tính và tính nết, ghi nhớ; tiểu não giữ thăng bằng; thân não lo thở, nuốt, tỉnh táo (`tests/test_brain_map.py`).
+
+Rathore, Knecht và Kumral mới đọc phần tóm tắt trên PubMed; ba bài StatPearls mới đọc đoạn trích.
 
 ### Đột ngột mất thăng bằng
 
