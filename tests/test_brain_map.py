@@ -41,7 +41,10 @@ global.window = global; global.matchMedia = () => ({matches: false}); for (const
   const crest = {}; start = 0; for (const [name, count] of artery.parts) { if (name === 'Động mạch quanh thể chai phải') for (let i = start * 3; i < (start + count) * 3; i += 1) { const [x, y, z] = [0, 1, 2].map(k => artery.position[artery.index[i] * 3 + k]), at = Math.round(z * 20) / 20; if (x > -.12) crest[at] = Math.min(crest[at] ?? 9, y); } start += count; }
   const belt = [[0, 0], [0, 0]]; start = 0; for (const [name, count] of cortex.parts) { if (/^Hồi đai/.test(name)) for (let i = start * 3; i < (start + count) * 3; i += 1) { const v = cortex.index[i], z = at(v, 2), spot = z > -.2 ? 0 : z < -.35 && at(v, 1) < .45 ? 1 : -1; if (spot >= 0) { belt[spot][0] += cortex.fields.feed[v]; belt[spot][1] += 1; } } start += count; }
   const halves = {}; start = 0; for (const [name, count] of cortex.parts) { const half = name.endsWith('trái') ? 'left' : 'right'; for (let i = start * 3; i < (start + count) * 3; i += 1) { const v = cortex.index[i], seen = halves[half] = halves[half] || [9, -9]; seen[0] = Math.min(seen[0], cortex.fields.left[v]); seen[1] = Math.max(seen[1], cortex.fields.left[v]); } start += count; }
-  process.stdout.write(JSON.stringify({zones, parts, said, mixed, total: cortex.index.length / 3, hind, brain, area, land, tree, crest, halves, belt: belt.map(([sum, n]) => sum / n)}));
+  // Vùng chết trong các phim (harm) nằm trong phần của động mạch nào: sau 8 giờ, và vùng đói máu rộng nhất
+  const {harm, feed, left} = cortex.fields, dead = [.248, .07].map(level => { const sum = [0, 0, 0, 0]; for (let i = 0; i < cortex.index.length; i += 3) { const ids = [0, 1, 2].map(j => cortex.index[i + j]); if (ids.reduce((all, v) => all + harm[v], 0) / 3 < level) continue; const [a, b, c] = ids.map(corner), u = b.map((x, k) => x - a[k]), w = c.map((x, k) => x - a[k]), size = Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]), mean = ids.reduce((all, v) => all + feed[v], 0) / 3; sum[mean > .5 ? 0 : mean < -.5 ? 2 : 1] += size; if (!left[ids[0]]) sum[3] += size; } const all = sum[0] + sum[1] + sum[2]; return sum.map(part => part / all); });
+  const tap = (fed, rear) => StrokeMechanism.Mechanism.prototype.fedBy.call({cortex: {geometry: {attributes: {feed: {array: [fed]}, rear: {array: [rear]}}}}}, {face: {a: 0, b: 0, c: 0}}, 'Hồi');
+  process.stdout.write(JSON.stringify({dead, taps: [tap(1, 0), tap(0, 0), tap(-1, 1), tap(-.5, .5), tap(0, .5)], zones, parts, said, mixed, total: cortex.index.length / 3, hind, brain, area, land, tree, crest, halves, belt: belt.map(([sum, n]) => sum / n)}));
 })();
 """
 
@@ -104,6 +107,28 @@ def test_each_fold_wears_the_colour_measured_in_patients(seen):
     front, back = seen["belt"]          # hồi đai: phía trước và giữa của não trước (93%), phần dưới ở phía sau của não sau
     assert front > .95 and back < -.8
     assert seen["halves"] == {"left": [1, 1], "right": [0, 0]}
+
+
+@node
+def test_the_dying_area_stays_in_the_middle_artery_share(seen):
+    """Vùng chết trong mọi phim vẽ từ trước, theo khoảng cách tới động mạch não giữa trái; bản đồ này đo ở người bệnh thật. Hai bên phải khớp nhau, và đúng số ghi trong tài liệu."""
+    after_eight_hours, widest = seen["dead"]
+    assert after_eight_hours[1] > .97 and widest[1] > .92 and after_eight_hours[3] == widest[3] == 0
+    assert f"{100 * after_eight_hours[1]:.0f}% vùng chết nằm trong phần của não giữa; vùng đói máu rộng nhất thì {100 * widest[1]:.0f}%" in NOTES
+    assert "(this.shown / 600) ** .75" in SCENE and "pen: .93" in SCENE          # hai ngưỡng ở trên lấy từ đây: 1 - (.16 + .70 x (480 / 600)^.75) và 1 - .93
+
+
+@node
+def test_a_tap_says_which_artery_feeds_the_fold(seen):
+    """Đang nói ai nuôi vùng nào thì bấm vào não phải trả lời đúng câu đó; hai bên gần ngang nhau thì nói là giáp ranh."""
+    assert seen["taps"] == ["Hồi: động mạch não trước nuôi", "Hồi: động mạch não giữa nuôi", "Hồi: động mạch não sau nuôi", "Hồi: giáp ranh não giữa và não sau", "Hồi: giáp ranh não trước và não sau"]
+
+
+def test_the_map_is_worked_out_only_when_its_film_opens():
+    """Tính bản đồ mất chừng nửa giây trên điện thoại rẻ, nên chỉ tính khi mở phim này; người xem phim khác không phải đợi."""
+    assert SCENE.count("mapped(cortex, stem); supplied(cortex); branches(artery);") == 1 and "if (this.step.map) this.chart();" in SCENE and "mapped(groups" not in SCENE
+    for name in "ba-mach mat-trong ban-do vung-cu-dong vung-noi vung-nhin".split():
+        assert f"{{key: '{name}', map: 1, " in SCENE, name
 
 
 @node
