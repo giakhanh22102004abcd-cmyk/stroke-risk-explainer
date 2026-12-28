@@ -74,7 +74,8 @@ def test_every_sentence_was_already_on_the_patients_page(sheets):
             told |= {text.replace("{n}", count) for beat in story.beats for text in (beat.say, beat.then) if text}
         told.add(" ".join(beat.say for beat in mechanism.STORIES["heart_attack"].beats[:2]))                              # hai câu liền nhau của cùng một phim
         assert {shot["say"] for shot in (*sheet["now"], *sheet["road"], sheet["stop"])} <= told
-    fixed = [text for text in re.findall(r">([^<>${}`]*[a-zà-ỹ][.!?])<", TAKE) if "Nhấn giữ" not in text]          # câu chỉ cách lưu ảnh không phải câu y khoa
+    sheet_only = TAKE[:TAKE.index("async function wall(")] + TAKE[TAKE.index("// Ảnh dọc để gửi người nhà"):]          # áp phích treo tường có bài kiểm riêng (test_wall_poster.py)
+    fixed = [text for text in re.findall(r">([^<>${}`]*[a-zà-ỹ][.!?])<", sheet_only) if "Nhấn giữ" not in text]          # câu chỉ cách lưu ảnh không phải câu y khoa
     assert "Đừng tự thêm, đổi hay ngưng thuốc." in fixed and len(fixed) >= 2
     for text in fixed:
         assert text in PATIENT or text.replace("Tờ này", "Trang này") in PATIENT, text
@@ -89,7 +90,7 @@ def test_labels_asked_for_by_the_sheet_exist_in_the_scenes():
 def test_one_page_each_and_the_emergency_box_always_stays():
     assert re.search(r"@page mang-ve \{ size: A4; margin: ([\d.]+)mm 12mm ([\d.]+)mm; \}", STYLE) and "break-after: page" in STYLE
     top, bottom = (float(n) for n in re.search(r"margin: ([\d.]+)mm 12mm ([\d.]+)mm", STYLE).groups())
-    tall = float(re.search(r"offsetHeight > (\d+) / 25\.4 \* 96", TAKE).group(1))
+    tall = float(re.search(r"TALLEST = (\d+) / 25\.4 \* 96", TAKE).group(1))
     assert tall <= 297 - top - bottom - 3                                       # đo vừa một trang, còn chừa vài mm cho máy in
     removed = re.findall(r"(\w+)(?:\.\w+)?\.remove\(\)", TAKE)
     assert set(removed) == {"old", "stage", "last", "box"} and "list = paper.querySelector('.take__act ul')" in TAKE      # chỉ bớt việc trong danh sách, không bớt phần gọi 115

@@ -9,6 +9,14 @@ Ba câu mà máy tính không tự trả lời được: câu chữ và hình c�
 | Ngày 3 đến 7 | Mời 40 người xem phim của chính họ | 5 phút mỗi người | Trang Hỏi thăm báo đủ 40 người |
 | Bảy ngày sau | Gọi hỏi thăm, hỏi thêm một câu | 1 phút mỗi người | Có thanh "Bảy ngày sau" |
 
+## Nhờ bác sĩ đọc, nhắn thế nào
+
+Gửi kèm phiếu 10 phút (mở phiếu duyệt, bấm in), rồi nhắn:
+
+> Chào bác sĩ, em là [tên]. Em làm phần mềm giúp người đi khám hiểu vì sao mình dễ bị đột quỵ, bằng hình 3D. Trước khi đưa cho ai xem, em nhờ bác sĩ đọc giúp
+> 37 câu mà sai thì nguy hiểm, như khi nào gọi 115, có được tự ngưng thuốc không. Phiếu 2 trang A4, khoảng 10 phút, chỉ cần đánh dấu Đúng hoặc Cần sửa. Ghi tên
+> hay không là tuỳ bác sĩ. Em cảm ơn bác sĩ.
+
 ## Định trước, rồi mới đo
 
 - **Câu hỏi chính:** "Người nhà bỗng méo miệng, yếu một tay. Làm gì trước?"
@@ -19,11 +27,12 @@ Ba câu mà máy tính không tự trả lời được: câu chữ và hình c�
 
 1. **Hỏi ý trước.** In phiếu đồng ý trong ứng dụng, họ ký rồi mới nhập. Không muốn thì thôi, việc khám của họ không đổi.
 2. **Bấm "Bắt đầu đo"** ở trang Hỏi thăm trước người đầu tiên, và để yên tới người thứ 40.
-3. **Mời người tới khám hoặc người nhà**, từ 40 tuổi trở lên. Đừng chọn riêng người học y.
-4. **Để họ tự bấm, đừng nhắc bài.** Ghi lại chỗ họ dừng lâu hoặc hỏi lại: đó là chỗ phải sửa.
-5. **Ai đang méo miệng, yếu tay chân, nói khó** thì gọi 115 ngay, không xem phim.
-6. **Đưa cả tờ mang về, và nói lại điều họ chưa rõ.** Chỉ xem phim thì một tháng sau quên nhiều ([hai thử nghiệm ở Mỹ](04_tai_lieu_tham_khao.md#xem-phim-ở-phòng-chờ)).
-7. **Muốn dùng số liệu để đăng báo hay dự thi** thì xin hội đồng đạo đức của trường hoặc bệnh viện trước khi mời người đầu tiên.
+3. **Chưa treo áp phích gọi 115, chưa chiếu phim ở phòng chờ.** Cả hai có sẵn câu trả lời của câu hỏi chính; ai đọc trước rồi thì phép đo không còn đúng. Đủ 40 người hãy treo.
+4. **Mời người tới khám hoặc người nhà**, từ 40 tuổi trở lên. Đừng chọn riêng người học y.
+5. **Để họ tự bấm, đừng nhắc bài.** Ghi lại chỗ họ dừng lâu hoặc hỏi lại: đó là chỗ phải sửa.
+6. **Ai đang méo miệng, yếu tay chân, nói khó** thì gọi 115 ngay, không xem phim.
+7. **Đưa cả tờ mang về, và nói lại điều họ chưa rõ.** Chỉ xem phim thì một tháng sau quên nhiều ([hai thử nghiệm ở Mỹ](04_tai_lieu_tham_khao.md#xem-phim-ở-phòng-chờ)).
+8. **Muốn dùng số liệu để đăng báo hay dự thi** thì xin hội đồng đạo đức của trường hoặc bệnh viện trước khi mời người đầu tiên.
 
 ## Ghi lại
 

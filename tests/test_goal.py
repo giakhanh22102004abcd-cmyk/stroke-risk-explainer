@@ -188,6 +188,16 @@ def test_readme_says_one_thing_in_each_section():
         assert len(title.split()) <= 11 and len(words) <= 40, (title, len(words))
 
 
+def test_every_link_inside_the_readme_lands_on_a_heading():
+    """Bảng ở đầu README là mục lục. Đổi tên một mục mà quên đổi trong bảng thì bấm vào không đi đâu cả."""
+    for name in ("README.md", "README.en.md"):
+        text = re.sub(r"```.*?```", "", (config.PROJECT_ROOT / name).read_text(encoding="utf-8"), flags=re.S)
+        slugs = {re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-") for title in re.findall(r"^#+ (.+)$", text, flags=re.M)}
+        assert set(re.findall(r"\]\(#([^)]+)\)", text)) <= slugs, name
+    guide = (config.PROJECT_ROOT / "README.md").read_text(encoding="utf-8").split("\n## ")[1]
+    assert guide.count("](#") == 4 and guide.startswith("Mời đúng người")
+
+
 def test_english_page_says_the_same_and_stays_short(evidence, tmp_path):
     """README.en.md: cùng con số và cùng hình với bản tiếng Việt, mỗi mục một câu chốt, không có dòng nào gõ tay con số kết quả."""
     text = goal.ENGLISH_PATH.read_text(encoding="utf-8")

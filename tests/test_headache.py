@@ -51,7 +51,7 @@ def test_the_headache_line_is_wherever_the_signs_are():
     assert mechanism.WORST in (config.PROJECT_ROOT / "docs" / "index.html").read_text(encoding="utf-8")
     for name in ("lobby.js", "review.js", "take.js"):
         assert ".signs__more b" in READ[name], name          # phòng chờ, phiếu bác sĩ, tờ mang về và ảnh gửi người nhà lấy câu này từ trang
-    assert READ["take.js"].count(".signs__more b") == 2 and "'headache'" in READ["lobby.js"]
+    assert READ["take.js"].count(".signs__more b") == 3 and "'headache'" in READ["lobby.js"]
 
 
 def test_a_changed_headache_line_needs_a_new_review(monkeypatch):

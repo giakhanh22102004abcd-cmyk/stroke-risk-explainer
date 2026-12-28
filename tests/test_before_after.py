@@ -60,7 +60,7 @@ def test_forty_people_are_enough_to_see_a_film_that_really_helps():
 def test_asking_first_is_off_until_the_staff_turn_it_on(admin):
     person = person_of(save(admin))
     link = give_link(admin, person)
-    assert "data-before" not in admin.get(link).text and "Bắt đầu đo" in admin.get("/hoi-tham").text
+    assert "data-before" not in admin.get(link).text and "Bắt đầu đo" in admin.get("/hoi-tham").text and "chưa treo áp phích" in admin.get("/hoi-tham").text
     assert admin.post("/hoi-tham/do-phim", data={"csrf": "sai", "bat": "1"}).status_code == 400
     admin.post("/hoi-tham/do-phim", data={"csrf": csrf(admin), "bat": "1"})
     page = admin.get("/hoi-tham").text
@@ -158,3 +158,4 @@ def test_the_one_week_plan_says_what_the_program_does():
     plan = (config.PROJECT_ROOT / "docs" / "05_thu_that.md").read_text(encoding="utf-8")
     assert f'"{mechanism.ASKS["goi"].ask}"' in plan and plan.count(f"{follow.ENOUGH} người") >= 5 and "p dưới 0,05" in plan
     assert "docs/05_thu_that.md" in (config.PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "Chưa treo áp phích gọi 115, chưa chiếu phim ở phòng chờ" in plan          # hai thứ có sẵn câu trả lời của câu hỏi chính

@@ -72,6 +72,7 @@
   </div>
   {% endfor %}
   <p class="small muted">{{ helped['note'] }}</p>
+  {% if measuring or not helped['people'] %}<p class="small">Trong lúc đo, chưa treo áp phích, chưa chiếu phim ở phòng chờ: cả hai có sẵn câu trả lời.</p>{% endif %}
   <form method="post" action="/hoi-tham/do-phim"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn--secondary btn--sm" name="bat" value="{{ '' if measuring else '1' }}">{{ 'Dừng đo' if measuring else 'Đo tiếp' if helped['people'] else 'Bắt đầu đo' }}</button></form>
 </section>
 
