@@ -160,7 +160,7 @@ Mỗi người một tờ A4, hoặc ảnh gửi qua Zalo, có hình 3D của ch
 
 ![Đột quỵ phía sau não. Từ trái sang: hai động mạch đốt sống chui qua xương cổ; lớp lót rách, máu chui vào thành mạch, cục máu đông mọc ở đó; tiểu não trái hoá đen; người ngã về một bên, miệng không méo, hai tay vẫn giơ được](docs/anh/36_mat_thang_bang.jpg)
 
-**Đau đầu dữ dội, đột ngột.** Cứ 100 người đau đầu kiểu này đi khám, khoảng 25 người đang chảy máu quanh não. Đi sớm thì dễ tìm ra: [chụp trong 6 giờ đầu](https://doi.org/10.1136/bmj.d4277) thấy đủ 121 trong 121 ca. [Nguồn và giới hạn](docs/04_tai_lieu_tham_khao.md#đột-ngột-đau-đầu-dữ-dội).
+**Đau đầu dữ dội, đột ngột.** Cứ 100 người đau đầu kiểu này đi khám, khoảng 25 người đang chảy máu quanh não. Đi sớm thì dễ tìm ra: [chụp trong 6 giờ đầu](https://doi.org/10.1161/STROKEAHA.115.011386) chỉ sót khoảng 1 trong 100 ca. [Nguồn và giới hạn](docs/04_tai_lieu_tham_khao.md#đột-ngột-đau-đầu-dữ-dội).
 
 ![Túi phình mạch não. Từ trái sang: túi phình ở động mạch thông trước; túi bổ dọc lúc vỡ, máu tràn vào khoang quanh não; máu loang khắp mặt não, miệng không méo; để yên thì vỡ lần nữa, lấp bằng cuộn kim loại thì máu không vào được](docs/anh/37_dau_dau.jpg)
 
@@ -408,4 +408,4 @@ Trên Windows, thay `stroke-advisor` bằng `run`. Muốn huấn luyện lại v
 
 ---
 
-**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.68 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
+**[Đặng Gia Khánh](https://giakhanh22102004abcd-cmyk.github.io/)**, trưởng nhóm · Phiên bản 2.69 · [Liên hệ](https://giakhanh22102004abcd-cmyk.github.io/#lien-he) · [GitHub](https://github.com/giakhanh22102004abcd-cmyk) · [README trước khi biên tập](https://github.com/giakhanh22102004abcd-cmyk/stroke-risk-explainer/blob/3ee4736c0221f10983fa7397618dc5d52da14116/README.md)
