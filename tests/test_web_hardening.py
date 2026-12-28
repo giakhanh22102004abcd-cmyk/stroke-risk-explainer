@@ -291,3 +291,17 @@ def test_static_files_travel_packed_and_pages_do_not(app):
         part = client.get("/static/mechanism/body.js", headers={"range": "bytes=0-9", "accept-encoding": "gzip"})
         assert "content-encoding" not in part.headers and part.content[:10] == (MECHANISM_DIR / "body.js").read_bytes()[:10]
         assert client.get("/static/khong-co.js").status_code == 404
+
+
+def test_a_damaged_model_file_stops_the_web_with_a_clear_answer(tmp_path, monkeypatch):
+    """Tệp mô hình sai dấu thì máy chủ trả lời 503 và nói phải làm gì, không báo "Lỗi máy chủ" chung chung."""
+    from stroke_advisor import prediction_engine
+
+    broken = tmp_path / "prediction_engine.joblib"
+    broken.write_bytes(b"tai thieu")
+    prediction_engine.seal_of(broken).write_text(f"{'0' * 64}  {broken.name}\n", encoding="utf-8")
+    real = prediction_engine.PredictionEngine.load
+    monkeypatch.setattr(web_app.PredictionEngine, "load", lambda: real(broken))
+    with TestClient(web_app.create_app(web_app.Settings(database=tmp_path / "thu.db"))) as client:
+        answer = client.get("/api/v1/health")
+        assert answer.status_code == 503 and "không khớp mã SHA-256" in answer.json()["detail"] and "Tải lại từ GitHub" in answer.json()["detail"]

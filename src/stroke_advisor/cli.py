@@ -41,6 +41,7 @@ from .prediction_engine import (
     POPULATION_ALL,
     POPULATION_EMPLOYED,
     PredictionEngine,
+    WrongModelFile,
     same_series,
 )
 from .schema import (
@@ -696,6 +697,8 @@ def _cmd_check(args: argparse.Namespace) -> int:
             if saved and not same_series(saved, current):
                 line(None, f"Mô hình lưu bằng scikit-learn {saved}, máy đang có {current} - nên cài đúng dòng phiên "
                            "bản đó, hoặc chạy lại pipeline.")
+        except WrongModelFile as error:
+            line(False, str(error))
         except Exception as error:   # tệp hỏng hoặc lệch phiên bản thư viện
             line(False, f"Không nạp được mô hình ({type(error).__name__}: {error}) - chạy: stroke-advisor pipeline")
     else:
@@ -915,7 +918,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return int(args.handler(args) or 0)
-    except (CliError, ProfileError, batch.BatchError, FileNotFoundError) as error:
+    except (CliError, ProfileError, batch.BatchError, FileNotFoundError, WrongModelFile) as error:
         print(f"Lỗi: {error}", file=sys.stderr)
         return 2
 

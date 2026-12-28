@@ -15,6 +15,7 @@ scikit-learn. API chính:
 from __future__ import annotations
 
 import copy
+import hashlib
 import warnings
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -38,6 +39,16 @@ from .schema import (
 
 if TYPE_CHECKING:  # tránh import vòng; ExplanationEngine chỉ được nạp khi cần
     from .explanation_engine import Explanation, ExplanationEngine
+
+
+class WrongModelFile(RuntimeError):
+    """Tệp mô hình không đúng bản đã kiểm định: tải thiếu, hỏng, hoặc đã bị thay."""
+
+
+def seal_of(path: Path) -> Path:
+    """Dấu của tệp mô hình, nằm cạnh nó: mã SHA-256, viết theo khuôn mà lệnh ``sha256sum -c`` đọc được."""
+    return path.with_name(f"{path.name}.sha256")
+
 
 BAND_LOW, BAND_MODERATE, BAND_HIGH = "low", "moderate", "high"
 BAND_LABELS = {BAND_LOW: "Thấp", BAND_MODERATE: "Cần lưu ý", BAND_HIGH: "Cao"}
@@ -399,6 +410,7 @@ class PredictionEngine:
             path,
             compress=3,
         )
+        seal_of(path).write_text(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n", encoding="utf-8")
         return path
 
     @classmethod
@@ -410,6 +422,11 @@ class PredictionEngine:
             raise FileNotFoundError(
                 f"Chưa có mô hình tại {path}. Hãy chạy: python scripts/run_pipeline.py"
             )
+        # Tệp joblib chạy được mã khi mở, nên so dấu trước rồi mới mở. Tệp không có dấu là mô hình lưu bằng bản cũ hơn 2.67.
+        seal = seal_of(path)
+        if seal.exists() and seal.read_text(encoding="utf-8").split()[:1] != [hashlib.sha256(path.read_bytes()).hexdigest()]:
+            raise WrongModelFile(f"Tệp mô hình {path.name} không khớp mã SHA-256 đi kèm: tải thiếu, hỏng, hoặc đã bị thay. "
+                                 "Tải lại từ GitHub, hoặc huấn luyện lại: stroke-advisor pipeline")
         from sklearn.exceptions import InconsistentVersionWarning
 
         # scikit-learn cảnh báo cho từng bước của pipeline, kể cả khi chỉ khác bản vá (1.5.0 với 1.5.2). Gộp lại một
