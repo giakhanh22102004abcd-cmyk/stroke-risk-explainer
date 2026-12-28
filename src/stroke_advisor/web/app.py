@@ -34,12 +34,12 @@ from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from starlette.formparsers import MultiPartParser
 
-from .. import __version__, batch, config, content, demo_page, doctor, goal, guidelines, home_pressure, local_check, mechanism, record_reader, report
+from .. import __version__, batch, ceiling, config, content, demo_page, doctor, goal, guidelines, home_pressure, local_check, mechanism, record_reader, report
 from ..formatting import pct, share_below, so, vi_number
 from ..prediction_engine import BAND_LABELS, BAND_LOW, POPULATION_LABELS, PredictionEngine
 from ..schema import ENVIRONMENT_FEATURES, FEATURE_NAMES, FEATURES, GROUPS, SAMPLE_PROFILES, features_in_group
 from . import db as storage
-from . import access, charts, follow, pressure, privacy, real_list, security, service, tables
+from . import access, charts, company, follow, pressure, privacy, real_list, security, service, tables
 
 HERE = Path(__file__).resolve().parent
 SESSION_COOKIE, CSRF_COOKIE = "sa_session", "sa_csrf"
@@ -121,7 +121,7 @@ NOTICES = {
     "doi-mat-khau": "Đây là lần đăng nhập đầu tiên hoặc mật khẩu vừa được đặt lại: hãy đổi mật khẩu để tiếp tục.",
     "da-xoa": "Đã xoá đợt khám và toàn bộ dữ liệu của đợt đó.",
     "da-thay-tep": "Đã chấm lại đợt khám bằng tệp đã sửa.",
-    "suat-kham": "Đã lập lại danh sách mời khám.",
+    "suat-kham": "Đã lập lại danh sách mời khám.", "tinh-tuoi": "Đã xếp lại danh sách.",
     "da-ghi-moi": "Đã ghi \"Đã mời khám\" cho mọi người trong diện mời chưa được liên hệ.",
     "thu-hoi": "Đã thu hồi khoá API.",
     "da-dang-xuat": "Đã đăng xuất.",
@@ -148,7 +148,7 @@ AUDIT_LABELS = {
     "xem_danh_sach_kham": "Xem danh sách khám", "xem_phieu_kham": "Xem phiếu khám",
     "ghi_ket_qua_kham": "Ghi kết quả khám",
     "cap_nhat_trang_thai": "Cập nhật trạng thái", "tai_ve": "Tải tệp kết quả", "xoa_dot_kham": "Xoá đợt khám",
-    "thay_tep": "Thay tệp đợt khám", "suat_kham": "Đặt số suất khám",
+    "thay_tep": "Thay tệp đợt khám", "suat_kham": "Đặt số suất khám", "tinh_tuoi": "Đổi cách xếp thứ tự",
     "cham_mot_nguoi": "Phân tích một hồ sơ", "doc_anh_benh_an": "Đọc ảnh bệnh án",
     "nhap_benh_nhan": "Nhập một bệnh nhân", "sua_benh_nhan": "Sửa hồ sơ bệnh nhân", "xoa_benh_nhan": "Xoá hồ sơ bệnh nhân",
     "tao_trang_benh_nhan": "Mở trang riêng cho bệnh nhân",
@@ -694,7 +694,8 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
                       filter=chosen, pages=pages, can_replace=not blocked, duplicates=duplicates, single=service.is_single(row),
                       bands=service.band_summary(counts), errors=counts["total"] - counts["scored"],
                       environment=service.environment_items(service.stored_environment(row)),
-                      notices=service.stored_notices(row), histogram=histogram, oldest=oldest,
+                      notices=service.stored_notices(row), histogram=histogram, oldest=oldest, can_age=bool(oldest and service.age_step(get_engine())), aged=ceiling.told(),
+                      for_company=counts["scored"] >= company.LEAST_LIST and not service.is_single(row),
                       plan=service.planner(row, counts, goal_evidence()), cut_after=cut_after,
                       verdicts=goal.VERDICTS, who=who, until=access.kept_until(row), keep_choices=access.KEEP_CHOICES,
                       population_note=content.population_note(get_engine().metadata, row["population"]))
@@ -714,6 +715,18 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
         log(request, user, "suat_kham", f"đợt #{campaign_id}: "
             + (f"{slots} suất" if slots else "mời theo ngưỡng sàng lọc"))
         return redirect(f"/dot-kham/{campaign_id}?tb=suat-kham#suat-kham")
+
+    @app.post("/dot-kham/{campaign_id}/tinh-tuoi")
+    def save_by_age(request: Request, campaign_id: int, user: Any = Depends(require_user), csrf: str = Form(""), bat: str = Form("")) -> Response:
+        """Đợt lẫn người trẻ và người già: xếp lại có tính thêm tuổi, hoặc về cách xếp thường."""
+        check_csrf(request, csrf)
+        with database.connect() as conn:
+            row = load_campaign(conn, campaign_id)
+            if bat and not (service.oldest_mixed_in(conn, campaign_id) and service.age_step(get_engine())):
+                raise HTTPException(400, "Đợt này không cần tính thêm tuổi.")
+            service.set_by_age(conn, campaign_id, bool(bat))
+        log(request, user, "tinh_tuoi", f"đợt #{campaign_id}: " + ("tính thêm tuổi" if bat else "xếp thường"))
+        return redirect(f"/dot-kham/{campaign_id}?tb=tinh-tuoi#suat-kham")
 
     @app.post("/dot-kham/{campaign_id}/ghi-da-moi")
     def invite_all(request: Request, campaign_id: int, user: Any = Depends(require_user), csrf: str = Form("")) -> Response:
@@ -786,7 +799,7 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
 
     @app.get("/dot-kham/{campaign_id}/phan-tich", response_class=HTMLResponse)
     def analysis_page(request: Request, campaign_id: int, user: Any = Depends(require_user)) -> Response:
-        from . import analysis, company
+        from . import analysis
 
         with database.connect() as conn:
             row = load_campaign(conn, campaign_id)
@@ -797,8 +810,6 @@ def create_app(settings: Settings | None = None, engine: PredictionEngine | None
     @app.get("/dot-kham/{campaign_id}/cho-cong-ty", response_class=HTMLResponse)
     def company_page(request: Request, campaign_id: int, user: Any = Depends(require_user)) -> Response:
         """Một trang A4 gửi công ty: cả đợt gộp lại, không có tên ai, nhóm quá nhỏ thì không nêu (``company.py``)."""
-        from . import company
-
         with database.connect() as conn:
             row = load_campaign(conn, campaign_id)
             single = service.is_single(row)

@@ -140,3 +140,40 @@ def test_a_failed_attempt_is_told_as_failed():
     moved = copy.deepcopy(EVIDENCE)
     moved["nha_trang"]["job"]["found"][ceiling.NHA_TRANG] += 9
     assert len(ceiling.differences(moved, EVIDENCE)) == 1
+
+
+# --- Danh sách lẫn nhiều lứa tuổi ---------------------------------------------------------------------
+def test_the_button_follows_the_rule_set_before_counting():
+    """Luật: rõ là hơn phần mềm, và không kém xếp theo tuổi, tính riêng ca chết vì đột quỵ. Trượt một trong hai thì không có nút, và tài liệu nói đúng như vậy."""
+    tried = EVIDENCE["mixed"]
+    assert ceiling.worth_a_button(tried) and 'nút "Xếp lại, tính thêm tuổi"' in ceiling.mixed_reading(tried)
+    for ranking, worse in ((MODEL, [0.1, -0.001, 0.2]), (AGE_ONLY, [-0.001, -0.05, 0.05])):
+        failed = copy.deepcopy(tried)
+        failed["stroke"]["gain"][ranking] = worse
+        assert not ceiling.worth_a_button(failed) and "chỉ nhắc nhân viên" in ceiling.mixed_reading(failed)
+
+
+def test_the_mixed_list_counts_are_the_ones_measured_elsewhere():
+    """Ba cách xếp có sẵn phải ra đúng số đã ghi ở phép thử về sau; cách cộng thêm tuổi phải ra đúng số ở bảng trần."""
+    saved, tried = mortality.stored()["groups"][mortality.EVERYONE]["outcomes"], EVIDENCE["mixed"]
+    for outcome in ("stroke", "heart_or_stroke"):
+        assert tried[outcome]["cases"] == saved[outcome]["cases"] and {key: tried[outcome]["found"][key] for key in (MODEL, AGE_ONLY, RISK_COUNT)} == saved[outcome]["found"]
+    every = EVIDENCE["groups"][mortality.EVERYONE]
+    assert tried["heart_or_stroke"]["found"][ceiling.NUMBER_AGE] == every["found"][ceiling.NUMBER_AGE][ceiling.MAIN]
+    said, stroke = ceiling.told(), tried["stroke"]
+    ours, plain = (round(stroke["found"][key] / stroke["cases"] * 100) for key in (ceiling.NUMBER_AGE, MODEL))
+    assert f"trong 100 người về sau chết vì đột quỵ gặp được {ours} thay vì {plain}" in said and "41.306 người" in said
+
+
+def test_adding_age_only_moves_people_of_different_ages():
+    """Cùng tuổi thì ai có con số cao hơn vẫn đứng trước; cùng con số thì người già hơn đứng trước. Trên 85 tuổi thì tính như 85: khảo sát không ghi riêng."""
+    step = EVIDENCE["mixed"]["step"]
+    assert (np.diff(ceiling.with_age([60] * 5, [0.01, 0.03, 0.1, 0.3, 0.6], step)) > 0).all()
+    assert (np.diff(ceiling.with_age([20, 40, 55, 70, 80, 85], [0.05] * 6, step)) > 0).all()
+    assert np.ptp(ceiling.with_age([85, 99], [0.05, 0.05], step)) == 0
+
+
+def test_a_changed_count_in_the_mixed_list_is_reported():
+    other = copy.deepcopy(EVIDENCE)
+    other["mixed"]["stroke"]["found"][AGE_ONLY] += 5
+    assert ceiling.differences(EVIDENCE, EVIDENCE) == [] and any("nhiều lứa tuổi" in line for line in ceiling.differences(other, EVIDENCE))

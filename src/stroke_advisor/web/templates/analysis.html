@@ -133,7 +133,7 @@
     <p class="small muted">Ô bỏ trống được phần mềm thay bằng mức ở giữa của dữ liệu đã học. Ozone và nhiệt độ là thông tin bối cảnh: phần mềm có dùng khi tính nhưng không nêu là lý do hay việc cần làm.</p>
 {% endcall %}
 
-{% set top = a['by_age']|rejectattr('small')|sort(attribute='share', reverse=true)|first %}
+{% set top = a['by_age']|rejectattr('small')|selectattr('share')|sort(attribute='share', reverse=true)|first %}
 {% call fold('theo-nhom', (top['label'] ~ ' vượt ngưỡng nhiều nhất: ' ~ pct(top['share'], 0)) if top else 'Theo tuổi và giới tính', 'Theo tuổi, giới tính và phòng ban') %}
   <h3>Theo nhóm tuổi</h3>
   {{ group_table('Phân theo nhóm tuổi', a['by_age'], 'Nhóm tuổi') }}

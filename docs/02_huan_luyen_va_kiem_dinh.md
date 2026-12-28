@@ -565,7 +565,7 @@ hai dùng đúng luật của mục 8.2: mời 10% mỗi đợt, đếm người
 
 <!-- doc-ve-sau:bat-dau -->
 - **Có nhìn trước được.** Cùng tuổi, cùng giới, nửa xếp cao về sau chết vì đột quỵ gấp 1,74 (1,44 đến 2,11) lần nửa xếp thấp. Tính theo trọng số khảo sát, hay bỏ hai năm đầu để loại người đã bệnh nặng sẵn, đều cho kết quả cùng chiều.
-- **Chọn trong mọi lứa tuổi thì phần mềm kém cả hai cách xếp kia.** Mời 10%: phần mềm gặp 131, đếm yếu tố nguy cơ 153, xếp theo tuổi 169 trên 390 ca. 296 ca là người từ 65 tuổi lúc khảo sát, 196 ca từ 75 tuổi. Mô hình học từ người còn sống sau đột quỵ nên coi nhẹ tuổi hơn. Danh sách có cả người trẻ lẫn nhiều người trên 75 tuổi thì nên xếp theo tuổi.
+- **Chọn trong mọi lứa tuổi thì phần mềm kém cả hai cách xếp kia.** Mời 10%: phần mềm gặp 131, đếm yếu tố nguy cơ 153, xếp theo tuổi 169 trên 390 ca. 296 ca là người từ 65 tuổi lúc khảo sát, 196 ca từ 75 tuổi. Mô hình học từ người còn sống sau đột quỵ nên coi nhẹ tuổi hơn. Danh sách có cả người trẻ lẫn nhiều người từ 75 tuổi thì nên tính thêm tuổi: mục 8.6.
 - **Trong tuổi lao động.** Ca chết vì đột quỵ chưa đủ 100 để kết luận (20 đến 64 tuổi: 94 ca; đang đi làm: 64 ca). Gộp cả chết vì tim thì ở người 20 đến 64 tuổi phần mềm hơn xếp theo tuổi, ngang đếm yếu tố nguy cơ.
 - **Riêng người đang đi làm.** Tỉ số của đột quỵ chưa rõ: 1,20 (0,74 đến 1,94). Gộp cả tim thì cùng tuổi vẫn gấp 2,07 (1,63 đến 2,57) lần, nhưng mời 10% thì ngang cả hai cách xếp kia; nhóm này có cả người trên 65 tuổi còn đi làm.
 - **Tính lại bằng cách khác** (thêm sau khi đã xem kết quả): hồi quy Cox chỉ so người cùng đợt, giới, tuổi cho 1,81 (1,48 đến 2,22) lần. Mỗi khi mức chênh của con số gấp đôi, nguy cơ chết vì đột quỵ gấp 1,47 (1,33 đến 1,63) lần.
@@ -618,11 +618,13 @@ Poisson, học từ bảy đợt khảo sát rồi xếp hạng đợt còn lạ
 - **Trong tuổi lao động, phần mềm gần sát trần.** Mời 10%: học thẳng từ kết cục gặp 264, phần mềm gặp 247 trên 553 ca, hơn 3,1 (-0,8 đến 6,9) điểm, chưa rõ là hơn. Dạy bằng cây quyết định thì gặp 260. Vẫn còn chỗ để tốt lên: mời 5% thì hơn 4,3 (0,9 đến 7,8) điểm.
 - **Đo huyết áp một lần thì thêm được ít.** Gặp 278, hơn trần của câu hỏi 2,5 (0,0 đến 5,0) điểm.
 - **Có nhiều người trên 65 tuổi thì chưa sát.** Mọi lứa tuổi: học thẳng gặp 1.103, phần mềm gặp 928 trên 2.287 ca. Người đang đi làm, có cả người trên 65 tuổi: 208 và 181. Chỗ thiếu là tuổi: giữ nguyên con số của phần mềm, chỉ học thêm phần cộng cho tuổi, thì gặp 1.090 và 202.
-- **Cộng thêm tuổi có cái giá của nó, nên chưa sửa mô hình.** Chấm lại trên BRFSS 2025, mời 10%: cứ 100 người từng đột quỵ thì ở người đang đi làm gặp 42 thay vì 45; ở mọi người từ 18 tuổi gặp 31 thay vì 41. Một bên là người còn sống sau đột quỵ, một bên là người về sau chết; muốn đổi thì phải dạy lại và đo lại mọi phép thử. Tới lúc đó, danh sách có cả người trẻ lẫn người trên 75 tuổi thì nên xem cả tuổi khi chọn.
+- **Cộng thêm tuổi có cái giá của nó, nên không sửa mô hình.** Chấm lại trên BRFSS 2025, mời 10%: cứ 100 người từng đột quỵ thì ở người đang đi làm gặp 42 thay vì 45; ở mọi người từ 18 tuổi gặp 31 thay vì 41. Một bên là người còn sống sau đột quỵ, một bên là người về sau chết; muốn đổi thì phải dạy lại và đo lại mọi phép thử.
+- **Danh sách lẫn cả người dưới 60 lẫn người từ 75 tuổi thì có nút "Xếp lại, tính thêm tuổi".** Luật chốt trước khi đếm: tính riêng ca chết vì đột quỵ, mời 10%, cộng thêm tuổi phải rõ là hơn phần mềm và không kém xếp theo tuổi. Trên 390 ca: cộng thêm tuổi 170, xếp theo tuổi 169, đếm yếu tố nguy cơ 153, phần mềm 131. Hơn phần mềm 10,0 (5,1 đến 14,8) điểm; so với xếp theo tuổi 0,3 (-2,7 đến 3,3) điểm. Chết vì tim hoặc đột quỵ, 2.287 ca: cộng thêm tuổi 1.090, xếp theo tuổi 1.071, đếm yếu tố nguy cơ 907, phần mềm 928. Con số của từng người giữ nguyên, chỉ thứ tự mời đổi, và chỉ khi nhân viên bấm nút.
 - **Danh sách chỉ gồm người từ 65 tuổi thì phần mềm không kém hai cách kia.** Mời 10%: gặp 318, đếm yếu tố nguy cơ 297, xếp theo tuổi 277; cộng thêm tuổi thì 351.
 <!-- doc-tran:ket-thuc -->
 
-Kế hoạch viết trước khi chạy, nguyên văn ở đầu `src/stroke_advisor/ceiling.py`; phép so chính là người 20 đến 64 tuổi, mời 10%. Các mức mời khác, lần đo
+Kế hoạch viết trước khi chạy, nguyên văn ở đầu `src/stroke_advisor/ceiling.py`; phép so chính là người 20 đến 64 tuổi, mời 10%. Luật cho danh sách lẫn nhiều
+lứa tuổi viết sau, khi đã biết tuổi là chỗ thiếu nhưng chưa đếm riêng ca chết vì đột quỵ của cách xếp ấy. Các mức mời khác, lần đo
 huyết áp, cây quyết định, nhóm từ 65 tuổi và phép chấm lại trên BRFSS 2025 được thêm sau khi đã xem kết quả.
 
 ### 8.7. Lấy bước tuổi của người Việt Nam: đã thử
@@ -643,7 +645,7 @@ so theo các số ca này. Mức phải đạt được chốt trước khi tín
 <!-- nha-trang:ket-thuc -->
 
 Bài ấy đếm người vào một bệnh viện, nên từ 85 tuổi số ca gần như không tăng nữa (1.056), trong khi một nửa số ca chết vì đột quỵ ở mục 8.5 đã từ 75 tuổi lúc khảo sát.
-Thứ tự mời giữ nguyên. Danh sách có cả người trẻ lẫn nhiều người từ 75 tuổi thì ứng dụng vẫn nhắc nhân viên xem cả tuổi.
+Vì vậy nút "Xếp lại, tính thêm tuổi" của ứng dụng dùng bước tuổi học từ người về sau chết (mục 8.6), không dùng bước tuổi này.
 
 ## 9. Yếu tố môi trường đóng góp bao nhiêu
 

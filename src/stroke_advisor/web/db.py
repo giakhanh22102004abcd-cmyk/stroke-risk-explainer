@@ -74,7 +74,8 @@ CREATE TABLE IF NOT EXISTS campaigns (
     slots INTEGER,
     consent_at TEXT NOT NULL DEFAULT '',
     restricted INTEGER NOT NULL DEFAULT 0,
-    keep_months INTEGER
+    keep_months INTEGER,
+    by_age INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS campaign_staff (
     campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
@@ -94,6 +95,7 @@ CREATE TABLE IF NOT EXISTS people (
     band TEXT,
     flagged INTEGER,
     percentile REAL,
+    aged REAL,
     top_increase TEXT NOT NULL DEFAULT '',
     top_decrease TEXT NOT NULL DEFAULT '',
     row_note TEXT NOT NULL DEFAULT '',
@@ -207,10 +209,12 @@ _ADDED_COLUMNS = {
                   # consent_at: lúc người tải tệp xác nhận mọi người trong danh sách đã đồng ý; rỗng là chưa ghi nhận.
                   ("consent_at", "TEXT NOT NULL DEFAULT ''"),
                   # restricted: 1 là chỉ người trong campaign_staff (và quản trị) mở được đợt; keep_months: giữ hồ sơ bao nhiêu tháng, NULL là chưa đặt.
-                  ("restricted", "INTEGER NOT NULL DEFAULT 0"), ("keep_months", "INTEGER")],
+                  ("restricted", "INTEGER NOT NULL DEFAULT 0"), ("keep_months", "INTEGER"),
+                  # by_age: 1 là xếp có tính thêm tuổi (service.set_by_age); điểm để xếp của từng người khi ấy nằm ở people.aged.
+                  ("by_age", "INTEGER NOT NULL DEFAULT 0")],
     # prior_stroke: tệp ghi người này đã từng đột quỵ; atrial_fibrillation: ghi rung nhĩ. Mô hình không dùng hai điều này. in_plan: có trong diện mời khám không (service.refresh_plan).
     # first_step: việc chính bệnh nhân chọn làm trước trên trang của họ (khoá của guidelines.FIRST_STEPS), và lúc chọn.
-    "people": [("outcome", "TEXT NOT NULL DEFAULT ''"), ("sbp", "REAL"), ("dbp", "REAL"),
+    "people": [("aged", "REAL"), ("outcome", "TEXT NOT NULL DEFAULT ''"), ("sbp", "REAL"), ("dbp", "REAL"),
                ("prior_stroke", "INTEGER NOT NULL DEFAULT 0"), ("atrial_fibrillation", "INTEGER NOT NULL DEFAULT 0"), ("in_plan", "INTEGER"),
                ("first_step", "TEXT NOT NULL DEFAULT ''"), ("first_step_at", "TEXT NOT NULL DEFAULT ''"),
                # asked, asked_at: câu trả lời của lần hỏi thăm gần nhất (follow.ANSWERS) khi việc chưa xong; done_steps: JSON {việc đã làm: lúc xong}.
